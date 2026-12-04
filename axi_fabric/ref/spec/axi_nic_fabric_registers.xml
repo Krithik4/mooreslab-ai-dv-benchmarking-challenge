@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ipxact:component xmlns:ipxact="http://www.accellera.org/XMLSchema/IPXACT/1685-2022"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.accellera.org/XMLSchema/IPXACT/1685-2022 http://www.accellera.org/XMLSchema/IPXACT/1685-2022/index.xsd">
+  <ipxact:vendor>mooreslab.ai</ipxact:vendor>
+  <ipxact:library>train_val_dataset</ipxact:library>
+  <ipxact:name>axi_nic_fabric</ipxact:name>
+  <ipxact:version>1.0</ipxact:version>
+  <ipxact:description>Machine-readable register/address-map spec for axi_nic_fabric (top module axi_nic_fabric_top), generated from specs/axi_nic_fabric_RM.md. IMPORTANT: this IP exposes NO software-visible register block - it is a pure AXI4 datapath (6 subordinate x 3 manager crossbar fabric). There is no configuration port, no APB/AXI4-Lite sideband, and no address inside the fabric that decodes to a control register; behavior is fixed by elaboration-time parameters (see parameters below). The memory map here is therefore the ROUTING address map seen identically by every subordinate port: three 256 GB windows, each delivered to one manager port, plus the unmapped tail region which the fabric completes with a DECERR response on B (writes) or R (reads). Do not generate a RAL model or register-access tests from this file; use the address blocks to steer traffic to a chosen manager port and to provoke DECERR responses.</ipxact:description>
+  <ipxact:memoryMaps>
+    <ipxact:memoryMap>
+      <ipxact:name>fabric_routing_map</ipxact:name>
+      <ipxact:description>Routing address map (40-bit, 1 TB space), identical from every subordinate port. Routing is full any-to-any: a subordinate reaches a manager by driving an address inside that manager's window. These are memory windows routed to external responders, not registers.</ipxact:description>
+      <ipxact:addressBlock>
+        <ipxact:name>febm_axi4_window</ipxact:name>
+        <ipxact:description>Window routed to manager port 0, AXI_MASTER_IFM_NIC_FEBM_AXI4 (512-bit data, 14-bit ID). 0x00_0000_0000 to 0x3F_FFFF_FFFF inclusive, 256 GB.</ipxact:description>
+        <ipxact:baseAddress>0x0000000000</ipxact:baseAddress>
+        <ipxact:range>0x4000000000</ipxact:range>
+        <ipxact:width>512</ipxact:width>
+        <ipxact:usage>memory</ipxact:usage>
+        <ipxact:volatile>true</ipxact:volatile>
+        <ipxact:accessPolicies>
+          <ipxact:accessPolicy>
+            <ipxact:access>read-write</ipxact:access>
+          </ipxact:accessPolicy>
+        </ipxact:accessPolicies>
+      </ipxact:addressBlock>
+      <ipxact:addressBlock>
+        <ipxact:name>cpuss_tcm_llram_window</ipxact:name>
+        <ipxact:description>Window routed to manager port 1, AXI_MASTER_IFM_NIC_CPUSS_R82_ACELS_TCM_LLRAM (512-bit data, 18-bit ID). 0x40_0000_0000 to 0x7F_FFFF_FFFF inclusive, 256 GB.</ipxact:description>
+        <ipxact:baseAddress>0x4000000000</ipxact:baseAddress>
+        <ipxact:range>0x4000000000</ipxact:range>
+        <ipxact:width>512</ipxact:width>
+        <ipxact:usage>memory</ipxact:usage>
+        <ipxact:volatile>true</ipxact:volatile>
+        <ipxact:accessPolicies>
+          <ipxact:accessPolicy>
+            <ipxact:access>read-write</ipxact:access>
+          </ipxact:accessPolicy>
+        </ipxact:accessPolicies>
+      </ipxact:addressBlock>
+      <ipxact:addressBlock>
+        <ipxact:name>dps_aslv1_window</ipxact:name>
+        <ipxact:description>Window routed to manager port 2, AXI_MASTER_IFM_NIC_DPS_ASLV1 (512-bit data, 18-bit ID). 0x80_0000_0000 to 0xBF_FFFF_FFFF inclusive, 256 GB.</ipxact:description>
+        <ipxact:baseAddress>0x8000000000</ipxact:baseAddress>
+        <ipxact:range>0x4000000000</ipxact:range>
+        <ipxact:width>512</ipxact:width>
+        <ipxact:usage>memory</ipxact:usage>
+        <ipxact:volatile>true</ipxact:volatile>
+        <ipxact:accessPolicies>
+          <ipxact:accessPolicy>
+            <ipxact:access>read-write</ipxact:access>
+          </ipxact:accessPolicy>
+        </ipxact:accessPolicies>
+      </ipxact:addressBlock>
+      <ipxact:addressBlock>
+        <ipxact:name>unmapped_decerr_region</ipxact:name>
+        <ipxact:description>Unmapped tail of the 40-bit space, 0xC0_0000_0000 to 0xFF_FFFF_FFFF inclusive. No manager owns it: the fabric completes any access with a DECERR response on B (writes) or R (reads). First-class negative-test target.</ipxact:description>
+        <ipxact:baseAddress>0xC000000000</ipxact:baseAddress>
+        <ipxact:range>0x4000000000</ipxact:range>
+        <ipxact:width>512</ipxact:width>
+        <ipxact:usage>reserved</ipxact:usage>
+      </ipxact:addressBlock>
+      <ipxact:addressUnitBits>8</ipxact:addressUnitBits>
+    </ipxact:memoryMap>
+  </ipxact:memoryMaps>
+  <ipxact:parameters>
+    <ipxact:parameter parameterId="S_COUNT" resolve="immediate">
+      <ipxact:name>S_COUNT</ipxact:name>
+      <ipxact:description>Number of subordinate (slave) ports; external initiators connect here.</ipxact:description>
+      <ipxact:value>6</ipxact:value>
+    </ipxact:parameter>
+    <ipxact:parameter parameterId="M_COUNT" resolve="immediate">
+      <ipxact:name>M_COUNT</ipxact:name>
+      <ipxact:description>Number of manager (master) ports; external responders connect here.</ipxact:description>
+      <ipxact:value>3</ipxact:value>
+    </ipxact:parameter>
+    <ipxact:parameter parameterId="DATA_WIDTH" resolve="immediate">
+      <ipxact:name>DATA_WIDTH</ipxact:name>
+      <ipxact:description>Internal crossbar data width in bits. Subordinate ports 0/1/5 are 512-bit; port 2 is 128-bit and ports 3/4 are 256-bit, up-converted internally. All manager ports are 512-bit.</ipxact:description>
+      <ipxact:value>512</ipxact:value>
+    </ipxact:parameter>
+    <ipxact:parameter parameterId="ADDR_WIDTH" resolve="immediate">
+      <ipxact:name>ADDR_WIDTH</ipxact:name>
+      <ipxact:description>Address width in bits on every port (1 TB space).</ipxact:description>
+      <ipxact:value>40</ipxact:value>
+    </ipxact:parameter>
+    <ipxact:parameter parameterId="S_ID_WIDTH" resolve="immediate">
+      <ipxact:name>S_ID_WIDTH</ipxact:name>
+      <ipxact:description>Subordinate-side AXI ID width. The crossbar prepends clog2(S_COUNT)=3 bits, giving a 7-bit manager-side ID, zero-extended to each manager port's ID width (14/18/18).</ipxact:description>
+      <ipxact:value>4</ipxact:value>
+    </ipxact:parameter>
+    <ipxact:parameter parameterId="M_ADDR_WIDTH_PER_REGION" resolve="immediate">
+      <ipxact:name>M_ADDR_WIDTH_PER_REGION</ipxact:name>
+      <ipxact:description>Per-manager region size exponent: each window spans 2^38 bytes = 256 GB (RTL M_ADDR_WIDTH = {32'd38, 32'd38, 32'd38}).</ipxact:description>
+      <ipxact:value>38</ipxact:value>
+    </ipxact:parameter>
+  </ipxact:parameters>
+</ipxact:component>

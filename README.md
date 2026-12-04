@@ -1,1 +1,44 @@
 # mooreslab-ai-dv-benchmarking-challenge
+
+Verification collateral for the five MooresLab AI benchmark samples, for the
+[Moores Lab AI Benchmarking Challenge](https://benchmark.mooreslab.ai/contests/benchmarking-challenge-2026).
+Submissions close 2026-12-15 23:59 CST.
+
+## Layout
+
+| Folder | Sample | Difficulty |
+| --- | --- | --- |
+| `arbiter/` | Weighted Round Robin Arbiter | Intermediate |
+| `serial_rx/` | Serial Data Receiver | Starter |
+| `axi_apb_bridge/` | AXI4-Lite to APB3 Bridge | Advanced |
+| `dma/` | Multi-Channel DMA Controller | Expert |
+| `axi_fabric/` | AXI4 NIC Fabric | Expert |
+
+Each design folder has three subfolders:
+- `ref/`: unchanged supplied `spec/` and `rtl/`, plus the original ZIP (ignored by Git).
+- `tb/`: verification code. Output goes to the ignored `tb/build/`.
+- `docs/`: our notes, test plan, results, and bug reports.
+
+`PLAN.md` holds the detailed plan and competition findings. `CLAUDE.md` holds the
+project rules.
+
+## Status (2026-12-04)
+
+- All five samples are extracted into `ref/` and hash-verified (see each `docs/README.md`).
+- The design MAS and register files have been read, and first-pass ambiguities are
+  recorded per design. The ARM protocol PDFs are not yet read in full.
+- No testbench exists yet. Next step: install and probe Verilator plus UVM, which are
+  **not installed** now (Icarus Verilog 12 is present).
+
+## Key competition facts (details in PLAN.md §1 and §9)
+
+- An AI rater reads the archive and never simulates it. It scores six dimensions on
+  a published four-band scale, and the overall score is a weighted mean over all
+  applicable criteria. A separate efficacy gate gives ready, blocked, or unproven.
+- The prize ranks each person's single best entry across all samples, by score.
+  Ties go to the earlier submission, then to the higher known-bug count.
+- Limits: five entries a day, one .zip of at most 128 MiB (1 GiB unpacked, 20,000
+  files). Identical archives are refused. Each entry gets one appeal.
+- This repository is private. The supplied MAS PDFs are marked confidential, so
+  keep `ref/` out of submissions; they don't need it (PLAN.md §4).
+- Strategy: breadth first, with a working entry for every design, then specialize.

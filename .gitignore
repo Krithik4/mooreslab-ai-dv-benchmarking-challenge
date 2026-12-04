@@ -1,0 +1,13 @@
+# Generated simulation output, logs, waves, mutation copies
+*/tb/build/
+
+# Candidate submission archives (rebuilt from sources)
+*/tb/submission.zip
+
+# Original sample archives kept locally for hash re-verification only;
+# their extracted contents live alongside them in */ref/
+*/ref/*.zip
+
+# Editor / OS noise
+*.swp
+.DS_Store

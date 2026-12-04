@@ -1,0 +1,8 @@
++incdir+.
+axi4lite_if.sv
+apb3_if.sv
+bridge_ctrl_blk.sv
+axi2apb_bridge.sv
+
+// interface: axi4lite_if.sv
+// interface: apb3_if.sv

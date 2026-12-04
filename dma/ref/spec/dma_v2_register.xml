@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ipxact:component xmlns:ipxact="http://www.accellera.org/XMLSchema/IPXACT/1685-2022">
+  <ipxact:vendor>example.com</ipxact:vendor>
+  <ipxact:library>peripherals</ipxact:library>
+  <ipxact:name>dma_8ch</ipxact:name>
+  <ipxact:version>1.1</ipxact:version>
+  <ipxact:description>Lightweight DMA – 8 channels. Programmer&apos;s model aligned to the RTL implementation: 32-bit data bus, per-channel window stride = 0x100, 8-bit error code, CHANNEL_STATUS DONE/ERROR are read-to-clear, IRQ_STATUS is sticky read-to-clear, and the SYNC_LATCH register also accepts a write-one software-start pulse on bit 0.</ipxact:description>
+
+  <ipxact:model>
+    <ipxact:memoryMaps>
+      <ipxact:memoryMap>
+        <ipxact:name>apb_regs</ipxact:name>
+        <ipxact:addressUnitBits>8</ipxact:addressUnitBits>
+
+        <!-- Per-channel register windows: 8 instances -->
+        <ipxact:addressBlock>
+          <ipxact:name>per_channel</ipxact:name>
+          <ipxact:baseAddress>0x00000000</ipxact:baseAddress>
+          <ipxact:range>0x00000800</ipxact:range> <!-- 8 channels * 0x100 stride -->
+          <ipxact:width>32</ipxact:width>
+          <ipxact:usage>register</ipxact:usage>
+
+          <ipxact:registerFile>
+            <ipxact:name>CHANNEL</ipxact:name>
+            <ipxact:description>Per-channel register window</ipxact:description>
+            <ipxact:addressOffset>0x00000000</ipxact:addressOffset>
+            <ipxact:dim>8</ipxact:dim>
+            <ipxact:dimIncrement>0x100</ipxact:dimIncrement>
+
+            <!-- 0x00 CHANNEL_CONTROL -->
+            <ipxact:register>
+              <ipxact:name>CHANNEL_CONTROL</ipxact:name>
+              <ipxact:addressOffset>0x00</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-write</ipxact:access>
+              <ipxact:reset>
+                <ipxact:value>0x00000000</ipxact:value>
+              </ipxact:reset>
+              <ipxact:description>Enable, interrupt enable, block-mode select, sync enable, and a write-one software-start pulse.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>ENABLE</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                  <ipxact:description>Channel enable.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>IRQ_ENABLE</ipxact:name>
+                  <ipxact:bitOffset>1</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                  <ipxact:description>Per-channel interrupt enable.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>MODE</ipxact:name>
+                  <ipxact:bitOffset>2</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                  <ipxact:description>Block-mode select.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>SYNC_ENABLE</ipxact:name>
+                  <ipxact:bitOffset>3</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                  <ipxact:description>Enable external sync start behavior.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>START</ipxact:name>
+                  <ipxact:bitOffset>4</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>write-only</ipxact:access>
+                  <ipxact:modifiedWriteValue>oneToSet</ipxact:modifiedWriteValue>
+                  <ipxact:description>Write-one pulse to trigger a transfer (self-clears).</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>RESERVED0</ipxact:name>
+                  <ipxact:bitOffset>5</ipxact:bitOffset>
+                  <ipxact:bitWidth>27</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                  <ipxact:description>Reserved.</ipxact:description>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+
+            <!-- 0x04 LENGTH_BYTES -->
+            <ipxact:register>
+              <ipxact:name>LENGTH_BYTES</ipxact:name>
+              <ipxact:addressOffset>0x04</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-write</ipxact:access>
+              <ipxact:reset>
+                <ipxact:value>0x00000000</ipxact:value>
+              </ipxact:reset>
+              <ipxact:description>Transfer length in bytes. Writes above 1048576 are saturated to the RTL max block size.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>LEN</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>32</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+
+            <!-- 0x08 SOURCE_ADDRESS -->
+            <ipxact:register>
+              <ipxact:name>SOURCE_ADDRESS</ipxact:name>
+              <ipxact:addressOffset>0x08</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-write</ipxact:access>
+              <ipxact:reset>
+                <ipxact:value>0x00000000</ipxact:value>
+              </ipxact:reset>
+              <ipxact:description>Source physical address.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>ADDR</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>32</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+
+            <!-- 0x0C DESTINATION_ADDRESS -->
+            <ipxact:register>
+              <ipxact:name>DESTINATION_ADDRESS</ipxact:name>
+              <ipxact:addressOffset>0x0C</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-write</ipxact:access>
+              <ipxact:reset>
+                <ipxact:value>0x00000000</ipxact:value>
+              </ipxact:reset>
+              <ipxact:description>Destination physical address.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>ADDR</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>32</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:reset>
+                    <ipxact:value>0</ipxact:value>
+                  </ipxact:reset>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+
+            <!-- 0x10 CHANNEL_STATUS -->
+            <ipxact:register>
+              <ipxact:name>CHANNEL_STATUS</ipxact:name>
+              <ipxact:addressOffset>0x10</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-only</ipxact:access>
+              <ipxact:volatile>true</ipxact:volatile>
+              <ipxact:description>Busy/Done/Error and compact error code.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>BUSY</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                  <ipxact:description>1 = channel active.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>DONE</ipxact:name>
+                  <ipxact:bitOffset>1</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                  <ipxact:readAction>clear</ipxact:readAction>
+                  <ipxact:description>1 = last transfer completed. Reading clears this bit.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>ERROR</ipxact:name>
+                  <ipxact:bitOffset>2</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                  <ipxact:readAction>clear</ipxact:readAction>
+                  <ipxact:description>1 = error occurred. Reading clears this bit.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>RESERVED0</ipxact:name>
+                  <ipxact:bitOffset>3</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>ERR_CODE</ipxact:name>
+                  <ipxact:bitOffset>4</ipxact:bitOffset>
+                  <ipxact:bitWidth>8</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                  <ipxact:description>Last error code captured by the channel.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>RESERVED1</ipxact:name>
+                  <ipxact:bitOffset>12</ipxact:bitOffset>
+                  <ipxact:bitWidth>20</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+
+            <!-- 0x14 SYNC_LATCH -->
+            <ipxact:register>
+              <ipxact:name>SYNC_LATCH</ipxact:name>
+              <ipxact:addressOffset>0x14</ipxact:addressOffset>
+              <ipxact:size>32</ipxact:size>
+              <ipxact:access>read-write</ipxact:access>
+              <ipxact:volatile>true</ipxact:volatile>
+              <ipxact:description>Read bit 0 to observe whether an external sync start was latched. Writing bit 0 with a 1 generates a software start pulse in the RTL.</ipxact:description>
+              <ipxact:fields>
+                <ipxact:field>
+                  <ipxact:name>LATCHED</ipxact:name>
+                  <ipxact:bitOffset>0</ipxact:bitOffset>
+                  <ipxact:bitWidth>1</ipxact:bitWidth>
+                  <ipxact:access>read-write</ipxact:access>
+                  <ipxact:modifiedWriteValue>oneToSet</ipxact:modifiedWriteValue>
+                  <ipxact:description>Read 1 when an external start event was latched; write 1 to request a software start pulse.</ipxact:description>
+                </ipxact:field>
+                <ipxact:field>
+                  <ipxact:name>RESERVED0</ipxact:name>
+                  <ipxact:bitOffset>1</ipxact:bitOffset>
+                  <ipxact:bitWidth>31</ipxact:bitWidth>
+                  <ipxact:access>read-only</ipxact:access>
+                </ipxact:field>
+              </ipxact:fields>
+            </ipxact:register>
+          </ipxact:registerFile>
+        </ipxact:addressBlock>
+
+        <!-- Global window: interrupt aggregation -->
+        <ipxact:addressBlock>
+          <ipxact:name>global</ipxact:name>
+          <ipxact:baseAddress>0x00000F00</ipxact:baseAddress>
+          <ipxact:range>0x00000008</ipxact:range>
+          <ipxact:width>32</ipxact:width>
+          <ipxact:usage>register</ipxact:usage>
+
+          <!-- 0x00 IRQ_STATUS -->
+          <ipxact:register>
+            <ipxact:name>IRQ_STATUS</ipxact:name>
+            <ipxact:addressOffset>0x00</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-only</ipxact:access>
+            <ipxact:volatile>true</ipxact:volatile>
+            <ipxact:description>Sticky pending interrupt bits. Bit i corresponds to channel i and reading the register clears sticky bits back to the current live IRQ state.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>CHANNEL_PENDING</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>8</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:readAction>clear</ipxact:readAction>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <!-- 0x04 IRQ_ENABLE_MASK -->
+          <ipxact:register>
+            <ipxact:name>IRQ_ENABLE_MASK</ipxact:name>
+            <ipxact:addressOffset>0x04</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-write</ipxact:access>
+            <ipxact:reset>
+              <ipxact:value>0x00000000</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Mask bits controlling each channel&apos;s contribution to the global IRQ. Bits [7:0] correspond to channels [7:0] (1 = enabled).</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>CHANNEL_MASK</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>8</ipxact:bitWidth>
+                <ipxact:access>read-write</ipxact:access>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+        </ipxact:addressBlock>
+      </ipxact:memoryMap>
+    </ipxact:memoryMaps>
+  </ipxact:model>
+</ipxact:component>

@@ -1,0 +1,26 @@
+// axi_nic_fabric — RTL filelist (paths relative to rtl/)
+// ARM-NIC-450-style 6S x 3M AXI4 interconnect wrapping the Forencich axi_crossbar.
+// Usage (from rtl/):
+//   vcs -full64 -sverilog -q -override_timescale=1ns/1ns -ntb_opts uvm \
+//       -F rtl.vf -top axi_nic_fabric_top -l comp.log
++incdir+.
+
+// --- leaf / helper modules ---
+priority_encoder.v
+arbiter.v
+axi_crossbar_addr.v
+axi_register_wr.v
+axi_register_rd.v
+
+// --- adapters (narrow -> wide up-converters) ---
+axi_adapter_wr.v
+axi_adapter_rd.v
+axi_adapter.v
+
+// --- crossbar core ---
+axi_crossbar_wr.v
+axi_crossbar_rd.v
+axi_crossbar.v
+
+// --- fabric wrapper (single _top) ---
+axi_nic_fabric_top.sv

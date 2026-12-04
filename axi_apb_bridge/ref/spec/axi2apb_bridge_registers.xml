@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ipxact:component xmlns:ipxact="http://www.accellera.org/XMLSchema/IPXACT/1685-2022">
+  <ipxact:vendor>mooreslab.ai</ipxact:vendor>
+  <ipxact:library>samples</ipxact:library>
+  <ipxact:name>axi2apb_bridge</ipxact:name>
+  <ipxact:version>1.0</ipxact:version>
+  <ipxact:description>AXI4-Lite to APB3 bridge optional control/status register block extracted from MAS_AXI_to_APB_Bridge.pdf. The MAS defines a 4 KB bridge control block at AXI_BASE + 0x0000 and an APB forwarded window starting at AXI_BASE + 0x1000. ERR_ADDR field granularity is not explicitly broken out in the PDF, so it is modeled here as one 32-bit read-only address field based on the register summary.</ipxact:description>
+
+  <ipxact:model>
+    <ipxact:memoryMaps>
+      <ipxact:memoryMap>
+        <ipxact:name>bridge_regs</ipxact:name>
+        <ipxact:addressUnitBits>8</ipxact:addressUnitBits>
+
+        <ipxact:addressBlock>
+          <ipxact:name>control_block</ipxact:name>
+          <ipxact:baseAddress>0x00000000</ipxact:baseAddress>
+          <ipxact:range>0x00001000</ipxact:range>
+          <ipxact:width>32</ipxact:width>
+          <ipxact:usage>register</ipxact:usage>
+          <ipxact:description>Optional bridge control/status registers implemented inside the bridge.</ipxact:description>
+
+          <ipxact:register>
+            <ipxact:name>ID</ipxact:name>
+            <ipxact:addressOffset>0x000</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-only</ipxact:access>
+            <ipxact:reset>
+              <ipxact:value>0xA2B30001</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Bridge identification and version.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>ID_VALUE</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>32</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0xA2B30001</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Constant bridge identification word from the MAS register summary.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <ipxact:register>
+            <ipxact:name>CTRL</ipxact:name>
+            <ipxact:addressOffset>0x004</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-write</ipxact:access>
+            <ipxact:reset>
+              <ipxact:value>0x00000001</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Enable control and timeout enable.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>ENABLE</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-write</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>1</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = bridge enabled; 0 = rejects requests with DECERR.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>TO_EN</ipxact:name>
+                <ipxact:bitOffset>1</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-write</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = enable timeout counter during APB access.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD0</ipxact:name>
+                <ipxact:bitOffset>2</ipxact:bitOffset>
+                <ipxact:bitWidth>6</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved, read as 0.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD1</ipxact:name>
+                <ipxact:bitOffset>8</ipxact:bitOffset>
+                <ipxact:bitWidth>24</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved, read as 0.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <ipxact:register>
+            <ipxact:name>TIMEOUT</ipxact:name>
+            <ipxact:addressOffset>0x008</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-write</ipxact:access>
+            <ipxact:reset>
+              <ipxact:value>0x00001000</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>APB timeout threshold in ACLK cycles.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>TO_CYCLES</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>16</ipxact:bitWidth>
+                <ipxact:access>read-write</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0x1000</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Timeout threshold in ACLK cycles while waiting for PREADY.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD</ipxact:name>
+                <ipxact:bitOffset>16</ipxact:bitOffset>
+                <ipxact:bitWidth>16</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <ipxact:register>
+            <ipxact:name>STATUS</ipxact:name>
+            <ipxact:addressOffset>0x00C</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-only</ipxact:access>
+            <ipxact:volatile>true</ipxact:volatile>
+            <ipxact:reset>
+              <ipxact:value>0x00000000</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Busy and last error summary.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>BUSY</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = transaction in progress.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>LAST_ERR_VALID</ipxact:name>
+                <ipxact:bitOffset>1</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = ERR_* registers contain a valid error record.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>LAST_ERR_CODE</ipxact:name>
+                <ipxact:bitOffset>2</ipxact:bitOffset>
+                <ipxact:bitWidth>2</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>00 = none, 01 = PSLVERR, 10 = DECERR, 11 = TIMEOUT.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD0</ipxact:name>
+                <ipxact:bitOffset>4</ipxact:bitOffset>
+                <ipxact:bitWidth>4</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD1</ipxact:name>
+                <ipxact:bitOffset>8</ipxact:bitOffset>
+                <ipxact:bitWidth>24</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <ipxact:register>
+            <ipxact:name>ERR_ADDR</ipxact:name>
+            <ipxact:addressOffset>0x010</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-only</ipxact:access>
+            <ipxact:volatile>true</ipxact:volatile>
+            <ipxact:reset>
+              <ipxact:value>0x00000000</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Address of the last errored transaction. Field modeled as one 32-bit value because the MAS register summary does not provide a finer field breakdown.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>ADDR</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>32</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0x00000000</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Latched AXI address for the last errored transaction.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+
+          <ipxact:register>
+            <ipxact:name>ERR_INFO</ipxact:name>
+            <ipxact:addressOffset>0x014</ipxact:addressOffset>
+            <ipxact:size>32</ipxact:size>
+            <ipxact:access>read-only</ipxact:access>
+            <ipxact:volatile>true</ipxact:volatile>
+            <ipxact:reset>
+              <ipxact:value>0x00000000</ipxact:value>
+            </ipxact:reset>
+            <ipxact:description>Last error type and flags.</ipxact:description>
+            <ipxact:fields>
+              <ipxact:field>
+                <ipxact:name>IS_WRITE</ipxact:name>
+                <ipxact:bitOffset>0</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = error occurred on a write; 0 = on a read.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>APB_PSLVERR</ipxact:name>
+                <ipxact:bitOffset>1</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Snapshot of PSLVERR.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>DECODE_ERR</ipxact:name>
+                <ipxact:bitOffset>2</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = address decode failure.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>TIMEOUT</ipxact:name>
+                <ipxact:bitOffset>3</ipxact:bitOffset>
+                <ipxact:bitWidth>1</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>1 = timeout waiting for PREADY.</ipxact:description>
+              </ipxact:field>
+              <ipxact:field>
+                <ipxact:name>RSVD</ipxact:name>
+                <ipxact:bitOffset>4</ipxact:bitOffset>
+                <ipxact:bitWidth>28</ipxact:bitWidth>
+                <ipxact:access>read-only</ipxact:access>
+                <ipxact:reset>
+                  <ipxact:value>0</ipxact:value>
+                </ipxact:reset>
+                <ipxact:description>Reserved.</ipxact:description>
+              </ipxact:field>
+            </ipxact:fields>
+          </ipxact:register>
+        </ipxact:addressBlock>
+      </ipxact:memoryMap>
+    </ipxact:memoryMaps>
+  </ipxact:model>
+</ipxact:component>
