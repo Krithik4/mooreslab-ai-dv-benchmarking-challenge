@@ -27,8 +27,9 @@ project rules.
 - All five samples are extracted into `ref/` and hash-verified (see each `docs/README.md`).
 - The design MAS and register files have been read, and first-pass ambiguities are
   recorded per design. The ARM protocol PDFs are not yet read in full.
-- No testbench exists yet. Next step: install and probe Verilator plus UVM, which are
-  **not installed** now (Icarus Verilog 12 is present).
+- No testbench exists yet. Tools: OSS CAD Suite 20260914 (`~/oss-cad-suite/bin`),
+  including Verilator 5.053 devel, Icarus 14, and slang 11. No UVM library is
+  installed yet. Next step: fetch a pinned UVM source and probe Verilator's support.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

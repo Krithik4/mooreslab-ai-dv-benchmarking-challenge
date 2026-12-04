@@ -87,10 +87,13 @@ day building a new framework or silently abandoning correctness checks.
    `<design>/docs/README.md`. Do not invent missing specification details from
    marketing descriptions.
 
-Observed Dec 4 (WSL Ubuntu 24.04): **Verilator is not installed.** Icarus Verilog
-12.0, g++ 13.3, GNU Make 4.3, and Python 3.12 are present. No commercial simulator,
-UVM library, slang, or Verible was found. Phase zero must install a pinned
-Verilator 5.x and a UVM source, then probe them before any architecture decision.
+Observed Dec 4 (WSL Ubuntu 24.04): the tools come from OSS CAD Suite build 20260914
+in `~/oss-cad-suite/bin`, which is on PATH only through `~/.bashrc`. Makefiles must
+not rely on a non-interactive shell's PATH. Versions: Verilator 5.053 devel
+(v5.052-80-g0bad0faca), Icarus Verilog 14.0 devel, slang 11.0, Yosys 0.69, plus
+SymbiYosys, cocotb, and GTKWave/Surfer. System tools: g++ 13.3, GNU Make 4.3,
+Python 3.12; `/usr/bin/iverilog` is 12.0. No UVM library was found. Phase zero must
+fetch a pinned UVM source and probe Verilator's support before any architecture decision.
 
 Verilator's published documentation describes partial SVA/functional-coverage
 support and mostly two-state simulation. Test our installed version. An X/Z check
