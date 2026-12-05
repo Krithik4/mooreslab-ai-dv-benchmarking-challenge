@@ -1,5 +1,7 @@
 // Tests. Each run ends with a completion check: any UVM_ERROR/UVM_FATAL
-// (scoreboard, assertions) or too few received frames makes the run exit nonzero.
+// (scoreboard, assertions, illegal coverage bin) or fewer valid frames than
+// the test's minimum makes the run exit nonzero. Every test prints the
+// requirements it targets (reqs()); docs/testplan.md has the per-test table.
 
 class srx_base_test extends uvm_test;
   `uvm_component_utils(srx_base_test)
@@ -10,12 +12,22 @@ class srx_base_test extends uvm_test;
     super.new(name, parent);
   endfunction
 
+  // Requirements this test targets, and the fewest valid frames (done
+  // pulses) it must see to count as having checked anything.
+  virtual function string reqs();
+    return "";
+  endfunction
+  virtual function int unsigned min_frames();
+    return 1;
+  endfunction
+
   function void build_phase(uvm_phase phase);
     srx_fatal_exit_catcher fc = new();
     uvm_report_cb::add(null, fc);
     cfg = srx_cfg::type_id::create("cfg");
     if (!uvm_config_db#(virtual srx_if)::get(this, "", "vif", cfg.vif))
       `uvm_fatal("SRX_CFG", "no virtual interface")
+    cfg.min_done_frames = min_frames();
     uvm_config_db#(srx_cfg)::set(this, "*", "cfg", cfg);
     env = srx_env::type_id::create("env", this);
     uvm_top.set_timeout(20ms, 0);
@@ -26,6 +38,7 @@ class srx_base_test extends uvm_test;
     int unsigned seed;
     if ($value$plusargs("verilator+seed+%d", seed))
       `uvm_info("SRX_TEST", $sformatf("seed=%0d", seed), UVM_NONE)
+    `uvm_info("SRX_TEST", $sformatf("%s reqs=%s min_frames=%0d", get_type_name(), reqs(), min_frames()), UVM_NONE)
     phase.raise_objection(this);
     rs.start(env.agent.sqr);
     body();
@@ -44,11 +57,14 @@ class srx_base_test extends uvm_test;
   endfunction
 endclass
 
+// Smoke: ten good frames with gaps, START slot 0. Bring-up check.
 class srx_smoke_test extends srx_base_test;
   `uvm_component_utils(srx_smoke_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "001,002,003,004"; endfunction
+  function int unsigned min_frames(); return 10; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
     s.n_frames = 10; s.b2b_pct = 0; s.random_slot = 0;
@@ -56,87 +72,138 @@ class srx_smoke_test extends srx_base_test;
   endtask
 endclass
 
+// MAS §17 example frames (re-timed per D1).
 class srx_spec_example_test extends srx_base_test;
   `uvm_component_utils(srx_spec_example_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "002,003,004,005,008"; endfunction
+  function int unsigned min_frames(); return 3; endfunction
   task body();
     srx_spec_example_seq s = srx_spec_example_seq::type_id::create("s");
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// SRX-REQ-003: all 256 byte values, good parity.
+// All 256 byte values, good parity, mixed gaps.
 class srx_all_bytes_test extends srx_base_test;
   `uvm_component_utils(srx_all_bytes_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "003,004,008,010"; endfunction
+  function int unsigned min_frames(); return 256; endfunction
   task body();
     srx_all_bytes_seq s = srx_all_bytes_seq::type_id::create("s");
-    cfg.min_done_frames = 256;
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// SRX-REQ-005: parity errors mixed with good frames.
+// The corner data patterns in every outcome, then parity errors at 60%
+// (outside the random range 0-40).
 class srx_parity_error_test extends srx_base_test;
   `uvm_component_utils(srx_parity_error_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "003,005,006,007"; endfunction
+  function int unsigned min_frames(); return 30; endfunction
   task body();
+    srx_corner_seq c = srx_corner_seq::type_id::create("c");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
-    s.n_frames = 150; s.bad_parity_pct = 40;
+    c.start(env.agent.sqr);
+    s.n_frames = 150; s.bad_parity_pct = 60;
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// SRX-REQ-006: missing stop bits of several lengths, recovery afterwards.
+// Missing stop bits at 50% (outside 0-30), lengths 1-6, plus some parity errors.
 class srx_stop_error_test extends srx_base_test;
   `uvm_component_utils(srx_stop_error_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "006,011"; endfunction
+  function int unsigned min_frames(); return 30; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
-    s.n_frames = 150; s.bad_stop_pct = 40; s.bad_parity_pct = 15;
+    s.n_frames = 150; s.bad_stop_pct = 50; s.bad_parity_pct = 15;
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// SRX-REQ-008: back-to-back frames (no idle between stop and next start).
+// Every frame back to back (100%, outside 0-90).
 class srx_back_to_back_test extends srx_base_test;
   `uvm_component_utils(srx_back_to_back_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "008"; endfunction
+  function int unsigned min_frames(); return 200; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
-    s.n_frames = 200; s.b2b_pct = 90;
+    s.n_frames = 200; s.b2b_pct = 100;
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// SRX-REQ-009: reset in each FSM phase.
+// Directed resets in every phase, lengths and release values; then random
+// frames cut by resets at 20% (outside 0-5).
 class srx_reset_test extends srx_base_test;
   `uvm_component_utils(srx_reset_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "009"; endfunction
+  function int unsigned min_frames(); return 40; endfunction
   task body();
-    srx_reset_phase_seq s = srx_reset_phase_seq::type_id::create("s");
+    srx_reset_phase_seq p = srx_reset_phase_seq::type_id::create("p");
+    srx_frames_seq s = srx_frames_seq::type_id::create("s");
+    p.start(env.agent.sqr);
+    s.n_frames = 100; s.reset_pct = 20; s.b2b_pct = 40; s.bad_parity_pct = 10; s.bad_stop_pct = 10;
     s.start(env.agent.sqr);
   endtask
 endclass
 
-// Random line bits (false starts, breaks), then clean frames to prove recovery.
+// A start bit immediately after each kind of invalid frame (D6). The
+// bad-parity case exposes SRX-BUG-001; the regression waives it at the
+// compare and counts it (waived_bug001=).
+class srx_invalid_b2b_test extends srx_base_test;
+  `uvm_component_utils(srx_invalid_b2b_test)
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  function string reqs(); return "006,007,008,011"; endfunction
+  function int unsigned min_frames(); return 16; endfunction
+  task body();
+    srx_invalid_b2b_seq s = srx_invalid_b2b_seq::type_id::create("s");
+    s.start(env.agent.sqr);
+  endtask
+endclass
+
+// Long line breaks (40 low cycles) after each kind of frame, then recovery.
+class srx_line_break_test extends srx_base_test;
+  `uvm_component_utils(srx_line_break_test)
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  function string reqs(); return "006,007,011"; endfunction
+  function int unsigned min_frames(); return 5; endfunction
+  task body();
+    srx_line_break_seq s = srx_line_break_seq::type_id::create("s");
+    s.start(env.agent.sqr);
+  endtask
+endclass
+
+// Random line bits (false starts, short breaks), then clean frames.
 class srx_noise_test extends srx_base_test;
   `uvm_component_utils(srx_noise_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "001,006,011"; endfunction
+  function int unsigned min_frames(); return 15; endfunction
   task body();
     srx_noise_seq n = srx_noise_seq::type_id::create("n");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -146,27 +213,33 @@ class srx_noise_test extends srx_base_test;
   endtask
 endclass
 
+// Six segments of 80 frames, knobs drawn by randomize() within c_ranges
+// (including starts right after invalid frames and mid-frame resets).
 class srx_random_test extends srx_base_test;
   `uvm_component_utils(srx_random_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "001-011"; endfunction
+  function int unsigned min_frames(); return 150; endfunction
   task body();
     repeat (6) begin
       srx_frames_seq s = srx_frames_seq::type_id::create("s");
-      s.n_frames = 80; s.bad_parity_pct = $urandom_range(0, 40);
-      s.bad_stop_pct = $urandom_range(0, 30); s.b2b_pct = $urandom_range(0, 90);
+      s.n_frames = 80;
+      if (s.randomize() == 0) `uvm_fatal("SRX_RAND", "knob randomize failed")
       s.start(env.agent.sqr);
     end
   endtask
 endclass
 
-// Expected-defect reproduction (SRX-BUG-001), excluded from the regression.
+// Expected-defect reproduction (SRX-BUG-001), run without the waiver by
+// make known-bug and by the regression as a tracked expected failure.
 class srx_parity_b2b_test extends srx_base_test;
   `uvm_component_utils(srx_parity_b2b_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function string reqs(); return "007"; endfunction
   task body();
     srx_parity_b2b_seq s = srx_parity_b2b_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -179,11 +252,9 @@ class srx_model_selftest extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function void build_phase(uvm_phase phase);
-    super.build_phase(phase);
-    cfg.min_done_frames = 0;
-  endfunction
-  // Feed line bits; return the cycle index (after the last bit) where done rose, or -1.
+  function string reqs(); return "model"; endfunction
+  function int unsigned min_frames(); return 0; endfunction
+  // Feed line bits; return the bit index where done rose, or -1.
   function int run_bits(srx_ref_model m, string bits, output bit [7:0] b);
     m.step(1'b1, 1'b1);
     foreach (bits[i]) begin
@@ -206,6 +277,10 @@ class srx_model_selftest extends srx_base_test;
     // Same frame with the parity bit flipped (0), good stop, idle: no done.
     at = run_bits(m, "00110100100111", b);
     if (at != -1) `uvm_error("SRX_MODEL_SELFTEST", "bad parity produced done")
+    // Bad parity, good stop, then a 0 at once: the spec holds WAIT_STOP (D6/SRX-REQ-007).
+    at = run_bits(m, "0011010010010", b);
+    if (at != -1 || m.state != S_WAIT_STOP)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("bad parity then 0: state %s, not WAIT_STOP", m.state.name()))
     // Good parity but the stop bit missing for two cycles, then high: no done, back in IDLE.
     at = run_bits(m, "00110100101001", b);
     if (at != -1 || m.state != S_IDLE) `uvm_error("SRX_MODEL_SELFTEST", "missing stop not handled")

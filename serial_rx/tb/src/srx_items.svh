@@ -39,7 +39,7 @@ class srx_frame extends uvm_object;
   function new(string name = "srx_frame");
     super.new(name);
   endfunction
-  // Line bits, one per cycle (D10, testplan): start, START slot, 8 data LSB
+  // Line bits, one per cycle (D1, testplan): start, START slot, 8 data LSB
   // first, parity, stop (or stop_low zeros then the line returns high), idle.
   function void to_bits(ref bit q[$]);
     q.push_back(1'b0);

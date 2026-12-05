@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Regression: every test x seed must pass, with the SRX-BUG-001 waiver on.
-# Exit status: 0 only if every run passed.
+# Regression: every test x seed must pass, with the SRX-BUG-001 waiver on
+# (applied at the scoreboard compare and counted, docs/testplan.md D7). The
+# unwaived reproduction runs too, as a tracked expected failure: it must fail
+# with SRX_SB_MISMATCH while the RTL keeps the defect.
+# Exit status: 0 only if every run behaved as expected.
 #   regress.sh "<tests>" "<seeds>"
 set -u
 cd "$(dirname "$0")/.."
@@ -12,5 +15,7 @@ for t in $tests; do
     scripts/run_test.sh build/default "$t" "$s" pass +waive_SRX_BUG_001 || fails=$((fails + 1))
   done
 done
-echo "REGRESSION: $runs runs, $fails failed"
+runs=$((runs + 1))
+scripts/run_test.sh build/default srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH || fails=$((fails + 1))
+echo "REGRESSION: $runs runs (1 expected failure: SRX-BUG-001), $fails not as expected"
 [ "$fails" -eq 0 ]

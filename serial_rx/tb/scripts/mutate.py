@@ -23,15 +23,15 @@ MUTANTS = {
         "bits shifted MSB first instead of LSB first (SRX-REQ-003)"),
     "M2_even_parity": (
         "if (in == 1'b1 && odd_parity == 1'b1) begin", "if (in == 1'b1 && odd_parity == 1'b0) begin",
-        "srx_smoke_test", 1, "SRX_SB_MISMATCH",
+        "srx_smoke_test", 1, "a_stop_valid",
         "accepts even parity instead of odd (SRX-REQ-005)"),
     "M3_stop_bit_ignored": (
         "if (in == 1'b1 && odd_parity == 1'b1) begin", "if (odd_parity == 1'b1) begin",
-        "srx_stop_error_test", 1, "a_done_after_stop",
+        "srx_stop_error_test", 1, "a_stop_missing",
         "done raised although the stop bit is 0 (SRX-REQ-006)"),
     "M4_seven_data_bits": (
         "if (bit_count == 4'd7)", "if (bit_count == 4'd6)",
-        "srx_smoke_test", 1, "a_frame_sequence",
+        "srx_smoke_test", 1, "a_data_continue",
         "DATA ends after 7 bits (SRX-REQ-002)"),
     "M5_done_sticks": (
         "done         <= 1'b0;\n            parity_reset <= 1'b0;", "parity_reset <= 1'b0;",
@@ -45,8 +45,17 @@ MUTANTS = {
     "M7_parity_not_restarted": (
         "if (in == 1'b0)\n                        parity_reset <= 1'b1;",
         "if (1'b0)\n                        parity_reset <= 1'b1;",
-        "srx_random_test", 1, "SRX_SB_MISMATCH",
+        "srx_random_test", 1, "a_parity_matches",
         "parity accumulator not cleared at the start bit (SRX-REQ-005)"),
+    "M8_shift_in_parity": (
+        "// No need to store it in out_byte.",
+        "out_byte <= {in, out_byte[7:1]};",
+        "srx_smoke_test", 1, "a_done_byte",
+        "the parity bit is shifted into out_byte as well (SRX-REQ-003)"),
+    "M9_reset_ignored_in_stop": (
+        "if (reset) begin", "if (reset && state != STOP) begin",
+        "srx_reset_test", 1, "a_reset",
+        "a reset in the STOP cycle is ignored (SRX-REQ-009)"),
 }
 
 
@@ -56,7 +65,9 @@ def run(cmd):
 
 def main():
     missed = 0
-    for name, (orig, mut, test, seed, sig, what) in MUTANTS.items():
+    only = set(sys.argv[1:])          # optional: mutant names to run
+    todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
+    for name, (orig, mut, test, seed, sig, what) in todo.items():
         mdir = TB / "build" / "mut" / name
         rtl_copy = mdir / "ref" / "rtl"
         if rtl_copy.exists():
@@ -83,7 +94,7 @@ def main():
         ok = r.returncode == 0
         print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
         missed += not ok
-    print(f"CHECKERS: {len(MUTANTS) - missed}/{len(MUTANTS)} mutants detected by the intended checker")
+    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker")
     sys.exit(missed)
 
 

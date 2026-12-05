@@ -2,8 +2,10 @@
 #
 #   make build                                    compile
 #   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests, known-defect waiver on
+#   make regress  [SEEDS="1 7 42"]                 all tests, known-defect waiver on, plus the
+#                                                  unwaived SRX-BUG-001 run as a tracked expected failure
 #   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
+#   make cov-summary                               coverage merged over all runs, with holes
 #   make checkers                                  mutation / checker-efficacy runs
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
@@ -24,9 +26,11 @@ RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 
 TB_SRCS := src/srx_if.sv src/srx_pkg.sv src/srx_sva.sv src/tb_top.sv
-TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt
+TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
-TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+# --coverage-user: every run writes its covergroup bins and cover-property hits
+# to <test>_s<seed>.dat, merged by scripts/cov_merge.py (make cov-summary).
+TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR)
 
 TEST    ?= srx_smoke_test
@@ -34,9 +38,9 @@ SEED    ?= 1
 SEEDS   ?= 1 7 42
 TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_all_bytes_test \
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
-           srx_noise_test srx_random_test
+           srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
-.PHONY: build run regress known-bug checkers clean
+.PHONY: build run regress known-bug cov-summary checkers clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -59,6 +63,9 @@ regress: build
 known-bug: build
 	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
 	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log && echo "      a_stop_bad_parity also fired"
+
+cov-summary:
+	@python3 -I scripts/cov_merge.py $(BUILD)
 
 checkers:
 	@python3 -I scripts/mutate.py

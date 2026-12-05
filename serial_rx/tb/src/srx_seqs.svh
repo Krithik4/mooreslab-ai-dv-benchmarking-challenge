@@ -1,4 +1,6 @@
 // Sequence library. Items are single line bits; frames are expanded here.
+// Frame layout on the line (D1): start bit, START slot (not examined), 8 data
+// bits LSB first, parity, stop (or stop_low zeros, then the line returns high).
 
 class srx_base_seq extends uvm_sequence #(srx_bit_item);
   `uvm_object_utils(srx_base_seq)
@@ -32,6 +34,11 @@ class srx_base_seq extends uvm_sequence #(srx_bit_item);
   task idle(int unsigned cycles);
     repeat (cycles) send_bit(1'b1);
   endtask
+
+  // Synchronous reset for `cycles` edges with the line at `line` (MAS §10.3).
+  task reset(int unsigned cycles = 2, bit line = 1'b1);
+    repeat (cycles) send_bit(line, 1'b1);
+  endtask
 endclass
 
 class srx_reset_seq extends srx_base_seq;
@@ -42,39 +49,68 @@ class srx_reset_seq extends srx_base_seq;
     super.new(name);
   endfunction
   task body();
-    repeat (cycles) send_bit(line, 1'b1);
+    reset(cycles, line);
   endtask
 endclass
 
-// Constrained-random frames; knobs are percentages.
+// Constrained-random frames. The knobs are percentages; they are rand with
+// legal ranges, so srx_random_test randomizes them and the focused tests set
+// values outside those ranges (testplan.md, per-test table). Per-frame draws
+// use $urandom_range because `dist` weights are ignored (toolchain.md rule 8).
 class srx_frames_seq extends srx_base_seq;
   `uvm_object_utils(srx_frames_seq)
-  int unsigned n_frames       = 50;
-  int unsigned bad_parity_pct = 0;
-  int unsigned bad_stop_pct   = 0;
-  int unsigned b2b_pct        = 30;   // back-to-back (no idle after stop)
-  bit          random_slot    = 1;    // randomize the START-cycle line value
+  int unsigned      n_frames          = 50;
+  rand int unsigned bad_parity_pct    = 0;
+  rand int unsigned bad_stop_pct      = 0;
+  rand int unsigned b2b_pct           = 30;   // no idle after the stop bit
+  rand bit          b2b_after_invalid = 0;    // allow a start bit right after an invalid frame (D6)
+  rand int unsigned reset_pct         = 0;    // frames cut by a reset at a random bit
+  bit               random_slot       = 1;    // randomize the START-cycle line value
+  constraint c_ranges {
+    bad_parity_pct inside {[0:40]};
+    bad_stop_pct   inside {[0:30]};
+    b2b_pct        inside {[0:90]};
+    reset_pct      inside {[0:5]};
+  }
   function new(string name = "srx_frames_seq");
     super.new(name);
   endfunction
+  function string knobs();
+    return $sformatf("frames=%0d bad_parity=%0d bad_stop=%0d b2b=%0d b2b_after_invalid=%0b reset=%0d slot=%0b",
+                     n_frames, bad_parity_pct, bad_stop_pct, b2b_pct, b2b_after_invalid, reset_pct, random_slot);
+  endfunction
   task body();
+    `uvm_info("SRX_SEQ", {"frames ", knobs()}, UVM_LOW)
     repeat (n_frames) begin
       srx_frame f = srx_frame::type_id::create("f");
-      if (!f.randomize()) `uvm_fatal("SRX_RAND", "frame randomize failed")
+      if (f.randomize() == 0) `uvm_fatal("SRX_RAND", "frame randomize failed")
       f.bad_parity = srx_chance(bad_parity_pct);
       f.stop_low   = srx_chance(bad_stop_pct) ? $urandom_range(1, 6) : 0;
       f.idle_after = srx_chance(b2b_pct) ? 0 : $urandom_range(1, 8);
       if (!random_slot) f.start_slot = 0;
-      // D5: a frame right after an invalid frame is ambiguous only through
-      // the RTL deviation SRX-BUG-001; keep one idle cycle there in normal runs.
-      if ((f.bad_parity || f.stop_low != 0) && f.idle_after == 0) f.idle_after = 1;
-      send_frame(f);
+      // D6: without b2b_after_invalid, keep one idle cycle after an invalid
+      // frame (with a bad-parity frame, a start bit right after it is where
+      // SRX-BUG-001 shows).
+      if (!b2b_after_invalid && (f.bad_parity || f.stop_low != 0) && f.idle_after == 0)
+        f.idle_after = 1;
+      if (srx_chance(reset_pct)) begin
+        // SRX-REQ-009: cut the frame by a reset at a random bit, 1-4 cycles
+        // long, with a random line value; the next frame may start at release.
+        bit q[$];
+        int unsigned cut;
+        f.to_bits(q);
+        cut = $urandom_range(q.size() - 1);
+        for (int i = 0; i < cut; i++) send_bit(q[i]);
+        reset($urandom_range(1, 4), 1'($urandom_range(1)));
+        idle($urandom_range(0, 2));
+      end else
+        send_frame(f);
     end
     idle(3);
   endtask
 endclass
 
-// Every byte value, good parity, back to back and with gaps.
+// SRX-REQ-003: every byte value, good parity, back to back and with gaps.
 class srx_all_bytes_seq extends srx_base_seq;
   `uvm_object_utils(srx_all_bytes_seq)
   function new(string name = "srx_all_bytes_seq");
@@ -86,7 +122,7 @@ class srx_all_bytes_seq extends srx_base_seq;
   endtask
 endclass
 
-// Random line noise: arbitrary bits, including false starts and breaks.
+// SRX-REQ-001/011: random line bits (false starts, breaks of a few cycles).
 class srx_noise_seq extends srx_base_seq;
   `uvm_object_utils(srx_noise_seq)
   int unsigned cycles = 2000;
@@ -97,6 +133,25 @@ class srx_noise_seq extends srx_base_seq;
   task body();
     repeat (cycles) send_bit(srx_chance(one_pct));
     idle(15);
+  endtask
+endclass
+
+// SRX-REQ-003/005/006/008: the corner data patterns (0x00, 0xFF, 0x55, 0xAA)
+// in every outcome, after a long first gap (first frame after reset).
+class srx_corner_seq extends srx_base_seq;
+  `uvm_object_utils(srx_corner_seq)
+  function new(string name = "srx_corner_seq");
+    super.new(name);
+  endfunction
+  task body();
+    bit [7:0] pats[4] = '{8'h00, 8'hFF, 8'h55, 8'hAA};
+    idle(6);
+    foreach (pats[k]) begin
+      frame(pats[k], 0, 0, k[0], 2);   // valid
+      frame(pats[k], 1, 0, k[0], 2);   // parity error
+      frame(pats[k], 0, 2, k[0], 2);   // stop error
+      frame(pats[k], 1, 3, k[0], 2);   // both
+    end
   endtask
 endclass
 
@@ -116,26 +171,97 @@ class srx_spec_example_seq extends srx_base_seq;
   endtask
 endclass
 
-// SRX-REQ-009: a reset landing in each FSM phase, then a clean frame.
+// SRX-REQ-009: a reset landing in every phase, of several lengths, released
+// with the line high or low; a clean frame after each proves recovery.
 class srx_reset_phase_seq extends srx_base_seq;
   `uvm_object_utils(srx_reset_phase_seq)
   function new(string name = "srx_reset_phase_seq");
     super.new(name);
   endfunction
+  // Send the first `offset` bits of a frame, then reset in bit `offset`.
+  task cut(bit [7:0] data, int unsigned stop_low, int unsigned offset, int unsigned len, bit line);
+    srx_frame f = srx_frame::type_id::create("f");
+    bit q[$];
+    f.data = data; f.bad_parity = 0; f.stop_low = stop_low; f.start_slot = 0; f.idle_after = 2;
+    f.to_bits(q);
+    for (int i = 0; i < offset; i++) send_bit(q[i]);
+    reset(len, line);
+  endtask
   task body();
-    // Offsets into a frame (cycle 0 = start bit): IDLE(before), START, DATA,
-    // PARITY, STOP, WAIT_STOP (missing stop).
-    int offsets[] = '{0, 1, 2, 6, 10, 11, 13};
-    foreach (offsets[k]) begin
-      srx_frame f = srx_frame::type_id::create("f");
-      bit q[$];
-      f.data = 8'h3c; f.bad_parity = 0; f.stop_low = 3; f.start_slot = 0; f.idle_after = 2;
-      f.to_bits(q);
-      for (int i = 0; i < offsets[k]; i++) send_bit(q[i]);
-      send_bit(q[offsets[k]], 1'b1);   // reset asserted in this cycle
+    // A: bit offsets (0 = start bit) into a frame whose stop bit is missing
+    // for 3 cycles: IDLE (start bit), START, DATA (first, middle), PARITY,
+    // STOP with the line low, WAIT_STOP.
+    int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13};
+    // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
+    int b_offsets[] = '{11, 12};
+    foreach (a_offsets[k]) begin
+      cut(8'h3c, 3, a_offsets[k], 1, 1'b1);
       idle(2);
       frame(8'ha5 ^ 8'(k));
     end
+    foreach (b_offsets[k]) begin
+      cut(8'h3c, 0, b_offsets[k], 1, 1'b1);
+      idle(2);
+      frame(8'h5a ^ 8'(k));
+    end
+    // C: reset lengths 1, 2, 3, 5 in DATA, released with the line low (the
+    // next frame's start bit is the first bit after reset) or high.
+    begin
+      int unsigned lens[6]  = '{1, 1, 2, 3, 5, 5};
+      bit          lines[6] = '{0, 1, 1, 0, 0, 1};
+      foreach (lens[k]) begin
+        cut(8'hc3, 0, 4, lens[k], lines[k]);
+        if (lines[k]) idle(1);
+        frame(8'h99 ^ 8'(k), 0, 0, 0, 2);
+      end
+    end
+  endtask
+endclass
+
+// SRX-REQ-006/007 (D6): a start bit right after each kind of invalid frame.
+// After a stop error the line goes high for one cycle (WAIT_STOP -> IDLE),
+// then the next start bit follows. After a bad-parity frame with a good stop
+// bit, the next start bit follows the stop bit directly: MAS §6 holds
+// WAIT_STOP there, so that frame is lost; the RTL accepts it (SRX-BUG-001,
+// waived and counted in the regression, unwaived in make known-bug).
+class srx_invalid_b2b_seq extends srx_base_seq;
+  `uvm_object_utils(srx_invalid_b2b_seq)
+  function new(string name = "srx_invalid_b2b_seq");
+    super.new(name);
+  endfunction
+  task body();
+    idle(2);
+    for (int k = 0; k < 8; k++) begin
+      frame(8'h20 + 8'(k), 0, 1 + k % 4, 0, 0);   // stop error, then start at once
+      frame(8'h40 + 8'(k), 1, 2, 0, 0);           // parity and stop error, then start at once
+      frame(8'h60 + 8'(k), 0, 0, 1, 2);           // valid frame after the recovery
+      frame(8'h80 + 8'(k), 1, 0, 0, 0);           // bad parity, good stop, start at once
+      frame(8'ha0 + 8'(k), 0, 0, 0, 3);
+    end
+  endtask
+endclass
+
+// SRX-REQ-006/011: long line breaks (line held low for many cycles) after
+// each kind of frame, then clean frames to prove recovery.
+class srx_line_break_seq extends srx_base_seq;
+  `uvm_object_utils(srx_line_break_seq)
+  int unsigned break_len = 40;
+  function new(string name = "srx_line_break_seq");
+    super.new(name);
+  endfunction
+  task brk();
+    repeat (break_len) send_bit(1'b0);
+    idle(3);
+  endtask
+  task body();
+    idle(2);
+    frame(8'h11, 0, 0, 0, 2);
+    brk();                                   // from IDLE: an all-zero "frame", then WAIT_STOP
+    frame(8'h22, 0, break_len, 0, 2);        // stop error held for the break
+    frame(8'h33, 1, break_len, 0, 2);        // parity and stop error held for the break
+    frame(8'h44, 1, 0, 0, 0);                // bad parity, good stop ...
+    brk();                                   // ... then the break
+    repeat (4) frame(8'h55, 0, 0, 0, 1);
   endtask
 endclass
 
