@@ -1,6 +1,63 @@
 # Weighted Round Robin Arbiter
 
-Status: inputs extracted and spec read. No testbench yet.
+Status: toolchain probe complete (applies to all five designs). No arbiter testbench yet.
+
+## Toolchain probe (`../tb/probe/`, run 2026-12-04)
+
+Command: `make -C arbiter/tb probe`. It runs from a clean build in a minimal
+environment (`env -i HOME=$HOME PATH=/usr/bin:/bin`), returns rc=0, and takes about
+176 s. About 80 s of that is the UVM compile.
+
+| Item | Value |
+| --- | --- |
+| Simulator | Verilator 5.053 devel, rev v5.052-80-g0bad0faca, from OSS CAD Suite 20260914 at `~/oss-cad-suite` |
+| UVM | IEEE 1800.2-2020 3.2, the Verilator-adapted flat package `uvm_pkg_all_v2020_3_2_dpi.svh` (Apache-2.0), SHA-256 `fe3d2952…41db4` |
+| UVM location | outside the repo: `~/tools/verilator-src/test_regress/t/uvm`, a clone of github.com/verilator/verilator at commit `0bad0fac` (matches the installed build). Recreate with `git clone https://github.com/verilator/verilator ~/tools/verilator-src && git -C ~/tools/verilator-src checkout 0bad0fac` |
+| Solver | `randomize()` calls `z3` from PATH. The Makefile exports `~/oss-cad-suite/bin` |
+
+What each probe checks, all observed passing:
+- `probe_features.sv`: interface and clocking block, constrained class
+  randomization under two seeds, a concurrent assertion, a cover property,
+  covergroup sampling with `iff`, VCD trace. With `+BAD`, an assertion failure exits rc=1.
+- `probe_cov.sv`: partial coverage is 25.0. Cross totals are bin-weighted. With
+  `+ILLEGAL`, an illegal-bin hit exits rc=1.
+- `sva_probe.py`: 16 deliberately violated properties. The table below pins down
+  which constructs are enforced.
+- `probe_uvm.sv`: sequence, sequencer, driver, virtual interface, passive monitor,
+  analysis port, scoreboard, factory, config_db, objections, and the report server.
+  A clean run exits rc=0. `+BAD` (UVM_ERROR) and `+FATAL` (UVM_FATAL) each exit rc=1.
+
+SVA results (each property was violated on purpose):
+
+| Enforced | Not usable |
+| --- | --- |
+| `\|->`, `\|=>`, `##[m:n]`, `$rose/$fell/$stable`, `$past(x,n)`, `throughout`, local variables, `[*n]`, `$onehot0`, `s_eventually`, `bind` | `[->n]` goto compiles but misses a real violation; `strong(...)` and `[=n]` are rejected |
+
+Weak `##[1:$]` correctly stays silent when the simulation ends, as the standard specifies.
+
+Tool limitations, and the coding rules they force on every environment:
+1. **A UVM_FATAL, including a UVM timeout, exits 0 by default.** Every test
+   registers a report catcher that turns UVM_FATAL into `$fatal(1)`, and checks
+   the UVM_ERROR/UVM_FATAL counts in `report_phase`.
+2. **`+verilator+error+limit+N` hides failures:** past the first error, the run
+   exits 0. Never raise it.
+3. Use `get_inst_coverage()`. Type-level `get_coverage()` always returns 0, and
+   per-coverpoint `cg.cp.get_coverage()` does not compile. Covergroup totals are
+   bin-weighted, not the IEEE average of coverpoints.
+4. Copy a covergroup method result into a variable before passing it to a task.
+   Passing it directly crashes the compiler ("internal fault").
+5. Two-state simulation: X/Z are not modeled, so `$isunknown` checks prove nothing here.
+6. Avoid `[->n]`, `[=n]` and `strong()`. Use `s_eventually` plus end-of-test drain checks.
+7. Avoid `uvm_field_*` macros. They expand into width-mismatched code; write
+   `convert2string`/`do_compare` by hand instead.
+8. A comment whose first word is "verilator" is parsed as a directive.
+9. FST tracing needs `liblz4-dev`, which is not installed. VCD is used instead.
+10. Lint false positives are waived narrowly in `tb/waivers.vlt` (covergroup-generated
+    names only). The remaining probe warnings concern class fields set from another
+    class and interface signals reached through a virtual interface.
+
+Decision: build every environment as SystemVerilog UVM on this Verilator, with SVA
+bound to the DUT and covergroups in source, following the rules above.
 
 ## Supplied inputs (`../ref/`)
 

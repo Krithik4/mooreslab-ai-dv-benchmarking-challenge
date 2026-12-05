@@ -27,9 +27,13 @@ project rules.
 - All five samples are extracted into `ref/` and hash-verified (see each `docs/README.md`).
 - The design MAS and register files have been read, and first-pass ambiguities are
   recorded per design. The ARM protocol PDFs are not yet read in full.
-- No testbench exists yet. Tools: OSS CAD Suite 20260914 (`~/oss-cad-suite/bin`),
-  including Verilator 5.053 devel, Icarus 14, and slang 11. No UVM library is
-  installed yet. Next step: fetch a pinned UVM source and probe Verilator's support.
+- Toolchain probe passes (`make -C arbiter/tb probe`): UVM 1800.2-2020 runs on
+  Verilator 5.053 (OSS CAD Suite 20260914). Limitations and the coding rules they
+  require are in `arbiter/docs/README.md`.
+- Setup on a new machine: OSS CAD Suite in `~/oss-cad-suite`, plus
+  `git clone https://github.com/verilator/verilator ~/tools/verilator-src && git -C ~/tools/verilator-src checkout 0bad0fac`
+  for the UVM package.
+- Next: the arbiter baseline testbench.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

@@ -92,8 +92,15 @@ in `~/oss-cad-suite/bin`, which is on PATH only through `~/.bashrc`. Makefiles m
 not rely on a non-interactive shell's PATH. Versions: Verilator 5.053 devel
 (v5.052-80-g0bad0faca), Icarus Verilog 14.0 devel, slang 11.0, Yosys 0.69, plus
 SymbiYosys, cocotb, and GTKWave/Surfer. System tools: g++ 13.3, GNU Make 4.3,
-Python 3.12; `/usr/bin/iverilog` is 12.0. No UVM library was found. Phase zero must
-fetch a pinned UVM source and probe Verilator's support before any architecture decision.
+Python 3.12; `/usr/bin/iverilog` is 12.0.
+
+Phase zero done Dec 4. The probe passes: `make -C arbiter/tb probe`, with results in
+`arbiter/docs/README.md`. Architecture decision: SystemVerilog UVM (IEEE 1800.2-2020
+3.2, the Verilator-adapted package from Verilator's source at the installed
+revision, kept outside the repo in `~/tools/`) on Verilator 5.053, with bound SVA and
+source covergroups. Required guards: a UVM_FATAL-to-`$fatal` report catcher and an
+error-count check in every test, because a UVM_FATAL otherwise exits 0; never raise
+the Verilator error limit; use `get_inst_coverage()`; avoid `[->n]`, `[=n]` and `strong()`.
 
 Verilator's published documentation describes partial SVA/functional-coverage
 support and mostly two-state simulation. Test our installed version. An X/Z check

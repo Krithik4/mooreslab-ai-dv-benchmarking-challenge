@@ -1,0 +1,11 @@
+`verilator_config
+// Lint waivers for false positives of the installed tool (5.053 devel).
+// Covergroups are expanded into generated members that are then linted;
+// these match only those generated names, not user signals.
+lint_off -rule UNDRIVEN     -file "*" -match "*Signal is not driven: '__Vint'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Signal is not driven, nor used: '__Vint'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Signal is not driven, nor used: 'option'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Signal is not driven, nor used: 'type_option'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'covered_bins'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'total_bins'"
+lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'name'"
