@@ -17,7 +17,7 @@ module tb_top;
     .done    (vif.done)
   );
 
-  bind serial_dp srx_sva u_srx_sva (.*);
+  // Assertions: srx_sva.sv binds itself to serial_dp.
 
   initial begin
     if ($test$plusargs("trace")) begin

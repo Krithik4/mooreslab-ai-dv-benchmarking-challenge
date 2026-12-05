@@ -23,13 +23,10 @@ class srx_ref_model extends uvm_object;
   // Predicted registered outputs for the coming cycle.
   bit          exp_done;
   bit [7:0]    exp_byte;
-  // Phase in which the most recent reset hit (for coverage).
-  srx_state_e  state_at_reset;
-  // Known-defect waiver (+waive_SRX_BUG_001, docs/bugs.md). Default 0 = spec.
-  // When set, a bad-parity frame with a good stop bit returns to IDLE (the
-  // RTL's behavior) instead of WAIT_STOP, so regressions can keep checking
-  // everything else. Never set in the bug reproduction.
-  bit          waive_bug001;
+  // Set by step() when a frame ended with a good stop bit but even parity:
+  // the spec FSM goes to WAIT_STOP (MAS §6). The model only reports this;
+  // the known-defect handling (SRX-BUG-001) is in the scoreboard compare.
+  bit          bad_parity_stop;
 
   function new(string name = "srx_ref_model");
     super.new(name);
@@ -37,8 +34,8 @@ class srx_ref_model extends uvm_object;
 
   function void step(bit reset, bit in);
     exp_done = 1'b0;
+    bad_parity_stop = 1'b0;
     if (reset) begin
-      state_at_reset = state;
       state = S_IDLE;
       nbits = 0;
       valid = 1;
@@ -67,9 +64,8 @@ class srx_ref_model extends uvm_object;
           exp_done = 1'b1;
           exp_byte = shreg;
           state    = S_IDLE;
-        end else if (in && waive_bug001) begin
-          state = S_IDLE;
         end else begin
+          bad_parity_stop = in;
           state = S_WAIT_STOP;
         end
       end

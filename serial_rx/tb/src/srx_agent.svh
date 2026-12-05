@@ -15,18 +15,31 @@ class srx_driver extends uvm_driver #(srx_bit_item);
     vif = cfg.vif;
   endfunction
 
-  // One item per clock cycle; the line idles high when no item is pending.
+  // One item per clock cycle. The next item is fetched at the falling edge,
+  // half a cycle after the previous one was taken, so a sequence that is
+  // still sending always has it ready (back-to-back frames keep their exact
+  // timing). With no item pending, the line returns to idle high (MAS §2.1,
+  // "line idles high") with reset low, for exactly that cycle.
   task run_phase(uvm_phase phase);
     vif.drv_cb.reset <= 1'b1;
     vif.drv_cb.in    <= 1'b1;
     forever begin
-      seq_item_port.get_next_item(req);
+      @(negedge vif.clk);
+      seq_item_port.try_next_item(req);
       @(vif.drv_cb);
-      vif.drv_cb.reset <= req.reset;
-      vif.drv_cb.in    <= req.in;
-      seq_item_port.item_done();
+      if (req == null) begin
+        vif.drv_cb.reset <= 1'b0;
+        vif.drv_cb.in    <= 1'b1;
+        n_idle_cycles++;
+      end else begin
+        vif.drv_cb.reset <= req.reset;
+        vif.drv_cb.in    <= req.in;
+        seq_item_port.item_done();
+      end
     end
   endtask
+
+  longint unsigned n_idle_cycles;   // cycles driven idle because no item was pending
 endclass
 
 class srx_monitor extends uvm_monitor;
