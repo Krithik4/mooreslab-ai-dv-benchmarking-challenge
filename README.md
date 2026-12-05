@@ -33,7 +33,11 @@ project rules.
 - Setup on a new machine: OSS CAD Suite in `~/oss-cad-suite`, plus
   `git clone https://github.com/verilator/verilator ~/tools/verilator-src && git -C ~/tools/verilator-src checkout 0bad0fac`
   for the UVM package.
-- Next: the arbiter baseline testbench.
+- **Arbiter baseline done (2026-12-04):** UVM environment with a spec-based
+  model, bound SVA and covergroups. Regression 108/108 passing; 7/7 mutants
+  caught; one RTL bug reproduced (asynchronous reset, `arbiter/docs/bugs.md`).
+  Not yet packaged.
+- Next: package the arbiter entry, then build the serial receiver baseline.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

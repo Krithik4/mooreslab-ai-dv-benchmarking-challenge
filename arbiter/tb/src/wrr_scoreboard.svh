@@ -1,0 +1,74 @@
+// Scoreboard: compares every observed cycle with the reference model.
+// Checks gnt_w and gnt_id each non-reset cycle (ARB-REQ-001..008, 011);
+// outputs are not compared while rst is asserted and gnt_id is not compared
+// when no grant is expected (D6: both unspecified by the MAS).
+class wrr_scoreboard extends uvm_scoreboard;
+  `uvm_component_utils(wrr_scoreboard)
+
+  uvm_analysis_imp #(wrr_cycle_item, wrr_scoreboard) imp;
+  wrr_cfg       cfg;
+  wrr_ref_model model;
+
+  longint unsigned n_checked, n_grants, n_consumed, n_refills, n_resets, n_mismatch;
+  longint unsigned consumed_per_id[N];
+
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+    imp = new("imp", this);
+  endfunction
+
+  function void build_phase(uvm_phase phase);
+    if (!uvm_config_db#(wrr_cfg)::get(this, "", "cfg", cfg))
+      `uvm_fatal("WRR_CFG", "no wrr_cfg")
+    model = wrr_ref_model::type_id::create("model");
+    // MAS §15: CREDIT_W must hold the largest refill value MAX_PRIO + 1.
+    if (MAX_PRIO + 1 > (1 << CREDIT_W) - 1)
+      `uvm_error("WRR_CFG", $sformatf("CREDIT_W=%0d cannot hold prio+1=%0d", CREDIT_W, MAX_PRIO + 1))
+  endfunction
+
+  function void write(wrr_cycle_item t);
+    int unsigned idx;
+    bit found;
+    bit [N-1:0] exp_w;
+    if (t.rst) begin
+      model.reset();
+      n_resets++;
+      return;
+    end
+    if (!model.valid) return;   // before the first reset the state is unknown
+    found = model.select(t.req, idx);
+    exp_w = '0;
+    if (found) exp_w[idx] = 1'b1;
+    n_checked++;
+    if (t.gnt_w != exp_w || (found && t.gnt_id != ID_BITS'(idx))) begin
+      n_mismatch++;
+      `uvm_error("WRR_SB_MISMATCH",
+        $sformatf("%s | expected gnt_w=%h gnt_id=%0d (ptr=%0d credit[exp]=%0d)",
+                  t.convert2string(), exp_w, idx, model.ptr, found ? model.credit[idx] : 0))
+    end
+    if (found) begin
+      n_grants++;
+      if (t.ack) begin
+        n_consumed++;
+        consumed_per_id[idx]++;
+      end
+    end else begin
+      n_refills++;
+    end
+    model.step(t.req, t.ack, t.prio_upt, 32'(t.prio_id), 32'(t.prio));
+  endfunction
+
+  function void check_phase(uvm_phase phase);
+    if (n_checked < 64'(cfg.min_checked_cycles))
+      `uvm_error("WRR_SB_NOCHECK",
+        $sformatf("only %0d cycles compared, need >= %0d", n_checked, cfg.min_checked_cycles))
+  endfunction
+
+  function void report_phase(uvm_phase phase);
+    string s = "";
+    foreach (consumed_per_id[i]) if (consumed_per_id[i] != 0) s = {s, $sformatf(" %0d:%0d", i, consumed_per_id[i])};
+    `uvm_info("WRR_SB", $sformatf("checked=%0d grants=%0d consumed=%0d refills=%0d resets=%0d mismatches=%0d",
+              n_checked, n_grants, n_consumed, n_refills, n_resets, n_mismatch), UVM_NONE)
+    `uvm_info("WRR_SB", {"consumed grants per id:", s}, UVM_LOW)
+  endfunction
+endclass

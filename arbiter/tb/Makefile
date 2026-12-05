@@ -1,24 +1,90 @@
-# Arbiter verification Makefile. Currently only the toolchain probe.
+# Weighted round robin arbiter: UVM environment on Verilator.
+#
+#   make build    [CFG=default]                    compile one configuration
+#   make run      TEST=wrr_smoke_test [SEED=1] [CFG=default] [TRACE=1]
+#   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n64 pw2"]
+#   make known-bug                                 expected-defect reproduction
+#   make checkers                                  mutation / checker-efficacy runs
+#   make probe                                     toolchain probe
+#
 # Tool paths are explicit so non-interactive shells work.
 
+SHELL     := /bin/bash
 OSS_CAD   ?= $(HOME)/oss-cad-suite
 VERILATOR ?= $(OSS_CAD)/bin/verilator
 # Verilator's randomize() calls the z3 SMT solver from PATH, so expose the suite.
 export PATH := $(OSS_CAD)/bin:$(PATH)
 # UVM: IEEE 1800.2-2020 3.2 package adapted for Verilator, taken from the
-# Verilator source tree at the installed revision (see docs/README.md).
+# Verilator source tree at the installed revision (see ../docs/README.md).
 UVM_DIR   ?= $(HOME)/tools/verilator-src/test_regress/t/uvm
 UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
-SHELL     := /bin/bash
 BUILD     := build
 JOBS      ?= 8
-# DECLFILENAME off: probe files hold several units by design.
-VFLAGS    := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
+RTL_VF    := ../ref/rtl/rtl.vf
 
-.PHONY: probe probe-features probe-cov probe-sva probe-uvm clean
+# Parameter configurations (MAS §15: N power of 2 in 4..64).
+CFG       ?= default
+CFG_DEFS_default := +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+CFG_DEFS_n4      := +define+WRR_N=4  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+CFG_DEFS_n64     := +define+WRR_N=64 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+# Narrowest legal widths: weights 0..3, refill up to 4 in a 3-bit counter.
+CFG_DEFS_pw2     := +define+WRR_N=8  +define+WRR_PRIORITY_W=2 +define+WRR_CREDIT_W=3
 
+TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv
+TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt
+
+# DECLFILENAME off: probe/top files hold several units by design.
+VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
+# The RTL has no `timescale; give it the TB's 1ns/1ps so its #2 is 2 ns.
+TBFLAGS := $(VFLAGS) rtl_timing.vlt -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+           +incdir+src +incdir+$(UVM_DIR)
+
+TEST    ?= wrr_smoke_test
+SEED    ?= 1
+SEEDS   ?= 1 7 42
+CFGS    ?= default n4 n64 pw2
+# The regression excludes the expected-defect test (see make known-bug).
+TESTS   ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_weights_test \
+           wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test wrr_reset_test \
+           wrr_random_test
+
+.PHONY: build run regress known-bug checkers probe probe-features probe-cov probe-sva \
+        probe-uvm clean
+
+# ------------------------------------------------------------------ build/run
+# BDIR/RTL_VF are overridden by scripts/mutate.py to build RTL mutants.
+BDIR    ?= $(BUILD)/$(CFG)
+
+$(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
+	@mkdir -p $(BDIR)
+	$(VERILATOR) $(TBFLAGS) $(CFG_DEFS_$(CFG)) -Mdir $(BDIR) -o Vtb_top \
+	  $(UVM_PKG) $(UVM_DPI) $(TB_SRCS) -F $(RTL_VF) > $(BDIR)/compile.log 2>&1 \
+	  || (grep -E '%Error' $(BDIR)/compile.log | head -30; exit 1)
+	@echo "built $(BDIR): $$(grep -cE '^%Warning' $(BDIR)/compile.log) warnings in $(BDIR)/compile.log"
+
+build: $(BDIR)/Vtb_top
+
+run: build
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
+
+regress:
+	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)"
+
+# The RTL's asynchronous reset (bugs.md ARB-BUG-001) must fail the glitch test
+# with a scoreboard mismatch; a pass or any other failure is reported.
+known-bug:
+	@$(MAKE) --no-print-directory build CFG=default
+	@scripts/run_test.sh $(BUILD)/default wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH
+
+checkers:
+	@python3 -I scripts/mutate.py
+
+clean:
+	rm -rf $(BUILD)
+
+# ------------------------------------------------------------- toolchain probe
 probe: probe-features probe-cov probe-sva probe-uvm
 	@echo "PROBE: all checks behaved as expected"
 
@@ -34,46 +100,44 @@ define expect_fail
 	echo "ok   (rc=$$rc) $(notdir $(1)) $(2) failed as intended"
 endef
 
-$(BUILD)/features/Vprobe_features: probe/probe_features.sv
+$(BUILD)/probe/features/Vprobe_features: probe/probe_features.sv waivers.vlt
+	@mkdir -p $(BUILD)/probe
 	$(VERILATOR) $(VFLAGS) --trace-vcd --top-module probe_features \
-	  -Mdir $(BUILD)/features $< > $(BUILD)/features.compile.log 2>&1 \
-	  || (cat $(BUILD)/features.compile.log; exit 1)
+	  -Mdir $(BUILD)/probe/features $< > $(BUILD)/probe/features.compile.log 2>&1 \
+	  || (cat $(BUILD)/probe/features.compile.log; exit 1)
 
-probe-features: | $(BUILD)
-	@$(MAKE) --no-print-directory $(BUILD)/features/Vprobe_features
-	$(call expect_pass,$(BUILD)/features/Vprobe_features,+trace +verilator+seed+1,$(BUILD)/features.pass.log)
-	$(call expect_pass,$(BUILD)/features/Vprobe_features,+verilator+seed+7,$(BUILD)/features.seed7.log)
-	$(call expect_fail,$(BUILD)/features/Vprobe_features,+BAD,$(BUILD)/features.bad.log)
+probe-features:
+	@$(MAKE) --no-print-directory $(BUILD)/probe/features/Vprobe_features
+	$(call expect_pass,$(BUILD)/probe/features/Vprobe_features,+trace +verilator+seed+1,$(BUILD)/probe/features.pass.log)
+	$(call expect_pass,$(BUILD)/probe/features/Vprobe_features,+verilator+seed+7,$(BUILD)/probe/features.seed7.log)
+	$(call expect_fail,$(BUILD)/probe/features/Vprobe_features,+BAD,$(BUILD)/probe/features.bad.log)
 
-$(BUILD)/cov/Vprobe_cov: probe/probe_cov.sv
-	$(VERILATOR) $(VFLAGS) --top-module probe_cov -Mdir $(BUILD)/cov $< \
-	  > $(BUILD)/cov.compile.log 2>&1 || (cat $(BUILD)/cov.compile.log; exit 1)
+$(BUILD)/probe/cov/Vprobe_cov: probe/probe_cov.sv waivers.vlt
+	@mkdir -p $(BUILD)/probe
+	$(VERILATOR) $(VFLAGS) --top-module probe_cov -Mdir $(BUILD)/probe/cov $< \
+	  > $(BUILD)/probe/cov.compile.log 2>&1 || (cat $(BUILD)/probe/cov.compile.log; exit 1)
 
-probe-cov: | $(BUILD)
-	@$(MAKE) --no-print-directory $(BUILD)/cov/Vprobe_cov
-	$(call expect_pass,$(BUILD)/cov/Vprobe_cov,,$(BUILD)/cov.pass.log)
-	$(call expect_fail,$(BUILD)/cov/Vprobe_cov,+ILLEGAL,$(BUILD)/cov.illegal.log)
+probe-cov:
+	@$(MAKE) --no-print-directory $(BUILD)/probe/cov/Vprobe_cov
+	$(call expect_pass,$(BUILD)/probe/cov/Vprobe_cov,,$(BUILD)/probe/cov.pass.log)
+	$(call expect_fail,$(BUILD)/probe/cov/Vprobe_cov,+ILLEGAL,$(BUILD)/probe/cov.illegal.log)
 
 # Records which SVA constructs are enforced; fails if tool behavior changes.
-probe-sva: | $(BUILD)
-	python3 -I probe/sva_probe.py $(VERILATOR) $(BUILD)/sva > $(BUILD)/sva.log 2>&1; \
-	  rc=$$?; cat $(BUILD)/sva.log; exit $$rc
+probe-sva:
+	@mkdir -p $(BUILD)/probe
+	python3 -I probe/sva_probe.py $(VERILATOR) $(BUILD)/probe/sva > $(BUILD)/probe/sva.log 2>&1; \
+	  rc=$$?; cat $(BUILD)/probe/sva.log; exit $$rc
 
 # UVM sources produce many lint warnings, so -Wno-fatal here; warnings stay in the log.
-$(BUILD)/uvm/Vprobe_uvm: probe/probe_uvm.sv
+$(BUILD)/probe/uvm/Vprobe_uvm: probe/probe_uvm.sv waivers.vlt
+	@mkdir -p $(BUILD)/probe
 	$(VERILATOR) $(VFLAGS) -Wno-fatal --vpi --top-module probe_uvm \
-	  +incdir+$(UVM_DIR) -Mdir $(BUILD)/uvm \
-	  $(UVM_PKG) $(UVM_DPI) $< > $(BUILD)/uvm.compile.log 2>&1 \
-	  || (tail -40 $(BUILD)/uvm.compile.log; exit 1)
+	  +incdir+$(UVM_DIR) -Mdir $(BUILD)/probe/uvm \
+	  $(UVM_PKG) $(UVM_DPI) $< > $(BUILD)/probe/uvm.compile.log 2>&1 \
+	  || (tail -40 $(BUILD)/probe/uvm.compile.log; exit 1)
 
-probe-uvm: | $(BUILD)
-	@$(MAKE) --no-print-directory $(BUILD)/uvm/Vprobe_uvm
-	$(call expect_pass,$(BUILD)/uvm/Vprobe_uvm,+UVM_NO_RELNOTES,$(BUILD)/uvm.pass.log)
-	$(call expect_fail,$(BUILD)/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +BAD,$(BUILD)/uvm.bad.log)
-	$(call expect_fail,$(BUILD)/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +FATAL,$(BUILD)/uvm.fatal.log)
-
-$(BUILD):
-	mkdir -p $@
-
-clean:
-	rm -rf $(BUILD)
+probe-uvm:
+	@$(MAKE) --no-print-directory $(BUILD)/probe/uvm/Vprobe_uvm
+	$(call expect_pass,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES,$(BUILD)/probe/uvm.pass.log)
+	$(call expect_fail,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +BAD,$(BUILD)/probe/uvm.bad.log)
+	$(call expect_fail,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +FATAL,$(BUILD)/probe/uvm.fatal.log)

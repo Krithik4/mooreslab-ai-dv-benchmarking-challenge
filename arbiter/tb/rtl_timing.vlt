@@ -1,0 +1,10 @@
+`verilator_config
+// Tool workaround, RTL unchanged. The RTL writes its credit flops with an
+// intra-assignment delay inside a loop: credit_r[i] <= #2 credit_n[i];.
+// The 5.053 simulator evaluates the index i when the delayed write completes, so
+// every iteration lands on credit_r[N-1] (reproduced in ../docs/README.md;
+// Icarus Verilog 14 gives the IEEE 1800 result). Ignoring delay controls in
+// this one file turns the write into a plain nonblocking assignment at the
+// clock edge, which is cycle-equivalent for this testbench: the monitor
+// samples every signal just before the next rising edge.
+timing_off -file "*/ref/rtl/weighted_round_robin.sv"

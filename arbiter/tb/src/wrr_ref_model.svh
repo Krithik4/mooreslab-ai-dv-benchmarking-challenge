@@ -1,0 +1,62 @@
+// Reference model of the WRR arbitration contract, written from the MAS text
+// only (it never reads DUT state). Cycle-based: select() gives the grant the
+// DUT must show for the current inputs, step() advances the state at the edge.
+//
+// Rules and the decisions taken where the MAS is ambiguous (docs/testplan.md):
+//   ARB-REQ-003  scan from the pointer for the first req[i] && credit[i] > 0 (§6.3)
+//   ARB-REQ-004  on a consumed grant the pointer moves to granted+1 mod N (§6.3)
+//   ARB-REQ-005  credit decrements only for the granted requestor on ack (§6.2)
+//   ARB-REQ-006  D3: without ack nothing changes, the grant is held
+//   ARB-REQ-007  no eligible requestor: every credit := prio + 1 (§6.2, §8.2)
+//   D2           prio = 0 refills to 1 (formula of §6.2), not "no refill" (§14.2)
+//   D4           a prio update in the refill cycle is used by that refill
+//   D5           the pointer is unchanged by a refill cycle
+//   ARB-REQ-012  reset: prio = 0, credit = 1, pointer = 0 (§10.3)
+class wrr_ref_model extends uvm_object;
+  `uvm_object_utils(wrr_ref_model)
+
+  int unsigned prio[N];
+  int unsigned credit[N];
+  int unsigned ptr;
+  bit          valid;   // state known: set by the first reset
+
+  function new(string name = "wrr_ref_model");
+    super.new(name);
+  endfunction
+
+  function void reset();
+    foreach (prio[i]) begin
+      prio[i]   = 0;
+      credit[i] = 1;
+    end
+    ptr   = 0;
+    valid = 1;
+  endfunction
+
+  // Returns 1 and the winner if some requestor is eligible.
+  function bit select(bit [N-1:0] req_v, output int unsigned idx);
+    for (int unsigned k = 0; k < N; k++) begin
+      int unsigned i = (ptr + k) % N;
+      if (req_v[i] && credit[i] != 0) begin
+        idx = i;
+        return 1;
+      end
+    end
+    idx = 0;
+    return 0;
+  endfunction
+
+  // State update at the rising edge for the inputs of the current cycle.
+  function void step(bit [N-1:0] req_v, bit ack, bit upt,
+                     int unsigned upt_id, int unsigned upt_val);
+    int unsigned idx;
+    bit found = select(req_v, idx);
+    if (upt) prio[upt_id] = upt_val;
+    if (found && ack) begin
+      credit[idx] -= 1;
+      ptr = (idx + 1) % N;
+    end else if (!found) begin
+      foreach (credit[i]) credit[i] = prio[i] + 1;
+    end
+  endfunction
+endclass

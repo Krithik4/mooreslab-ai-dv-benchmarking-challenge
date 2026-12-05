@@ -37,7 +37,11 @@ CASES = {
     "onehot0":             ("$onehot0({req, gnt, 1'b1})", BASIC, False, "fires"),
     "s_eventually":        ("req |-> s_eventually gnt", NEVER, False, "fires"),
     "plain_seq":           ("$rose(req) |-> ##1 gnt ##1 !req", FOLLOW, True, "fires"),
+    "or_consequent_delay1": ("req |-> ##1 (!req || gnt)", NEVER, False, "fires"),
+    "bitor_consequent_next": ("req |=> (!req | gnt)", NEVER, False, "fires"),
     "weak_unbounded":      ("req |-> ##[1:$] gnt", NEVER, False, "legal"),
+    # Tool defect: a logical || in a |=> consequent never fails.
+    "or_consequent_next":  ("req |=> (!req || gnt)", NEVER, False, "silent"),
     "goto_rep":            ("$rose(req) |-> ##1 gnt[->1] ##1 !req", FOLLOW, True, "silent"),
     "strong_op":           ("req |-> strong(##[1:$] gnt)", NEVER, False, "nocomp"),
     "nonconsec_rep":       ("$rose(req) |-> ##1 gnt[=1] ##1 !req", FOLLOW, True, "nocomp"),

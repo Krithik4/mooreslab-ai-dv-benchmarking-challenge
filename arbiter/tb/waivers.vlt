@@ -9,3 +9,5 @@ lint_off -rule UNUSEDSIGNAL -file "*" -match "*Signal is not driven, nor used: '
 lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'covered_bins'"
 lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'total_bins'"
 lint_off -rule UNUSEDSIGNAL -file "*" -match "*Function variable is not used: 'name'"
+// Supplied RTL is reviewed, never edited: its lint findings are not ours to fix.
+lint_off -file "*/ref/rtl/*"
