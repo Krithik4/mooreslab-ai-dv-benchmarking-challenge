@@ -33,7 +33,7 @@ environment follows them.
    UVM_ERROR/UVM_FATAL counts in `report_phase`. A run passes only with exit code 0
    and "TEST PASSED" in its log.
 2. **`+verilator+error+limit+N` hides failures:** past the first error, the run exits 0. It is never used.
-3. Coverage uses `get_inst_coverage()`. Type-level `get_coverage()` always returns 0, and per-coverpoint `get_coverage()` does not compile. Totals are bin-weighted. Coverage is per run; runs are not merged.
+3. Coverage uses `get_inst_coverage()`. Type-level `get_coverage()` always returns 0, and per-coverpoint `get_coverage()` does not compile. Totals are bin-weighted. In-simulation numbers are per run. Across runs, building with `--coverage-user` makes each run write every covergroup bin (with `bin_type=illegal` marked) and every `cover property` hit count to a `.dat` file (`+verilator+coverage+file+<name>`), and `verilator_coverage --write` merges them (`make cov-summary`, `scripts/cov_merge.py`). A hit `illegal_bins` bin reports an assertion failure and stops the run with a nonzero exit, so it is also a checker.
 4. Two-state simulation: X/Z are not modeled, so `$isunknown` checks prove nothing.
 5. `[->n]` compiles but misses real violations; `[=n]` and `strong()` are rejected. Properties use `|->`, `|=>`, `##[m:n]`, `$rose/$fell/$stable/$past`, `throughout`, `s_eventually`, plus end-of-test drain checks.
 6. `|=> (a || b)` never fails; `|-> ##1 (a || b)` is used instead. `$past()` of an array element does not compile.
