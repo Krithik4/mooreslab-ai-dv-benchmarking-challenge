@@ -25,18 +25,27 @@ class wrr_base_seq extends uvm_sequence #(wrr_stim_item);
   task idle(int unsigned cycles);
     repeat (cycles) send('0, ACK_NEVER);
   endtask
+
+  // A weight value from the MAS examples, limited to this build's PRIORITY_W.
+  function int unsigned w(int unsigned v);
+    return (v > MAX_PRIO) ? MAX_PRIO : v;
+  endfunction
 endclass
 
-// Synchronous reset held for `cycles` edges (MAS §10.3).
+// Synchronous reset held for `cycles` edges (MAS §10.3). The other inputs
+// can be active during reset (ARB-REQ-012: reset must win over all of them).
 class wrr_reset_seq extends wrr_base_seq;
   `uvm_object_utils(wrr_reset_seq)
-  int unsigned cycles = 2;
-  bit [N-1:0]  req_during = '0;
+  int unsigned   cycles = 2;
+  bit [N-1:0]    req_during = '0;
+  wrr_ack_mode_e ack_during = ACK_NEVER;
+  bit            upt_during = 0;      // drive prio_upt (to requestor upt_id) in every reset cycle
+  int unsigned   upt_id = 0;
   function new(string name = "wrr_reset_seq");
     super.new(name);
   endfunction
   task body();
-    repeat (cycles) send(req_during, ACK_NEVER, 0, 0, 0, 1);
+    repeat (cycles) send(req_during, ack_during, upt_during, upt_id, MAX_PRIO, 1);
   endtask
 endclass
 
@@ -52,18 +61,34 @@ class wrr_set_weights_seq extends wrr_base_seq;
   endtask
 endclass
 
-// Constrained-random traffic; knobs are percentages.
+// Constrained-random traffic. The knobs are percentages; they are rand with
+// legal ranges, so a test either randomizes them (wrr_random_test) or sets
+// them to directed values. Per-cycle draws use $urandom_range because `dist`
+// weights are ignored by this tool (toolchain.md rule 8).
 class wrr_traffic_seq extends wrr_base_seq;
   `uvm_object_utils(wrr_traffic_seq)
-  int unsigned cycles        = 500;
-  int unsigned req_pct       = 50;   // per-requestor request probability
-  int unsigned all_req_pct   = 10;   // cycles with every requestor active
-  int unsigned idle_pct      = 5;    // cycles with no request
-  int unsigned stall_pct     = 20;   // cycles that withhold ack
-  int unsigned ack_always_pct = 2;   // ack with no grant (MAS §16.2)
-  int unsigned upt_pct       = 5;    // weight updates
-  int unsigned hold_req_pct  = 60;   // keep the previous request vector
-  bit [N-1:0]  req_mask      = '1;   // restrict which requestors may request
+  int unsigned      cycles         = 500;
+  rand int unsigned req_pct        = 50;   // per-requestor request probability
+  rand int unsigned all_req_pct    = 10;   // cycles with every requestor active
+  rand int unsigned idle_pct       = 5;    // cycles with no request
+  rand int unsigned stall_pct      = 20;   // cycles that withhold ack
+  rand int unsigned ack_always_pct = 2;    // ack with no grant (MAS §16.2, D7)
+  rand int unsigned upt_pct        = 5;    // weight updates
+  rand int unsigned hold_req_pct   = 60;   // keep the previous request vector
+  bit [N-1:0]       req_mask       = '1;   // restrict which requestors may request
+
+  // Ranges used when the knobs are randomized (wrr_random_test). The focused
+  // tests set values outside these ranges on purpose (docs/testplan.md).
+  constraint c_ranges {
+    req_pct        inside {[5:95]};
+    all_req_pct    inside {[0:30]};
+    idle_pct       inside {[0:20]};
+    stall_pct      inside {[0:60]};
+    ack_always_pct inside {[0:10]};
+    upt_pct        inside {[0:30]};
+    hold_req_pct   inside {[0:90]};
+    idle_pct + all_req_pct <= 40;
+  }
 
   function new(string name = "wrr_traffic_seq");
     super.new(name);
@@ -85,8 +110,14 @@ class wrr_traffic_seq extends wrr_base_seq;
     endcase
   endfunction
 
+  function string knobs();
+    return $sformatf("cycles=%0d req=%0d all=%0d idle=%0d stall=%0d ack_always=%0d upt=%0d hold=%0d",
+                     cycles, req_pct, all_req_pct, idle_pct, stall_pct, ack_always_pct, upt_pct, hold_req_pct);
+  endfunction
+
   task body();
     bit [N-1:0] r = rand_req();
+    `uvm_info("WRR_SEQ", {"traffic ", knobs()}, UVM_LOW)
     repeat (cycles) begin
       wrr_ack_mode_e am = ACK_ON_GRANT;
       bit upt = wrr_chance(upt_pct);
@@ -98,35 +129,92 @@ class wrr_traffic_seq extends wrr_base_seq;
   endtask
 endclass
 
-// MAS §17 scenarios A-C on requestors 0..3, rewritten to the MAS §6-§8 text
-// rules (D1); the scoreboard checks each cycle, this sequence only stimulates.
+// MAS §17 scenarios A-E on requestors 0..3, run under the §6-§8 rules (D1).
+// The scoreboard and assertions check every cycle; this sequence only
+// stimulates. Comments give the state the rules predict, which is where the
+// §17 tables differ (D1).
 class wrr_spec_scenario_seq extends wrr_base_seq;
   `uvm_object_utils(wrr_spec_scenario_seq)
   function new(string name = "wrr_spec_scenario_seq");
     super.new(name);
   endfunction
+  task reset();
+    repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);
+  endtask
   task body();
-    bit [N-1:0] r12 = '0;
-    bit [N-1:0] r02 = '0;
-    bit [N-1:0] r01 = '0;
+    bit [N-1:0] r12 = '0, r02 = '0, r01 = '0, r012 = '0;
     r12[1] = 1; r12[2] = 1;
     r02[0] = 1; r02[2] = 1;
     r01[0] = 1; r01[1] = 1;
-    // A: weights #0..#2 = 4, credits 1 after reset, #1 and #2 request.
-    for (int i = 0; i < 3; i++) send('0, ACK_NEVER, 1, i, 4);
-    send(r12, ACK_NEVER);       // #1 granted, not consumed: held
-    send(r12, ACK_ON_GRANT);    // #1 consumed
-    send(r12, ACK_ON_GRANT);    // #2 consumed
-    send(r12, ACK_ON_GRANT);    // credits exhausted: refill to prio+1 = 5
-    repeat (12) send(r12, ACK_ON_GRANT);
-    // B: weights 2, #2 raised to 8 mid-stream while #0 is granted.
-    for (int i = 0; i < 3; i++) send('0, ACK_NEVER, 1, i, 2);
-    send(r02, ACK_ON_GRANT);
-    send(r02, ACK_NEVER, 1, 2, 8);
-    repeat (24) send(r02, ACK_ON_GRANT);
-    // C: update #1 to 6 in the same cycle as an ack.
-    send(r01, ACK_ON_GRANT, 1, 1, 6);
+    r012[2:0] = 3'b111;
+    // A: weights #0..#2 = 4. Each weight is written in an idle (refill)
+    // cycle, so the refill already uses it (D4): credits #0..#2 = 5, not the
+    // "all initialized to 1" of the §17 table.
+    reset();
+    for (int i = 0; i < 3; i++) send('0, ACK_NEVER, 1, i, w(4));
+    send(r12, ACK_NEVER);       // #1 granted (first from pointer 0), not acked: held, nothing changes
+    send(r12, ACK_ON_GRANT);    // #1 consumed: credit 4, pointer 2
+    send(r12, ACK_ON_GRANT);    // #2 consumed: credit 4, pointer 3
+    repeat (14) send(r12, ACK_ON_GRANT);   // #1/#2 alternate down to 0, refill to 5, again
+    // B: weights 2, #2 raised to 8 while #0 holds the grant.
+    reset();
+    for (int i = 0; i < 3; i++) send('0, ACK_NEVER, 1, i, w(2));
+    send(r02, ACK_NEVER);                 // #0 granted, held
+    send(r02, ACK_NEVER, 1, 2, w(8));     // update #2 during the stall: #0 still held
+    repeat (30) send(r02, ACK_ON_GRANT);  // #2's new weight applies from its next refill
+    // C: update #1 to 6 in the same cycle as an ack (MAS §6.1).
+    reset();
+    send(r01, ACK_ON_GRANT, 1, 1, w(6));  // #0 consumed while #1's weight is written
     repeat (20) send(r01, ACK_ON_GRANT);
+    // D: weights #0=2, #1=8, #2=1, all three requesting. The §17 table shows
+    // "#1 wins - highest weight"; under §6.3 the scan from pointer 0 picks
+    // #0 first, and each round gives 3/9/2 grants.
+    reset();
+    send('0, ACK_NEVER, 1, 0, w(2));
+    send('0, ACK_NEVER, 1, 1, w(8));
+    send('0, ACK_NEVER, 1, 2, w(1));
+    send(r012, ACK_NEVER);
+    send(r012, ACK_ON_GRANT);
+    send(r012, ACK_ON_GRANT);
+    send(r012, ACK_NEVER);
+    repeat (40) send(r012, ACK_ON_GRANT);
+    // E: dynamic weight update under load: #0 boosted to 8 during an ack,
+    // then #1 lowered to 1 during a stall.
+    reset();
+    send(r012, ACK_NEVER);
+    send(r012, ACK_ON_GRANT, 1, 0, w(8));
+    send(r012, ACK_NEVER, 1, 1, w(1));
+    send(r012, ACK_ON_GRANT);
+    repeat (40) send(r012, ACK_ON_GRANT);
+  endtask
+endclass
+
+// ARB-REQ-010/D4, made visible in the grant order: with weights 0 and every
+// requestor requesting, cycle N (after N single grants) is a refill. A weight
+// written to requestor `target` in exactly that cycle must give it
+// MAX_PRIO + 1 grants in the next round; a refill that drops the same-cycle
+// update gives it one grant, so the scoreboard sees a different order.
+// With value = 0 the target first gets weight MAX_PRIO (programmed in idle
+// cycles), and the refill-cycle update lowers it back to 0: one grant.
+class wrr_refill_update_seq extends wrr_base_seq;
+  `uvm_object_utils(wrr_refill_update_seq)
+  int unsigned target = 0;
+  int unsigned value  = MAX_PRIO;
+  function new(string name = "wrr_refill_update_seq");
+    super.new(name);
+  endfunction
+  task body();
+    bit [N-1:0] all = '1;
+    repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);       // reset: weights 0, credits 1, pointer 0
+    if (value == 0) begin
+      // Weight MAX_PRIO first; the idle refill gives the target MAX_PRIO + 1 credits.
+      send('0, ACK_NEVER, 1, target, MAX_PRIO);
+      repeat (N + MAX_PRIO) send(all, ACK_ON_GRANT);  // everyone's credits used up, pointer back to 0
+    end else begin
+      repeat (N) send(all, ACK_ON_GRANT);             // one grant each, pointer back to 0
+    end
+    send(all, ACK_ON_GRANT, 1, target, value);        // the refill cycle, with the update
+    repeat (2 * (N + MAX_PRIO + 1)) send(all, ACK_ON_GRANT);
   endtask
 endclass
 

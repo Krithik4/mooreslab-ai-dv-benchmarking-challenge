@@ -2,8 +2,18 @@
 // Assertions for weighted_round_robin, bound into the DUT (no RTL edits).
 // Port connections use .* so the internal state listed in MAS §8.1/§14.1 as
 // debug-visible (pointer_r, credit_r, prio_reg) is checked directly.
-// All properties are clocked on the rising edge and disabled during reset;
-// the reset values themselves are checked by a_reset_values.
+//
+// Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
+// property uses `disable iff (rst)`, which is evaluated asynchronously and
+// would hide a reset pulse between edges. Instead every property is
+// qualified by rst as sampled at the clock edge:
+//   same-cycle rules:   !rst && <cond> |-> <rule>
+//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (rst || <next state>)
+// A reset seen at the next edge legitimately overrides the next state; a
+// reset pulse that no edge samples does not, so it fails the next-state
+// rules (that is how ARB-BUG-001 shows up here, e.g. a_prio_frame).
+// "|-> ##1 (a || b)" is used because "|=> (a || b)" never fails in this tool
+// (probe case or_consequent_next, toolchain.md rule 6).
 module wrr_sva #(
   parameter int N          = 32,
   parameter int PRIORITY_W = 4,
@@ -31,115 +41,216 @@ module wrr_sva #(
     uvm_pkg::uvm_report_error("WRR_SVA", msg, uvm_pkg::UVM_NONE);
   endfunction
 
+  // ARB-REQ-017 (MAS §15 "N must be a power of 2"): checked once at start.
+  // For a power-of-2 N every ID_BITS-wide index is < N, which is why
+  // a_pointer_range and a_prio_id_range below cannot fail (ARB-REQ-014/015).
+  initial if (N < 2 || (N & (N - 1)) != 0 || (1 << ID_BITS) != N)
+    $fatal(1, "WRR_CFG %m: N=%0d is not a power of 2 (MAS §15)", N);
+
+  // ------------------------------------------------------ helper signals
+  // Packed copy of the credit array, so $stable applies to it.
+  logic [N*CREDIT_W-1:0]   credit_vec;
+  // Expected winner from the visible state (MAS §6.3): first i, scanning
+  // from pointer_r, with req[i] && credit_r[i] != 0.
+  logic                    exp_found;
+  logic [ID_BITS-1:0]      exp_idx;
+  logic [N-1:0]            exp_w;
+  always_comb begin
+    for (int i = 0; i < N; i++) begin
+      credit_vec[i*CREDIT_W +: CREDIT_W]     = credit_r[i];
+    end
+    exp_found = 1'b0;
+    exp_idx   = '0;
+    for (int k = 0; k < N; k++) begin
+      int i;
+      i = (int'(pointer_r) + k) % N;
+      if (!exp_found && req[i] && credit_r[i] != '0) begin
+        exp_found = 1'b1;
+        exp_idx   = ID_BITS'(i);
+      end
+    end
+    exp_w = '0;
+    if (exp_found) exp_w[exp_idx] = 1'b1;
+  end
+
   // ---------------------------------------------------------------- grant
-  // ARB-REQ-001 (MAS §5, §7.2): at most one grant, and gnt_id names it.
-  a_gnt_onehot0: assert property (@(posedge clk) disable iff (rst) $onehot0(gnt_w))
-    else sva_fail($sformatf("a_gnt_onehot0: gnt_w=%h", gnt_w));
-  a_gnt_id_match: assert property (@(posedge clk) disable iff (rst) gnt_w != '0 |-> gnt_w[gnt_id])
-    else sva_fail($sformatf("a_gnt_id_match: gnt_w=%h gnt_id=%0d", gnt_w, gnt_id));
+  // ARB-REQ-001 (MAS §5, §7.2, §16.1): at most one grant, and gnt_id names it.
+  a_gnt_onehot0: assert property (@(posedge clk) !rst |-> $onehot0(gnt_w))
+    else sva_fail($sformatf("%m: gnt_w=%h", $sampled(gnt_w)));
+  a_gnt_id_match: assert property (@(posedge clk) !rst && gnt_w != '0 |-> gnt_w[gnt_id])
+    else sva_fail($sformatf("%m: gnt_w=%h gnt_id=%0d", $sampled(gnt_w), $sampled(gnt_id)));
 
   // ARB-REQ-002 (MAS §6.3): only a requesting requestor with credit is granted.
-  a_gnt_to_requestor: assert property (@(posedge clk) disable iff (rst) gnt_w != '0 |-> req[gnt_id])
-    else sva_fail($sformatf("a_gnt_to_requestor: gnt_id=%0d req=%h", gnt_id, req));
-  a_gnt_has_credit: assert property (@(posedge clk) disable iff (rst) gnt_w != '0 |-> credit_r[gnt_id] != '0)
-    else sva_fail($sformatf("a_gnt_has_credit: gnt_id=%0d", gnt_id));
+  a_gnt_to_requestor: assert property (@(posedge clk) !rst && gnt_w != '0 |-> req[gnt_id])
+    else sva_fail($sformatf("%m: gnt_id=%0d req=%h", $sampled(gnt_id), $sampled(req)));
+  a_gnt_has_credit: assert property (@(posedge clk) !rst && gnt_w != '0 |-> credit_r[gnt_id] != '0)
+    else sva_fail($sformatf("%m: gnt_id=%0d has no credit", $sampled(gnt_id)));
 
-  // Note: "|-> ##1 (a || b)" is used instead of the equivalent "|=> (a || b)",
-  // which this tool never fails (probe case or_consequent_next).
+  // ARB-REQ-002/003 (MAS §6.3, §7.1): selection rule. The grant is exactly
+  // the first eligible requestor from the pointer, and there is a grant
+  // whenever someone is eligible (work-conserving).
+  a_select: assert property (@(posedge clk) !rst |-> gnt_w == exp_w && (!exp_found || gnt_id == exp_idx))
+    else sva_fail($sformatf("%m: req=%h pointer_r=%0d gnt_w=%h gnt_id=%0d, expected gnt_w=%h gnt_id=%0d",
+                            $sampled(req), $sampled(pointer_r), $sampled(gnt_w), $sampled(gnt_id),
+                            $sampled(exp_w), $sampled(exp_idx)));
 
   // ARB-REQ-008 (MAS §9.2 worst case 2 cycles, §16.1 progress): a cycle with
   // requests but no grant refills every credit, so the next cycle grants.
-  a_progress_after_refill: assert property (@(posedge clk) disable iff (rst)
-      (req != '0 && gnt_w == '0) |-> ##1 (req == '0 || gnt_w != '0))
-    else sva_fail($sformatf("a_progress_after_refill: req=%h but no grant after refill", req));
+  a_progress_after_refill: assert property (@(posedge clk)
+      (!rst && req != '0 && gnt_w == '0) |-> ##1 (rst || req == '0 || gnt_w != '0))
+    else sva_fail($sformatf("%m: req=%h but no grant after the refill cycle", $sampled(req)));
 
-  // ARB-REQ-006 (D3): without ack the grant is held while requests are unchanged.
-  a_hold_without_ack: assert property (@(posedge clk) disable iff (rst)
-      (gnt_w != '0 && !ack) |-> ##1 (req != $past(req) || gnt_w == $past(gnt_w)))
-    else sva_fail($sformatf("a_hold_without_ack: grant moved from %h to %h without ack", $past(gnt_w), gnt_w));
-  a_state_frozen_without_ack: assert property (@(posedge clk) disable iff (rst)
-      (gnt_w != '0 && !ack) |=> $stable(pointer_r))
-    else sva_fail("a_state_frozen_without_ack: pointer moved without ack");
+  // ARB-REQ-006 (D3): without ack the grant stays on the same requestor while
+  // it keeps requesting. The only allowed move is to a requestor that was not
+  // requesting in the stalled cycle (it may now be first in scan order; which
+  // one is checked by a_select).
+  property p_hold;
+    logic [ID_BITS-1:0] g;
+    @(posedge clk) (!rst && gnt_w != '0 && !ack, g = gnt_id)
+      |-> ##1 (rst || gnt_w == $past(gnt_w) || !req[g] || (gnt_w & ~$past(req)) != '0);
+  endproperty
+  a_hold_without_ack: assert property (p_hold)
+    else sva_fail($sformatf("%m: grant moved from %h to %h without ack (req %h -> %h)",
+                            $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req)));
+
+  // ARB-REQ-006 frame condition: a stalled cycle changes no credit and not the pointer.
+  a_state_frozen_without_ack: assert property (@(posedge clk)
+      (!rst && gnt_w != '0 && !ack) |-> ##1 (rst || ($stable(pointer_r) && $stable(credit_vec))))
+    else sva_fail($sformatf("%m: pointer %0d -> %0d or credits changed without ack",
+                            $past(pointer_r), $sampled(pointer_r)));
 
   // ARB-REQ-004/005 (MAS §6.2, §6.3): a consumed grant takes one credit from
   // the winner and moves the pointer just past it.
   property p_consume;
     logic [ID_BITS-1:0]  g;
     logic [CREDIT_W-1:0] c;
-    @(posedge clk) disable iff (rst)
-      (gnt_w != '0 && ack, g = gnt_id, c = credit_r[gnt_id])
-      |=> (credit_r[g] == c - 1'b1) && (pointer_r == ID_BITS'((32'(g) + 1) % N));
+    @(posedge clk) (!rst && gnt_w != '0 && ack, g = gnt_id, c = credit_r[gnt_id])
+      |-> ##1 (rst || ((credit_r[g] == c - 1'b1) && (pointer_r == ID_BITS'((32'(g) + 1) % N))));
   endproperty
-  a_consume: assert property (p_consume) else sva_fail("a_consume: credit/pointer update wrong");
+  a_consume: assert property (p_consume)
+    else sva_fail($sformatf("%m: after consuming id %0d: credit=%0d pointer_r=%0d",
+                            $past(gnt_id), credit_r[$past(gnt_id)], $sampled(pointer_r)));
 
-  // ARB-REQ-007/010 (MAS §6.2, D4): a refill sets credit[i] = prio[i] + 1,
-  // using a weight written in the same cycle.
-  for (genvar i = 0; i < N; i++) begin : g_refill
+  for (genvar i = 0; i < N; i++) begin : g_state
+    // ARB-REQ-005 frame condition: a consumed grant leaves every other credit unchanged.
+    property p_consume_frame;
+      logic [CREDIT_W-1:0] c;
+      @(posedge clk) (!rst && gnt_w != '0 && ack && gnt_id != ID_BITS'(i), c = credit_r[i])
+        |-> ##1 (rst || credit_r[i] == c);
+    endproperty
+    a_consume_frame: assert property (p_consume_frame)
+      else sva_fail($sformatf("%m: credit[%0d] changed to %0d while id %0d was consumed",
+                              i, credit_r[i], $past(gnt_id)));
+
+    // ARB-REQ-007/010 (MAS §6.2, D4): a refill sets credit[i] = prio[i] + 1,
+    // using a weight written in the same cycle.
     property p_refill;
       logic [PRIORITY_W-1:0] p;
-      @(posedge clk) disable iff (rst)
-        (gnt_w == '0, p = (prio_upt && prio_id == ID_BITS'(i)) ? prio : prio_reg[i])
-        |=> credit_r[i] == CREDIT_W'(p) + 1'b1;
+      @(posedge clk) (!rst && gnt_w == '0, p = (prio_upt && prio_id == ID_BITS'(i)) ? prio : prio_reg[i])
+        |-> ##1 (rst || credit_r[i] == CREDIT_W'(p) + 1'b1);
     endproperty
-    a_refill: assert property (p_refill) else sva_fail($sformatf("a_refill[%0d]: credit=%0d", i, credit_r[i]));
+    a_refill: assert property (p_refill)
+      else sva_fail($sformatf("%m: credit[%0d]=%0d after refill, weight %0d",
+                              i, credit_r[i], prio_reg[i]));
+
+    // ARB-REQ-009/012/013 frame condition: a weight changes only through
+    // prio_upt for that index, or through a reset sampled at an edge.
+    property p_prio_frame;
+      logic [PRIORITY_W-1:0] p;
+      @(posedge clk) (!rst && !(prio_upt && prio_id == ID_BITS'(i)), p = prio_reg[i])
+        |-> ##1 (rst || prio_reg[i] == p);
+    endproperty
+    a_prio_frame: assert property (p_prio_frame)
+      else sva_fail($sformatf("%m: prio_reg[%0d] changed to %0d without an update or a reset edge",
+                              i, prio_reg[i]));
   end
+
+  // D5 (MAS §6.3): a refill cycle does not move the pointer.
+  a_refill_pointer: assert property (@(posedge clk)
+      (!rst && gnt_w == '0) |-> ##1 (rst || $stable(pointer_r)))
+    else sva_fail($sformatf("%m: pointer %0d -> %0d in a refill cycle", $past(pointer_r), $sampled(pointer_r)));
 
   // ARB-REQ-009 (MAS §6.1): prio_upt writes prio into prio_reg[prio_id].
   property p_prio_write;
     logic [ID_BITS-1:0]    id;
     logic [PRIORITY_W-1:0] v;
-    @(posedge clk) disable iff (rst) (prio_upt, id = prio_id, v = prio) |=> prio_reg[id] == v;
+    @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 (rst || prio_reg[id] == v);
   endproperty
-  a_prio_write: assert property (p_prio_write) else sva_fail("a_prio_write: weight not written");
+  a_prio_write: assert property (p_prio_write)
+    else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, written %0d", $past(prio_id), prio_reg[$past(prio_id)], $past(prio)));
 
-  // ARB-REQ-014/015 (MAS §16.1).
-  a_pointer_range: assert property (@(posedge clk) disable iff (rst) 32'(pointer_r) < N)
-    else sva_fail($sformatf("a_pointer_range: pointer_r=%0d", pointer_r));
-  a_prio_id_range: assert property (@(posedge clk) disable iff (rst) prio_upt |-> 32'(prio_id) < N)
-    else sva_fail($sformatf("a_prio_id_range: prio_id=%0d", prio_id));
+  // ARB-REQ-014/015 (MAS §16.1). Kept as the spec lists them; unfailable for
+  // power-of-2 N (see the initial check above), so they are documentation only.
+  a_pointer_range: assert property (@(posedge clk) !rst |-> 32'(pointer_r) < N)
+    else sva_fail($sformatf("%m: pointer_r=%0d", $sampled(pointer_r)));
+  a_prio_id_range: assert property (@(posedge clk) !rst && prio_upt |-> 32'(prio_id) < N)
+    else sva_fail($sformatf("%m: prio_id=%0d", $sampled(prio_id)));
 
-  // ARB-REQ-012 (MAS §10.3): state after a reset edge.
+  // ARB-REQ-012 (MAS §10.3): state after a reset edge, whatever ack/prio_upt did.
   function automatic bit state_is_reset();
     for (int i = 0; i < N; i++)
       if (credit_r[i] != CREDIT_W'(1) || prio_reg[i] != '0) return 0;
     return pointer_r == '0;
   endfunction
-  a_reset_values: assert property (@(posedge clk) rst |=> state_is_reset())
-    else sva_fail("a_reset_values: state not at reset values after reset");
+  a_reset_values: assert property (@(posedge clk) rst |-> ##1 state_is_reset())
+    else sva_fail($sformatf("%m: state not at reset values after a reset edge (pointer_r=%0d)", $sampled(pointer_r)));
 
   // ------------------------------------------------- antecedent coverage
-  // Cover properties for the key antecedents. Their action blocks are not
+  // Cover properties for the antecedents. Their action blocks are not
   // executed by this tool, so the same conditions are also counted by plain
   // clocked counters, printed at the end of every run: a zero count means
   // the corresponding assertions were never exercised (vacuous).
-  c_refill_with_req:   cover property (@(posedge clk) disable iff (rst) req != '0 && gnt_w == '0);
-  c_stall:             cover property (@(posedge clk) disable iff (rst) gnt_w != '0 && !ack);
-  c_consume:           cover property (@(posedge clk) disable iff (rst) gnt_w != '0 && ack);
-  c_upt_with_ack:      cover property (@(posedge clk) disable iff (rst) prio_upt && ack && gnt_w != '0);
-  c_upt_in_refill:     cover property (@(posedge clk) disable iff (rst) prio_upt && gnt_w == '0);
-  c_ack_without_grant: cover property (@(posedge clk) disable iff (rst) ack && gnt_w == '0);
-  c_pointer_wrap:      cover property (@(posedge clk) disable iff (rst) pointer_r < $past(pointer_r));
+  //   refill_with_req  a_progress_after_refill, a_refill, a_refill_pointer
+  //   stall            a_hold_without_ack, a_state_frozen_without_ack
+  //   stall_req_stable a_hold_without_ack with the held requestor still requesting
+  //   consume          a_consume, a_consume_frame
+  //   prio_write       a_prio_write; upt_with_ack / upt_in_refill: a_refill (D4)
+  //   grant            a_gnt_*, a_select with a grant; no_grant: a_select without
+  //   reset_*          a_reset_values with requests / ack / update in the reset cycle
+  c_refill_with_req:   cover property (@(posedge clk) !rst && req != '0 && gnt_w == '0);
+  c_stall:             cover property (@(posedge clk) !rst && gnt_w != '0 && !ack);
+  c_stall_req_stable:  cover property (@(posedge clk) (!rst && gnt_w != '0 && !ack) ##1 (!rst && req == $past(req)));
+  c_consume:           cover property (@(posedge clk) !rst && gnt_w != '0 && ack);
+  c_prio_write:        cover property (@(posedge clk) !rst && prio_upt);
+  c_upt_with_ack:      cover property (@(posedge clk) !rst && prio_upt && ack && gnt_w != '0);
+  c_upt_in_refill:     cover property (@(posedge clk) !rst && prio_upt && gnt_w == '0);
+  c_ack_without_grant: cover property (@(posedge clk) !rst && ack && gnt_w == '0);
+  c_pointer_wrap:      cover property (@(posedge clk) !rst && pointer_r < $past(pointer_r));
   c_reset_with_req:    cover property (@(posedge clk) rst && req != '0);
+  c_reset_with_ack:    cover property (@(posedge clk) rst && ack);
+  c_reset_with_upt:    cover property (@(posedge clk) rst && prio_upt);
 
-  int unsigned n_refill_with_req, n_stall, n_consume, n_upt_with_ack, n_upt_in_refill,
-               n_ack_without_grant, n_pointer_wrap, n_reset_with_req;
+  int unsigned n_refill_with_req, n_stall, n_stall_req_stable, n_consume, n_prio_write,
+               n_upt_with_ack, n_upt_in_refill, n_ack_without_grant, n_pointer_wrap, n_grant,
+               n_no_grant, n_reset_with_req, n_reset_with_ack, n_reset_with_upt;
   logic [ID_BITS-1:0] pointer_q;
+  logic [N-1:0]       req_q;
+  logic               stall_q;
   always @(posedge clk) begin
     if (rst) begin
       if (req != '0) n_reset_with_req <= n_reset_with_req + 1;
+      if (ack)       n_reset_with_ack <= n_reset_with_ack + 1;
+      if (prio_upt)  n_reset_with_upt <= n_reset_with_upt + 1;
     end else begin
       if (req != '0 && gnt_w == '0)       n_refill_with_req   <= n_refill_with_req + 1;
       if (gnt_w != '0 && !ack)            n_stall             <= n_stall + 1;
+      if (stall_q && req == req_q)        n_stall_req_stable  <= n_stall_req_stable + 1;
       if (gnt_w != '0 && ack)             n_consume           <= n_consume + 1;
+      if (prio_upt)                       n_prio_write        <= n_prio_write + 1;
       if (prio_upt && ack && gnt_w != '0) n_upt_with_ack      <= n_upt_with_ack + 1;
       if (prio_upt && gnt_w == '0)        n_upt_in_refill     <= n_upt_in_refill + 1;
       if (ack && gnt_w == '0)             n_ack_without_grant <= n_ack_without_grant + 1;
       if (pointer_r < pointer_q)          n_pointer_wrap      <= n_pointer_wrap + 1;
+      if (gnt_w != '0)                    n_grant             <= n_grant + 1;
+      else                                n_no_grant          <= n_no_grant + 1;
     end
     pointer_q <= pointer_r;
+    req_q     <= req;
+    stall_q   <= !rst && gnt_w != '0 && !ack;
   end
 
-  final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d consume=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d reset_with_req=%0d",
-                 n_refill_with_req, n_stall, n_consume, n_upt_with_ack, n_upt_in_refill,
-                 n_ack_without_grant, n_pointer_wrap, n_reset_with_req);
+  final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d",
+                 n_refill_with_req, n_stall, n_stall_req_stable, n_consume, n_prio_write,
+                 n_upt_with_ack, n_upt_in_refill, n_ack_without_grant, n_pointer_wrap, n_grant,
+                 n_no_grant, n_reset_with_req, n_reset_with_ack, n_reset_with_upt);
 endmodule

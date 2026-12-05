@@ -16,6 +16,7 @@ class wrr_base_test extends uvm_test;
     cfg = wrr_cfg::type_id::create("cfg");
     if (!uvm_config_db#(virtual wrr_if)::get(this, "", "vif", cfg.vif))
       `uvm_fatal("WRR_CFG", "no virtual interface")
+    cfg.min_checked_cycles = min_checked();
     uvm_config_db#(wrr_cfg)::set(this, "*", "cfg", cfg);
     env = wrr_env::type_id::create("env", this);
     uvm_top.set_timeout(20ms, 0);
@@ -37,6 +38,12 @@ class wrr_base_test extends uvm_test;
   virtual task body();
   endtask
 
+  // Completion check: the scoreboard must compare at least this many
+  // non-reset cycles, i.e. every cycle the test's stimulus drives outside reset.
+  virtual function int unsigned min_checked();
+    return 20;
+  endfunction
+
   function void report_phase(uvm_phase phase);
     uvm_report_server rs = uvm_report_server::get_server();
     int n = rs.get_severity_count(UVM_ERROR) + rs.get_severity_count(UVM_FATAL);
@@ -48,6 +55,9 @@ endclass
 // Strict round-robin with all weights 0 (reset default), every requestor active.
 class wrr_smoke_test extends wrr_base_test;
   `uvm_component_utils(wrr_smoke_test)
+  function int unsigned min_checked();
+    return 4 * N;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -61,6 +71,9 @@ endclass
 
 class wrr_spec_scenario_test extends wrr_base_test;
   `uvm_component_utils(wrr_spec_scenario_test)
+  function int unsigned min_checked();
+    return 150;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -74,6 +87,9 @@ endclass
 // each round grants requestor i exactly weight[i] + 1 times (ARB-REQ-011, 018).
 class wrr_weights_test extends wrr_base_test;
   `uvm_component_utils(wrr_weights_test)
+  function int unsigned min_checked();
+    return 6 * 3 * N * (MAX_PRIO + 2);
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -103,44 +119,73 @@ endclass
 
 class wrr_ack_stall_test extends wrr_base_test;
   `uvm_component_utils(wrr_ack_stall_test)
+  function int unsigned min_checked();
+    return 2500;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   task body();
     wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
-    t.cycles = 2000; t.stall_pct = 60; t.ack_always_pct = 5;
+    wrr_traffic_seq solo = wrr_traffic_seq::type_id::create("solo");
+    // Outside the random ranges (stall 0-60, ack_always 0-10).
+    t.cycles = 2000; t.stall_pct = 85; t.ack_always_pct = 20;
     t.start(env.agent.sqr);
+    // Long stalls with a single requestor (N/2), which nothing else
+    // competes with: cg_temporal stall length x population "one".
+    solo.cycles = 500; solo.req_mask = '0; solo.req_mask[N / 2] = 1'b1;
+    solo.all_req_pct = 100; solo.idle_pct = 0; solo.hold_req_pct = 100;
+    solo.stall_pct = 85; solo.ack_always_pct = 0; solo.upt_pct = 5;
+    solo.start(env.agent.sqr);
   endtask
 endclass
 
 class wrr_prio_update_test extends wrr_base_test;
   `uvm_component_utils(wrr_prio_update_test)
+  function int unsigned min_checked();
+    return 3000;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   task body();
     wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
-    t.cycles = 3000; t.upt_pct = 40; t.idle_pct = 15; t.stall_pct = 25;
+    // Outside the random ranges (upt 0-30, idle 0-20).
+    t.cycles = 3000; t.upt_pct = 75; t.idle_pct = 30; t.stall_pct = 25;
     t.start(env.agent.sqr);
   endtask
 endclass
 
-// Requests change every cycle, including while a grant is held unacked.
+// Requests change every cycle, including while a grant is held unacked:
+// first sparse (2%), then dense (98%), both outside the random range 5-95.
 class wrr_req_churn_test extends wrr_base_test;
   `uvm_component_utils(wrr_req_churn_test)
+  function int unsigned min_checked();
+    return 2000;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   task body();
-    wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
-    t.cycles = 2000; t.hold_req_pct = 0; t.req_pct = 30; t.stall_pct = 35;
-    t.start(env.agent.sqr);
+    int unsigned pcts[2] = '{2, 98};
+    foreach (pcts[k]) begin
+      wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
+      t.cycles = 1000; t.hold_req_pct = 0; t.req_pct = pcts[k]; t.stall_pct = 35;
+      t.idle_pct = 0; t.all_req_pct = 0;
+      t.start(env.agent.sqr);
+    end
   endtask
 endclass
 
-// Synchronous resets in the middle of traffic (ARB-REQ-012).
+// Synchronous resets in the middle of traffic (ARB-REQ-012). Each traffic
+// segment programs weights (upt 20%), so every reset clears non-default
+// weights; the resets coincide with requests, ack and prio_upt, which the
+// reset must override (a_reset_values, scoreboard).
 class wrr_reset_test extends wrr_base_test;
   `uvm_component_utils(wrr_reset_test)
+  function int unsigned min_checked();
+    return 4 * 200;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -150,26 +195,54 @@ class wrr_reset_test extends wrr_base_test;
       wrr_reset_seq rs = wrr_reset_seq::type_id::create("rs");
       t.cycles = 200 + 37 * k; t.upt_pct = 20;
       t.start(env.agent.sqr);
-      rs.cycles = 1 + k; rs.req_during = (k % 2 == 1) ? '1 : '0;
+      rs.cycles     = 1 + k;
+      rs.req_during = (k % 2 == 1) ? '1 : '0;
+      rs.ack_during = (k % 2 == 1) ? ACK_ALWAYS : ACK_NEVER;
+      rs.upt_during = (k >= 2);
+      rs.upt_id     = (k == 2) ? N - 1 : 0;
       rs.start(env.agent.sqr);
     end
   endtask
 endclass
 
-// Several segments with randomized knobs.
+// Several segments, each with its knobs randomized under wrr_traffic_seq::c_ranges.
 class wrr_random_test extends wrr_base_test;
   `uvm_component_utils(wrr_random_test)
+  function int unsigned min_checked();
+    return 8 * 500;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   task body();
     repeat (8) begin
       wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
-      t.cycles = 500; t.req_pct = $urandom_range(5, 95); t.all_req_pct = $urandom_range(0, 30);
-      t.idle_pct = $urandom_range(0, 20); t.stall_pct = $urandom_range(0, 60);
-      t.ack_always_pct = $urandom_range(0, 10); t.upt_pct = $urandom_range(0, 30);
-      t.hold_req_pct = $urandom_range(0, 90);
+      t.cycles = 500;
+      if (t.randomize() == 0) `uvm_fatal("WRR_RAND", "traffic knob randomization failed")
       t.start(env.agent.sqr);
+    end
+  endtask
+endclass
+
+// ARB-REQ-010/D4 in the grant order: a weight written in the refill cycle
+// must set the next round's quota: raised to MAX_PRIO for the first, middle
+// and last requestor, and lowered from MAX_PRIO to 0 for the middle one.
+class wrr_refill_update_test extends wrr_base_test;
+  `uvm_component_utils(wrr_refill_update_test)
+  function int unsigned min_checked();
+    return 4 * (3 * N + 2 * MAX_PRIO + 3);
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
+    int unsigned targets[4] = '{0, N / 2, N - 1, N / 2};
+    int unsigned values[4]  = '{MAX_PRIO, MAX_PRIO, MAX_PRIO, 0};
+    foreach (targets[k]) begin
+      wrr_refill_update_seq s = wrr_refill_update_seq::type_id::create("s");
+      s.target = targets[k];
+      s.value  = values[k];
+      s.start(env.agent.sqr);
     end
   endtask
 endclass
@@ -179,6 +252,9 @@ endclass
 // away from their reset values, so an asynchronous reset becomes visible.
 class wrr_reset_glitch_test extends wrr_base_test;
   `uvm_component_utils(wrr_reset_glitch_test)
+  function int unsigned min_checked();
+    return 4 * N;
+  endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -229,8 +305,7 @@ class wrr_model_selftest extends wrr_base_test;
     `uvm_info("WRR_TEST", "model self-test examples evaluated", UVM_NONE)
   endtask
 
-  function void build_phase(uvm_phase phase);
-    super.build_phase(phase);
-    cfg.min_checked_cycles = 0;
+  function int unsigned min_checked();
+    return 0;   // no DUT comparison in this test
   endfunction
 endclass

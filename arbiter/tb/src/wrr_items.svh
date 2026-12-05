@@ -1,12 +1,14 @@
-// Stimulus item: what the driver applies during one clock cycle.
+// Stimulus item: what the driver applies during one clock cycle. Fields are
+// filled by the sequences (directed values, or draws governed by the
+// randomized knobs of wrr_traffic_seq), so they are not rand here.
 class wrr_stim_item extends uvm_sequence_item;
   `uvm_object_utils(wrr_stim_item)
 
-  rand bit [N-1:0]          req_vec;
-  rand wrr_ack_mode_e       ack_mode;
-  rand bit                  upt;
-  rand bit [ID_BITS-1:0]    upt_id;
-  rand bit [PRIORITY_W-1:0] upt_val;
+  bit [N-1:0]               req_vec;
+  wrr_ack_mode_e            ack_mode;
+  bit                       upt;
+  bit [ID_BITS-1:0]         upt_id;
+  bit [PRIORITY_W-1:0]      upt_val;
   bit                       rst;         // synchronous reset for this cycle
   bit                       rst_glitch;  // pulse rst between edges (directed)
 
