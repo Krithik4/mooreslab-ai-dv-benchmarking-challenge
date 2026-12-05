@@ -44,8 +44,11 @@ project rules.
   - Details are in each design's `docs/README.md` and `docs/bugs.md`.
 - **Fabric baseline built (2026-12-04):** 3 bugs reproduced. Its final full
   regression and mutation run are still pending (`axi_fabric/docs/README.md`).
-- Next: rerun the fabric batch, then package all five entries (user decision,
-  2026-12-04).
+- **Packages (2026-12-05):** `./package.sh <design>...` writes `<design>/tb/submission.zip`
+  (ignored by Git). The zip holds `<design>/tb` and `<design>/docs` only: no build
+  output, supplied RTL or spec. The arbiter, serial receiver, bridge and DMA packages
+  are built. An unpacked package plus the supplied RTL in `ref/rtl/` builds and passes.
+- Next: rerun the fabric batch, then package the fabric.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

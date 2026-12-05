@@ -1,15 +1,15 @@
 # AXI4-Lite to APB3 Bridge
 
 Status (2026-12-04): baseline environment complete, with three RTL bugs reproduced
-(`bugs.md`). Not yet packaged or submitted.
+(`bugs.md`).
 
 Documents: `testplan.md` (requirements BRG-REQ-001..015, checks, coverage,
 decisions D1–D8) and `bugs.md` (BRG-BUG-001..003).
 
 ## How to run
 
-Prerequisites, toolchain and known Verilator limitations are the same as for the
-arbiter (`../../arbiter/docs/README.md`). All commands run from `axi_apb_bridge/tb`.
+Setup, tool versions and the Verilator rules this environment follows are in
+`toolchain.md`. All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
@@ -32,14 +32,14 @@ All checks were run in one batch on the final code (936 s).
 | Checker efficacy | `make checkers` | **7/7 mutants caught by their intended checker** (RMW merge, read PSLVERR, disabled write, timeout off-by-one, PWDATA hold, CSR strobes, error code) |
 | Known defects | `make known-bug` | BRG-BUG-001/002/003 each fail with their own assertion |
 
-## Supplied inputs (`../ref/`)
+## Supplied inputs (expected in `../ref/`, not included)
 
 | Item | Value |
 | --- | --- |
 | Sample | `axi4lite-to-apb3-bridge`, id `4ed6353b-8cba-4d3e-85dc-05e7675edcdc`, difficulty Advanced |
-| Archive | `axi4lite-to-apb3-bridge.zip` (kept locally in `ref/` and ignored by Git) |
+| Archive | `axi4lite-to-apb3-bridge.zip` (not included in this package) |
 | SHA-256 | `64d04ecf51831096ab4e40e2ae969a4ad72b3a817a580c7066631ba21e0253c9` |
-| Obtained | 2026-12-04 through the user's account. Extraction checked byte-identical with per-file SHA-256 |
+| Extraction | checked byte-identical with per-file SHA-256 |
 | Spec | `MAS_AXI_to_APB_Bridge.pdf` (13 pp), `axi2apb_bridge_registers.xml`, `AMBAaxi.pdf` (ARM IHI 0022B, AXI v1.0), `IHI0024D_amba_apb_protocol_spec.pdf` |
 | RTL | `axi2apb_bridge.sv`, `bridge_ctrl_blk.sv`, `axi4lite_if.sv`, `apb3_if.sv`, `rtl.vf` |
 | Top | `axi2apb_bridge` (ADDR_WIDTH=32, DATA_WIDTH=32/64), with SV interface ports |

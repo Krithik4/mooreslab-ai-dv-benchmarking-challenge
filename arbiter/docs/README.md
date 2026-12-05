@@ -1,16 +1,15 @@
 # Weighted Round Robin Arbiter
 
 Status (2026-12-04): baseline environment complete. The regression passes, the
-checker mutation runs pass, and one RTL bug is reproduced (`bugs.md`). Not yet
-packaged or submitted.
+checker mutation runs pass, and one RTL bug is reproduced (`bugs.md`).
 
 Documents: `testplan.md` (requirements, checks, coverage, decisions D1–D8) and
 `bugs.md` (ARB-BUG-001: asynchronous reset).
 
 ## How to run
 
-Prerequisites: OSS CAD Suite in `~/oss-cad-suite`, and the UVM package from the
-Verilator source tree (see "Toolchain probe" below). All commands run from `arbiter/tb`.
+Setup and tool versions are in `toolchain.md` (the probe that established the
+Verilator rules is described under "Toolchain probe" below). All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
@@ -100,7 +99,7 @@ These come on top of the probe findings below, and also apply to the other desig
 
 ## Toolchain probe (`../tb/probe/`, run 2026-12-04)
 
-Command: `make -C arbiter/tb probe`. It runs from a clean build in a minimal
+Command: `make probe` (from `tb/`). It runs from a clean build in a minimal
 environment (`env -i HOME=$HOME PATH=/usr/bin:/bin`), returns rc=0, and takes about
 176 s. About 80 s of that is the UVM compile.
 
@@ -155,14 +154,14 @@ Tool limitations, and the coding rules they force on every environment:
 Decision: build every environment as SystemVerilog UVM on this Verilator, with SVA
 bound to the DUT and covergroups in source, following the rules above.
 
-## Supplied inputs (`../ref/`)
+## Supplied inputs (expected in `../ref/`, not included)
 
 | Item | Value |
 | --- | --- |
 | Sample | `weighted-round-robin-arbiter`, id `912b8015-ce47-4bdc-a7c2-3193c31782e3`, difficulty Intermediate |
-| Archive | `weighted-round-robin-arbiter.zip` (kept locally in `ref/` and ignored by Git) |
+| Archive | `weighted-round-robin-arbiter.zip` (not included in this package) |
 | SHA-256 | `5f8f9e0a780af5c4db1118954bf47c9661ebb5137ed8fb786fff06b4da62421c` |
-| Obtained | 2026-12-04 through the user's account. Extraction checked byte-identical with per-file SHA-256 |
+| Extraction | checked byte-identical with per-file SHA-256 |
 | Files | `spec/weighted_round_robin_mas.pdf` (21 pp), `rtl/weighted_round_robin.sv`, `rtl/rtl.vf` |
 | Top / params | `weighted_round_robin`; N=32, PRIORITY_W=4, ID_BITS=$clog2(N), CREDIT_W=8 |
 | Known bugs (site) | 1 |

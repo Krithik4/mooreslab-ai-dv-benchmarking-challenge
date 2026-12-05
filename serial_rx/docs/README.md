@@ -1,16 +1,15 @@
 # Serial Data Receiver
 
 Status (2026-12-04): baseline environment complete. One RTL deviation is reproduced
-(`bugs.md`). Not yet packaged or submitted.
+(`bugs.md`).
 
 Documents: `testplan.md` (requirements SRX-REQ-001..011, checks, coverage,
 decisions D1–D7) and `bugs.md` (SRX-BUG-001, plus the §17 timing inconsistency).
 
 ## How to run
 
-Prerequisites, toolchain and known Verilator limitations are the same as for the
-arbiter (see `../../arbiter/docs/README.md`: OSS CAD Suite, plus the UVM package
-from the Verilator source tree). All commands run from `serial_rx/tb`.
+Setup, tool versions and the Verilator rules this environment follows are in
+`toolchain.md`. All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
@@ -52,14 +51,14 @@ valid=322, stop_missing=69, bad_parity=89, wait_hold=184, waived_bug001=89. In
 | M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` |
 | M7 | parity not restarted at the start bit | random | `SRX_SB_MISMATCH` |
 
-## Supplied inputs (`../ref/`)
+## Supplied inputs (expected in `../ref/`, not included)
 
 | Item | Value |
 | --- | --- |
 | Sample | `serial-data-receiver`, id `4134b0c6-629b-45df-ae99-39139c4e7d7d`, difficulty Starter |
-| Archive | `serial-data-receiver.zip` (kept locally in `ref/` and ignored by Git) |
+| Archive | `serial-data-receiver.zip` (not included in this package) |
 | SHA-256 | `ee789edfee6d3089678bb3c04449c9a0ea5cd3618b2cc1fb322895408c21f995` |
-| Obtained | 2026-12-04 through the user's account. Extraction checked byte-identical with per-file SHA-256 |
+| Extraction | checked byte-identical with per-file SHA-256 |
 | Files | `spec/serial_dp_mas.pdf` (12 pp), `rtl/serial_dp.sv`, `rtl/parity.sv`, `rtl/rtl.vf` |
 | Top | `serial_dp` (clk, in, reset, out_byte[7:0], done) |
 | Known bugs (site) | 0 (scorecards show "0 of 0") |
