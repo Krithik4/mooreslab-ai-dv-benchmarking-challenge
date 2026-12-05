@@ -37,7 +37,15 @@ project rules.
   model, bound SVA and covergroups. Regression 108/108 passing; 7/7 mutants
   caught; one RTL bug reproduced (asynchronous reset, `arbiter/docs/bugs.md`).
   Not yet packaged.
-- Next: package the arbiter entry, then build the serial receiver baseline.
+- **Serial receiver, bridge, DMA baselines done (2026-12-04):**
+  - Serial receiver: 30/30 runs, 7/7 mutants caught, 1 bug.
+  - Bridge: 54/54 runs, 7/7 mutants caught, 3 bugs.
+  - DMA: 54/54 runs, 7/7 mutants caught, 5 bugs.
+  - Details are in each design's `docs/README.md` and `docs/bugs.md`.
+- **Fabric baseline built (2026-12-04):** 3 bugs reproduced. Its final full
+  regression and mutation run are still pending (`axi_fabric/docs/README.md`).
+- Next: rerun the fabric batch, then package all five entries (user decision,
+  2026-12-04).
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

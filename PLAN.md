@@ -2,8 +2,10 @@
 
 Prepared December 4, 2026; revised the same day after reorganizing the repository,
 reading all five design MAS/register files, and reviewing the competition site.
-This is a proposed execution plan, not a record of work completed. The ARM protocol
-PDFs have not yet been read in full, and no testbench code exists.
+This is a proposed execution plan, not a record of work completed. Progress is
+tracked in each design's `docs/README.md`. The arbiter, serial receiver, bridge and
+DMA baselines are done. The fabric baseline is built and awaits its final full run. The ARM
+protocol PDFs have not yet been read in full.
 
 ## 1. Objective and strategy
 
@@ -37,7 +39,33 @@ tie-break.
 As of Dec 4 the board's top scores are 98.3/98.1 (arbiter), 95.1 (serial), 94.6
 (bridge), 85.4 (fabric), and 80.9 (DMA). Ties go to the earlier submission.
 Decision (user, Dec 4): breadth first. Get a working, credible entry for all five
-designs, then specialize the most promising ones using scorecard feedback.
+designs, then specialize the most promising ones using scorecard feedback. Build
+every baseline first, then package all five.
+
+### Rating checklist (from the "How it works" page; local copy `how-it-works.pdf`, ignored by Git)
+
+The raters read source and never simulate. Make every claim checkable by reading:
+- **Efficacy gate.** The page lists what it checks. Each entry must show, in its
+  source and docs:
+  1. a checker that can disagree with a wrong DUT (mutation table, known-bug run);
+  2. a corner the suite can actually enter (a test per corner, named in the test plan);
+  3. a field the monitor can observe (the monitor captures every DUT pin it checks);
+  4. a rule actually asserted, not vacuously (cover property plus antecedent counter);
+  5. an error class with a bin (every error type gets its own coverage bin);
+  6. errors and corners that are planned and checked (test plan rows linked to checks and tests).
+
+  "Unproven" means no evidence either way, which is a gap rather than a finding.
+  So state the evidence explicitly.
+- **Pending and not applicable both leave the sums.** A criterion that only a
+  simulator could settle doesn't count against us, so put recorded results
+  (commands, seeds, pass/fail, mutation outcomes) in the docs for the rater to read.
+- Coverage reports and waveforms are never read; only the covergroups in source
+  are rated. Describe intent next to bins and crosses.
+- The rubric is **not yet published**: the live page says publishing the rating
+  skills "is next". The error margin between passes is "not measured yet".
+- Scores are out of 100 per criterion (Poor 0, Partial 33.3, Good 66.7, Excellent
+  100). "Excellent" means "complete, and usable as-is downstream", so a reader
+  must be able to run the environment from the docs alone.
 
 ## 2. Proposed calendar and fallback
 
@@ -313,8 +341,8 @@ the per-sample leaderboard pages. Further API exploration beyond what the pages 
 should stop, because the terms forbid probing the deployment without asking.
 
 Open questions:
-- Rubric publication: the site has both "published" and "being prepared" wording,
-  and which one is live could not be determined.
+- Rubric publication: resolved Dec 4 from the user's PDF of the rendered page.
+  It is not yet published ("is next").
 - Error margin between passes: unpublished ("not measured yet").
 - Verdict semantics: see §9.
 - Verilator version and UVM support, which must be probed after installation.
