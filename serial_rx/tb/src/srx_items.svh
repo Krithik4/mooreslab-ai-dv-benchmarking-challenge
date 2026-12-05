@@ -1,0 +1,60 @@
+// Stimulus item: one clock cycle of line value and reset.
+class srx_bit_item extends uvm_sequence_item;
+  `uvm_object_utils(srx_bit_item)
+  bit in;
+  bit reset;
+  function new(string name = "srx_bit_item");
+    super.new(name);
+  endfunction
+  function string convert2string();
+    return $sformatf("in=%0b reset=%0b", in, reset);
+  endfunction
+endclass
+
+// Observed item: all pins at one rising edge (built by the monitor).
+class srx_cycle_item extends uvm_sequence_item;
+  `uvm_object_utils(srx_cycle_item)
+  longint unsigned cycle;
+  bit              reset;
+  bit              in;
+  bit              done;
+  bit [7:0]        out_byte;
+  function new(string name = "srx_cycle_item");
+    super.new(name);
+  endfunction
+  function string convert2string();
+    return $sformatf("cyc=%0d reset=%0b in=%0b done=%0b out_byte=%02h", cycle, reset, in, done, out_byte);
+  endfunction
+endclass
+
+// Frame descriptor used by sequences (not sent to the driver directly).
+class srx_frame extends uvm_object;
+  `uvm_object_utils(srx_frame)
+  rand bit [7:0]   data;
+  rand bit         bad_parity;    // flip the parity bit
+  rand int unsigned stop_low;     // cycles of 0 in place of the stop bit (0 = good stop)
+  rand bit         start_slot;    // line value in the START-state cycle (MAS §6: not examined)
+  rand int unsigned idle_after;   // idle-high cycles after the stop bit
+  constraint c_ranges { stop_low <= 6; idle_after <= 8; }
+  function new(string name = "srx_frame");
+    super.new(name);
+  endfunction
+  // Line bits, one per cycle (D10, testplan): start, START slot, 8 data LSB
+  // first, parity, stop (or stop_low zeros then the line returns high), idle.
+  function void to_bits(ref bit q[$]);
+    q.push_back(1'b0);
+    q.push_back(start_slot);
+    for (int i = 0; i < 8; i++) q.push_back(data[i]);
+    q.push_back(srx_odd_parity_bit(data) ^ bad_parity);
+    if (stop_low == 0) q.push_back(1'b1);
+    else begin
+      repeat (stop_low) q.push_back(1'b0);
+      q.push_back(1'b1);
+    end
+    repeat (idle_after) q.push_back(1'b1);
+  endfunction
+  function string convert2string();
+    return $sformatf("data=%02h bad_parity=%0b stop_low=%0d start_slot=%0b idle_after=%0d",
+                     data, bad_parity, stop_low, start_slot, idle_after);
+  endfunction
+endclass

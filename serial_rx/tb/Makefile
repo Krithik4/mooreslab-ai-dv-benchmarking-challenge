@@ -1,0 +1,67 @@
+# Serial data receiver: UVM environment on Verilator.
+#
+#   make build                                    compile
+#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
+#   make regress  [SEEDS="1 7 42"]                 all tests, known-defect waiver on
+#   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
+#   make checkers                                  mutation / checker-efficacy runs
+#
+# The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
+
+SHELL     := /bin/bash
+OSS_CAD   ?= $(HOME)/oss-cad-suite
+VERILATOR ?= $(OSS_CAD)/bin/verilator
+# Verilator's randomize() calls the z3 SMT solver from PATH, so expose the suite.
+export PATH := $(OSS_CAD)/bin:$(PATH)
+# UVM: IEEE 1800.2-2020 3.2 package adapted for Verilator (see ../docs/README.md).
+UVM_DIR   ?= $(HOME)/tools/verilator-src/test_regress/t/uvm
+UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
+UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
+
+BUILD     := build
+JOBS      ?= 8
+RTL_VF    ?= ../ref/rtl/rtl.vf
+BDIR      ?= $(BUILD)/default
+
+TB_SRCS := src/srx_if.sv src/srx_pkg.sv src/srx_sva.sv src/tb_top.sv
+TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt
+VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
+TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+           +incdir+src +incdir+$(UVM_DIR)
+
+TEST    ?= srx_smoke_test
+SEED    ?= 1
+SEEDS   ?= 1 7 42
+TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_all_bytes_test \
+           srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
+           srx_noise_test srx_random_test
+
+.PHONY: build run regress known-bug checkers clean
+
+$(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
+	@mkdir -p $(BDIR)
+	$(VERILATOR) $(TBFLAGS) -Mdir $(BDIR) -o Vtb_top \
+	  $(UVM_PKG) $(UVM_DPI) $(TB_SRCS) -F $(RTL_VF) > $(BDIR)/compile.log 2>&1 \
+	  || (grep -E '%Error' $(BDIR)/compile.log | head -30; exit 1)
+	@echo "built $(BDIR): $$(grep -cE '^%Warning' $(BDIR)/compile.log) warnings in $(BDIR)/compile.log"
+
+build: $(BDIR)/Vtb_top
+
+run: build
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),+waive_SRX_BUG_001)
+
+# Regression: the SRX-BUG-001 waiver is on so the rest of each test is still checked.
+regress: build
+	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
+
+# SRX-BUG-001 without the waiver: a frame right after a bad-parity frame must be
+# lost (MAS §6). Must fail with the scoreboard and the FSM assertion.
+known-bug: build
+	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
+	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log && echo "      a_stop_bad_parity also fired"
+
+checkers:
+	@python3 -I scripts/mutate.py
+
+clean:
+	rm -rf $(BUILD)
