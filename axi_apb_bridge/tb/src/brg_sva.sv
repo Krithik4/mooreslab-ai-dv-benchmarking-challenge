@@ -1,8 +1,22 @@
 `timescale 1ns/1ps
-// Protocol and bridge-contract assertions on the tap (the DUT ports are
-// interfaces, so tb_top instantiates this checker on the tapped signals).
-// Failures are UVM_ERRORs (id BRG_SVA). Three checks map to known defects and
-// honor their waiver plusargs (docs/bugs.md); waived failures are counted.
+// Protocol and bridge-contract assertions on the tap. The DUT's ports are
+// SystemVerilog interfaces, so tb_top instantiates this checker on the tapped
+// pins (no DUT internals are used). Failures are UVM_ERRORs (id BRG_SVA) with
+// the assertion path (%m) and the sampled operands.
+//
+// Known defects (docs/bugs.md). Only the exact symptom of each defect is
+// routed to known(); with its +waive_BRG_BUG_00n plusarg it becomes a counted
+// warning (BRG_WAIVED_BRG_BUG_00n), otherwise an error. Every other failure of
+// the same assertion stays an error:
+//   001: PADDR equal to the unaligned AXI address (low bits not cleared);
+//   002: a request accepted while another transaction is captured or presented;
+//   003: AXI READY high during reset, and outputs not cleared at the first
+//        reset edge (synchronous instead of asynchronous reset).
+//
+// Reset: ARESETn asserts asynchronously (MAS §4.1), so protocol properties use
+// disable iff (!aresetn); reset behavior has its own properties (no disable).
+// Multi-term consequents avoid "|=> (a || b)" (toolchain.md rule 6): they are
+// written "|-> ##1 (...)" or with bitwise OR.
 module brg_sva import brg_params_pkg::*; (
   input logic clk, aresetn,
   input logic [ADDR_W-1:0] awaddr, input logic awvalid, awready,
@@ -13,6 +27,8 @@ module brg_sva import brg_params_pkg::*; (
   input logic [ADDR_W-1:0] paddr, input logic psel, penable, pwrite,
   input logic [DATA_W-1:0] pwdata, prdata, input logic pready, pslverr
 );
+  localparam logic [1:0] RESP_EXOKAY = 2'b01;
+
   function automatic void sva_fail(string msg);
     uvm_pkg::uvm_report_error("BRG_SVA", msg, uvm_pkg::UVM_NONE);
   endfunction
@@ -24,7 +40,6 @@ module brg_sva import brg_params_pkg::*; (
     waived[2] = $test$plusargs("waive_BRG_BUG_002");
     waived[3] = $test$plusargs("waive_BRG_BUG_003");
   end
-  // Known-defect checks: error, or counted warning under the waiver.
   function automatic void known(int bug, string msg);
     string id = $sformatf("BRG_BUG_%03d", bug);
     if (waived[bug]) begin
@@ -33,96 +48,239 @@ module brg_sva import brg_params_pkg::*; (
     end else sva_fail({msg, " (", id, ")"});
   endfunction
 
-  // Bookkeeping: a write is in progress from its first AW/W handshake until
-  // its B handshake; a read from AR until R.
-  logic wr_busy, rd_busy;
+  // ------------------------------------------------------- bookkeeping
+  // aw_done / w_done: that channel of the current write has been accepted
+  // (cleared by the B handshake). rd_busy: a read accepted, R not yet taken.
+  // aw_lat / ar_lat: the accepted addresses.
+  wire aw_hs = awvalid && awready, w_hs = wvalid && wready, ar_hs = arvalid && arready;
+  wire b_hs = bvalid && bready, r_hs = rvalid && rready;
+  logic aw_done, w_done, rd_busy;
+  logic [ADDR_W-1:0] aw_lat, ar_lat;
   always_ff @(posedge clk) begin
     if (!aresetn) begin
-      wr_busy <= 0; rd_busy <= 0;
+      aw_done <= 0; w_done <= 0; rd_busy <= 0;
     end else begin
-      if ((awvalid && awready) || (wvalid && wready)) wr_busy <= 1;
-      if (bvalid && bready) wr_busy <= 0;
-      if (arvalid && arready) rd_busy <= 1;
-      if (rvalid && rready) rd_busy <= 0;
+      if (aw_hs) begin aw_done <= 1; aw_lat <= awaddr; end
+      if (w_hs)  w_done <= 1;
+      if (b_hs) begin aw_done <= 0; w_done <= 0; end
+      if (ar_hs) begin rd_busy <= 1; ar_lat <= araddr; end
+      if (r_hs)  rd_busy <= 0;
     end
   end
+  wire wr_busy  = aw_done || w_done;
+  wire wr_ready = aw_done && w_done;     // both write channels captured
+  function automatic logic [ADDR_W-1:0] aligned(logic [ADDR_W-1:0] a);
+    return a & ~ADDR_W'(STRB_W - 1);
+  endfunction
+  // PADDR candidates: an APB write belongs to the captured write; an APB read
+  // is either the captured read or the read leg of a read-modify-write of the
+  // captured write. Which one is the scoreboard's job (it pairs each APB
+  // transfer with its AXI transaction); here PADDR must be one of them.
+  wire paddr_is_wr = wr_ready && paddr == aligned(aw_lat);
+  wire paddr_is_rd = !pwrite && rd_busy && paddr == aligned(ar_lat);
+  wire paddr_raw   = (wr_ready && paddr == aw_lat) || (!pwrite && rd_busy && paddr == ar_lat);
 
-  // ---------------------------------------------------- AXI4-Lite (completer side)
-  // BRG-REQ-001 (AXI handshake rules; MAS §11): a response stays valid and
-  // stable until accepted.
+  // -------------------------------------------------- AXI4-Lite (completer)
+  // BRG-REQ-001 (AXI handshake rules; MAS §11): a response stays valid with a
+  // stable payload until accepted.
   a_bvalid_hold: assert property (@(posedge clk) disable iff (!aresetn)
-      (bvalid && !bready) |=> (bvalid && $stable(bresp)))
-    else sva_fail("a_bvalid_hold: BVALID/BRESP changed before BREADY");
+      bvalid && !bready |=> bvalid && $stable(bresp))
+    else sva_fail($sformatf("%m: BVALID=%0b BRESP %0d->%0d before BREADY", $sampled(bvalid), $past(bresp), $sampled(bresp)));
   a_rvalid_hold: assert property (@(posedge clk) disable iff (!aresetn)
-      (rvalid && !rready) |=> (rvalid && $stable(rdata) && $stable(rresp)))
-    else sva_fail("a_rvalid_hold: RVALID/RDATA/RRESP changed before RREADY");
-  // BRG-REQ-002 (§2, §8.2): one outstanding transaction; no response without a request.
-  a_no_b_without_write: assert property (@(posedge clk) disable iff (!aresetn) bvalid |-> wr_busy)
-    else sva_fail("a_no_b_without_write: BVALID with no write in progress");
-  a_no_r_without_read: assert property (@(posedge clk) disable iff (!aresetn) rvalid |-> rd_busy)
-    else sva_fail("a_no_r_without_read: RVALID with no read in progress");
-  a_single_write: assert property (@(posedge clk) disable iff (!aresetn) bvalid |-> (!awready && !wready))
-    else sva_fail("a_single_write: new write accepted while a response is pending");
+      rvalid && !rready |=> rvalid && $stable(rdata) && $stable(rresp))
+    else sva_fail($sformatf("%m: RVALID=%0b RDATA %h->%h RRESP %0d->%0d before RREADY", $sampled(rvalid),
+                            $past(rdata), $sampled(rdata), $past(rresp), $sampled(rresp)));
+
+  // BRG-REQ-002/012: a write response only after BOTH the AW and the W of
+  // that write were accepted; a read response only after its AR.
+  a_b_after_aw_and_w: assert property (@(posedge clk) disable iff (!aresetn) bvalid |-> wr_ready)
+    else sva_fail($sformatf("%m: BVALID with aw_done=%0b w_done=%0b", $sampled(aw_done), $sampled(w_done)));
+  a_r_after_ar: assert property (@(posedge clk) disable iff (!aresetn) rvalid |-> rd_busy)
+    else sva_fail($sformatf("%m: RVALID with no read accepted"));
+
+  // BRG-REQ-001: AXI4-Lite has no exclusive access, so never EXOKAY.
+  a_no_exokay_b: assert property (@(posedge clk) disable iff (!aresetn) bvalid |-> bresp != RESP_EXOKAY)
+    else sva_fail($sformatf("%m: BRESP=EXOKAY"));
+  a_no_exokay_r: assert property (@(posedge clk) disable iff (!aresetn) rvalid |-> rresp != RESP_EXOKAY)
+    else sva_fail($sformatf("%m: RRESP=EXOKAY"));
+
+  // BRG-REQ-002 (§2, §5.1, §11): single outstanding transaction. A channel
+  // already captured is not accepted again before the response ...
+  a_one_aw: assert property (@(posedge clk) disable iff (!aresetn) aw_done |-> !aw_hs)
+    else sva_fail($sformatf("%m: second AW accepted (AWADDR=%08h) before BRESP", $sampled(awaddr)));
+  a_one_w: assert property (@(posedge clk) disable iff (!aresetn) w_done |-> !w_hs)
+    else sva_fail($sformatf("%m: second W accepted before BRESP"));
+  a_one_ar: assert property (@(posedge clk) disable iff (!aresetn) rd_busy |-> !ar_hs)
+    else sva_fail($sformatf("%m: second AR accepted (ARADDR=%08h) before RRESP", $sampled(araddr)));
+  // ... and no write channel is accepted while a read is in progress.
+  a_no_write_during_read: assert property (@(posedge clk) disable iff (!aresetn) rd_busy |-> !(aw_hs || w_hs))
+    else known(2, $sformatf("%m: write channel accepted (AW=%0b W=%0b) while a read is in progress",
+                            $sampled(aw_hs), $sampled(w_hs)));
+  // BRG-REQ-003 (§7.3, §8.2, Fig. 3a): write-first. A read is not accepted
+  // while a write is in progress or presented in the same cycle.
+  a_write_first: assert property (@(posedge clk) disable iff (!aresetn)
+      ar_hs |-> !(wr_busy || awvalid || wvalid))
+    else known(2, $sformatf("%m: read accepted (ARADDR=%08h) with aw_done=%0b w_done=%0b AWVALID=%0b WVALID=%0b",
+                            $sampled(araddr), $sampled(aw_done), $sampled(w_done), $sampled(awvalid), $sampled(wvalid)));
   a_no_apb_while_responding: assert property (@(posedge clk) disable iff (!aresetn)
       (bvalid || rvalid) |-> !psel)
-    else sva_fail("a_no_apb_while_responding: APB active while an AXI response is pending");
-  // BRG-REQ-003 (§7.3, §8.2, Fig. 3a): write-first. A read is not accepted
-  // while a write is in progress or being presented in the same cycle.
-  a_write_first: assert property (@(posedge clk) disable iff (!aresetn)
-      (arvalid && arready) |-> !(wr_busy || awvalid || wvalid))
-    else known(2, "a_write_first: read accepted while a write is pending");
+    else sva_fail($sformatf("%m: PSEL with BVALID=%0b RVALID=%0b", $sampled(bvalid), $sampled(rvalid)));
 
-  // ---------------------------------------------------------------- APB3 (requester)
-  // BRG-REQ-004 (IHI0024 ch.3; MAS §6, §7.3): SETUP then ACCESS, stable controls.
+  // BRG-REQ-002/009 (§7.3 FSM): bounded progress. When a request is fully
+  // captured and the bridge is otherwise free (no APB transfer, no response
+  // presented, no other transaction pending), an APB SETUP follows in the
+  // next cycle, or the response within 2 cycles (control block: one CSR
+  // access cycle; DECERR: directly) ...
+  wire wr_waiting = wr_ready && !rd_busy && !psel && !bvalid && !rvalid;
+  wire rd_waiting = rd_busy && !wr_ready && !psel && !bvalid && !rvalid;
+  a_write_starts: assert property (@(posedge clk) disable iff (!aresetn)
+      wr_waiting |-> ##[1:2] (psel | bvalid))
+    else sva_fail($sformatf("%m: captured write produced neither APB SETUP nor BVALID within 2 cycles"));
+  a_read_starts: assert property (@(posedge clk) disable iff (!aresetn)
+      rd_waiting |-> ##[1:2] (psel | rvalid))
+    else sva_fail($sformatf("%m: captured read produced neither APB SETUP nor RVALID within 2 cycles"));
+  // ... and a completed final APB transfer (a write, or a read that is not
+  // the read leg of a read-modify-write) is answered on AXI within 2 cycles.
+  a_apb_done_responds: assert property (@(posedge clk) disable iff (!aresetn)
+      psel && penable && pready && (pwrite || !wr_ready) |-> ##[1:2] (bvalid | rvalid))
+    else sva_fail($sformatf("%m: APB transfer at %08h completed without an AXI response", $past(paddr)));
+
+  // ------------------------------------------------------ APB3 (requester)
+  // BRG-REQ-004 (IHI0024 ch.3; MAS §6, §7.3).
   a_penable_needs_psel: assert property (@(posedge clk) disable iff (!aresetn) penable |-> psel)
-    else sva_fail("a_penable_needs_psel: PENABLE without PSEL");
+    else sva_fail($sformatf("%m: PENABLE without PSEL (PADDR=%08h)", $sampled(paddr)));
+  // ACCESS is only entered from SETUP (no IDLE -> ACCESS).
+  a_access_after_setup: assert property (@(posedge clk) disable iff (!aresetn)
+      $rose(penable) |-> $past(psel && !penable))
+    else sva_fail($sformatf("%m: PENABLE rose without a SETUP cycle (previous PSEL=%0b)", $past(psel)));
   a_setup_to_access: assert property (@(posedge clk) disable iff (!aresetn)
-      (psel && !penable) |=> (psel && penable))
-    else sva_fail("a_setup_to_access: SETUP not followed by ACCESS");
+      psel && !penable |=> psel && penable)
+    else sva_fail($sformatf("%m: SETUP not followed by ACCESS (PSEL=%0b PENABLE=%0b)", $sampled(psel), $sampled(penable)));
   a_setup_stable: assert property (@(posedge clk) disable iff (!aresetn)
-      (psel && !penable) |=> ($stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata))))
-    else sva_fail("a_setup_stable: PADDR/PWRITE/PWDATA changed from SETUP to ACCESS");
-  // During wait states the controls hold, unless the bridge abandons the
-  // transfer on timeout (PSEL drops; timing checked by the scoreboard).
+      psel && !penable |-> ##1 ($stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata))))
+    else sva_fail($sformatf("%m: SETUP->ACCESS PADDR %08h->%08h PWRITE %0b->%0b",
+                            $past(paddr), $sampled(paddr), $past(pwrite), $sampled(pwrite)));
+  // Wait states hold every control; the only exit without PREADY is a
+  // timeout abort (PSEL low), which a_abort_is_slverr requires to end in
+  // SLVERR (the scoreboard checks the exact cycle against TIMEOUT).
   a_wait_stable: assert property (@(posedge clk) disable iff (!aresetn)
-      (psel && penable && !pready) |-> ##1 (!psel || (penable && $stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata)))))
-    else sva_fail("a_wait_stable: controls changed during an APB wait state");
+      psel && penable && !pready |-> ##1 (!psel || (penable && $stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata)))))
+    else sva_fail($sformatf("%m: wait state: PSEL=%0b PENABLE=%0b PADDR %08h->%08h",
+                            $sampled(psel), $sampled(penable), $past(paddr), $sampled(paddr)));
+  a_abort_is_slverr: assert property (@(posedge clk) disable iff (!aresetn)
+      (psel && penable && !pready) ##1 !psel |-> ##[0:1] ((bvalid & (bresp == RESP_SLVERR)) | (rvalid & (rresp == RESP_SLVERR))))
+    else sva_fail($sformatf("%m: APB transfer abandoned without a SLVERR response (BVALID=%0b BRESP=%0d RVALID=%0b RRESP=%0d)",
+                            $sampled(bvalid), $sampled(bresp), $sampled(rvalid), $sampled(rresp)));
   a_access_ends: assert property (@(posedge clk) disable iff (!aresetn)
-      (psel && penable && pready) |=> !penable)
-    else sva_fail("a_access_ends: PENABLE held after a completed transfer");
-  // BRG-REQ-006 (§5): PADDR is word aligned (low log2(DATA_W/8) bits zero).
-  a_paddr_aligned: assert property (@(posedge clk) disable iff (!aresetn)
-      psel |-> (paddr[LSB_W-1:0] == '0))
-    else known(1, $sformatf("a_paddr_aligned: PADDR=%08h", paddr));
+      psel && penable && pready |=> !penable)
+    else sva_fail($sformatf("%m: PENABLE held after a completed transfer"));
+  // BRG-REQ-006 (§5): PADDR is the transaction's address with the low
+  // log2(DATA_W/8) bits cleared. The exact BRG-BUG-001 symptom (PADDR equal
+  // to a captured unaligned address) is routed to known(1); anything else is
+  // an error.
+  a_paddr: assert property (@(posedge clk) disable iff (!aresetn)
+      psel |-> (pwrite ? paddr_is_wr : (paddr_is_wr || paddr_is_rd)))
+    else begin
+      if ($sampled(paddr_raw))
+        known(1, $sformatf("%m: PADDR=%08h is the unaligned AXI address (AW %08h, AR %08h)",
+                           $sampled(paddr), $sampled(aw_lat), $sampled(ar_lat)));
+      else
+        sva_fail($sformatf("%m: PADDR=%08h PWRITE=%0b matches no captured transaction (AW %08h valid=%0b, AR %08h valid=%0b)",
+                           $sampled(paddr), $sampled(pwrite), aligned($sampled(aw_lat)), $sampled(wr_ready),
+                           aligned($sampled(ar_lat)), $sampled(rd_busy)));
+    end
 
-  // ---------------------------------------------------------------------- reset
-  // BRG-REQ-013 (§4.1): while ARESETn is low every VALID/READY output and
-  // PSEL/PENABLE are 0 (reset asserts asynchronously).
-  a_reset_outputs: assert property (@(posedge clk)
-      !aresetn |-> !(awready || wready || arready || bvalid || rvalid || psel || penable))
-    else known(3,
-               $sformatf("a_reset_outputs: during reset AWREADY=%0b WREADY=%0b ARREADY=%0b BVALID=%0b RVALID=%0b PSEL=%0b",
-                         awready, wready, arready, bvalid, rvalid, psel));
+  // ------------------------------------------------------------------ reset
+  // BRG-REQ-013 (§4.1): while ARESETn is low, AWREADY/WREADY/ARREADY are 0.
+  // (The RTL drives them from the IDLE state: BRG-BUG-003.)
+  a_reset_ready_low: assert property (@(posedge clk) !aresetn |-> !(awready || wready || arready))
+    else known(3, $sformatf("%m: during reset AWREADY=%0b WREADY=%0b ARREADY=%0b",
+                            $sampled(awready), $sampled(wready), $sampled(arready)));
+  // Reset asserts asynchronously: at the first edge that samples ARESETn low,
+  // VALIDs and PSEL/PENABLE must already be 0. A synchronous reset leaves
+  // them as they were until that edge (BRG-BUG-003).
+  a_reset_first_edge: assert property (@(posedge clk)
+      !aresetn && $past(aresetn) |-> !(bvalid || rvalid || psel || penable))
+    else known(3, $sformatf("%m: at the first reset edge BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
+                            $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable)));
+  // From the second reset edge on, every reset implementation has cleared
+  // them: a failure here is not BRG-BUG-003.
+  a_reset_held: assert property (@(posedge clk)
+      !aresetn && $past(!aresetn) |-> !(bvalid || rvalid || psel || penable))
+    else sva_fail($sformatf("%m: reset held: BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
+                            $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable)));
+  // Event-based check of the asynchronous assertion (§4.1 "forced into its
+  // reset state immediately"): 1 ns after ARESETn falls, between clock edges.
+  int unsigned n_async_resets;
+  always @(negedge aresetn) begin
+    #1ns;
+    n_async_resets++;
+    if (!aresetn && (awready || wready || arready || bvalid || rvalid || psel || penable))
+      known(3, $sformatf("a_reset_async: 1 ns after ARESETn fell AWREADY=%0b WREADY=%0b ARREADY=%0b BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
+                         awready, wready, arready, bvalid, rvalid, psel, penable));
+  end
 
   // ------------------------------------------------- antecedent coverage
-  // Cover action blocks are not executed by this tool; antecedents are also
-  // counted by clocked counters and printed at the end of passing runs.
+  // One cover per assertion antecedent (plus handshakes), so no implication
+  // passes vacuously unnoticed. Cover action blocks are not executed by this
+  // tool; the same conditions are counted and printed in BRG_SVA_COVER.
+  c_b_hs:           cover property (@(posedge clk) disable iff (!aresetn) b_hs);
+  c_r_hs:           cover property (@(posedge clk) disable iff (!aresetn) r_hs);
   c_b_backpressure: cover property (@(posedge clk) disable iff (!aresetn) bvalid && !bready);
   c_r_backpressure: cover property (@(posedge clk) disable iff (!aresetn) rvalid && !rready);
+  c_aw_done:        cover property (@(posedge clk) disable iff (!aresetn) aw_done && !w_done);
+  c_w_done:         cover property (@(posedge clk) disable iff (!aresetn) w_done && !aw_done);
+  c_rd_busy:        cover property (@(posedge clk) disable iff (!aresetn) rd_busy);
+  c_ar_hs:          cover property (@(posedge clk) disable iff (!aresetn) ar_hs);
+  c_write_waiting:  cover property (@(posedge clk) disable iff (!aresetn) wr_waiting);
+  c_read_waiting:   cover property (@(posedge clk) disable iff (!aresetn) rd_waiting);
+  c_apb_setup:      cover property (@(posedge clk) disable iff (!aresetn) psel && !penable);
+  c_apb_access:     cover property (@(posedge clk) disable iff (!aresetn) $rose(penable));
   c_apb_wait:       cover property (@(posedge clk) disable iff (!aresetn) psel && penable && !pready);
-  c_apb_abort:      cover property (@(posedge clk) disable iff (!aresetn) psel && penable && !pready ##1 !psel);
+  c_apb_complete:   cover property (@(posedge clk) disable iff (!aresetn) psel && penable && pready);
+  c_apb_final:      cover property (@(posedge clk) disable iff (!aresetn) psel && penable && pready && (pwrite || !wr_ready));
+  c_apb_abort:      cover property (@(posedge clk) disable iff (!aresetn) (psel && penable && !pready) ##1 !psel);
   c_ar_with_write:  cover property (@(posedge clk) disable iff (!aresetn) arvalid && (wr_busy || awvalid || wvalid));
-  int unsigned n_b_bp, n_r_bp, n_wait, n_setup, n_ar_with_write, n_reset_cycles;
+  c_reset:          cover property (@(posedge clk) !aresetn);
+  c_reset_first:    cover property (@(posedge clk) !aresetn && $past(aresetn));
+  c_reset_held:     cover property (@(posedge clk) !aresetn && $past(!aresetn));
+
+  int unsigned n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
+               n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
+               n_reset_cycles, n_reset_first, n_reset_held;
+  logic prev_wr_ready, prev_rd_busy, prev_aresetn, prev_wait, prev_penable;
   always @(posedge clk) begin
-    if (!aresetn) n_reset_cycles <= n_reset_cycles + 1;
-    else begin
+    prev_aresetn <= aresetn;
+    if (!aresetn) begin
+      n_reset_cycles <= n_reset_cycles + 1;
+      if (prev_aresetn) n_reset_first <= n_reset_first + 1;
+      else              n_reset_held  <= n_reset_held + 1;
+      prev_wr_ready <= 0; prev_rd_busy <= 0; prev_wait <= 0; prev_penable <= 0;
+    end else begin
+      prev_wr_ready <= wr_ready; prev_rd_busy <= rd_busy;
+      prev_wait <= psel && penable && !pready; prev_penable <= penable;
+      if (b_hs) n_b_hs <= n_b_hs + 1;
+      if (r_hs) n_r_hs <= n_r_hs + 1;
       if (bvalid && !bready) n_b_bp <= n_b_bp + 1;
       if (rvalid && !rready) n_r_bp <= n_r_bp + 1;
-      if (psel && penable && !pready) n_wait <= n_wait + 1;
+      if (aw_done && !w_done) n_aw_only <= n_aw_only + 1;
+      if (w_done && !aw_done) n_w_only <= n_w_only + 1;
+      if (rd_busy) n_rd_busy <= n_rd_busy + 1;
+      if (ar_hs) n_ar_hs <= n_ar_hs + 1;
+      if (wr_waiting) n_wr_cap <= n_wr_cap + 1;
+      if (rd_waiting) n_rd_cap <= n_rd_cap + 1;
       if (psel && !penable) n_setup <= n_setup + 1;
+      if (penable && !prev_penable) n_access <= n_access + 1;
+      if (psel && penable && !pready) n_wait <= n_wait + 1;
+      if (psel && penable && pready) n_complete <= n_complete + 1;
+      if (psel && penable && pready && (pwrite || !wr_ready)) n_final <= n_final + 1;
+      if (prev_wait && !psel) n_abort <= n_abort + 1;
       if (arvalid && (wr_busy || awvalid || wvalid)) n_ar_with_write <= n_ar_with_write + 1;
     end
   end
-  final $display("BRG_SVA_COVER b_backpressure=%0d r_backpressure=%0d apb_setup=%0d apb_wait=%0d ar_with_write=%0d reset_cycles=%0d waived001=%0d waived002=%0d waived003=%0d",
-                 n_b_bp, n_r_bp, n_setup, n_wait, n_ar_with_write, n_reset_cycles, n_waived[1], n_waived[2], n_waived[3]);
+  // One literal format string: this tool mangles a concatenated one.
+  final $display("BRG_SVA_COVER b_hs=%0d r_hs=%0d b_backpressure=%0d r_backpressure=%0d aw_only=%0d w_only=%0d rd_busy=%0d ar_hs=%0d write_waiting=%0d read_waiting=%0d apb_setup=%0d apb_access=%0d apb_wait=%0d apb_complete=%0d apb_final=%0d apb_abort=%0d ar_with_write=%0d reset_cycles=%0d reset_first=%0d reset_held=%0d async_resets=%0d waived001=%0d waived002=%0d waived003=%0d",
+                 n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
+                 n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
+                 n_reset_cycles, n_reset_first, n_reset_held, n_async_resets, n_waived[1], n_waived[2], n_waived[3]);
 endmodule

@@ -6,7 +6,19 @@
 //     PWRITE, PWDATA (merge computed from the observed PRDATA), and wait/abort
 //     timing against TIMEOUT (D3);
 //   - BRESP/RRESP, and RDATA for OKAY reads (PRDATA or register value);
-//   - the error record in STATUS/ERR_ADDR/ERR_INFO, read back later.
+//   - the error record in STATUS/ERR_ADDR/ERR_INFO, read back later;
+//   - write-first ordering: no read accepted while a write is captured or
+//     presented (monitor flag during_write, §7.3, §8.2).
+//
+// Known defects are handled at the compare, never in the model, and only for
+// their exact signature; each waived event is counted (summary line) and
+// logged as BRG_WAIVED_*:
+//   BRG-BUG-001 (+waive_BRG_BUG_001): PADDR equal to the unaligned AXI address;
+//     an unaligned control-block access, which the RTL decodes as a reserved
+//     offset (a read returns 0, a write is dropped) instead of the aligned
+//     register (§5): the model is not updated by such a write, and such a read
+//     may return 0.
+//   BRG-BUG-002 (+waive_BRG_BUG_002): a read accepted during a write.
 
 `uvm_analysis_imp_decl(_axi)
 `uvm_analysis_imp_decl(_apb)
@@ -22,8 +34,8 @@ class brg_scoreboard extends uvm_scoreboard;
   brg_model    model;
   brg_coverage cov;
   brg_apb_item apb_q[$];
-  bit          waive001;
-  longint unsigned n_txn, n_apb, n_mismatch, n_waived001, n_resets;
+  bit          waive001, waive002;
+  longint unsigned n_txn, n_apb, n_mismatch, n_waived001, n_waived002, n_resets, n_aborts;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -36,6 +48,12 @@ class brg_scoreboard extends uvm_scoreboard;
     if (!uvm_config_db#(brg_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("BRG_CFG", "no brg_cfg")
     model = brg_model::type_id::create("model");
     waive001 = brg_waivers::on("BRG_BUG_001");
+    waive002 = brg_waivers::on("BRG_BUG_002");
+  endfunction
+
+  function void waived(int bug, string what, brg_axi_item t);
+    if (bug == 1) n_waived001++; else n_waived002++;
+    `uvm_warning($sformatf("BRG_WAIVED_BRG_BUG_%03d", bug), $sformatf("%s | %s", what, t.convert2string()))
   endfunction
 
   function void write_rst(bit b);
@@ -54,13 +72,13 @@ class brg_scoreboard extends uvm_scoreboard;
     `uvm_error("BRG_SB_MISMATCH", $sformatf("%s | %s", what, t.convert2string()))
   endfunction
 
-  // PADDR must be the aligned AXI address (§5). Under waiver 001 a PADDR that
-  // differs only in the ignored low bits is counted, not failed.
+  // PADDR must be the aligned AXI address (§5). Under waiver 001 only the
+  // exact defect signature (PADDR equal to the unaligned address) is counted.
   function void check_paddr(brg_apb_item p, brg_axi_item t);
     logic [ADDR_W-1:0] exp = brg_model::aligned(t.addr);
     if (p.addr == exp) return;
-    if (waive001 && brg_model::aligned(p.addr) == exp) begin
-      n_waived001++;
+    if (waive001 && p.addr == t.addr) begin
+      waived(1, $sformatf("PADDR %08h is the unaligned address", p.addr), t);
       return;
     end
     fail($sformatf("PADDR %08h, expected %08h", p.addr, exp), t);
@@ -68,15 +86,19 @@ class brg_scoreboard extends uvm_scoreboard;
 
   // Wait-state/timeout rule (D3): with TO_EN=1 the bridge tolerates TO_CYCLES
   // low-PREADY cycles and aborts on the next one; with TO_EN=0 it never aborts.
+  // The model predicts, from CTRL/TIMEOUT and the PREADY-low cycles seen,
+  // whether and where the transfer must have been abandoned; the observed
+  // transfer is compared with that prediction.
   function void check_timing(brg_apb_item p, brg_axi_item t);
     int unsigned limit = 32'(model.to_cycles);
-    if (p.aborted) begin
-      if (!model.ctrl_to_en) fail("APB transfer abandoned with TO_EN=0", t);
-      else if (p.waits != limit + 1)
-        fail($sformatf("timeout after %0d wait cycles, expected %0d", p.waits, limit + 1), t);
-    end else if (model.ctrl_to_en && p.waits > limit) begin
-      fail($sformatf("%0d wait cycles completed although TIMEOUT=%0d", p.waits, limit), t);
-    end
+    bit exp_abort = model.ctrl_to_en && p.waits > limit;
+    if (p.aborted != exp_abort)
+      fail($sformatf("APB transfer %s after %0d wait cycles, expected %s (TO_EN=%0b TIMEOUT=%0d)",
+                     p.aborted ? "abandoned" : "completed", p.waits, exp_abort ? "a timeout" : "completion",
+                     model.ctrl_to_en, limit), t);
+    else if (p.aborted && p.waits != limit + 1)
+      fail($sformatf("timeout after %0d wait cycles, expected %0d", p.waits, limit + 1), t);
+    n_aborts += p.aborted;
   endfunction
 
   function void write_axi(brg_axi_item t);
@@ -91,13 +113,31 @@ class brg_scoreboard extends uvm_scoreboard;
     apb_q.delete();
     n_txn++;
 
+    // Write-first (§7.3, §8.2): a read accepted during a write.
+    if (!is_wr && t.during_write) begin
+      if (waive002) waived(2, "read accepted while a write was captured or presented", t);
+      else fail("read accepted while a write was captured or presented (write-first)", t);
+    end
     if (brg_model::is_ctrl(t.addr)) begin
       // Control block (§9): no APB traffic, always OKAY (§8.1).
+      bit unaligned = (t.addr[LSB_W-1:0] != 0);
       n_exp_ops = 0;
-      if (DATA_W == 32) begin
+      if (DATA_W != 32) begin
+        // D5: the 64-bit lane mapping of the 32-bit registers is not specified;
+        // no test accesses the control block in a 64-bit build.
+        fail("control-block access in a DATA_W=64 build (not modelled, testplan D5)", t);
+      end else begin
         logic [11:0] off = 12'(brg_model::aligned(t.addr));
-        if (is_wr) model.csr_write(off, 32'(t.data), 4'(t.strb));
-        else begin exp_rdata = DATA_W'(model.csr_read(off)); chk_rdata = 1; end
+        if (is_wr) begin
+          if (unaligned && waive001) waived(1, "unaligned control-block write (dropped by the RTL decode)", t);
+          else model.csr_write(off, 32'(t.data), 4'(t.strb));
+        end else begin
+          exp_rdata = DATA_W'(model.csr_read(off)); chk_rdata = 1;
+          if (unaligned && waive001 && t.data == '0 && exp_rdata != '0) begin
+            waived(1, "unaligned control-block read returned 0 (RTL decode)", t);
+            chk_rdata = 0;
+          end
+        end
       end
       outcome = "csr";
     end else if (!model.ctrl_enable) begin
@@ -169,7 +209,7 @@ class brg_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("BRG_SB", $sformatf("checked=%0d apb=%0d resets=%0d waived001=%0d mismatches=%0d",
-              n_txn, n_apb, n_resets, n_waived001, n_mismatch), UVM_NONE)
+    `uvm_info("BRG_SB", $sformatf("checked=%0d apb=%0d aborts=%0d resets=%0d waived001=%0d waived002=%0d mismatches=%0d",
+              n_txn, n_apb, n_aborts, n_resets, n_waived001, n_waived002, n_mismatch), UVM_NONE)
   endfunction
 endclass

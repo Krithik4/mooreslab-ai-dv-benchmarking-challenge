@@ -60,6 +60,30 @@ MUTANTS = {
         "if (timeout)      encode_err_code = 2'b10;",
         "brg_timeout_test", "BRG_SB_MISMATCH",
         "STATUS.LAST_ERR_CODE reports DECERR for a timeout (BRG-REQ-014)"),
+    "M8_wready_ignores_captured_w": (
+        "axi2apb_bridge.sv",
+        "if (!w_seen)                         axi4_lite.WREADY  = 1'b1;",
+        "axi4_lite.WREADY  = 1'b1;",
+        "brg_apb_rw_test", "a_one_w",
+        "a second W beat accepted before the write response (BRG-REQ-002)"),
+    "M9_penable_in_setup": (
+        "axi2apb_bridge.sv",
+        "apb3.PADDR   = ar_addr;\n        apb3.PSEL    = 1'b1;\n        apb3.PENABLE = 1'b0;",
+        "apb3.PADDR   = ar_addr;\n        apb3.PSEL    = 1'b1;\n        apb3.PENABLE = 1'b1;",
+        "brg_smoke_test", "a_access_after_setup",
+        "read transfer enters ACCESS without a SETUP cycle (BRG-REQ-004)"),
+    "M10_timeout_read_exokay": (
+        "axi2apb_bridge.sv",
+        "rdata_lat       <= '0;\n            resp_lat        <= RESP_SLVERR;",
+        "rdata_lat       <= '0;\n            resp_lat        <= 2'b01;",
+        "brg_timeout_test", "a_no_exokay_r",
+        "read timeout answered with EXOKAY (BRG-REQ-001, BRG-REQ-009)"),
+    "M11_bvalid_not_held": (
+        "axi2apb_bridge.sv",
+        "if (axi4_lite.BVALID && axi4_lite.BREADY) begin\n            aw_seen <= 1'b0;",
+        "if (axi4_lite.BVALID) begin\n            aw_seen <= 1'b0;",
+        "brg_order_test", "a_bvalid_hold",
+        "BVALID dropped before BREADY (BRG-REQ-001)"),
 }
 
 
@@ -69,7 +93,9 @@ def run(cmd):
 
 def main():
     missed = 0
-    for name, (fname, orig, mut, test, sig, what) in MUTANTS.items():
+    only = set(sys.argv[1:])          # optional: mutant names to run
+    todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
+    for name, (fname, orig, mut, test, sig, what) in todo.items():
         rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
         if rtl_copy.exists():
             shutil.rmtree(rtl_copy)
@@ -94,7 +120,7 @@ def main():
         ok = r.returncode == 0
         print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
         missed += not ok
-    print(f"CHECKERS: {len(MUTANTS) - missed}/{len(MUTANTS)} mutants detected by the intended checker")
+    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker")
     sys.exit(missed)
 
 

@@ -18,7 +18,8 @@ class brg_cfg extends uvm_object;
   virtual axi4lite_if #(.ADDR_WIDTH(ADDR_W), .DATA_WIDTH(DATA_W)) axi_vif;
   virtual apb3_if     #(.ADDR_WIDTH(ADDR_W), .DATA_WIDTH(DATA_W)) apb_vif;
   virtual brg_tap_if  tap;
-  int unsigned min_axi_txns = 1;   // completion check
+  int unsigned min_axi_txns = 1;   // completion check (set per test from its stimulus)
+  int unsigned max_outstanding = 2; // AXI driver: transactions issued ahead of their responses
   function new(string name = "brg_cfg");
     super.new(name);
   endfunction

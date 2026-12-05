@@ -5,6 +5,7 @@
 #   make regress  [CFGS="d32 d64"] [SEEDS="1 7 42"]   all known-defect waivers on
 #   make known-bug                                     BRG-BUG-001..003 reproductions
 #   make checkers                                      mutation / checker-efficacy runs
+#   make cov-summary                                   merged functional coverage of the last regression
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
 
@@ -27,9 +28,9 @@ CFG_DEFS_d64 := +define+BRG_DATA_W=64
 # Interfaces from the RTL filelist must precede the package that uses them.
 TB_PRE  := src/brg_params_pkg.sv src/brg_tap_if.sv src/brg_rst_if.sv
 TB_POST := src/brg_pkg.sv src/brg_sva.sv src/tb_top.sv
-TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt
+TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
-TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR)
 
 ALL_WAIVERS := +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003
@@ -38,9 +39,13 @@ SEED    ?= 1
 SEEDS   ?= 1 7 42
 CFGS    ?= d32 d64
 TESTS   ?= brg_smoke_test brg_csr_test brg_apb_rw_test brg_partial_write_test brg_error_test \
-           brg_timeout_test brg_order_test brg_reset_test brg_random_test
+           brg_apb_error_test brg_timeout_test brg_timeout_max_test brg_order_test brg_reset_test \
+           brg_reset_phase_test brg_reset_csr_test brg_random_test
+# Tests that program the control block: DATA_W=32 only (testplan D5). In a
+# d64 regression they are listed as N/A, not run and not counted as passes.
+D32_ONLY ?= brg_csr_test brg_error_test brg_timeout_test brg_timeout_max_test brg_reset_csr_test
 
-.PHONY: build run regress known-bug checkers clean
+.PHONY: build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -55,18 +60,23 @@ run: build
 	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),$(ALL_WAIVERS))
 
 regress:
-	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)"
+	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)" "$(D32_ONLY)"
 
 # Each reproduction keeps the other two waivers (the initial reset of every
 # test trips BRG-BUG-003) and must fail with its own assertion.
 known-bug:
 	@$(MAKE) --no-print-directory build CFG=d32
-	@scripts/run_test.sh $(BUILD)/d32 brg_unaligned_test 1 fail:a_paddr_aligned +waive_BRG_BUG_002 +waive_BRG_BUG_003
+	@scripts/run_test.sh $(BUILD)/d32 brg_unaligned_test 1 fail:a_paddr +waive_BRG_BUG_002 +waive_BRG_BUG_003
+	@scripts/run_test.sh $(BUILD)/d32 brg_unaligned_csr_test 1 fail:BRG_SB_MISMATCH +waive_BRG_BUG_002 +waive_BRG_BUG_003
 	@scripts/run_test.sh $(BUILD)/d32 brg_write_first_test 1 fail:a_write_first +waive_BRG_BUG_001 +waive_BRG_BUG_003
-	@scripts/run_test.sh $(BUILD)/d32 brg_reset_outputs_test 1 fail:a_reset_outputs +waive_BRG_BUG_001 +waive_BRG_BUG_002
+	@scripts/run_test.sh $(BUILD)/d32 brg_reset_outputs_test 1 fail:a_reset_ready_low +waive_BRG_BUG_001 +waive_BRG_BUG_002
 
 checkers:
 	@python3 -I scripts/mutate.py
+
+# Merge the per-run coverage files of the last regression, per config.
+cov-summary:
+	@python3 -I scripts/cov_merge.py $(BUILD) $(CFGS)
 
 clean:
 	rm -rf $(BUILD)

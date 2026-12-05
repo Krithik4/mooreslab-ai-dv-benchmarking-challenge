@@ -9,15 +9,20 @@ class brg_axi_item extends uvm_sequence_item;
   // Driver timing knobs (cycles).
   int unsigned       aw_delay;      // write: cycles before AWVALID
   int unsigned       w_delay;       // write: cycles before WVALID
-  int unsigned       resp_delay;    // cycles of BREADY/RREADY low after VALID
-  bit                with_read;     // write only: also raise ARVALID with AWVALID (§8.2 race)
+  int unsigned       ar_delay;      // read, or the racing read of a write: cycles before ARVALID
+  int unsigned       resp_delay;    // READY policy delay (see ready_first)
+  bit                ready_first;   // 1: raise BREADY/RREADY before VALID (resp_delay after issue)
+                                    // 0: wait for VALID, then hold READY low for resp_delay cycles
+  bit                with_read;     // write only: also raise ARVALID (§8.2 race)
   logic [ADDR_W-1:0] race_addr;     // address of that concurrent read
   // Observation.
   longint unsigned   t_accept;      // cycle the request was fully accepted
   longint unsigned   t_resp;        // cycle of the response handshake
   int                aw_minus_w;    // AW handshake cycle minus W handshake cycle
   bit                race;          // ARVALID seen while this write was in progress
+  bit                during_write;  // read only: accepted while a write was captured or presented
   int unsigned       backpressure;  // cycles BVALID/RVALID waited for READY
+  bit                ready_early;   // BREADY/RREADY was already high when VALID rose
 
   function new(string name = "brg_axi_item");
     super.new(name);

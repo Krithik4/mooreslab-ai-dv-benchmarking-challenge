@@ -2,29 +2,49 @@
 //
 // Driver timing: VALID/data/READY change 1 ns after a rising edge; a handshake
 // is recognized from the values present at a rising edge (VALID && READY).
-// AW and W are driven by independent threads with independent delays, so they
-// arrive in either order or together (§4.2, §8.2). Responses are accepted after
-// `resp_delay` cycles of back-pressure. Every wait gives up when ARESETn falls.
+// AW, W and the racing AR are driven by independent threads with independent
+// delays, so they arrive in either order or together (§4.2, §8.2).
+//
+// Responses are collected by two background threads (B and R), each fed by a
+// FIFO of expected responses. An item is done once its request channels are
+// accepted; the next item's request can then be presented while the previous
+// response is still pending (up to max_outstanding transactions issued), which
+// exercises the bridge's single-outstanding READY gating (§2, §11).
+// READY policy per transaction (brg_axi_item.ready_first):
+//   0: wait for VALID, hold READY low for resp_delay cycles, then raise it;
+//   1: raise READY before VALID (resp_delay cycles after the request is
+//      issued) and keep it high until the handshake.
+// Every wait gives up when ARESETn falls (epoch counter).
+
+class brg_resp_req;
+  int unsigned delay;
+  bit          ready_first;
+  int unsigned epoch;
+endclass
 
 class brg_axi_driver extends uvm_driver #(brg_axi_item);
   `uvm_component_utils(brg_axi_driver)
   virtual axi4lite_if #(.ADDR_WIDTH(ADDR_W), .DATA_WIDTH(DATA_W)) vif;
+  brg_cfg cfg;
   // Incremented on every ARESETn assertion (even between clock edges). Each
   // wait loop gives up when the epoch changes, so a reset never leaves a
   // half-issued transaction (e.g. a W beat landing on the freshly reset bridge).
-  int unsigned epoch, ep;
+  int unsigned epoch;
+  mailbox #(brg_resp_req) b_fifo, r_fifo;
+  int unsigned outstanding;      // responses expected and not yet taken
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    b_fifo = new();
+    r_fifo = new();
   endfunction
 
   function void build_phase(uvm_phase phase);
-    brg_cfg cfg;
     if (!uvm_config_db#(brg_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("BRG_CFG", "no brg_cfg")
     vif = cfg.axi_vif;
   endfunction
 
-  function bit live();
+  function bit live(int unsigned ep);
     return vif.ARESETn && epoch == ep;
   endfunction
 
@@ -37,70 +57,101 @@ class brg_axi_driver extends uvm_driver #(brg_axi_item);
     repeat (n) @(posedge vif.ACLK);
   endtask
 
-  // Raise VALID, hold until the handshake edge (or reset), then drop it.
-  task automatic drive_aw(logic [ADDR_W-1:0] a, int unsigned dly);
+  // Raise VALID (unless reset arrived meanwhile, re-checked after the 1 ns
+  // offset), hold until the handshake edge or reset, then drop it.
+  task automatic drive_aw(logic [ADDR_W-1:0] a, int unsigned dly, int unsigned ep);
     wait_cycles(dly);
-    if (!live()) return;
-    #1ns vif.AWVALID = 1; vif.AWADDR = a;
-    do @(posedge vif.ACLK); while (!(vif.AWREADY) && live());
+    #1ns;
+    if (!live(ep)) return;
+    vif.AWVALID = 1; vif.AWADDR = a;
+    do @(posedge vif.ACLK); while (!(vif.AWREADY) && live(ep));
     #1ns vif.AWVALID = 0;
   endtask
-  task automatic drive_w(logic [DATA_W-1:0] d, logic [STRB_W-1:0] s, int unsigned dly);
+  task automatic drive_w(logic [DATA_W-1:0] d, logic [STRB_W-1:0] s, int unsigned dly, int unsigned ep);
     wait_cycles(dly);
-    if (!live()) return;
-    #1ns vif.WVALID = 1; vif.WDATA = d; vif.WSTRB = s;
-    do @(posedge vif.ACLK); while (!(vif.WREADY) && live());
+    #1ns;
+    if (!live(ep)) return;
+    vif.WVALID = 1; vif.WDATA = d; vif.WSTRB = s;
+    do @(posedge vif.ACLK); while (!(vif.WREADY) && live(ep));
     #1ns vif.WVALID = 0;
   endtask
-  task automatic drive_ar(logic [ADDR_W-1:0] a, int unsigned dly);
+  task automatic drive_ar(logic [ADDR_W-1:0] a, int unsigned dly, int unsigned ep);
     wait_cycles(dly);
-    if (!live()) return;
-    #1ns vif.ARVALID = 1; vif.ARADDR = a;
-    do @(posedge vif.ACLK); while (!(vif.ARREADY) && live());
+    #1ns;
+    if (!live(ep)) return;
+    vif.ARVALID = 1; vif.ARADDR = a;
+    do @(posedge vif.ACLK); while (!(vif.ARREADY) && live(ep));
     #1ns vif.ARVALID = 0;
   endtask
-  task automatic take_b(int unsigned dly);
-    do @(posedge vif.ACLK); while (!vif.BVALID && live());
-    if (!live()) return;
-    wait_cycles(dly);
-    #1ns vif.BREADY = 1;
-    do @(posedge vif.ACLK); while (!vif.BVALID && live());
-    #1ns vif.BREADY = 0;
+
+  // Response collectors. `is_b` selects the B or the R channel.
+  task automatic collect(bit is_b);
+    forever begin
+      brg_resp_req q;
+      if (is_b) b_fifo.get(q); else r_fifo.get(q);
+      if (q.epoch == epoch) begin
+        if (q.ready_first) begin
+          wait_cycles(q.delay);
+          #1ns;
+          if (live(q.epoch)) begin
+            if (is_b) vif.BREADY = 1; else vif.RREADY = 1;
+            do @(posedge vif.ACLK); while (!(is_b ? vif.BVALID : vif.RVALID) && live(q.epoch));
+          end
+        end else begin
+          do @(posedge vif.ACLK); while (!(is_b ? vif.BVALID : vif.RVALID) && live(q.epoch));
+          if (live(q.epoch)) begin
+            wait_cycles(q.delay);
+            #1ns;
+            if (live(q.epoch)) begin
+              if (is_b) vif.BREADY = 1; else vif.RREADY = 1;
+              do @(posedge vif.ACLK); while (!(is_b ? vif.BVALID : vif.RVALID) && live(q.epoch));
+            end
+          end
+        end
+        #1ns if (is_b) vif.BREADY = 0; else vif.RREADY = 0;
+      end
+      outstanding--;
+    end
   endtask
-  task automatic take_r(int unsigned dly);
-    do @(posedge vif.ACLK); while (!vif.RVALID && live());
-    if (!live()) return;
-    wait_cycles(dly);
-    #1ns vif.RREADY = 1;
-    do @(posedge vif.ACLK); while (!vif.RVALID && live());
-    #1ns vif.RREADY = 0;
+
+  task automatic expect_resp(bit is_b, brg_axi_item t);
+    brg_resp_req q = new();
+    q.delay = t.resp_delay; q.ready_first = t.ready_first; q.epoch = epoch;
+    outstanding++;
+    if (is_b) b_fifo.put(q); else r_fifo.put(q);
+  endtask
+
+  // Wait until every issued transaction has been answered (or reset).
+  task drain();
+    int unsigned ep = epoch;
+    while (outstanding != 0 && epoch == ep) @(posedge vif.ACLK);
   endtask
 
   task run_phase(uvm_phase phase);
     idle_outputs();
-    fork forever begin @(negedge vif.ARESETn); epoch++; idle_outputs(); end join_none
+    fork
+      forever begin @(negedge vif.ARESETn); epoch++; idle_outputs(); end
+      collect(1);
+      collect(0);
+    join_none
     forever begin
+      int unsigned ep;
       seq_item_port.get_next_item(req);
       if (!vif.ARESETn) @(posedge vif.ARESETn);
+      // Issue at most max_outstanding transactions ahead of their responses.
+      while (outstanding >= cfg.max_outstanding && vif.ARESETn) @(posedge vif.ACLK);
       ep = epoch;
       if (req.kind == AXI_WRITE) begin
-        // Requests and responses run concurrently: a response may arrive before
-        // every request channel has been accepted (e.g. a racing read that the
-        // bridge serves first), and must not deadlock the driver.
+        expect_resp(1, req);
+        if (req.with_read) expect_resp(0, req);
         fork
-          drive_aw(req.addr, req.aw_delay);
-          drive_w(req.data, req.strb, req.w_delay);
-          take_b(req.resp_delay);
-          if (req.with_read) begin
-            drive_ar(req.race_addr, req.aw_delay);
-          end
-          if (req.with_read) begin
-            take_r(req.resp_delay);
-          end
+          drive_aw(req.addr, req.aw_delay, ep);
+          drive_w(req.data, req.strb, req.w_delay, ep);
+          if (req.with_read) drive_ar(req.race_addr, req.ar_delay, ep);
         join
       end else begin
-        drive_ar(req.addr, 0);
-        take_r(req.resp_delay);
+        expect_resp(0, req);
+        drive_ar(req.addr, req.ar_delay, ep);
       end
       if (epoch != ep) idle_outputs();
       seq_item_port.item_done();
@@ -134,15 +185,23 @@ class brg_axi_monitor extends uvm_monitor;
     brg_axi_item aw_q[$], w_q[$], wr_q[$], rd_q[$];
     int unsigned b_wait, r_wait;
     bit          ar_seen_in_write;
+    bit          in_reset;
+    bit          prev_bvalid, prev_rvalid, b_early, r_early;
     forever begin
       @(tap.mon_cb);
       cycle++;
       if (!tap.mon_cb.aresetn) begin
         aw_q.delete(); w_q.delete(); wr_q.delete(); rd_q.delete();
         b_wait = 0; r_wait = 0; ar_seen_in_write = 0;
-        rst_ap.write(1'b1);
+        if (!in_reset) rst_ap.write(1'b1);      // once per reset, at its first edge
+        in_reset = 1;
         continue;
       end
+      in_reset = 0;
+      // READY policy as seen on the bus: READY already high when VALID rises.
+      if (tap.mon_cb.bvalid && !prev_bvalid) b_early = tap.mon_cb.bready;
+      if (tap.mon_cb.rvalid && !prev_rvalid) r_early = tap.mon_cb.rready;
+      prev_bvalid = tap.mon_cb.bvalid; prev_rvalid = tap.mon_cb.rvalid;
       if (tap.mon_cb.awvalid && tap.mon_cb.awready) begin
         brg_axi_item t = brg_axi_item::type_id::create("aw");
         t.kind = AXI_WRITE; t.addr = tap.mon_cb.awaddr; t.t_accept = cycle;
@@ -163,6 +222,9 @@ class brg_axi_monitor extends uvm_monitor;
       if (tap.mon_cb.arvalid && tap.mon_cb.arready) begin
         brg_axi_item t = brg_axi_item::type_id::create("ar");
         t.kind = AXI_READ; t.addr = tap.mon_cb.araddr; t.t_accept = cycle;
+        // Accepted while a write was captured or presented (write-first, §8.2).
+        t.during_write = aw_q.size() || w_q.size() || wr_q.size() ||
+                         tap.mon_cb.awvalid || tap.mon_cb.wvalid;
         rd_q.push_back(t);
       end
       if (tap.mon_cb.arvalid && (aw_q.size() || w_q.size() || wr_q.size() ||
@@ -175,7 +237,7 @@ class brg_axi_monitor extends uvm_monitor;
         else begin
           brg_axi_item t = wr_q.pop_front();
           t.resp = tap.mon_cb.bresp; t.t_resp = cycle;
-          t.backpressure = b_wait; t.race = ar_seen_in_write;
+          t.backpressure = b_wait; t.race = ar_seen_in_write; t.ready_early = b_early;
           b_wait = 0; ar_seen_in_write = 0;
           ap.write(t);
         end
@@ -185,7 +247,7 @@ class brg_axi_monitor extends uvm_monitor;
         else begin
           brg_axi_item t = rd_q.pop_front();
           t.resp = tap.mon_cb.rresp; t.data = tap.mon_cb.rdata; t.t_resp = cycle;
-          t.backpressure = r_wait; r_wait = 0;
+          t.backpressure = r_wait; r_wait = 0; t.ready_early = r_early;
           ap.write(t);
         end
       end

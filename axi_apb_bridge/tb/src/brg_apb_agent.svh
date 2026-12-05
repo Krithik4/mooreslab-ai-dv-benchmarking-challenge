@@ -9,6 +9,8 @@ class brg_apb_plan;
   int unsigned waits;    // ACCESS cycles with PREADY low before PREADY high
   bit          slverr;
   bit          hang;     // never assert PREADY (bridge must time out or stall)
+  bit          noisy;    // during wait states drive PSLVERR=1 and junk PRDATA, which
+                         // the bridge must ignore (IHI0024: sampled only with PREADY)
 endclass
 
 class brg_apb_resp_cfg extends uvm_object;
@@ -17,6 +19,7 @@ class brg_apb_resp_cfg extends uvm_object;
   int unsigned long_pct   = 0;    // chance of 5..40 waits
   int unsigned slverr_pct = 0;
   int unsigned hang_pct   = 0;
+  int unsigned noisy_pct  = 0;    // wait states with PSLVERR/PRDATA noise
   brg_apb_plan plans[$];          // directed plans take priority, in order
   function new(string name = "brg_apb_resp_cfg");
     super.new(name);
@@ -28,11 +31,12 @@ class brg_apb_resp_cfg extends uvm_object;
     p.waits  = brg_chance(long_pct) ? $urandom_range(5, 40) : $urandom_range(0, wait_max);
     p.slverr = brg_chance(slverr_pct);
     p.hang   = brg_chance(hang_pct);
+    p.noisy  = brg_chance(noisy_pct);
     return p;
   endfunction
-  function void add_plan(int unsigned waits, bit slverr = 0, bit hang = 0);
+  function void add_plan(int unsigned waits, bit slverr = 0, bit hang = 0, bit noisy = 0);
     brg_apb_plan p = new();
-    p.waits = waits; p.slverr = slverr; p.hang = hang;
+    p.waits = waits; p.slverr = slverr; p.hang = hang; p.noisy = noisy;
     plans.push_back(p);
   endfunction
 endclass
@@ -76,8 +80,8 @@ class brg_apb_responder extends uvm_component;
         bit done = !p.hang && (n == p.waits);
         #1ns;
         vif.PREADY  = done;
-        vif.PSLVERR = done && p.slverr;
-        vif.PRDATA  = done ? read_word(vif.PADDR) : '0;
+        vif.PSLVERR = done ? p.slverr : p.noisy;
+        vif.PRDATA  = done ? read_word(vif.PADDR) : (p.noisy ? DATA_W'({(DATA_W / 32){$urandom}}) : '0);
         @(posedge vif.PCLK);
         if (!vif.PSEL || !vif.PRESETn) break;            // aborted by the bridge or reset
         if (done) begin
