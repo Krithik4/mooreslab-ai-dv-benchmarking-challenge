@@ -49,8 +49,15 @@ project rules.
   are built. An unpacked package plus the supplied RTL in `ref/rtl/` builds and passes.
 - **Submitted (2026-12-05, by the user):** arbiter, serial receiver, bridge and DMA
   packages as built above. Ratings pending.
-- Fabric package built (2026-12-05); to be submitted by the user.
-- Next: use the ratings to choose what to strengthen.
+- Fabric package built and submitted by the user (2026-12-05).
+- **First ratings (2026-12-05):** arbiter 81.3%, serial receiver 79.9%, bridge
+  69.8%, DMA 66.4%, fabric 66.0%; efficacy "unproven" for all five.
+- **Arbiter second iteration (2026-12-05):** scorecard findings addressed (SVA,
+  coverage model, test plan, tests). Coverage is now merged across runs
+  (`--coverage-user` + `verilator_coverage`, `make cov-summary`). Regression
+  180/180 over 6 configs, 10/10 mutants caught, merged coverage 100% on every legal
+  build. Package rebuilt; to be submitted by the user.
+- Next: the same treatment for DMA and fabric (lowest scores, unfound known bugs).
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

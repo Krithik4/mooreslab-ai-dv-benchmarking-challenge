@@ -1,10 +1,15 @@
 # Weighted Round Robin Arbiter
 
-Status (2026-12-04): baseline environment complete. The regression passes, the
-checker mutation runs pass, and one RTL bug is reproduced (`bugs.md`).
+Status (2026-12-05): second iteration complete. The first entry's scorecard
+findings are addressed: stronger assertions (selection, frame and reset rules with
+no `disable iff`), a richer coverage model (temporal, reset and update-kind bins,
+illegal bins), per-test pass criteria in the plan, and coverage merged across the
+regression. The regression, the checker mutation runs, the configuration check and
+the known-bug reproduction all pass, and merged coverage is 100% on every legal build.
 
-Documents: `testplan.md` (requirements, checks, coverage, decisions D1–D8) and
-`bugs.md` (ARB-BUG-001: asynchronous reset).
+Documents: `testplan.md` (requirements, per-test table, coverage closure, decisions
+D1–D10), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
+Verilator rules).
 
 ## How to run
 
@@ -13,45 +18,67 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 
 | Command | What it does |
 | --- | --- |
-| `make run TEST=wrr_random_test SEED=7 [CFG=default] [TRACE=1]` | one test; log in `build/<cfg>/<test>_s<seed>.log`, VCD in `build/<cfg>/wave.vcd` |
+| `make run TEST=wrr_random_test SEED=7 [CFG=default] [TRACE=1]` | one test; log in `build/<cfg>/<test>_s<seed>.log`, coverage in `build/<cfg>/<test>_s<seed>.dat`, VCD in `build/<cfg>/wave.vcd` |
 | `make regress [CFGS=...] [TESTS=...] [SEEDS="1 7 42"]` | every config × test × seed; nonzero exit on any failure |
+| `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, illegal-bin hits and cover properties |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
+| `make cfg-check` | the illegal build `badcw` (CREDIT_W too narrow for MAX_PRIO+1) must be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make probe` | toolchain probe |
 
-Configurations (MAS §15): `default` (N=32, PRIORITY_W=4, CREDIT_W=8), `n4` (N=4),
-`n64` (N=64), `pw2` (N=8, PRIORITY_W=2, CREDIT_W=3, the narrowest legal credit width).
+`make checkers` runs its two `+bug` cases in `build/default`, so run it before
+`make regress` when collecting results (the regression rewrites those logs).
 
-Each run passes only if the exit code is 0 and the log contains "TEST PASSED". The
-RTL prints a line for every combinational evaluation; `scripts/run_test.sh` drops
-those lines (`RTL: ...`) from the saved log.
+Configurations (MAS §15, D9):
 
-## Results (2026-12-04)
+| Config | N | PRIORITY_W | CREDIT_W | Why |
+| --- | --- | --- | --- | --- |
+| `default` | 32 | 4 | 8 | supplied parameters |
+| `n4` | 4 | 4 | 8 | smallest useful N, fast wrap |
+| `n64` | 64 | 4 | 8 | §12.4 "efficient up to 64" |
+| `n128` | 128 | 4 | 8 | §19 upper bound |
+| `pw2` | 8 | 2 | 3 | narrowest legal credit width |
+| `pw6` | 16 | 6 | 7 | wide weights (0..63), narrowest legal credit width |
+| `badcw` | 8 | 4 | 4 | illegal on purpose, `cfg-check` only |
 
-All runs were made from the same code, in one batch (1,397 s in total).
+Each run passes only if the exit code is 0, the log contains "TEST PASSED", and the
+scoreboard compared at least the test's minimum number of cycles (`testplan.md`).
+The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
+drops those lines (`RTL: ...`) from the saved log.
 
-| Check | Command | Result |
-| --- | --- | --- |
-| Regression | `make regress` (configs default, n4, n64, pw2 × 9 tests × seeds 1, 7, 42) | **108 runs, 0 failed**; 242,766 cycles compared by the scoreboard, 0 mismatches |
-| Checker efficacy | `make checkers` | **7/7 mutants detected by the intended checker** (table below) |
-| Known defect | `make known-bug` | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001) |
-| SVA construct probe | `make probe-sva` | all 19 cases match the recorded tool behavior |
+## Results (2026-12-05)
 
-Functional coverage in `wrr_random_test` (instance coverage, bin-weighted):
+All results come from one batch on the same code (`make checkers`, `make regress`,
+`make known-bug`, `make cfg-check`, `make cov-summary`; 2,027 s in total, builds
+with `JOBS=4`).
 
-| Config | Seed 1 | Seed 7 | Seed 42 |
-| --- | --- | --- | --- |
-| default | cycle 90.7, grant 95.0 | 95.3, 97.5 | 97.7, 97.5 |
-| n4 | 100, 91.7 | 97.7, 100 | 100, 91.7 |
-| n64 | 93.0, 97.2 | 93.0, 97.2 | 93.0, 98.6 |
-| pw2 | 100, 100 | 100, 100 | 100, 100 |
+| Check | Result |
+| --- | --- |
+| Regression (6 configs × 10 tests × seeds 1, 7, 42) | **180 runs, 0 failed**; 516,870 cycles compared by the scoreboard, 0 mismatches |
+| Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
+| Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001); the frame assertions also fire |
+| Illegal configuration | `badcw` build fails `wrr_smoke_test` with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`, as expected |
 
-`cg_reset` reaches 100% in `wrr_reset_test` (reset with and without active
-requests). Coverage is recorded per run; this tool does not merge runs.
+Functional coverage merged over the 30 runs of each configuration (`make cov-summary`):
 
-Assertion antecedents reached (`WRR_SVA_COVER`, default config, `wrr_random_test` seed 1):
-refill_with_req=15, stall=1440, consume=2225, upt_with_ack=315, upt_in_refill=44,
-ack_without_grant=6, pointer_wrap=237. `reset_with_req` is reached in `wrr_reset_test` (10).
+| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Illegal bins hit | Cover properties |
+| --- | --- | --- | --- | --- | --- | --- |
+| default | 51/51 | 52/52 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| n4 | 51/51 | 24/24 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| n64 | 51/51 | 84/84 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| n128 | 51/51 | 148/148 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| pw2 | 51/51 | 28/28 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| pw6 | 51/51 | 36/36 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+
+Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
+a single requestor (all configs; new segment in `wrr_ack_stall_test`), and an update
+to weight 0 in a refill cycle (`n64`; new case in `wrr_refill_update_test`).
+
+Assertion antecedents reached (`WRR_SVA_COVER`, default config, `wrr_random_test`
+seeds 1 / 7 / 42): refill_with_req 8 / 12 / 8, stall 1136 / 962 / 993,
+consume 2354 / 2583 / 2625, ack_without_grant 19 / 25 / 27, pointer_wrap 223 / 240 / 259.
+The reset antecedents are reached in `wrr_reset_test` (seed 1: reset_with_req 10,
+reset_with_ack 10, reset_with_upt 11).
 
 Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own `+bug` path):
 
@@ -60,13 +87,16 @@ Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own 
 | M1 | scan from index 0 instead of the pointer | random | `WRR_SB_MISMATCH` |
 | M2 | credit/pointer advance without ack | ack_stall | `a_state_frozen_without_ack` |
 | M3 | refill ignores a same-cycle weight update (`+bug`) | prio_update | `a_refill` |
+| M3b | same fault as M3 (`+bug`) | refill_update | `WRR_SB_MISMATCH` (grant order) |
 | M4 | `gnt_id` off by one | smoke | `a_gnt_id_match` |
 | M5 | refill to prio instead of prio+1 | smoke | `a_progress_after_refill` |
 | M6 | pointer not advanced past the winner | random | `a_consume` |
 | M7 | state advances only when ack is withheld | ack_stall | `a_hold_without_ack` |
+| M8 | a refill cycle moves the pointer | random | `a_refill_pointer` |
+| M9 | a consumed grant also refills every other credit | smoke | `a_consume_frame` |
 
-M3 changes credits for only one round, so it never altered the grant order in
-this run. The scoreboard did not flag it; the refill assertion did.
+M3 changes credits for only one round, so random traffic rarely shows it in the
+grant order; `wrr_refill_update_test` was written so the scoreboard sees it too (M3b).
 
 ## Verilator issues found while building this environment
 
@@ -172,7 +202,7 @@ redistribute or publish it until that is clarified.
 
 ## Spec ambiguities
 
-Each ambiguity is resolved as a decision (D1–D8) in `testplan.md`. Other notes:
+Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other notes:
 - §16.1 states "req != 0 -> gnt_w != 0" as a same-cycle assertion, which conflicts
   with the refill cycle of §9.2. It is checked instead as next-cycle progress
   (`a_progress_after_refill`).

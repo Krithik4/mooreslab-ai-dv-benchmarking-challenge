@@ -2,8 +2,10 @@
 #
 #   make build    [CFG=default]                    compile one configuration
 #   make run      TEST=wrr_smoke_test [SEED=1] [CFG=default] [TRACE=1]
-#   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n64 pw2"]
+#   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n64 n128 pw2 pw6"]
 #   make known-bug                                 expected-defect reproduction
+#   make cfg-check                                 illegal CREDIT_W must be rejected
+#   make cov-summary                               coverage merged over all runs, per config, with holes
 #   make checkers                                  mutation / checker-efficacy runs
 #   make probe                                     toolchain probe
 #
@@ -24,33 +26,42 @@ BUILD     := build
 JOBS      ?= 8
 RTL_VF    := ../ref/rtl/rtl.vf
 
-# Parameter configurations (MAS §15: N power of 2 in 4..64).
+# Parameter configurations. MAS §15: N must be a power of 2 and CREDIT_W must
+# hold the largest refill (MAX_PRIO + 1). §12.4 ("efficient up to N = 64") and
+# §19 ("does not scale well beyond 128") make 128 the largest size built (D9).
 CFG       ?= default
 CFG_DEFS_default := +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 CFG_DEFS_n4      := +define+WRR_N=4  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 CFG_DEFS_n64     := +define+WRR_N=64 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+CFG_DEFS_n128    := +define+WRR_N=128 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 # Narrowest legal widths: weights 0..3, refill up to 4 in a 3-bit counter.
 CFG_DEFS_pw2     := +define+WRR_N=8  +define+WRR_PRIORITY_W=2 +define+WRR_CREDIT_W=3
+# Wide weights 0..63, refill up to 64 in a 7-bit counter (narrowest legal width).
+CFG_DEFS_pw6     := +define+WRR_N=16 +define+WRR_PRIORITY_W=6 +define+WRR_CREDIT_W=7
+# Illegal on purpose: refill 16 does not fit 4 bits. Only used by cfg-check.
+CFG_DEFS_badcw   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4
 
 TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv
-TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt
+TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
 
 # DECLFILENAME off: probe/top files hold several units by design.
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 # The RTL has no `timescale; give it the TB's 1ns/1ps so its #2 is 2 ns.
-TBFLAGS := $(VFLAGS) rtl_timing.vlt -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+# --coverage-user: every run writes its covergroup bins and cover-property hits
+# to <test>_s<seed>.dat, merged per configuration by scripts/cov_merge.py.
+TBFLAGS := $(VFLAGS) rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR)
 
 TEST    ?= wrr_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
-CFGS    ?= default n4 n64 pw2
+CFGS    ?= default n4 n64 n128 pw2 pw6
 # The regression excludes the expected-defect test (see make known-bug).
 TESTS   ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_weights_test \
            wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test wrr_reset_test \
-           wrr_random_test
+           wrr_random_test wrr_refill_update_test
 
-.PHONY: build run regress known-bug checkers probe probe-features probe-cov probe-sva \
+.PHONY: build run regress known-bug cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
 
 # ------------------------------------------------------------------ build/run
@@ -77,6 +88,14 @@ regress:
 known-bug:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/run_test.sh $(BUILD)/default wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH
+
+# MAS §15: a CREDIT_W too narrow for MAX_PRIO + 1 must be reported (WRR_CFG).
+cfg-check:
+	@$(MAKE) --no-print-directory build CFG=badcw
+	@scripts/run_test.sh $(BUILD)/badcw wrr_smoke_test 1 fail:WRR_CFG
+
+cov-summary:
+	@python3 -I scripts/cov_merge.py $(BUILD)
 
 checkers:
 	@python3 -I scripts/mutate.py

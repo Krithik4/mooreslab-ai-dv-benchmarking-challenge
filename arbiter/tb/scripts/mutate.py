@@ -8,7 +8,7 @@ exit nonzero with the listed signature in its log. A mutant that passes, fails
 for another reason, or whose edit does not apply exactly once is reported.
 Exit status: number of mutants not detected as intended.
 
-M3 needs no rebuild: the supplied RTL already contains the pre-fix refill
+M3/M3b need no rebuild: the supplied RTL already contains the pre-fix refill
 path behind the +bug plusarg ("Fitz: original code"), so the unmodified build
 is run with +bug.
 """
@@ -47,11 +47,24 @@ MUTANTS = {
         "if (ack || (gnt_w == 0)) begin", "if (!ack || (gnt_w == 0)) begin",
         "wrr_ack_stall_test", 1, "a_hold_without_ack",
         "state advances when ack is withheld, so the grant moves away (ARB-REQ-006)"),
+    "M8_refill_moves_pointer": (
+        "pointer_n = (idx + 1) % N;\n            $display(\n                \"%t RTL: REPLENISH",
+        "pointer_n = (idx + 2) % N;\n            $display(\n                \"%t RTL: REPLENISH",
+        "wrr_random_test", 1, "a_refill_pointer",
+        "a refill cycle moves the pointer (D5, MAS §6.3)"),
+    "M9_consume_refills_others": (
+        "end else begin\n                    credit_n[index] = credit_r[index];",
+        "end else begin\n                    credit_n[index] = prio_current[index] + 1;",
+        "wrr_smoke_test", 1, "a_consume_frame",
+        "a consumed grant also refills every other credit (ARB-REQ-005 frame)"),
 }
 PLUSARG_MUTANTS = {
     "M3_refill_ignores_same_cycle_update": (
         "+bug", "wrr_prio_update_test", 1, "a_refill",
         "refill uses the stored weight, dropping a same-cycle update (ARB-REQ-010, D4)"),
+    "M3b_refill_update_in_grant_order": (
+        "+bug", "wrr_refill_update_test", 1, "WRR_SB_MISMATCH",
+        "same fault as M3, now visible to the scoreboard in the grant order (ARB-REQ-010, D4)"),
 }
 
 

@@ -10,8 +10,11 @@ set -u
 export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"
 bdir=$1; test=$2; seed=$3; expect=$4; shift 4
 log="$bdir/${test}_s${seed}.log"
+covdat="${test}_s${seed}.dat"       # functional coverage of this run, in $bdir (scripts/cov_merge.py)
+rm -f "$bdir/$covdat"
 start=$(date +%s)
-( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES "$@" ) 2>&1 \
+( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES \
+    +verilator+coverage+file+"$covdat" "$@" ) 2>&1 \
   | grep -v ' RTL: ' > "$log"
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))
