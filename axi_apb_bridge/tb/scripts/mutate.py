@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Checker efficacy: each mutant must be caught by the intended checker.
+
+Every mutant is one exact text edit applied to a COPY of the supplied RTL in
+build/mut/<name>/ref/rtl/ (the original in ../ref is never touched). The copy
+is built (DATA_W = 32), the listed test is run with the known-defect waivers on
+(as in the regression), and the run must exit nonzero with the listed
+signature in its log. Exit status: number of mutants not detected.
+"""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+TB = Path(__file__).resolve().parent.parent
+RTL = TB.parent / "ref" / "rtl"
+WAIVERS = ["+waive_BRG_BUG_001", "+waive_BRG_BUG_002", "+waive_BRG_BUG_003"]
+
+# name: (file, original text, mutated text, test, expected signature, what it breaks)
+MUTANTS = {
+    "M1_rmw_merge_inverted": (
+        "axi2apb_bridge.sv",
+        "if (!w_strb[i]) w_data[i*8 +: 8] <= apb3.PRDATA[i*8 +: 8];",
+        "if (w_strb[i]) w_data[i*8 +: 8] <= apb3.PRDATA[i*8 +: 8];",
+        "brg_partial_write_test", "RMW PWDATA",
+        "read-modify-write keeps the wrong byte lanes (BRG-REQ-005)"),
+    "M2_read_pslverr_ignored": (
+        "axi2apb_bridge.sv",
+        "rdata_lat <= apb3.PRDATA;\n            if (apb3.PSLVERR) begin",
+        "rdata_lat <= apb3.PRDATA;\n            if (1'b0) begin",
+        "brg_error_test", "BRG_SB_MISMATCH",
+        "PSLVERR on a read answered with OKAY (BRG-REQ-007)"),
+    "M3_disabled_write_forwarded": (
+        "axi2apb_bridge.sv",
+        "end else if (!ctrl_enable) begin\n              resp_lat        <= RESP_DECERR;\n              err_set         <= 1'b1;\n              err_is_write    <= 1'b1;",
+        "end else if (1'b0) begin\n              resp_lat        <= RESP_DECERR;\n              err_set         <= 1'b1;\n              err_is_write    <= 1'b1;",
+        "brg_error_test", "BRG_SB_MISMATCH",
+        "write forwarded to APB while CTRL.ENABLE = 0 (BRG-REQ-008)"),
+    "M4_timeout_one_late": (
+        "axi2apb_bridge.sv",
+        "assign to_expired = ctrl_to_en && (to_cnt >= ctrl_to_cycles);",
+        "assign to_expired = ctrl_to_en && (to_cnt > ctrl_to_cycles);",
+        "brg_timeout_test", "BRG_SB_MISMATCH",
+        "timeout fires one wait cycle late (BRG-REQ-009)"),
+    "M5_pwdata_dropped_in_access": (
+        "axi2apb_bridge.sv",
+        "apb3.PWRITE  = 1'b1;\n        apb3.PWDATA  = w_data;\n      end\n\n      ST_AXI_BRESP: begin",
+        "apb3.PWRITE  = 1'b1;\n        apb3.PWDATA  = '0;\n      end\n\n      ST_AXI_BRESP: begin",
+        "brg_apb_rw_test", "a_setup_stable",
+        "PWDATA not held from SETUP into ACCESS (BRG-REQ-004)"),
+    "M6_csr_strobes_ignored": (
+        "bridge_ctrl_blk.sv",
+        "assign ctrl_next    = apply_wstrb(ctrl_word,    csr_wdata, csr_wstrb);",
+        "assign ctrl_next    = csr_wdata;",
+        "brg_csr_test", "BRG_SB_MISMATCH",
+        "CTRL write ignores WSTRB (BRG-REQ-011)"),
+    "M7_timeout_code_wrong": (
+        "bridge_ctrl_blk.sv",
+        "if (timeout)      encode_err_code = 2'b11;",
+        "if (timeout)      encode_err_code = 2'b10;",
+        "brg_timeout_test", "BRG_SB_MISMATCH",
+        "STATUS.LAST_ERR_CODE reports DECERR for a timeout (BRG-REQ-014)"),
+}
+
+
+def run(cmd):
+    return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
+
+
+def main():
+    missed = 0
+    for name, (fname, orig, mut, test, sig, what) in MUTANTS.items():
+        rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
+        if rtl_copy.exists():
+            shutil.rmtree(rtl_copy)
+        rtl_copy.mkdir(parents=True)
+        for f in RTL.iterdir():
+            if f.suffix in (".sv", ".vf"):
+                shutil.copy2(f, rtl_copy / f.name)
+        src = rtl_copy / fname
+        text = src.read_text()
+        if text.count(orig) != 1:
+            print(f"BROKEN   {name}: edit applies {text.count(orig)} times (need 1)")
+            missed += 1
+            continue
+        src.write_text(text.replace(orig, mut))
+        b = run(["make", "--no-print-directory", "build", "CFG=d32",
+                 f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
+        if b.returncode != 0:
+            print(f"BROKEN   {name}: mutant does not build\n{b.stdout[-800:]}{b.stderr[-800:]}")
+            missed += 1
+            continue
+        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", f"fail:{sig}", *WAIVERS])
+        ok = r.returncode == 0
+        print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
+        missed += not ok
+    print(f"CHECKERS: {len(MUTANTS) - missed}/{len(MUTANTS)} mutants detected by the intended checker")
+    sys.exit(missed)
+
+
+if __name__ == "__main__":
+    main()
