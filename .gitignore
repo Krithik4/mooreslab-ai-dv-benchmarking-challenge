@@ -8,6 +8,9 @@
 # their extracted contents live alongside them in */ref/
 */ref/*.zip
 
+# Local copy of the benchmark's scoring methodology page (reference only)
+how-it-works.pdf
+
 # Editor / OS noise
 *.swp
 .DS_Store

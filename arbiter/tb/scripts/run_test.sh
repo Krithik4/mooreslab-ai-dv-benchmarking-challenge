@@ -6,6 +6,8 @@
 # The RTL prints a line per combinational evaluation ("RTL: ..."); those lines
 # are dropped from the log to keep it readable. Exit status: 0 = as expected.
 set -u
+# randomize() calls the z3 SMT solver from PATH (OSS CAD Suite).
+export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"
 bdir=$1; test=$2; seed=$3; expect=$4; shift 4
 log="$bdir/${test}_s${seed}.log"
 start=$(date +%s)
