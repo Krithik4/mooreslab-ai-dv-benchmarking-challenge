@@ -33,11 +33,11 @@ environment follows them.
    UVM_ERROR/UVM_FATAL counts in `report_phase`. A run passes only with exit code 0
    and "TEST PASSED" in its log.
 2. **`+verilator+error+limit+N` hides failures:** past the first error, the run exits 0. It is never used.
-3. Coverage uses `get_inst_coverage()`. Type-level `get_coverage()` always returns 0, and per-coverpoint `get_coverage()` does not compile. Totals are bin-weighted. Coverage is per run; runs are not merged.
+3. Coverage uses `get_inst_coverage()`. Type-level `get_coverage()` always returns 0, and per-coverpoint `get_coverage()` does not compile. Totals are bin-weighted. In-simulation numbers are per run. Across runs, building with `--coverage-user` makes each run write every covergroup bin (with `bin_type=illegal` marked) and every `cover property` hit count to a `.dat` file (`+verilator+coverage+file+<name>`), and `verilator_coverage --write` merges them. Checked with a three-bin probe: two runs hitting different bins merge to all three hit. The arbiter uses this (`make cov-summary`); the other designs still report per-run numbers.
 4. Two-state simulation: X/Z are not modeled, so `$isunknown` checks prove nothing.
 5. `[->n]` compiles but misses real violations; `[=n]` and `strong()` are rejected. Properties use `|->`, `|=>`, `##[m:n]`, `$rose/$fell/$stable/$past`, `throughout`, `s_eventually`, plus end-of-test drain checks.
 6. `|=> (a || b)` never fails; `|-> ##1 (a || b)` is used instead. `$past()` of an array element does not compile.
-7. `cover property` action blocks do not execute. Assertion antecedents are counted by clocked counters printed at the end of each run (`*_SVA_COVER` lines).
+7. `cover property` action blocks do not execute. Assertion antecedents are counted by clocked counters printed at the end of each run (`*_SVA_COVER` lines); with `--coverage-user` the cover-property hit counts also reach the coverage database (rule 3).
 8. `dist` weights in constraints are ignored. Weighted choices use `$urandom_range`.
 9. `ignore_bins` in crosses are dropped, and enum coverpoints without explicit bins get full-range bins. All bins are written explicitly.
 10. `uvm_field_*` macros are avoided. `convert2string` is written by hand.

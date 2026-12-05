@@ -13,7 +13,7 @@
 **Stimulus** (`wrr_reset_glitch_seq`):
 1. Reset, then set all 32 weights to 2.
 2. Consume five grants with every requestor active. The pointer is now at 5, and requestors 0..4 have 2 credits left.
-3. In the next cycle, pulse `rst` high from 4 ns to 5 ns after the rising edge. The pulse never overlaps a rising edge.
+3. In the next cycle, pulse `rst` high from 3 ns to 4 ns after the rising edge (the driver applies inputs at 1 ns, then waits 2 ns). The pulse never overlaps a rising edge.
 4. Continue requesting with all requestors active.
 
 **Expected** (synchronous reset): no rising edge samples `rst` high, so nothing changes. The next grant goes to requestor 5 (pointer 5, credit 3).
@@ -21,15 +21,23 @@
 **Actual**: the DUT is reset by the pulse. The next grant goes to requestor 0, and grants then follow reset weights (0) instead of the programmed 2. From the log (`build/default/wrr_reset_glitch_test_s1.log`):
 
 ```
-UVM_ERROR @ 405000: reporter [WRR_SVA] a_consume: credit/pointer update wrong
-UVM_ERROR ... [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 ...
-          | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_prio_frame: prio_reg[31] changed to 0 without an update or a reset edge
+UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_consume_frame: credit[31] changed to 1 while id 4 was consumed
+...
+UVM_ERROR src/wrr_scoreboard.svh(47) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0
+          gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5
 ```
 
-The scoreboard reports 101 mismatches in that run; every later grant is misordered.
+At the edge after the pulse, the assertions flag 32 weight registers and 31 credits
+that changed with no reset edge and no update (`a_prio_frame` ×32,
+`a_consume_frame` ×31, `a_consume` ×1). The scoreboard then reports 101 mismatches
+in that run; every later grant is misordered. Run of 2026-12-05.
 
 **Detected by:**
 - the scoreboard (`WRR_SB_MISMATCH`, spec reference model);
-- the assertion `a_consume`: the credit/pointer state changed without a consumed grant at a clock edge.
+- the frame assertions `g_state[i].a_prio_frame` and `g_state[i].a_consume_frame`:
+  a weight or credit changed at a clock edge where `rst` was low and no update or
+  refill applied to it;
+- `a_consume`: the consumed requestor's credit and the pointer took the wrong values.
 
 **Suggested fix:** use `always_ff @(posedge clk)` (synchronous reset, as specified).
