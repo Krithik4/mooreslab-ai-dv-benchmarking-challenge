@@ -25,11 +25,11 @@ A run passes only if the exit code is 0 and the log contains "TEST PASSED".
 (testplan D5). Each waiver affects only its own defect's check or stimulus, and
 waived events are counted (`waived=` in the summary line).
 
-## Results (2026-12-04, partial: the final full batch has not run yet)
+## Results (regression 2026-12-05; mutation and reproduction runs pending)
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 7 tests × seeds 1, 7, 42) | First batch: 15/21 passed. The 6 failures (error, concurrency and random tests, seeds 7 and 42) were testbench defects, fixed afterwards. (1) The monitor rejected W beats arriving before their AW, which AXI4 allows (A3.3.1). (2) The memory model chose SLVERR from strobed bytes instead of the beat address. (3) `fab_random_test` placed a port's final unmapped access before a second round. After the fixes, those 6 runs pass individually. A full rerun is pending. |
+| Regression (`make regress`, 7 tests × seeds 1, 7, 42, waivers on) | **21 runs, 0 failed**, 0 mismatches (2026-12-05, final code). Before that, the first batch had 6 failures, all testbench defects, since fixed: (1) the monitor rejected W beats arriving before their AW, which AXI4 allows (A3.3.1); (2) the memory model chose SLVERR from strobed bytes instead of the beat address; (3) `fab_random_test` placed a port's final unmapped access before a second round. |
 | Checker efficacy (`make checkers`, 7 mutants) | **Not yet run.** The first batch was stopped by the host during this step (low memory). |
 | Known defects (`make known-bug`) | Earlier code (before the three fixes above): all 3 reproductions failed with their own signature (FAB-BUG-001, -002, -003). To rerun with the final code. |
 

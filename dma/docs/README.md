@@ -1,15 +1,15 @@
 # Multi-Channel DMA Controller
 
 Status (2026-12-04): baseline environment complete at DATA_W = 32 and 64. Five RTL
-defects are reproduced (`bugs.md`). Not yet packaged or submitted.
+defects are reproduced (`bugs.md`).
 
 Documents: `testplan.md` (requirements DMA-REQ-001..014, checks, coverage,
 decisions D1–D9) and `bugs.md` (DMA-BUG-001..005, plus items checked and not reported).
 
 ## How to run
 
-Prerequisites, toolchain and known Verilator limitations are the same as for the
-arbiter (see `../../arbiter/docs/README.md`). All commands run from `dma/tb`.
+Setup, tool versions and the Verilator rules this environment follows are in
+`toolchain.md`. All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
@@ -73,14 +73,14 @@ through the CHANNEL_STATUS read against the model. M3 missed because random offs
 rarely reached a page end, so `dma_block_test` now adds directed transfers that start
 3–5 words before a 4 KB boundary. Both changes are in this batch's results.
 
-## Supplied inputs (`../ref/`)
+## Supplied inputs (expected in `../ref/`, not included)
 
 | Item | Value |
 | --- | --- |
 | Sample | `multi-channel-dma-controller`, id `33516d8d-86ce-42d6-8b9a-4db3e741eb87`, difficulty Expert |
-| Archive | `multi-channel-dma-controller.zip` (kept locally in `ref/` and ignored by Git) |
+| Archive | `multi-channel-dma-controller.zip` (not included in this package) |
 | SHA-256 | `c51170413166f511b59e4f03afa0b0bb8e1edfca814bee7880c134f12aee107f` |
-| Obtained | 2026-12-04 through the user's account. Extraction checked byte-identical with per-file SHA-256 |
+| Extraction | checked byte-identical with per-file SHA-256 |
 | Spec | `dma_v2_mas.pdf` (15 pp incl. v1.3 AXI-ID addendum, read), `dma_v2_register.xml` (read), `AMBAaxi.pdf` (ARM IHI 0022B AXI **v1.0**), `IHI0024D_amba_apb_protocol_spec.pdf` |
 | RTL | `dma.sv`, `dma_apb_regs.sv`, `dma_axi_mm_engine.sv`, `dma_channel.sv`, `dma_desc_queue.sv`, `dma_fifo.sv`, `dma_rr_arbiter.sv`, `apb_if.sv`, `axi4_if.sv`, `rtl.vf` |
 | Top | `dma` (N_CH=8, AXI_ADDR_W=32, AXI_DATA_W=32), with `AXI4_if.MASTER` and `APB_if.SLAVE` interfaces |
