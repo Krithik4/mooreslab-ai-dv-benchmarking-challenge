@@ -42,13 +42,15 @@ project rules.
   - Bridge: 54/54 runs, 7/7 mutants caught, 3 bugs.
   - DMA: 54/54 runs, 7/7 mutants caught, 5 bugs.
   - Details are in each design's `docs/README.md` and `docs/bugs.md`.
-- **Fabric baseline built (2026-12-04):** 3 bugs reproduced. Its final full
-  regression and mutation run are still pending (`axi_fabric/docs/README.md`).
+- **Fabric baseline done (2026-12-05):** 21/21 runs, 7/7 mutants caught, 3 bugs.
 - **Packages (2026-12-05):** `./package.sh <design>...` writes `<design>/tb/submission.zip`
   (ignored by Git). The zip holds `<design>/tb` and `<design>/docs` only: no build
   output, supplied RTL or spec. The arbiter, serial receiver, bridge and DMA packages
   are built. An unpacked package plus the supplied RTL in `ref/rtl/` builds and passes.
-- Next: rerun the fabric batch, then package the fabric.
+- **Submitted (2026-12-05, by the user):** arbiter, serial receiver, bridge and DMA
+  packages as built above. Ratings pending.
+- Fabric package built (2026-12-05); to be submitted by the user.
+- Next: use the ratings to choose what to strengthen.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

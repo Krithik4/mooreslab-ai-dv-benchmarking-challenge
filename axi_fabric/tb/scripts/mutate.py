@@ -56,8 +56,8 @@ MUTANTS = {
         "read data corrupted in the crossbar (FAB-REQ-003)"),
     "M7_decerr_rlast_early": (
         "axi_crossbar_rd.v",
-        "decerr_m_axi_rlast_next = (decerr_len_next == 0);",
-        "decerr_m_axi_rlast_next = (decerr_len_next == 1);",
+        "decerr_len_next = decerr_len_reg-1;\n                        decerr_m_axi_rlast_next = (decerr_len_next == 0);",
+        "decerr_len_next = decerr_len_reg-1;\n                        decerr_m_axi_rlast_next = (decerr_len_next == 1);",
         "fab_error_test", "LAST not on the final beat",
         "DECERR read burst ends a beat early (FAB-REQ-002, FAB-REQ-007)"),
 }
