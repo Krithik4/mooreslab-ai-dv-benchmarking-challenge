@@ -57,7 +57,20 @@ project rules.
   (`--coverage-user` + `verilator_coverage`, `make cov-summary`). Regression
   180/180 over 6 configs, 10/10 mutants caught, merged coverage 100% on every legal
   build. Package rebuilt; to be submitted by the user.
-- Next: the same treatment for DMA and fabric (lowest scores, unfound known bugs).
+- **Bridge second iteration (2026-12-05):** 63 runs, 0 failed; 11/11 mutants
+  caught; d32 merged coverage 100% on all 9 covergroups. Package rebuilt; to be
+  submitted by the user.
+- **DMA second iteration (2026-12-05):** regression 78/78; 14/14 mutants
+  caught; merged coverage 100% on all 7 covergroups at d32 and d64. New defect
+  DMA-BUG-006 (round-robin pointer rotates by one). Package to be rebuilt after
+  commit and submitted by the user.
+- **Fabric second iteration (2026-12-05):** regression 36/36 (12 tests × 3
+  seeds); merged coverage 100% on 10 of 12 covergroups (holes: the FAB-BUG-002
+  shapes); 5/5 known-bug reproductions fail as expected; mutants M1–M5 caught,
+  M6–M13 not yet run (run stopped by the host for low memory). New defects FAB-BUG-004 (interleaved read data duplicated to another
+  port) and FAB-BUG-005 (five writes issued to a manager). Package to be built
+  after commit and submitted by the user.
+- Next: resubmit the second iterations (user), then read the new scorecards.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 
