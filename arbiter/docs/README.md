@@ -24,10 +24,12 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
 | `make cfg-check` | the illegal build `badcw` (CREDIT_W too narrow for MAX_PRIO+1) must be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check and checkers in that order and writes their output to `docs/results/` (below) |
 | `make probe` | toolchain probe |
 
-`make checkers` runs its two `+bug` cases in `build/default`, so run it before
-`make regress` when collecting results (the regression rewrites those logs).
+`make checkers` runs its two `+bug` cases in `build/default` and overwrites those
+regression logs, so `make evidence` runs it last, after the per-run lines have been
+taken from the regression logs.
 
 Configurations (MAS §15, D9):
 
@@ -48,9 +50,18 @@ drops those lines (`RTL: ...`) from the saved log.
 
 ## Results (2026-12-05)
 
-All results come from one batch on the same code (`make checkers`, `make regress`,
-`make known-bug`, `make cfg-check`, `make cov-summary`; 2,027 s in total, builds
-with `JOBS=4`).
+All results come from one `make evidence` run on the final code (builds with
+`JOBS=4`). Its captured output is in `docs/results/`, and every number below can be
+checked there:
+
+| File | Content |
+| --- | --- |
+| `results/regression.txt` | `make regress`: one PASS/FAIL line per config × test × seed, with the scoreboard summary |
+| `results/runs.txt` | from each of the 180 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, illegal bins, cover properties |
+| `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
+| `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` build rejected |
+| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Result |
 | --- | --- |

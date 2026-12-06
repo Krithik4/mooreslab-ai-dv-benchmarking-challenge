@@ -18,6 +18,7 @@ All commands run from `tb/`.
 | `make cov-summary` | Merges the per-run coverage files of the last regression per config (`build/<cfg>/merged_cov.dat`); prints per-covergroup bins, holes, illegal-bin hits and cover-property hits |
 | `make known-bug` | BRG-BUG-001..003 reproductions (4 tests); each must fail with its own check |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. `python3 scripts/mutate.py <names>` runs a subset |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 **Configurations:**
 - `d32`: DATA_W = 32, the default.
@@ -27,7 +28,15 @@ All commands run from `tb/`.
 
 ## Results (2026-12-05)
 
-All checks were run in one batch from the same code (1,320 s with JOBS=4). Batch log: `tb/build/batch.log`.
+All results come from one `make evidence` run on the final code (JOBS=4). Its captured output is in `docs/results/`, and every number below can be checked there:
+
+| File | Content |
+| --- | --- |
+| `results/regression.txt` | `make regress`: one PASS line per config × test × seed with the scoreboard summary; the N/A pairs |
+| `results/runs.txt` | from each of the 63 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `BRG_SVA_COVER` counters, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, every hole, illegal bins, cover properties |
+| `results/known_bugs.txt` | `make known-bug`: the four reproductions and their first errors |
+| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Command | Result |
 | --- | --- | --- |

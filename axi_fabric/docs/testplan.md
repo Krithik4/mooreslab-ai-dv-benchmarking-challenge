@@ -114,6 +114,17 @@ cycles, resets with traffic outstanding.
 
 ## Coverage plan (`fab_coverage.svh`, merged over the regression)
 
+Closure goals: 100% of the bins in every covergroup, 0 illegal-bin hits, and every
+`cover property` hit at least once on every port where it applies. Coverage is
+merged over all regression runs (`make cov-summary`, `--coverage-user` databases
+combined with `verilator_coverage`); a single run is not expected to close. An unhit
+bin is closed with more seeds or a directed sequence, never by removing the bin.
+The only accepted exception is the 9 `cg_shape_128/256` bins for the FIXED and short
+WRAP shapes that FAB-BUG-002 corrupts: the regression keeps them out of its
+stimulus while that bug's waiver is on, and `fab_narrow_burst_test` (known-bug run)
+drives them. Each run also prints one `FCOV fab_cov.<covergroup> samples=<n> pct=<p>`
+line per covergroup, so a covergroup that was never sampled is visible.
+
 | Covergroup | What | Source |
 | --- | --- | --- |
 | `cg_route` | 6 sources × (3 managers + unmapped) × R/W; lowest / interior / highest 1 MB of each window | §6, §12.2 |

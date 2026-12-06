@@ -66,25 +66,27 @@
 
 Each test prints its requirement list at start. The run fails if the scoreboard checked fewer AXI transactions than the test requires; that minimum is printed as `issued=… min_checked=…`. "All" means every transaction issued, because each one must complete and be checked.
 
-| Test | Stimulus | Main checkers | REQs | Min checked | DATA_W |
-| --- | --- | --- | --- | --- | --- |
-| `brg_smoke_test` | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 007 | all | 32, 64 |
-| `brg_csr_test` | Every register: reset values, every strobe class, RO/reserved writes, unaligned offsets | SB register model | 011 | all | 32 |
-| `brg_apb_rw_test` | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 007, 012 | all | 32, 64 |
-| `brg_partial_write_test` | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge | 005 | all | 32, 64 |
-| `brg_error_test` | PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record | SB, register model | 008, 010, 014 | all | 32 |
-| `brg_apb_error_test` | 200 accesses with 30% PSLVERR and noisy waits | SB | 008 | all | 32, 64 |
-| `brg_timeout_test` | TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero and other strobes timing out; TIMEOUT 0; TO_EN 0 | SB `check_timing`, `a_abort_is_slverr` | 009, 014 | all | 32 |
-| `brg_timeout_max_test` | TIMEOUT 0xFFFF at 65535 and 65536 waits | SB `check_timing` | 009 | all | 32 |
-| `brg_order_test` | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold` | 001, 002, 012 | all | 32, 64 |
-| `brg_reset_test` | 6 × (40 random accesses with a reset at a random point) | SB, SVA | 013, 015 | half (cut transactions are not checked) | 32, 64 |
-| `brg_reset_phase_test` | A reset in each of 7 phases (idle, AW only, captured, SETUP, wait, ACCESS, BVALID waiting), each followed by a read | SB, reset SVA | 013, 015 | 7 | 32, 64 |
-| `brg_reset_csr_test` | Program CTRL/TIMEOUT, set an error, reset, read all registers | SB register model | 011, 013, 014 | all | 32 |
-| `brg_random_test` | 5 rounds; each randomizes CTRL/TIMEOUT and the APB and traffic knobs (printed) | all | 001–012, 014 | all | 32, 64 |
-| `brg_unaligned_test` | Unaligned APB-window addresses | `a_paddr`, SB | 006 | — | known-bug |
-| `brg_unaligned_csr_test` | Unaligned register offsets | SB | 006, 011 | — | known-bug |
-| `brg_write_first_test` | AW+W+AR together; AR with W late | `a_write_first` | 002, 003 | — | known-bug |
-| `brg_reset_outputs_test` | Asynchronous reset during a read | reset SVA | 013 | — | known-bug |
+| Test | Type | Stimulus | Main checkers | REQs | Min checked | DATA_W | Pass criterion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `brg_smoke_test` | smoke | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 007 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_csr_test` | directed | Every register: reset values, every strobe class, RO/reserved writes, unaligned offsets | SB register model | 011 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_apb_rw_test` | constrained random | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 007, 012 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_partial_write_test` | directed + random | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge | 005 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_error_test` | directed, negative | PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record | SB, register model | 008, 010, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_apb_error_test` | constrained random, negative | 200 accesses with 30% PSLVERR and noisy waits | SB | 008 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_timeout_test` | directed, negative | TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero and other strobes timing out; TIMEOUT 0; TO_EN 0 | SB `check_timing`, `a_abort_is_slverr` | 009, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_timeout_max_test` | directed boundary | TIMEOUT 0xFFFF at 65535 and 65536 waits | SB `check_timing` | 009 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_order_test` | directed + random | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold` | 001, 002, 012 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_reset_test` | random reset | 6 × (40 random accesses with a reset at a random point) | SB, SVA | 013, 015 | half (cut transactions are not checked) | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_reset_phase_test` | directed reset | A reset in each of 7 phases (idle, AW only, captured, SETUP, wait, ACCESS, BVALID waiting), each followed by a read | SB, reset SVA | 013, 015 | 7 | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_reset_csr_test` | directed reset | Program CTRL/TIMEOUT, set an error, reset, read all registers | SB register model | 011, 013, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_random_test` | constrained random | 5 rounds; each randomizes CTRL/TIMEOUT and the APB and traffic knobs (printed) | all | 001–012, 014 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
+| `brg_unaligned_test` | known bug | Unaligned APB-window addresses | `a_paddr`, SB | 006 | — | known-bug | fails with `a_paddr` (BRG-BUG-001) |
+| `brg_unaligned_csr_test` | known bug | Unaligned register offsets | SB | 006, 011 | — | known-bug | fails with `BRG_SB_MISMATCH` (BRG-BUG-001) |
+| `brg_write_first_test` | known bug | AW+W+AR together; AR with W late | `a_write_first` | 002, 003 | — | known-bug | fails with `a_write_first` (BRG-BUG-002) |
+| `brg_reset_outputs_test` | known bug | Asynchronous reset during a read | reset SVA | 013 | — | known-bug | fails with `a_reset_ready_low` (BRG-BUG-003) |
+
+Pass criterion for every regression test: the run ends with no `UVM_ERROR` or `UVM_FATAL` (scoreboard, SVA and end-of-test checks all report through UVM), the scoreboard checked at least the minimum above, and no APB transfer is left without an AXI response. A waived known-bug symptom is a counted `UVM_WARNING`, never a silent pass. A known-bug test passes only if it fails with its bug's signature (`make known-bug`).
 
 The regression runs every non-known-bug test with seeds 1, 7 and 42 for d32 and d64. In d64, the five control-block tests are reported as N/A and not run (D5). If one is run in a d64 build, it stops with `BRG_NA` instead of passing.
 

@@ -20,6 +20,7 @@ All commands run from `tb/`.
 | `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
 | `make checkers` | 14 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 A run passes only if the exit code is 0 and the log contains "TEST PASSED".
 
@@ -31,9 +32,16 @@ ones lose data (DMA-BUG-005); `dma_large_test` covers that case.
 
 ## Results (2026-12-05)
 
-Regression, coverage and known-bug results come from one batch. The checker run was
-made separately from the same code, after the batch was stopped for lack of host memory
-during its checker step.
+All results come from one `make evidence` run on the final code (JOBS=4). Its captured
+output is in `docs/results/`, and every number below can be checked there:
+
+| File | Content |
+| --- | --- |
+| `results/regression.txt` | `make regress`: one PASS line per config × test × seed with the scoreboard summary |
+| `results/runs.txt` | from each of the 78 regression logs: scoreboard summary (including completion paths and waived counts), coverage line, `DMA_SVA_COVER` counters, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, illegal bins, cover properties |
+| `results/known_bugs.txt` | `make known-bug`: the six reproductions and their first errors |
+| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -41,7 +49,7 @@ during its checker step.
 | Functional coverage | `make cov-summary` | **100% of the bins of all 7 covergroups in both configurations**; 4 illegal bins defined, 0 hit |
 | Assertion covers | `make cov-summary` | **10/10 hit** in both configurations |
 | Known defects | `make known-bug` | all 6 reproductions fail with the expected signature (below) |
-| Checker efficacy | `make checkers` | **14/14 mutants detected by the intended checker** (637 s) |
+| Checker efficacy | `make checkers` | **14/14 mutants detected by the intended checker** |
 
 Checked over the 78 regression runs:
 - **Transfers:** 1,934 transfers checked end to end (1,820 DONE, 114 ERROR), out of 2,116 started; the other 182 were dropped by a reset.

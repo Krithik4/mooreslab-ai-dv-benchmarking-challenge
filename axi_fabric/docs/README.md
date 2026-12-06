@@ -24,6 +24,7 @@ All commands run from `tb/`.
 | `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
 | `make checkers [ONLY=M5_slverr_dropped]` | 13 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 A run passes only if the exit code is 0 and the log contains "TEST PASSED".
 `WAIVERS` defaults to `+waive_FAB_BUG_001` … `+waive_FAB_BUG_005` (testplan D5).
@@ -33,12 +34,25 @@ Debug overrides of the target model: `+fab_reorder_pct=N`, `+fab_interleave_pct=
 
 ## Results (2026-12-05, final code)
 
+All results come from `make evidence` on the final code (JOBS=4); the regression and
+coverage steps were run a second time, unchanged, after the per-run extract was
+extended to the `FAB_PERF` lines. The captured output is in `docs/results/`, and
+every number below can be checked there:
+
+| File | Content |
+| --- | --- |
+| `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary |
+| `results/runs.txt` | from each of the 39 regression logs: scoreboard summary (with `waived00n` counts), `FCOV` lines per covergroup, `FAB_PERF` throughput lines, `FAB_SVA_COVER` counters for all 9 ports, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: merged coverage, every hole by name, illegal bins, cover properties |
+| `results/known_bugs.txt` | `make known-bug`: the five reproductions and their first errors |
+| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
+
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 13 tests × seeds 1, 7, 42, all waivers) | **39 runs, 0 failed**, 0 mismatches. Waived symptoms over the 39 runs: FAB-BUG-001 in 11 runs, FAB-BUG-003 in 2 (recovery test), FAB-BUG-005 in 17 (a fifth read in 17 runs, a fifth write in 1); FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. |
+| Regression (`make regress`, 13 tests × seeds 1, 7, 42, all waivers) | **39 runs, 0 failed**, 0 mismatches. Waived symptoms over the 39 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 11 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 18; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. |
 | Merged coverage (`make cov-summary`, same 39 runs) | 10 of 12 covergroups at 100% (`cg_route` 75/75, `cg_attr` 21/21, `cg_convert` 43/43, `cg_resp` 20/20, `cg_id` 135/135, `cg_conc` 50/50, `cg_mgr` 34/34, `cg_arb` 20/20, `cg_reset` 4/4, `cg_shape_512` 48/48). `cg_shape_128` 35/40 and `cg_shape_256` 40/44: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 16 defined, 0 hit. Cover properties: 81/81 hit. |
 | Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
-| Checker efficacy (`make checkers`, 13 mutants) | **13/13 mutants detected by the intended checker** on the final code (run in batches with `python3 scripts/mutate.py <names>`; a full `make checkers` run was stopped once by the host for low memory). In the first run M12 and M13 were missed; both exposed weak checks, fixed before the final run (see notes below). |
+| Checker efficacy (`make checkers`, 13 mutants) | **13/13 mutants detected by the intended checker** on the final code, in one `make checkers` run. In an earlier run M12 and M13 were missed; both exposed weak checks, fixed before the final run (see notes below). |
 
 Development notes: the first runs of the new environment failed for testbench
 reasons, each fixed before the results above: (1) locals with initializers in the
@@ -72,10 +86,11 @@ once while every manager has an AW and an AR waiting.
 | M12 | write arbitration fixed priority, not round-robin | fairness | SB starvation bound (`120 requests of other ports reached M[0] first`) |
 | M13 | manager AW register keeps AWVALID through reset | reset | `a_reset_quiet` |
 
-Scale (seed 1): `fab_burst_test` 378 transactions, 9,325 read beats, 178 KB written;
+Scale (seed 1, `FAB_SB` lines): `fab_burst_test` 378 transactions, 9,325 read beats, 178 KB written;
 `fab_outstanding_test` 1,618 transactions; `fab_exclusive_test` 553 transactions with
-136 EXOKAY and 24 failed exclusives; `fab_reset_test` 541 transactions across 7 resets,
-56 transactions dropped by resets, 0 orphaned responses.
+136 EXOKAY and 24 failed exclusives; `fab_reset_test` 486 transactions checked across 8 resets,
+71 dropped by resets, 0 orphaned responses (any orphan is an error; the run has
+none). All figures are in `results/runs.txt`.
 
 Throughput (`fab_perf_test`, seed 1, back-to-back 4 KB INCR, target always ready):
 

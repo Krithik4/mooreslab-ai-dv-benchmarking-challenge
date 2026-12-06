@@ -19,6 +19,7 @@ All commands run from `tb/`.
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`); prints per-covergroup bins, illegal-bin hits and cover-property hits |
 | `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. `python3 scripts/mutate.py <names>` runs a subset |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
 
@@ -26,11 +27,21 @@ Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
 
 ## Results (2026-12-05)
 
-`make regress`, `make known-bug` and `make cov-summary` were run in one batch from the same code (1,078 s, with JOBS=4). `make checkers` ran in the same batch. Four mutants were reported missed there because `mutate.py` still expected assertion names from before the assertion rewrite. Each of those four had already failed on its intended new assertion. After correcting only the expected names in `mutate.py`, those four were re-run (`python3 scripts/mutate.py M2_even_parity M3_stop_bit_ignored M4_seven_data_bits M7_parity_not_restarted`), and all four were detected.
+All results come from one `make evidence` run on the final code (JOBS=4). Its captured output is in `docs/results/`, and every number below can be checked there:
+
+| File | Content |
+| --- | --- |
+| `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary, and the tracked expected failure |
+| `results/runs.txt` | from each of the 36 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `SRX_SVA_COVER` counters, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: merged coverage, holes, illegal bins, cover properties |
+| `results/known_bugs.txt` | `make known-bug`: SRX-BUG-001 reproduction and its first errors |
+| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
+
+An earlier batch reported four mutants missed because `mutate.py` still expected assertion names from before the assertion rewrite; only the expected names were corrected, and the final run detects all nine.
 
 | Check | Result |
 | --- | --- |
-| Regression (12 tests × seeds 1, 7, 42, waiver on) | **36 runs passed**; 70,128 cycles compared, 0 mismatches |
+| Regression (12 tests × seeds 1, 7, 42, waiver on) | **36 runs passed**; 70,079 cycles compared, 0 mismatches |
 | Tracked expected failure | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44 |
 | Known defect (`make known-bug`) | Fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires |
 | Checker efficacy | **9/9 mutants detected by the intended checker** |
