@@ -6,6 +6,7 @@
 #                                                  unwaived SRX-BUG-001 run as a tracked expected failure
 #   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
 #   make cov-summary                               coverage merged over all runs, with holes
+#   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
@@ -40,7 +41,7 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
            srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
-.PHONY: evidence build run regress known-bug cov-summary checkers clean
+.PHONY: plan-csv evidence build run regress known-bug cov-summary checkers clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -66,6 +67,10 @@ known-bug: build
 
 cov-summary:
 	@python3 -I scripts/cov_merge.py $(BUILD)
+
+# CSV copies of the plan's requirements and test tables (docs/testplan_*.csv).
+plan-csv:
+	@python3 -I scripts/plan_csv.py
 
 checkers:
 	@python3 -I scripts/mutate.py

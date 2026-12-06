@@ -65,7 +65,8 @@ Checks: SB = scoreboard `SRX_SB_MISMATCH`; `a_*` = assertions in `srx_sva.sv`;
 `c_*` = their antecedent covers. Coverage names are `covergroup.coverpoint`.
 The Tests column lists exactly the tests whose `reqs()` (printed in every log)
 include the requirement, so this table and the test list below are each other's
-inverse. Priority: P1 = a failure loses or corrupts data; P2 = a failure breaks
+inverse. Both tables are also in CSV form, generated from this file by
+`make plan-csv`: `testplan_requirements.csv` and `testplan_tests.csv`. Priority: P1 = a failure loses or corrupts data; P2 = a failure breaks
 recovery or timing, but not the data of a valid frame.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |

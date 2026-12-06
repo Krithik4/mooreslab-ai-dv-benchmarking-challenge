@@ -17,6 +17,7 @@ All commands run from `tb/`.
 | `make run TEST=srx_random_test SEED=7 [WAIVE=1] [TRACE=1]` | One test; log in `build/default/<test>_s<seed>.log` |
 | `make regress [SEEDS="1 7 42"]` | All tests × seeds with the SRX-BUG-001 waiver, then `srx_parity_b2b_test` without it as a tracked expected failure; nonzero exit if anything is not as expected |
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
+| `make plan-csv` | Regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables (`scripts/plan_csv.py --check` reports a stale copy) |
 | `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired. Then the fix check: the suggested SRX-BUG-001 fix on a copy must make the waiver unused. `python3 scripts/mutate.py <names>` runs a subset (`fix` for the fix check only) |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
@@ -119,4 +120,5 @@ Each ambiguity is resolved in `testplan.md` (D1–D8). D1 and D5 are open questi
   - Stimulus: reset with the line toggling, idle gaps up to 40 cycles, phases released both high and low, driver idle-cycle count, pins driven from time 0; the unused `rand` fields were removed.
   - Test plan: a procedure for retiring the SRX-BUG-001 waiver once the RTL is fixed.
   - Scoreboard end-of-test check: a frame still in flight when the stimulus ends fails the run (`SRX_SB_DRAIN`), and an SRX-BUG-001 window still open at the end is counted as undecided.
+  - Machine-readable plan: the requirements and test tables are exported to CSV (`make plan-csv`).
   - Coverage merge hardened (`scripts/cov_merge.py`, `regress.sh`): old `.dat` files are deleted before each regression, counts are summed per bin, and a bin that appears under two different source keys is reported as a clash. Found on the arbiter, where `.dat` files left from an older build overwrote live bins in the merge. The serial merge was not affected (39 files for 39 runs); `coverage.txt` now prints the clash count (0).
