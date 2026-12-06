@@ -110,14 +110,14 @@ Coverage is merged over the regression (`make cov-summary`). The goal is 100% of
 
 | ID | Question | Decision and reason |
 | --- | --- | --- |
-| D1 | RDATA on SLVERR/DECERR reads | Not compared (unspecified). |
+| D1 | RDATA on SLVERR/DECERR reads. MAS §8.1 defines RRESP for each error case but not RDATA; §6.2 returns captured PRDATA, and a DECERR or timed-out read has no PRDATA to capture. | Not compared (unspecified). |
 | D2 | All-zero WSTRB | Treated as partial (§5.1 "one or more WSTRB bits deasserted"): read, then write back unchanged. |
 | D3 | Exact timeout point ("timeout counter reaches TO_CYCLES") | TIMEOUT wait cycles are tolerated, and the bridge aborts on the next one. An aborted transfer shows TO_CYCLES+1 low-PREADY cycles; a completed one at most TO_CYCLES. TO_CYCLES = 0 aborts on the first wait cycle. The counter restarts for the RMW write leg (§9.3 TO_EN "covering both APB_ACCESS and APB_RD_ACCESS"). |
-| D4 | STATUS.BUSY when STATUS is read over AXI (the read is itself a transaction) | Not compared. |
-| D5 | Control block with DATA_W = 64 (the registers are 32 bits; the AXI byte-lane mapping for offsets 0x004/0x00C/0x014 is not stated) | Control-block, error-record and timeout tests run at DATA_W = 32 and are N/A at 64. A control-block access in a d64 build is reported as an error by the scoreboard, not silently skipped. |
+| D4 | STATUS.BUSY when STATUS is read over AXI (the read is itself a transaction). MAS §9.5 defines BUSY as a transaction in progress and does not say whether the read of STATUS counts. | Not compared. |
+| D5 | Control block with DATA_W = 64. MAS §10 allows a 64-bit data path; the §9.2–§9.6 registers are 32 bits wide at word offsets, and neither §5 nor §9 says which byte lanes of a 64-bit beat carry offsets 0x004/0x00C/0x014. | Control-block, error-record and timeout tests run at DATA_W = 32 and are N/A at 64. A control-block access in a d64 build is reported as an error by the scoreboard, not silently skipped. |
 | D6 | ERR_ADDR content | The AXI address as issued (§9.2 "address of last errored transaction"). |
 | D7 | Known-defect waivers | `+waive_BRG_BUG_00n` turns only the exact symptom of that defect into a counted warning (`BRG_WAIVED_BRG_BUG_00n`); other failures of the same check stay errors. The counts are printed in `BRG_SVA_COVER` (`waived00n=`) and the scoreboard summary. The regression uses all three waivers, because every test's initial reset trips BRG-BUG-003 and the driver's overlapping requests trip BRG-BUG-002. Each bug reproduction runs without its own waiver. |
-| D8 | AMBAaxi.pdf is AXI v1.0 (2004) and predates AXI4-Lite | AXI4-Lite handshake rules are taken as the AXI4 rules (VALID held until READY, payload stable), which v1.0 already states. |
+| D8 | AMBAaxi.pdf is AXI v1.0 (ARM IHI 0022B, 2004) and predates AXI4-Lite, while MAS §2 and §4.2 specify an AXI4-Lite slave. | AXI4-Lite handshake rules are taken as the AXI4 rules (VALID held until READY, payload stable), which v1.0 already states (chapter 3, handshake process and channel dependencies). |
 | D9 | Which captured transaction an APB transfer belongs to while BRG-BUG-002 lets two be captured | `a_paddr` requires PADDR to be the aligned address of a captured transaction that may use that transfer: the write for an APB write, and the read or the write (RMW read leg) for an APB read. The scoreboard pairs each transfer with its transaction exactly. |
 
 ## Stimulus, timing and completion
