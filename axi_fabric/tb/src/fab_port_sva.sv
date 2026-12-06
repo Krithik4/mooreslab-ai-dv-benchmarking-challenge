@@ -1,54 +1,287 @@
 `timescale 1ns/1ps
-// AXI4 handshake rules (IHI0022G A3.2.1, A3.2.2) on one fabric port, both
-// directions: once VALID is high it stays high, with stable payload, until
-// READY. On a subordinate port the fabric drives B and R; on a manager port it
-// drives AW, W and AR, which also must address that manager's window (§6) and
-// carry a zero-extended 7-bit ID (§10). Failures are UVM_ERRORs (FAB_SVA).
+// AXI4 checks on one fabric port (IHI0022G A3, A5, A7; MAS §5.4, §6, §8,
+// §10). Both directions are checked; the properties that judge the fabric
+// are those on the signals it drives: B, R and the READYs of AW/W/AR on a
+// subordinate port; AW, W, AR and BREADY/RREADY on a manager port. The
+// others check the testbench's own agents.
+//
+// Failures are UVM_ERRORs (id FAB_SVA) carrying the port and the sampled
+// operands. Two exact defect symptoms are downgraded to counted warnings when
+// their waiver is on (docs/bugs.md): a DECERR B before the last W
+// (FAB-BUG-001), and a subordinate port that stops accepting requests after
+// a DECERR on that channel (FAB-BUG-003), and a fifth request outstanding
+// at a manager (FAB-BUG-005). Every other failure stays an error.
+//
+// Bookkeeping uses clocked counters and queues (Verilator: no [->n], cover
+// action blocks do not run); antecedents are counted and printed at the end
+// (FAB_SVA_COVER).
 module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi_if p);
   import fab_params_pkg::*;
+  localparam int NID   = IS_MGR ? 128 : 16;             // IDs in use: 7-bit on managers, 4-bit on subordinates
+  localparam int BYTES = IS_MGR ? MAX_SB : S_DW[PORT] / 8;
+  // Liveness bounds (cycles). Generous: a burst of 256 beats behind five
+  // other sources with random READYs completes well inside them.
+  localparam int unsigned ACCEPT_MAX = 3000;            // VALID waiting for READY
+  localparam int unsigned RESP_MAX   = 6000;            // outstanding with no response activity
+  localparam int M_ISSUE_MAX = 4;                       // per manager and direction (MAS §8.3)
+
+  string side = $sformatf("%s[%0d]", IS_MGR ? "M" : "S", PORT);
+  bit waive1, waive3, waive5;
+  initial begin
+    waive1 = $test$plusargs("waive_FAB_BUG_001"); waive3 = $test$plusargs("waive_FAB_BUG_003");
+    waive5 = $test$plusargs("waive_FAB_BUG_005");
+  end
+  int unsigned n_err, n_waived1, n_waived3, n_waived5;
   function automatic void sva_fail(string msg);
-    uvm_pkg::uvm_report_error("FAB_SVA", $sformatf("%s[%0d] %s", IS_MGR ? "M" : "S", PORT, msg), uvm_pkg::UVM_NONE);
+    n_err++;
+    uvm_pkg::uvm_report_error("FAB_SVA", $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+  endfunction
+  function automatic void sva_known(int bug, string msg);
+    if ((bug == 1 && waive1) || (bug == 3 && waive3) || (bug == 5 && waive5)) begin
+      if (bug == 1) n_waived1++; else if (bug == 3) n_waived3++; else n_waived5++;
+      uvm_pkg::uvm_report_warning($sformatf("FAB_WAIVED_BUG_%03d", bug), $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+    end else sva_fail($sformatf("%s (FAB-BUG-%03d)", msg, bug));
   endfunction
 
+  wire aw_hs = p.awvalid && p.awready, w_hs = p.wvalid && p.wready, b_hs = p.bvalid && p.bready;
+  wire ar_hs = p.arvalid && p.arready, r_hs = p.rvalid && p.rready;
+  wire fab_req_side = IS_MGR;                           // fabric drives AW/W/AR here
+
+  // ------------------------------------------------------------ handshakes
+  // A3.2.1: once VALID is high it stays high, with every payload field
+  // stable, until the handshake. Failure: a payload change or VALID drop.
   a_aw_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.awvalid && !p.awready) |=> (p.awvalid && $stable(p.awaddr) && $stable(p.awid) && $stable(p.awlen) &&
-                                     $stable(p.awsize) && $stable(p.awburst)))
-    else sva_fail("a_aw_hold: AW changed before AWREADY");
+                                     $stable(p.awsize) && $stable(p.awburst) && $stable(p.awlock) &&
+                                     $stable(p.awcache) && $stable(p.awprot) && $stable(p.awqos)))
+    else sva_fail("a_aw_hold: AW changed or dropped before AWREADY");
   a_w_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.wvalid && !p.wready) |=> (p.wvalid && $stable(p.wdata) && $stable(p.wstrb) && $stable(p.wlast)))
-    else sva_fail("a_w_hold: W changed before WREADY");
+    else sva_fail("a_w_hold: W changed or dropped before WREADY");
   a_ar_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.arvalid && !p.arready) |=> (p.arvalid && $stable(p.araddr) && $stable(p.arid) && $stable(p.arlen) &&
-                                     $stable(p.arsize) && $stable(p.arburst)))
-    else sva_fail("a_ar_hold: AR changed before ARREADY");
+                                     $stable(p.arsize) && $stable(p.arburst) && $stable(p.arlock) &&
+                                     $stable(p.arcache) && $stable(p.arprot) && $stable(p.arqos)))
+    else sva_fail("a_ar_hold: AR changed or dropped before ARREADY");
   a_b_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.bvalid && !p.bready) |=> (p.bvalid && $stable(p.bid) && $stable(p.bresp)))
-    else sva_fail("a_b_hold: B changed before BREADY");
+    else sva_fail("a_b_hold: B changed or dropped before BREADY");
   a_r_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.rvalid && !p.rready) |=> (p.rvalid && $stable(p.rid) && $stable(p.rdata) && $stable(p.rresp) && $stable(p.rlast)))
-    else sva_fail("a_r_hold: R changed before RREADY");
-  // §5.4: while reset is asserted all VALID outputs are low (checked at the
-  // fabric-driven side of each port).
+    else sva_fail("a_r_hold: R changed or dropped before RREADY");
+
+  // ------------------------------------------------------------------ reset
+  // §5.4, A3.1.2: after the first reset edge, every VALID the fabric drives
+  // is low for as long as reset is held. Not disabled by reset.
   a_reset_quiet: assert property (@(posedge p.clk)
-      p.rst |-> (IS_MGR ? !(p.awvalid || p.wvalid || p.arvalid) : !(p.bvalid || p.rvalid)))
-    else sva_fail("a_reset_quiet: VALID asserted during reset");
+      (p.rst && $past(p.rst)) |-> (IS_MGR ? !(p.awvalid || p.wvalid || p.arvalid) : !(p.bvalid || p.rvalid)))
+    else sva_fail($sformatf("a_reset_quiet: VALID asserted during reset (aw=%0b w=%0b ar=%0b b=%0b r=%0b)",
+                            $sampled(p.awvalid), $sampled(p.wvalid), $sampled(p.arvalid), $sampled(p.bvalid), $sampled(p.rvalid)));
+
+  // ------------------------------------------------------------ burst shape
+  // A3.4.1, §8.2: burst type 3 is reserved; WRAP has 2, 4, 8 or 16 beats;
+  // the beat size never exceeds the port's data width.
+  a_aw_legal: assert property (@(posedge p.clk) disable iff (p.rst)
+      p.awvalid |-> (p.awburst != 2'b11 && (p.awburst != 2'b10 || p.awlen inside {1, 3, 7, 15}) &&
+                     (1 << p.awsize) <= BYTES))
+    else sva_fail($sformatf("a_aw_legal: AW burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
+                            $sampled(p.awburst), $sampled(p.awlen), $sampled(p.awsize)));
+  a_ar_legal: assert property (@(posedge p.clk) disable iff (p.rst)
+      p.arvalid |-> (p.arburst != 2'b11 && (p.arburst != 2'b10 || p.arlen inside {1, 3, 7, 15}) &&
+                     (1 << p.arsize) <= BYTES))
+    else sva_fail($sformatf("a_ar_legal: AR burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
+                            $sampled(p.arburst), $sampled(p.arlen), $sampled(p.arsize)));
+
+  // ----------------------------------------------------- manager-side rules
   if (IS_MGR) begin : g_mgr
+    // §6: a manager only sees addresses of its own window.
     a_aw_window: assert property (@(posedge p.clk) disable iff (p.rst) p.awvalid |-> win_of(p.awaddr) == PORT)
-      else sva_fail($sformatf("a_aw_window: AWADDR %010h outside this manager's window", p.awaddr));
+      else sva_fail($sformatf("a_aw_window: AWADDR %010h outside this manager's window", $sampled(p.awaddr)));
     a_ar_window: assert property (@(posedge p.clk) disable iff (p.rst) p.arvalid |-> win_of(p.araddr) == PORT)
-      else sva_fail($sformatf("a_ar_window: ARADDR %010h outside this manager's window", p.araddr));
+      else sva_fail($sformatf("a_ar_window: ARADDR %010h outside this manager's window", $sampled(p.araddr)));
+    // §10: the 7-bit {port, ID} is zero-extended to the manager's width.
     a_id_extend: assert property (@(posedge p.clk) disable iff (p.rst)
         (p.awvalid |-> p.awid[M_ID_W-1:7] == '0) and (p.arvalid |-> p.arid[M_ID_W-1:7] == '0))
       else sva_fail("a_id_extend: manager ID not zero-extended from 7 bits");
   end
 
-  int unsigned n_stall_aw, n_stall_w, n_stall_r, n_stall_b;
-  always @(posedge p.clk) if (!p.rst) begin
-    if (p.awvalid && !p.awready) n_stall_aw <= n_stall_aw + 1;
-    if (p.wvalid && !p.wready)   n_stall_w  <= n_stall_w + 1;
-    if (p.rvalid && !p.rready)   n_stall_r  <= n_stall_r + 1;
-    if (p.bvalid && !p.bready)   n_stall_b  <= n_stall_b + 1;
+  // ------------------------------------------------------------ bookkeeping
+  int unsigned n_aw, n_w_bursts, n_b, n_ar, n_rlast;   // handshakes since reset
+  int unsigned w_cnt;                                  // beats of the W burst in progress
+  int unsigned awl[$], wbl[$];                         // AW lengths (beats), completed W burst lengths, in order
+  int unsigned rq_id[$], rq_len[$], rq_cnt[$];        // outstanding reads in AR order: ID, beats, beats seen
+  int unsigned excl_w[NID], wr_w[NID];                 // per ID: outstanding exclusive writes, all writes
+  int unsigned aw_stall_run, w_stall_run, ar_stall_run, b_stall_run, r_stall_run;
+  int unsigned b_idle_run, r_idle_run, w_idle_run;
+  bit          had_decerr_w, had_decerr_r;              // a DECERR on this channel since reset
+  int          r_open_id = -1;                         // ID whose read burst is in progress
+  // Cover counters.
+  int unsigned c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall;
+  int unsigned c_w_first, c_r_interleave, c_exokay, c_decerr, c_rd_out4, c_wr_out4, c_reset_cycles, c_reset_busy;
+  int unsigned max_rd_out, max_wr_out;
+
+  function automatic int unsigned idx(logic [M_ID_W-1:0] id);
+    return int'(id) % NID;
+  endfunction
+
+  // Locals of the always block are static: declared here, assigned before use.
+  string m;
+  int k, q;
+  bit exp_last;
+  always @(posedge p.clk) begin
+    if (p.rst) begin
+      c_reset_cycles++;
+      if (!$past(p.rst) && (n_aw != n_b || n_ar != n_rlast)) c_reset_busy++;
+      n_aw <= 0; n_w_bursts <= 0; n_b <= 0; n_ar <= 0; n_rlast <= 0; w_cnt <= 0;
+      awl.delete(); wbl.delete();
+      rq_id.delete(); rq_len.delete(); rq_cnt.delete();
+      for (int i = 0; i < NID; i++) begin excl_w[i] = 0; wr_w[i] = 0; end
+      aw_stall_run <= 0; w_stall_run <= 0; ar_stall_run <= 0; b_stall_run <= 0; r_stall_run <= 0;
+      b_idle_run <= 0; r_idle_run <= 0; w_idle_run <= 0;
+      had_decerr_w <= 0; had_decerr_r <= 0; r_open_id <= -1;
+    end else begin
+      // ---- write address / data: beats per burst equal AWLEN + 1 (A3.4.1),
+      // matched in order (AXI4 W follows AW order; W may lead its AW).
+      if (aw_hs) begin
+        awl.push_back(int'(p.awlen) + 1);
+        if (p.awlock) excl_w[idx(p.awid)]++;
+        wr_w[idx(p.awid)]++;
+        c_aw++;
+      end
+      if (w_hs) begin
+        c_w++;
+        if (int'(n_aw) + (aw_hs ? 1 : 0) <= int'(n_w_bursts) && w_cnt == 0) c_w_first++;
+        if (p.wlast) begin wbl.push_back(w_cnt + 1); w_cnt <= 0; n_w_bursts <= n_w_bursts + 1; end
+        else w_cnt <= w_cnt + 1;
+      end
+      while (awl.size() && wbl.size()) begin
+        if (awl[0] != wbl[0])
+          sva_fail($sformatf("a_w_beats: W burst of %0d beats (WLAST), AWLEN+1 = %0d", wbl[0], awl[0]));
+        void'(awl.pop_front()); void'(wbl.pop_front());
+      end
+      // §8.3 / §11: at most M_ISSUE (4) transactions per direction are
+      // outstanding at a manager. Checked when a request is accepted: the
+      // others still outstanding (a completion in the same cycle counts).
+      if (IS_MGR && aw_hs && int'(n_aw) - int'(n_b) - (b_hs ? 1 : 0) >= M_ISSUE_MAX)
+        sva_known(5, $sformatf("a_issue_limit: AW accepted with %0d writes already outstanding (limit %0d, MAS §8.3)",
+                               int'(n_aw) - int'(n_b) - (b_hs ? 1 : 0), M_ISSUE_MAX));
+      if (IS_MGR && ar_hs && int'(n_ar) - int'(n_rlast) - ((r_hs && p.rlast) ? 1 : 0) >= M_ISSUE_MAX)
+        sva_known(5, $sformatf("a_issue_limit: AR accepted with %0d reads already outstanding (limit %0d, MAS §8.3)",
+                               int'(n_ar) - int'(n_rlast) - ((r_hs && p.rlast) ? 1 : 0), M_ISSUE_MAX));
+      if (aw_hs) n_aw <= n_aw + 1;
+      // ---- write response: A3.3.1, B only after its AW and the last W beat.
+      if (b_hs) begin
+        c_b++;
+        if (p.bresp == 2'b11) begin c_decerr++; if (!IS_MGR) had_decerr_w <= 1; end
+        if (p.bresp == 2'b01) begin
+          c_exokay++;
+          // A7.2: EXOKAY only for an exclusive write.
+          if (excl_w[idx(p.bid)] == 0) sva_fail($sformatf("a_exokay: EXOKAY on B id=%0h with no exclusive write outstanding", p.bid));
+        end
+        // An EXOKAY B ends an exclusive write; another B ends one only if
+        // every outstanding write of this ID is exclusive (same-ID B order
+        // across managers is not fixed, so no other attribution is sound).
+        if (excl_w[idx(p.bid)] != 0 && (p.bresp == 2'b01 || excl_w[idx(p.bid)] == wr_w[idx(p.bid)])) excl_w[idx(p.bid)]--;
+        if (wr_w[idx(p.bid)] != 0) wr_w[idx(p.bid)]--;
+        n_b <= n_b + 1;
+      end
+      // Checked once per response (first BVALID cycle).
+      if (p.bvalid && b_stall_run == 0 && (n_b >= n_aw || n_b >= n_w_bursts)) begin
+        m = $sformatf("a_b_after_w: BVALID (id=%0h resp=%0d) with %0d AW and %0d complete W bursts for %0d earlier B",
+                             p.bid, p.bresp, n_aw, n_w_bursts, n_b);
+        if (!IS_MGR && p.bresp == 2'b11 && n_b < n_aw) sva_known(1, m); else sva_fail(m);
+      end
+      // ---- read: beats per burst equal ARLEN + 1 and RLAST on the last,
+      // counted per ID (beats of different IDs may interleave, A5.3.5).
+      if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); n_ar <= n_ar + 1; c_ar++; end
+      if (r_hs) begin
+        k = idx(p.rid);
+        c_r++;
+        if (p.rresp == 2'b01) c_exokay++;
+        if (r_open_id >= 0 && r_open_id != k) c_r_interleave++;
+        q = -1;
+        foreach (rq_id[i]) if (q < 0 && rq_id[i] == k) q = i;     // oldest read of this ID
+        if (q < 0) sva_fail($sformatf("a_r_id: R beat id=%0h with no outstanding read of that ID", p.rid));
+        else begin
+          exp_last = (rq_cnt[q] + 1 == rq_len[q]);
+          if (p.rlast != exp_last)
+            sva_fail($sformatf("a_rlast: R id=%0h beat %0d of %0d with RLAST=%0b", p.rid, rq_cnt[q] + 1, rq_len[q], p.rlast));
+          if (p.rlast || exp_last) begin
+            rq_id.delete(q); rq_len.delete(q); rq_cnt.delete(q); n_rlast <= n_rlast + 1; r_open_id <= -1;
+            if (p.rresp == 2'b11) begin c_decerr++; if (!IS_MGR) had_decerr_r <= 1; end
+          end else begin rq_cnt[q] = rq_cnt[q] + 1; r_open_id <= k; end
+        end
+      end
+      // ---- stalls (cover) and liveness on the fabric-driven side.
+      aw_stall_run <= (p.awvalid && !p.awready) ? aw_stall_run + 1 : 0;
+      w_stall_run  <= (p.wvalid && !p.wready)   ? w_stall_run + 1 : 0;
+      ar_stall_run <= (p.arvalid && !p.arready) ? ar_stall_run + 1 : 0;
+      b_stall_run  <= (p.bvalid && !p.bready)   ? b_stall_run + 1 : 0;
+      r_stall_run  <= (p.rvalid && !p.rready)   ? r_stall_run + 1 : 0;
+      if (p.awvalid && !p.awready) c_aw_stall++;
+      if (p.wvalid && !p.wready) c_w_stall++;
+      if (p.arvalid && !p.arready) c_ar_stall++;
+      if (p.bvalid && !p.bready) c_b_stall++;
+      if (p.rvalid && !p.rready) c_r_stall++;
+      if (n_ar - n_rlast > max_rd_out) max_rd_out = n_ar - n_rlast;
+      if (n_aw - n_b > max_wr_out) max_wr_out = n_aw - n_b;
+      if (n_ar - n_rlast >= 4) c_rd_out4++;
+      if (n_aw - n_b >= 4) c_wr_out4++;
+      b_idle_run <= (n_aw > n_b && n_w_bursts > n_b && !p.bvalid) ? b_idle_run + 1 : 0;
+      r_idle_run <= (n_ar > n_rlast && !p.rvalid) ? r_idle_run + 1 : 0;
+      w_idle_run <= (n_aw > n_w_bursts && !p.wvalid) ? w_idle_run + 1 : 0;
+      if (!IS_MGR) begin
+        // The fabric accepts requests and data, and answers, within bounds
+        // (§6 "an errant access never hangs", §8.1).
+        if (aw_stall_run == ACCEPT_MAX) begin
+          m = $sformatf("a_aw_accept: AWVALID not accepted for %0d cycles", ACCEPT_MAX);
+          if (had_decerr_w) sva_known(3, {m, " after a DECERR write on this port"}); else sva_fail(m);
+        end
+        if (ar_stall_run == ACCEPT_MAX) begin
+          m = $sformatf("a_ar_accept: ARVALID not accepted for %0d cycles", ACCEPT_MAX);
+          if (had_decerr_r) sva_known(3, {m, " after a DECERR read on this port"}); else sva_fail(m);
+        end
+        if (w_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_w_accept: WVALID not accepted for %0d cycles", ACCEPT_MAX));
+        if (b_idle_run == RESP_MAX) begin
+          m = $sformatf("a_b_live: a complete write has had no B for %0d cycles", RESP_MAX);
+          if (had_decerr_w) sva_known(3, {m, " after a DECERR write on this port"}); else sva_fail(m);
+        end
+        if (r_idle_run == RESP_MAX) begin
+          m = $sformatf("a_r_live: an accepted read has had no R beat for %0d cycles", RESP_MAX);
+          if (had_decerr_r) sva_known(3, {m, " after a DECERR read on this port"}); else sva_fail(m);
+        end
+      end else begin
+        // The fabric takes the target's responses and delivers owed W data.
+        if (b_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_bready_live: BVALID not accepted for %0d cycles", ACCEPT_MAX));
+        if (r_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_rready_live: RVALID not accepted for %0d cycles", ACCEPT_MAX));
+        if (w_idle_run == RESP_MAX) sva_fail($sformatf("a_w_live: W data owed for an accepted AW not sent for %0d cycles", RESP_MAX));
+      end
+    end
   end
-  final $display("FAB_SVA_COVER %s[%0d] aw_stall=%0d w_stall=%0d r_stall=%0d b_stall=%0d",
-                 IS_MGR ? "M" : "S", PORT, n_stall_aw, n_stall_w, n_stall_r, n_stall_b);
+
+  // Debug trace of read handshakes (+fab_trace).
+  bit trace;
+  initial trace = $test$plusargs("fab_trace");
+  always @(posedge p.clk) if (trace && !p.rst) begin
+    if (ar_hs) $display("TRACE %0t %s AR id=%0h addr=%010h len=%0d size=%0d burst=%0d", $time, side, p.arid, p.araddr, p.arlen, p.arsize, p.arburst);
+    if (r_hs) $display("TRACE %0t %s R  id=%0h last=%0b resp=%0d", $time, side, p.rid, p.rlast, p.rresp);
+    if (aw_hs) $display("TRACE %0t %s AW id=%0h addr=%010h len=%0d size=%0d burst=%0d out=%0d", $time, side, p.awid, p.awaddr, p.awlen, p.awsize, p.awburst, n_aw - n_b);
+    if (b_hs) $display("TRACE %0t %s B  id=%0h resp=%0d out=%0d", $time, side, p.bid, p.bresp, n_aw - n_b);
+  end
+
+  // ------------------------------------------------------------------ covers
+  c_aw_stall_p: cover property (@(posedge p.clk) disable iff (p.rst) p.awvalid && !p.awready);
+  c_w_stall_p:  cover property (@(posedge p.clk) disable iff (p.rst) p.wvalid && !p.wready);
+  c_ar_stall_p: cover property (@(posedge p.clk) disable iff (p.rst) p.arvalid && !p.arready);
+  c_b_stall_p:  cover property (@(posedge p.clk) disable iff (p.rst) p.bvalid && !p.bready);
+  c_r_stall_p:  cover property (@(posedge p.clk) disable iff (p.rst) p.rvalid && !p.rready);
+  c_wlast_p:    cover property (@(posedge p.clk) disable iff (p.rst) w_hs && p.wlast);
+  c_rlast_p:    cover property (@(posedge p.clk) disable iff (p.rst) r_hs && p.rlast);
+  c_b_p:        cover property (@(posedge p.clk) disable iff (p.rst) b_hs);
+  c_reset_p:    cover property (@(posedge p.clk) p.rst && !$past(p.rst));
+
+  final $display("FAB_SVA_COVER %s aw=%0d w=%0d b=%0d ar=%0d r=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d b_stall=%0d r_stall=%0d w_first=%0d r_interleave=%0d exokay=%0d decerr=%0d rd_out_ge4=%0d wr_out_ge4=%0d max_rd_out=%0d max_wr_out=%0d reset_cycles=%0d reset_busy=%0d waived001=%0d waived003=%0d waived005=%0d errors=%0d",
+                 side, c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall, c_w_first,
+                 c_r_interleave, c_exokay, c_decerr, c_rd_out4, c_wr_out4, max_rd_out, max_wr_out, c_reset_cycles,
+                 c_reset_busy, n_waived1, n_waived3, n_waived5, n_err);
 endmodule

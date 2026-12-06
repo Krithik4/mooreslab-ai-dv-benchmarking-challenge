@@ -5,7 +5,8 @@
 #                 [TRACE=1 BDIR=build/trace]               VCD in $(BDIR)/wave.vcd
 #   make regress  [SEEDS="1 7 42"]
 #   make known-bug                                     FAB-BUG reproductions
-#   make checkers                                      mutation / checker-efficacy runs
+#   make checkers [ONLY=M3]                            mutation / checker-efficacy runs
+#   make cov-summary                                   merged functional coverage of the last regression
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
 
@@ -18,7 +19,7 @@ UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
-JOBS      ?= 8
+JOBS      ?= 4
 RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 
@@ -27,7 +28,7 @@ TB_POST := src/fab_pkg.sv src/fab_port_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 # The Forencich RTL is Verilog-2001 with `default_nettype none and `resetall.
-TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR) +incdir+$(dir $(RTL_VF)) $(if $(TRACE),--trace)
 
 TEST    ?= fab_smoke_test
@@ -35,10 +36,11 @@ SEED    ?= 1
 SEEDS   ?= 1 7 42
 EXTRA   ?=
 # Known-defect waivers for regression (docs/bugs.md); reproductions run without them.
-WAIVERS ?= +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003
-TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_random_test fab_recovery_test
+WAIVERS ?= +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_BUG_004 +waive_FAB_BUG_005
+TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_ordering_test \
+           fab_outstanding_test fab_exclusive_test fab_reset_test fab_perf_test fab_random_test fab_recovery_test
 
-.PHONY: build run regress known-bug checkers clean
+.PHONY: build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.v) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -58,10 +60,16 @@ regress:
 known-bug: build
 	@scripts/run_test.sh $(BDIR) fab_decerr_test 1 fail:FAB-BUG-001
 	@scripts/run_test.sh $(BDIR) fab_narrow_burst_test 1 fail:FAB-BUG-002
-	@scripts/run_test.sh $(BDIR) fab_recovery_test 1 fail:FAB-BUG-003 +waive_FAB_BUG_001
+	@scripts/run_test.sh $(BDIR) fab_recovery_test 1 fail:FAB-BUG-003 +waive_FAB_BUG_001 +waive_FAB_BUG_004
+	@scripts/run_test.sh $(BDIR) fab_r_interleave_test 1 "fail:with no outstanding read"
+	@scripts/run_test.sh $(BDIR) fab_outstanding_test 1 fail:FAB-BUG-005 +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_BUG_004
 
 checkers:
-	@python3 -I scripts/mutate.py
+	@python3 -I scripts/mutate.py $(ONLY)
+
+# Merge the per-run coverage files of the last regression.
+cov-summary:
+	@python3 -I scripts/cov_merge.py $(BUILD) default
 
 clean:
 	rm -rf $(BUILD)

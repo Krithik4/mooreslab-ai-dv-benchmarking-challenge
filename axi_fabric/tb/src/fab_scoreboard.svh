@@ -1,134 +1,375 @@
-`uvm_analysis_imp_decl(_init)
+`uvm_analysis_imp_decl(_sreq)
+`uvm_analysis_imp_decl(_scpl)
 `uvm_analysis_imp_decl(_mreq)
+`uvm_analysis_imp_decl(_mcpl)
+`uvm_analysis_imp_decl(_drop)
 
 // Scoreboard: an end-to-end model of the fabric written from the MAS and the
-// AXI4 burst rules, independent of how the fabric converts bursts inside.
+// AXI4 rules, independent of how the fabric converts bursts inside.
 //
-// Initiator side (per completed transaction on a subordinate port):
-//   - routing outcome: unmapped address -> DECERR on every beat / on B (§6);
-//     error page -> SLVERR passed through (§8.4); otherwise OKAY;
-//   - read data: every beat's valid byte lanes (A3.4.3, port width §5.1)
-//     equal the reference memory (§9 "byte-for-byte correct");
-//   - writes with OKAY update the reference memory with the strobed lanes;
-//   - RLAST/WLAST exactly on the last beat; ID returned unchanged (§10).
-// Manager side (per request accepted on a manager port):
-//   - address inside that manager's window (§6); ID = zero-extended
-//     {source port, original ID} (§10); burst does not cross 4 KB (A3.4.1).
+// Correlation. Every request accepted on a manager port is linked to the
+// subordinate request that produced it: the manager ID names the source port
+// and its 4-bit ID (§10), and the oldest unlinked request of that port, ID
+// and direction in this manager's window is taken. The link is the basis of
+// the request checks (address, burst, attributes, size and length or the
+// merged form, §6, §8.2, §9, Appendix A), the response pass-through (§8.4)
+// and the write-data check at the manager boundary.
+//
+// Per completed subordinate transaction:
+//   - unmapped address: DECERR on B / on every R beat, and no manager request (§6);
+//   - mapped: the response equals the target's response for the same bytes
+//     (§8.4), and it comes after the target's;
+//   - writes: the bytes written at the manager port equal the bytes the
+//     initiator wrote (address -> value, WSTRB applied; §9 "byte-for-byte");
+//   - reads: every beat's valid byte lanes (A3.4.3) equal the reference memory;
+//   - framing: LAST on exactly the last beat; B after the last W (A3.3.1);
+//     returned ID = issued 4-bit ID (§10).
+// Reference memory: updated by writes the target performed (OKAY, or EXOKAY
+// for an exclusive write; A7.2: a failed exclusive write writes nothing).
+// Bytes of a write abandoned by a reset, or answered with an error, are
+// undefined until written again and are not compared.
 class fab_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(fab_scoreboard)
-  uvm_analysis_imp_init #(fab_txn, fab_scoreboard) init_imp;
+  uvm_analysis_imp_sreq #(fab_txn, fab_scoreboard) sreq_imp;
+  uvm_analysis_imp_scpl #(fab_txn, fab_scoreboard) scpl_imp;
   uvm_analysis_imp_mreq #(fab_txn, fab_scoreboard) mreq_imp;
-  fab_cfg  cfg;
-  fab_mem  mem;          // only for the SLVERR pages (configuration, not data)
+  uvm_analysis_imp_mcpl #(fab_txn, fab_scoreboard) mcpl_imp;
+  uvm_analysis_imp_drop #(fab_txn, fab_scoreboard) drop_imp;
+  fab_cfg      cfg;
   fab_coverage cov;
+
+  // Starvation bound (§11: per-manager round-robin among 6 sources): a
+  // request from an otherwise idle port reaches its manager before more than
+  // this many requests of other ports to the same manager and direction.
+  localparam int unsigned STARVE_MAX = 2 * (S_COUNT - 1);
+
   logic [7:0] ref_mem [logic [ADDR_W-1:0]];
-  longint unsigned n_txn, n_beats, n_mgr_req, n_decerr, n_slverr, n_mismatch, n_waived;
+  bit         undef   [logic [ADDR_W-1:0]];
+  fab_txn     unlinked[S_COUNT][2][$];       // mapped subordinate requests not yet seen at a manager
+  fab_txn     orphan[$];                     // manager requests not linked (yet)
+  int unsigned mgr_out[S_COUNT][2];          // manager-side requests outstanding per source port
+  int unsigned out_by[M_COUNT][2][16][S_COUNT];   // ... per manager, direction, 4-bit ID and source
+  longint unsigned g_tot[M_COUNT][2], g_src[M_COUNT][2][S_COUNT];
+  longint unsigned n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_slverr, n_tdecerr,
+                   n_exokay, n_excl_fail, n_dropped, n_starve_checked, n_mismatch, n_undef_skipped;
+  int unsigned     max_others;
+  longint unsigned n_waived[1:4];
   bit waive[1:4];
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    init_imp = new("init_imp", this);
+    sreq_imp = new("sreq_imp", this);
+    scpl_imp = new("scpl_imp", this);
     mreq_imp = new("mreq_imp", this);
+    mcpl_imp = new("mcpl_imp", this);
+    drop_imp = new("drop_imp", this);
   endfunction
   function void build_phase(uvm_phase phase);
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     for (int b = 1; b <= 4; b++) waive[b] = fab_waived(b);
   endfunction
 
-  // Unwritten bytes: the same address function the memory model uses (the
-  // TB initializes memory this way; it is stimulus, not DUT behavior).
+  // Unwritten bytes: the memory's initial pattern (stimulus, not DUT behavior).
   function logic [7:0] ref_rd(logic [ADDR_W-1:0] a);
     if (ref_mem.exists(a)) return ref_mem[a];
-    return a[7:0] ^ a[15:8] ^ a[23:16] ^ 8'hA5;
+    return fab_mem::init_val(a);
   endfunction
-
   function void fail(string msg, fab_txn t);
     n_mismatch++;
     `uvm_error("FAB_SB_MISMATCH", $sformatf("%s | %s", msg, t.convert2string()))
   endfunction
-
   function void known(int bug, string msg, fab_txn t);
     if (waive[bug]) begin
-      n_waived++;
+      n_waived[bug]++;
       `uvm_warning($sformatf("FAB_WAIVED_BUG_%03d", bug), $sformatf("%s | %s", msg, t.convert2string()))
     end else fail($sformatf("%s (FAB-BUG-%03d)", msg, bug), t);
   endfunction
 
-  function void write_init(fab_txn t);
+  function bit adapted(int port);
+    return S_DW[port] < MAX_DW;
+  endfunction
+  // §9: merging is allowed only for a modifiable INCR burst of full narrow size.
+  function bit may_merge(fab_txn s);
+    return adapted(s.port) && s.cache[1] && s.burst == 2'b01 && (1 << s.size) == S_DW[s.port] / 8;
+  endfunction
+  function logic [ADDR_W-1:0] line(logic [ADDR_W-1:0] a);
+    return a & ~ADDR_W'(MAX_SB - 1);
+  endfunction
+  // 64-byte lines touched by an INCR burst, first to last byte.
+  function int unsigned lines_of(fab_txn s);
+    logic [ADDR_W-1:0] first = s.addr;
+    logic [ADDR_W-1:0] last = (s.addr & ~ADDR_W'((1 << s.size) - 1)) + ADDR_W'(s.beats() << s.size) - 1;
+    return int'((line(last) - line(first)) / MAX_SB) + 1;
+  endfunction
+  // FAB-BUG-002 applies to these shapes only: on an adapted port, FIXED of
+  // more than one beat, or WRAP spanning less than one 64-byte fabric beat.
+  function bit bug002_shape(fab_txn s);
+    return adapted(s.port) && ((s.burst == 2'b00 && s.len > 0) ||
+                               (s.burst == 2'b10 && (s.beats() << s.size) < MAX_SB));
+  endfunction
+  // FAB-BUG-002 signature: the narrow lanes of beat i are taken from (reads)
+  // or placed at (writes) the segment of the 64-byte line that an INCR burst
+  // would have reached, instead of the segment of the correct beat address.
+  function logic [ADDR_W-1:0] bug002_base(fab_txn s, int i);
+    int dwb = S_DW[s.port] / 8;
+    logic [ADDR_W-1:0] a = fab_burst::beat_addr(s.addr, s.size, s.len, s.burst, i);
+    logic [ADDR_W-1:0] inc = fab_burst::beat_addr(s.addr, s.size, s.len, 2'b01, i);
+    return line(a) + ((inc % MAX_SB) & ~ADDR_W'(dwb - 1));
+  endfunction
+
+  function void mark_undef(fab_txn t);
+    int dwb = t.port_is_mgr ? MAX_SB : S_DW[t.port] / 8;
+    for (int i = 0; i < t.beats(); i++) begin
+      logic [ADDR_W-1:0] a = fab_burst::beat_addr(t.addr, t.size, t.len, t.burst, i);
+      logic [ADDR_W-1:0] base = a & ~ADDR_W'(dwb - 1);
+      logic [MAX_SB-1:0] ln = fab_burst::lanes(a, t.size, dwb);
+      for (int j = 0; j < dwb; j++) if (ln[j]) undef[base + j] = 1;
+    end
+  endfunction
+
+  // ------------------------------------------------------- subordinate side
+  function void write_sreq(fab_txn s);
+    int win = win_of(s.addr);
+    int d = s.is_write;
+    if (win < 0) return;
+    unlinked[s.port][d].push_back(s);
+    // Idle port: only arbitration can delay this request (starvation check).
+    if (s.outst_at_req == 0) s.g_snap = longint'(g_tot[win][d] - g_src[win][d][s.port]);
+    // A manager request seen first in the same cycle (monitor order).
+    foreach (orphan[i]) if (try_link(orphan[i])) begin orphan.delete(i); break; end
+  endfunction
+
+  // ----------------------------------------------------------- manager side
+  function bit try_link(fab_txn m);
+    int src = int'(m.id[S_ID_W +: 3]);
+    int d = m.is_write;
+    if (src >= S_COUNT) return 0;
+    foreach (unlinked[src][d][i]) begin
+      fab_txn s = unlinked[src][d][i];
+      if (s.id[S_ID_W-1:0] == m.id[S_ID_W-1:0] && win_of(s.addr) == m.port) begin
+        unlinked[src][d].delete(i);
+        s.peer = m; m.peer = s;
+        n_linked++;
+        check_link(s, m);
+        return 1;
+      end
+    end
+    return 0;
+  endfunction
+
+  function void check_link(fab_txn s, fab_txn m);
+    int src = s.port, d = s.is_write;
+    bit merged = 0;
+    string what = $sformatf("manager request for S[%0d] %s id=%0h addr=%010h", src, d ? "WR" : "RD", s.id, s.addr);
+    // Attributes forwarded unchanged (§2, Appendix A).
+    if (m.burst != s.burst) fail($sformatf("%s: AxBURST %0d, issued %0d", what, m.burst, s.burst), m);
+    if (m.lock  != s.lock)  fail($sformatf("%s: AxLOCK %0d, issued %0d", what, m.lock, s.lock), m);
+    if (m.prot  != s.prot)  fail($sformatf("%s: AxPROT %0d, issued %0d", what, m.prot, s.prot), m);
+    if (m.qos   != s.qos)   fail($sformatf("%s: AxQOS %0h, issued %0h", what, m.qos, s.qos), m);
+    if (m.cache != s.cache) fail($sformatf("%s: AxCACHE %0h, issued %0h", what, m.cache, s.cache), m);
+    // Shape: unchanged, or (only where §9 allows) merged into 512-bit beats
+    // covering exactly the same 64-byte lines.
+    if (m.addr == s.addr && m.len == s.len && m.size == s.size) merged = 0;
+    else if (may_merge(s) && m.size == 3'd6 && line(m.addr) == line(s.addr) && m.beats() == lines_of(s) &&
+             (m.addr == s.addr || m.addr == line(s.addr))) begin
+      merged = 1; n_merged++;
+    end else
+      fail($sformatf("%s: address/length/size %010h/%0d/%0d, issued %010h/%0d/%0d (%s)", what, m.addr, m.len, m.size,
+                     s.addr, s.len, s.size, may_merge(s) ? "merge allowed, form wrong" : "must pass through unchanged"), m);
+    // §8.3: an adapted port has at most one outstanding write and one read
+    // (mgr_out already counts this request).
+    if (adapted(src) && mgr_out[src][d] > 1)
+      fail($sformatf("%s: S[%0d] already has %0d %s outstanding at the managers (limit 1, §8.3)", what, src,
+                     mgr_out[src][d] - 1, d ? "write(s)" : "read(s)"), m);
+    // Starvation bound.
+    if (s.g_snap >= 0) begin
+      longint unsigned others = (g_tot[m.port][d] - g_src[m.port][d][src]) - longint'(s.g_snap);
+      n_starve_checked++;
+      if (others > max_others) max_others = int'(others);
+      if (others > STARVE_MAX)
+        fail($sformatf("%s: %0d requests of other ports reached M[%0d] first (round-robin bound %0d, §11)", what,
+                       others, m.port, STARVE_MAX), m);
+      if (cov != null) cov.sample_arb(m.port, d, int'(others), src);
+      s.g_snap = -1;
+    end
+    if (cov != null) begin
+      int other_srcs = 0;
+      for (int k = 0; k < S_COUNT; k++) if (k != src && out_by[m.port][d][s.id[3:0]][k] != 0) other_srcs++;
+      cov.sample_link(s, m, merged, other_srcs);
+    end
+  endfunction
+
+  function void write_mreq(fab_txn m);
+    int src = int'(m.id[S_ID_W +: 3]);
+    n_mgr_req++;
+    `uvm_info("FAB_SB", $sformatf("request  %s", m.convert2string()), UVM_HIGH)
+    if (win_of(m.addr) != m.port) fail($sformatf("request routed to manager %0d, address belongs to %0d", m.port, win_of(m.addr)), m);
+    if (m.id[M_ID_W-1:S_ID_W + 3] != '0 || src >= S_COUNT)
+      fail($sformatf("manager-side ID %0h is not a zero-extended {port, id} (§10)", m.id), m);
+    // A3.4.1: the bytes touched run from the size-aligned start address.
+    if (m.burst == 2'b01 && ((m.addr & ~ADDR_W'((1 << m.size) - 1)) % 4096) + (m.beats() << m.size) > 4096)
+      fail("INCR burst crosses a 4 KB boundary", m);
+    if (src < S_COUNT) begin mgr_out[src][m.is_write]++; out_by[m.port][m.is_write][m.id[3:0]][src]++; end
+    if (!try_link(m)) orphan.push_back(m);
+    if (src < S_COUNT) begin g_tot[m.port][m.is_write]++; g_src[m.port][m.is_write][src]++; end
+  endfunction
+
+  function void write_mcpl(fab_txn m);
+    int src = int'(m.id[S_ID_W +: 3]);
+    if (src < S_COUNT && mgr_out[src][m.is_write] != 0) mgr_out[src][m.is_write]--;
+    if (src < S_COUNT && out_by[m.port][m.is_write][m.id[3:0]][src] != 0) out_by[m.port][m.is_write][m.id[3:0]][src]--;
+    if (m.peer == null) begin
+      foreach (orphan[i]) if (orphan[i] == m) begin
+        orphan.delete(i);
+        fail("manager request with no matching subordinate request (wrong source, ID or address)", m);
+        break;
+      end
+    end
+  endfunction
+
+  function void write_drop(fab_txn t);
+    n_dropped++;
+    if (t.is_write) mark_undef(t);
+    if (t.port_is_mgr) begin
+      int src = int'(t.id[S_ID_W +: 3]);
+      if (src < S_COUNT && mgr_out[src][t.is_write] != 0) mgr_out[src][t.is_write]--;
+      if (src < S_COUNT && out_by[t.port][t.is_write][t.id[3:0]][src] != 0) out_by[t.port][t.is_write][t.id[3:0]][src]--;
+      foreach (orphan[i]) if (orphan[i] == t) begin orphan.delete(i); break; end
+    end else begin
+      foreach (unlinked[t.port][t.is_write][i]) if (unlinked[t.port][t.is_write][i] == t) begin
+        unlinked[t.port][t.is_write].delete(i); break;
+      end
+    end
+  endfunction
+
+  // ------------------------------------------------- subordinate completion
+  function void write_scpl(fab_txn t);
     int dwb = S_DW[t.port] / 8;
     int win = win_of(t.addr);
-    bit is_err = (win >= 0) && mem.is_err(t.addr);
-    logic [1:0] exp_resp = (win < 0) ? 2'b11 : is_err ? 2'b10 : 2'b00;
-    int beats = int'(t.len) + 1;
+    fab_txn m = t.peer;
+    bit merged = (m != null) && (m.size != t.size || m.len != t.len);
+    logic [1:0] exp_b;
     n_txn++;
     `uvm_info("FAB_SB", $sformatf("complete %s resp0=%0d", t.convert2string(), t.resp[0]), UVM_HIGH)
     if (t.id[M_ID_W-1:S_ID_W] != '0) fail($sformatf("returned ID %0h wider than the %0d-bit subordinate ID", t.id, S_ID_W), t);
     if (!t.last_ok) fail("LAST not on the final beat", t);
     if (t.b_early >= 0) begin
-      string m = $sformatf("B response after %0d of %0d W beats (must follow the last W, A3.3.1)", t.b_early, beats);
-      if (exp_resp == 2'b11) known(1, {"DECERR ", m}, t); else fail(m, t);
+      string msg = $sformatf("B response after %0d of %0d W beats (must follow the last W, A3.3.1)", t.b_early, t.beats());
+      if (win < 0 && t.resp[0] == 2'b11) known(1, {"DECERR ", msg}, t); else fail(msg, t);
     end
-    if (t.is_write) begin
-      if (t.resp[0] != exp_resp) fail($sformatf("BRESP %0d, expected %0d", t.resp[0], exp_resp), t);
-      if (exp_resp == 2'b00)
-        for (int i = 0; i < beats; i++) begin
-          logic [ADDR_W-1:0] a = fab_burst::beat_addr(t.addr, t.size, t.len, t.burst, i);
-          logic [ADDR_W-1:0] base = a & ~ADDR_W'(dwb - 1);
-          for (int j = 0; j < dwb; j++) if (t.strb[i][j]) ref_mem[base + j] = t.data[i][j*8 +: 8];
-        end
-    end else begin
-      if (t.data.size() != beats) fail($sformatf("%0d R beats, expected %0d", t.data.size(), beats), t);
-      for (int i = 0; i < t.data.size() && i < beats; i++) begin
-        logic [ADDR_W-1:0] a = fab_burst::beat_addr(t.addr, t.size, t.len, t.burst, i);
-        logic [ADDR_W-1:0] base = a & ~ADDR_W'(dwb - 1);
-        logic [MAX_SB-1:0] ln = fab_burst::lanes(a, t.size, dwb);
-        n_beats++;
-        if (t.resp[i] != exp_resp) begin
-          fail($sformatf("RRESP %0d on beat %0d, expected %0d", t.resp[i], i, exp_resp), t);
-          break;
-        end
-        if (exp_resp == 2'b00)
-          for (int j = 0; j < dwb; j++) if (ln[j] && t.data[i][j*8 +: 8] != ref_rd(base + j)) begin
-            string m = $sformatf("beat %0d lane %0d (addr %010h) = %02h, expected %02h", i, j, base + j,
-                                 t.data[i][j*8 +: 8], ref_rd(base + j));
-            // §9: non-modifiable FIXED/WRAP on an adapted port must be byte-exact.
-            if (dwb < 64 && t.burst != 2'b01) known(2, {"adapted-port FIXED/WRAP data: ", m}, t);
-            else fail(m, t);
-            i = beats;   // one report per transaction
-            break;
-          end
-      end
+    if (win < 0) begin
+      n_decerr++;
+      if (m != null) fail("unmapped access reached a manager port", t);
+    end else if (m == null) begin
+      fail("completed, but the request never reached its manager", t);
+      return;
+    end else if (!m.done) begin
+      fail("response returned before the target responded", t);
+      return;
     end
-    if (exp_resp == 2'b11) n_decerr++;
-    if (exp_resp == 2'b10) n_slverr++;
-    if (cov != null) cov.sample_init(t, win, exp_resp);
+    if (t.is_write) check_write(t, m, win, dwb);
+    else check_read(t, m, win, dwb, merged);
+    if (cov != null) cov.sample_sub(t, win, merged);
   endfunction
 
-  function void write_mreq(fab_txn t);
-    int win = win_of(t.addr);
-    longint unsigned bytes = (longint'(t.len) + 1) << t.size;
-    int src = int'(t.id[S_ID_W +: 3]);
-    int own_port, own_id;
-    n_mgr_req++;
-    `uvm_info("FAB_SB", $sformatf("request  %s", t.convert2string()), UVM_HIGH)
-    if (win != t.port) fail($sformatf("request routed to manager %0d, address belongs to %0d", t.port, win), t);
-    fab_region_owner(t.addr, own_port, own_id);
-    if (t.id[M_ID_W-1:S_ID_W + 3] != '0 || src >= S_COUNT)
-      fail($sformatf("manager-side ID %0h is not zero-extended {port, id}", t.id), t);
-    else if (src != own_port || int'(t.id[S_ID_W-1:0]) != own_id)
-      fail($sformatf("manager-side ID %0h, expected {port %0d, id %0h} of the issuer", t.id, own_port, own_id), t);
-    // A3.4.1: the bytes touched run from the size-aligned start address.
-    if (t.burst == 2'b01 && ((t.addr & ~ADDR_W'((1 << t.size) - 1)) % 4096) + bytes > 4096)
-      fail("INCR burst crosses a 4 KB boundary", t);
-    if (cov != null) cov.sample_mgr(t, src);
+  function void check_write(fab_txn t, fab_txn m, int win, int dwb);
+    logic [7:0] smap [logic [ADDR_W-1:0]];
+    logic [1:0] exp = (win < 0) ? 2'b11 : m.resp[0];
+    bit performed;
+    fab_burst::write_map(t.addr, t.size, t.len, t.burst, dwb, t.data, t.strb, smap);
+    n_wbytes += smap.size();
+    if (t.resp[0] != exp) fail($sformatf("BRESP %0d, expected %0d (%s)", t.resp[0], exp, win < 0 ? "unmapped, §6" : "target's BRESP, §8.4"), t);
+    if (t.resp[0] == 2'b10) n_slverr++;
+    if (win >= 0 && t.resp[0] == 2'b11) n_tdecerr++;
+    if (t.resp[0] == 2'b01) n_exokay++;
+    if (win < 0) return;
+    // Bytes written at the manager port = bytes the initiator wrote (§9).
+    begin
+      logic [7:0] mmap [logic [ADDR_W-1:0]];
+      string diff = "";
+      fab_burst::write_map(m.addr, m.size, m.len, m.burst, MAX_SB, m.data, m.strb, mmap);
+      foreach (smap[a]) if (!mmap.exists(a) || mmap[a] != smap[a]) begin
+        diff = mmap.exists(a) ? $sformatf("byte %010h = %02h, expected %02h", a, mmap[a], smap[a])
+                              : $sformatf("byte %010h not written (expected %02h)", a, smap[a]);
+        break;
+      end
+      if (diff == "") foreach (mmap[a]) if (!smap.exists(a)) begin
+        diff = $sformatf("byte %010h written (%02h) without a strobe at the source", a, mmap[a]);
+        break;
+      end
+      if (diff != "") begin
+        // The FAB-BUG-002 placement, exactly?
+        logic [7:0] wmap [logic [ADDR_W-1:0]];
+        bit sig = bug002_shape(t);
+        if (sig) begin
+          for (int i = 0; i < t.beats(); i++)
+            for (int j = 0; j < dwb; j++) if (t.strb[i][j]) wmap[bug002_base(t, i) + j] = t.data[i][j*8 +: 8];
+          if (wmap.size() != mmap.size()) sig = 0;
+          else foreach (wmap[a]) if (!mmap.exists(a) || mmap[a] != wmap[a]) begin sig = 0; break; end
+        end
+        if (sig) begin
+          known(2, {"adapted-port FIXED/WRAP write data on the wrong lanes: ", diff}, t);
+          smap = wmap;   // the target received these bytes
+        end else fail({"write data at the manager port: ", diff}, t);
+      end
+    end
+    // Reference memory: what the target performed (A7.2 for exclusive).
+    performed = t.lock ? (m.resp[0] == 2'b01) : (m.resp[0] == 2'b00);
+    if (t.lock && m.resp[0] == 2'b00) n_excl_fail++;
+    if (performed) foreach (smap[a]) begin ref_mem[a] = smap[a]; if (undef.exists(a)) undef.delete(a); end
+    else if (m.resp[0][1]) foreach (smap[a]) undef[a] = 1;   // error: target may have written part
+  endfunction
+
+  function void check_read(fab_txn t, fab_txn m, int win, int dwb, bit merged);
+    int beats = t.beats();
+    if (t.data.size() != beats) fail($sformatf("%0d R beats, expected %0d", t.data.size(), beats), t);
+    for (int i = 0; i < t.data.size() && i < beats; i++) begin
+      logic [ADDR_W-1:0] a = fab_burst::beat_addr(t.addr, t.size, t.len, t.burst, i);
+      logic [ADDR_W-1:0] base = a & ~ADDR_W'(dwb - 1);
+      logic [MAX_SB-1:0] ln = fab_burst::lanes(a, t.size, dwb);
+      logic [1:0] exp;
+      n_beats++;
+      if (win < 0) exp = 2'b11;
+      else begin
+        int k = merged ? int'((line(a) - line(m.addr)) / MAX_SB) : i;
+        exp = (k < m.resp.size()) ? m.resp[k] : 2'bxx;
+      end
+      if (t.resp[i] != exp) begin
+        fail($sformatf("RRESP %0d on beat %0d, expected %0d (%s)", t.resp[i], i, exp, win < 0 ? "unmapped, §6" : "target's RRESP, §8.4"), t);
+        break;
+      end
+      if (i == 0 && t.resp[0] == 2'b10) n_slverr++;
+      if (i == 0 && win >= 0 && t.resp[0] == 2'b11) n_tdecerr++;
+      if (i == 0 && t.resp[0] == 2'b01) n_exokay++;
+      if (t.resp[i][1]) continue;   // error beats carry no defined data
+      for (int j = 0; j < dwb; j++) if (ln[j]) begin
+        if (undef.exists(base + j)) begin n_undef_skipped++; continue; end
+        if (t.data[i][j*8 +: 8] != ref_rd(base + j)) begin
+          string msg = $sformatf("beat %0d lane %0d (addr %010h) = %02h, expected %02h", i, j, base + j,
+                                 t.data[i][j*8 +: 8], ref_rd(base + j));
+          bit sig = bug002_shape(t);
+          if (sig) for (int k = 0; k < dwb; k++) if (ln[k] && t.data[i][k*8 +: 8] != ref_rd(bug002_base(t, i) + k)) sig = 0;
+          if (sig) known(2, {"adapted-port FIXED/WRAP read data from the wrong lanes: ", msg}, t);
+          else fail(msg, t);
+          break;
+        end
+      end
+    end
   endfunction
 
   function void check_phase(uvm_phase phase);
+    int left = 0;
+    foreach (orphan[i]) fail("manager request with no matching subordinate request", orphan[i]);
+    // Ports stuck by the waived FAB-BUG-003 (recovery test) keep their request.
+    for (int p = 0; p < S_COUNT; p++) for (int d = 0; d < 2; d++) if (!cfg.stuck[p]) left += unlinked[p][d].size();
+    if (left != 0) `uvm_error("FAB_SB_MISMATCH", $sformatf("%0d mapped requests never reached their manager", left))
     if (n_txn < 64'(cfg.min_txns))
       `uvm_error("FAB_SB_NOCHECK", $sformatf("only %0d transactions checked, need >= %0d", n_txn, cfg.min_txns))
   endfunction
   function void report_phase(uvm_phase phase);
-    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d mgr_requests=%0d decerr=%0d slverr=%0d waived=%0d mismatches=%0d",
-              n_txn, n_beats, n_mgr_req, n_decerr, n_slverr, n_waived, n_mismatch), UVM_NONE)
+    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
+              n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_tdecerr, n_slverr, n_exokay,
+              n_excl_fail, n_dropped, n_undef_skipped, n_starve_checked, max_others, n_waived[1], n_waived[2],
+              n_waived[3], n_mismatch), UVM_NONE)
   endfunction
 endclass

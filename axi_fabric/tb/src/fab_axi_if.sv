@@ -24,3 +24,20 @@ interface fab_axi_if (input logic clk);
           rid, rdata, rresp, rlast, rvalid, rready;
   endclocking
 endinterface
+
+// Reset control (MAS §5.4: synchronous, active-high). Reset changes on the
+// falling clock edge, so the agents (which react to the level at once) have
+// all VALIDs low before the first rising edge that samples it, and the first
+// edge after release sees it low.
+interface fab_ctl_if (input logic clk);
+  logic rst = 1'b1;
+  int unsigned n_resets;
+  task automatic reset(int unsigned cycles);
+    @(negedge clk);
+    rst = 1'b1;
+    n_resets++;
+    repeat (cycles) @(posedge clk);
+    @(negedge clk);
+    rst = 1'b0;
+  endtask
+endinterface

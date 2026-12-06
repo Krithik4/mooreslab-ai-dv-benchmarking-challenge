@@ -1,16 +1,31 @@
 // Agents: initiator driver (subordinate ports), memory responder (manager
 // ports), and one passive monitor class used on both sides.
+//
+// Timing convention for every agent: handshakes are recognized from the
+// #1step samples of mon_cb at a rising edge; outputs change 1 ns after it.
+// Reset (MAS §5.4, AXI A3.1.2): every agent drops its VALID outputs as soon as
+// rst rises (the control interface raises it on a falling edge) and discards
+// everything not yet handshaken.
 
 // --------------------------------------------------------------- initiator
-// Issues transactions without waiting for their responses (multiple
-// outstanding); AW and W of a write run in parallel; B/R back-pressure is
-// random. Outstanding limits per port follow MAS §8.3.
+// Per channel one state machine, advanced once per cycle:
+//   AW: requests in order, optional delay before each, back to back otherwise
+//       (an AW may run ahead of earlier writes' data);
+//   W:  bursts in AW order, optional gaps; a burst marked w_first may start
+//       before its AW handshake (AXI4 A3.3.1 allows it);
+//   AR: requests in order;
+//   B/R ready: random per cycle.
 class fab_init_driver extends uvm_driver #(fab_txn);
   `uvm_component_utils(fab_init_driver)
   virtual fab_axi_if vif;
   int          port;
   int unsigned ready_pct = 80;
-  semaphore    aw_lock, w_lock, ar_lock;
+  int unsigned epoch;                 // incremented at every reset
+  int unsigned n_discarded;           // items discarded by a reset before their handshake
+  fab_txn      awq[$], wq[$], arq[$];
+  fab_txn      aw_cur, w_cur, ar_cur;
+  int unsigned aw_wait, ar_wait, w_beat;
+  bit          w_gap;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
@@ -18,65 +33,119 @@ class fab_init_driver extends uvm_driver #(fab_txn);
     fab_cfg cfg;
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     vif = cfg.s_vif[port];
-    aw_lock = new(1); w_lock = new(1); ar_lock = new(1);
   endfunction
 
-  task automatic drive_write(fab_txn t);
-    // AW and W are issued in request order: hold W until this AW took its slot.
-    aw_lock.get();
-    w_lock.get();
-    fork
-      begin
-        repeat (t.aw_delay) @(posedge vif.clk);
-        `uvm_info("FAB_HS", $sformatf("S[%0d] issue %s", port, t.convert2string()), UVM_DEBUG)
-        #1ns vif.awvalid = 1; vif.awid = t.id; vif.awaddr = t.addr; vif.awlen = t.len;
-        vif.awsize = t.size; vif.awburst = t.burst; vif.awcache = t.cache; vif.awlock = 0;
-        vif.awprot = 0; vif.awqos = 0;
-        do @(posedge vif.clk); while (!vif.awready);
-        #1ns vif.awvalid = 0;
-        aw_lock.put();
-      end
-      begin
-        foreach (t.data[i]) begin
-          while (fab_chance(t.w_gap_pct)) @(posedge vif.clk);
-          #1ns vif.wvalid = 1; vif.wdata = t.data[i]; vif.wstrb = t.strb[i]; vif.wlast = (i == t.data.size() - 1);
-          do @(posedge vif.clk); while (!vif.wready);
-          #1ns vif.wvalid = 0; vif.wlast = 0;
-        end
-        w_lock.put();
-      end
-    join
+  function void idle();
+    vif.awvalid = 0; vif.wvalid = 0; vif.arvalid = 0; vif.wlast = 0;
+  endfunction
+  task reset_watch();
+    forever begin
+      @(posedge vif.rst);
+      idle();
+      epoch++;
+      n_discarded += awq.size() + arq.size();
+      awq.delete(); wq.delete(); arq.delete();
+      aw_cur = null; w_cur = null; ar_cur = null; w_beat = 0;
+    end
   endtask
 
-  task automatic drive_read(fab_txn t);
-    ar_lock.get();
-    repeat (t.aw_delay) @(posedge vif.clk);
-    `uvm_info("FAB_HS", $sformatf("S[%0d] issue %s", port, t.convert2string()), UVM_DEBUG)
-    #1ns vif.arvalid = 1; vif.arid = t.id; vif.araddr = t.addr; vif.arlen = t.len;
-    vif.arsize = t.size; vif.arburst = t.burst; vif.arcache = t.cache; vif.arlock = 0;
-    vif.arprot = 0; vif.arqos = 0;
-    do @(posedge vif.clk); while (!vif.arready);
-    #1ns vif.arvalid = 0;
-    ar_lock.put();
+  task aw_channel();
+    forever begin
+      @(vif.mon_cb);
+      if (vif.rst) continue;
+      if (aw_cur != null && vif.mon_cb.awvalid && vif.mon_cb.awready) begin
+        aw_cur.drv_aw_done = 1;
+        if (awq.size() && awq[0] == aw_cur) void'(awq.pop_front());
+        aw_cur = null;
+      end
+      if (aw_cur == null && awq.size()) begin
+        if (aw_wait < awq[0].aw_delay) aw_wait++;
+        else begin aw_cur = awq[0]; aw_wait = 0; end
+      end
+      #1ns;
+      if (vif.rst) continue;
+      if (aw_cur != null) begin
+        vif.awid = aw_cur.id; vif.awaddr = aw_cur.addr; vif.awlen = aw_cur.len; vif.awsize = aw_cur.size;
+        vif.awburst = aw_cur.burst; vif.awlock = aw_cur.lock; vif.awcache = aw_cur.cache;
+        vif.awprot = aw_cur.prot; vif.awqos = aw_cur.qos;
+      end
+      vif.awvalid = (aw_cur != null);
+    end
+  endtask
+
+  task w_channel();
+    forever begin
+      bit holding;
+      @(vif.mon_cb);
+      if (vif.rst) continue;
+      // A presented beat not yet accepted stays on the bus unchanged (A3.2.1).
+      holding = vif.wvalid && !(vif.mon_cb.wvalid && vif.mon_cb.wready);
+      if (w_cur != null && vif.mon_cb.wvalid && vif.mon_cb.wready) begin
+        w_beat++;
+        if (w_beat == w_cur.data.size()) begin
+          if (wq.size() && wq[0] == w_cur) void'(wq.pop_front());
+          w_cur = null; w_beat = 0;
+        end
+      end
+      if (w_cur == null && wq.size() && (wq[0].w_first || wq[0].drv_aw_done)) w_cur = wq[0];
+      // A gap is decided only between beats (never while a beat waits for READY).
+      w_gap = !holding && (w_cur != null) && fab_chance(w_cur.w_gap_pct);
+      #1ns;
+      if (vif.rst) continue;
+      if (w_cur != null && !w_gap) begin
+        vif.wdata = w_cur.data[w_beat]; vif.wstrb = w_cur.strb[w_beat];
+        vif.wlast = (w_beat == w_cur.data.size() - 1);
+        vif.wvalid = 1;
+      end else begin
+        vif.wvalid = 0; vif.wlast = 0;
+      end
+    end
+  endtask
+
+  task ar_channel();
+    forever begin
+      @(vif.mon_cb);
+      if (vif.rst) continue;
+      if (ar_cur != null && vif.mon_cb.arvalid && vif.mon_cb.arready) begin
+        if (arq.size() && arq[0] == ar_cur) void'(arq.pop_front());
+        ar_cur = null;
+      end
+      if (ar_cur == null && arq.size()) begin
+        if (ar_wait < arq[0].aw_delay) ar_wait++;
+        else begin ar_cur = arq[0]; ar_wait = 0; end
+      end
+      #1ns;
+      if (vif.rst) continue;
+      if (ar_cur != null) begin
+        vif.arid = ar_cur.id; vif.araddr = ar_cur.addr; vif.arlen = ar_cur.len; vif.arsize = ar_cur.size;
+        vif.arburst = ar_cur.burst; vif.arlock = ar_cur.lock; vif.arcache = ar_cur.cache;
+        vif.arprot = ar_cur.prot; vif.arqos = ar_cur.qos;
+      end
+      vif.arvalid = (ar_cur != null);
+    end
   endtask
 
   task run_phase(uvm_phase phase);
-    vif.awvalid = 0; vif.wvalid = 0; vif.arvalid = 0; vif.wlast = 0;
+    idle();
     vif.bready = 0; vif.rready = 0;
     fork
+      reset_watch();
+      aw_channel();
+      w_channel();
+      ar_channel();
       forever begin   // response back-pressure
-        @(posedge vif.clk);
+        @(vif.mon_cb);
         #1ns vif.bready = fab_chance(ready_pct); vif.rready = fab_chance(ready_pct);
       end
     join_none
     forever begin
       fab_txn t;
       seq_item_port.get_next_item(t);
-      fork
-        automatic fab_txn tt = t;
-        if (tt.is_write) drive_write(tt); else drive_read(tt);
-      join_none
-      #0;   // let the issue threads take their slots in order
+      t.epoch = epoch;
+      t.drv_aw_done = 0;
+      if (vif.rst) n_discarded++;
+      else if (t.is_write) begin awq.push_back(t); wq.push_back(t); end
+      else arq.push_back(t);
       seq_item_port.item_done();
     end
   endtask
@@ -84,35 +153,77 @@ endclass
 
 // --------------------------------------------------------------- memory
 // Shared byte memory behind all three manager ports (the windows are
-// disjoint). Unwritten bytes read as a function of their address.
+// disjoint). Unwritten bytes read as a function of their address. Regions
+// [lo, hi) answer with a fixed error response (SLVERR or DECERR from the
+// target); such beats neither write nor read memory.
 class fab_mem extends uvm_object;
   `uvm_object_utils(fab_mem)
   logic [7:0] m [logic [ADDR_W-1:0]];
-  // [lo, hi) ranges answered with SLVERR (no write performed).
   logic [ADDR_W-1:0] err_lo[$], err_hi[$];
+  logic [1:0]        err_resp[$];
   function new(string name = "fab_mem");
     super.new(name);
   endfunction
+  static function logic [7:0] init_val(logic [ADDR_W-1:0] a);
+    return a[7:0] ^ a[15:8] ^ a[23:16] ^ a[31:24] ^ 8'hA5;
+  endfunction
   function logic [7:0] rd(logic [ADDR_W-1:0] a);
     if (m.exists(a)) return m[a];
-    return a[7:0] ^ a[15:8] ^ a[23:16] ^ 8'hA5;
+    return init_val(a);
   endfunction
-  function bit is_err(logic [ADDR_W-1:0] a);
-    foreach (err_lo[i]) if (a >= err_lo[i] && a < err_hi[i]) return 1;
-    return 0;
+  function void add_err(logic [ADDR_W-1:0] lo, logic [ADDR_W-1:0] hi, logic [1:0] resp);
+    err_lo.push_back(lo); err_hi.push_back(hi); err_resp.push_back(resp);
+  endfunction
+  // Response of the target for an access of 2^size bytes at a.
+  function logic [1:0] region_resp(logic [ADDR_W-1:0] a, int size);
+    logic [ADDR_W-1:0] lo = a & ~ADDR_W'((1 << size) - 1);
+    foreach (err_lo[i]) if (lo < err_hi[i] && lo + ADDR_W'(1 << size) > err_lo[i]) return err_resp[i];
+    return 2'b00;
   endfunction
 endclass
 
+// Worst response of a write burst (AXI A3.4.4 gives one BRESP per burst).
+function automatic logic [1:0] fab_worse(logic [1:0] a, logic [1:0] b);
+  return (a == 2'b11 || b == 2'b11) ? 2'b11 : (a == 2'b10 || b == 2'b10) ? 2'b10 : (a == 2'b01 || b == 2'b01) ? 2'b01 : 2'b00;
+endfunction
+
+class fab_rsp_req;
+  logic [M_ID_W-1:0] id;
+  logic [ADDR_W-1:0] addr;
+  int                len, size;
+  logic [1:0]        burst;
+  bit                lock;
+  int                beat;
+  logic [1:0]        resp;
+  bit                excl_ok;     // exclusive write: reservation matched
+  longint unsigned   ready_at;    // B: earliest cycle to respond
+endclass
+
+// Reactive AXI4 target on one manager port. Knobs: READY probabilities, R
+// gaps, B delay, reordering of responses across IDs (per-ID order kept, AXI
+// A6.2), interleaving of R beats of different IDs, WREADY before AW.
+// Exclusive access (AXI A7.2): an exclusive read records a reservation for its
+// ID, address, length and size and answers EXOKAY; an exclusive write with a
+// matching reservation answers EXOKAY and writes; otherwise OKAY without a
+// write. A normal write overlapping a reservation clears it.
 class fab_mem_responder extends uvm_component;
   `uvm_component_utils(fab_mem_responder)
   virtual fab_axi_if vif;
   int          port;
   fab_mem      mem;
   int unsigned ready_pct = 80, r_gap_pct = 15, b_delay_max = 3;
-  typedef struct { logic [M_ID_W-1:0] id; logic [ADDR_W-1:0] addr; int len; int size; logic [1:0] burst; } b_t;
-  b_t rq[$], wq[$];
-  typedef struct { logic [M_ID_W-1:0] id; logic [1:0] resp; } br_t;
-  br_t bq[$];
+  int unsigned reorder_pct = 30, interleave_pct = 20;
+  bit          early_w = 1;
+  fab_rsp_req  wq[$], rq[$], bq[$];
+  fab_rsp_req  r_cur, b_cur;
+  logic [MAX_DW-1:0] wb_d[$];
+  logic [MAX_SB-1:0] wb_s[$];
+  longint unsigned cyc;
+  // Exclusive monitor: one reservation per ID.
+  fab_rsp_req  rsv [logic [M_ID_W-1:0]];
+  int unsigned n_reordered, n_interleaved, n_exokay;
+  int          reo_force, ilv_force;
+  bit          waive4;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -121,98 +232,215 @@ class fab_mem_responder extends uvm_component;
     fab_cfg cfg;
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     vif = cfg.m_vif[port];
+    // Debug overrides of the test's settings (+fab_reorder_pct=N, +fab_interleave_pct=N).
+    if (!$value$plusargs("fab_reorder_pct=%d", reo_force)) reo_force = -1;
+    if (!$value$plusargs("fab_interleave_pct=%d", ilv_force)) ilv_force = -1;
+    waive4 = fab_waived(4);
   endfunction
+
+  function void clear();
+    wq.delete(); rq.delete(); bq.delete(); wb_d.delete(); wb_s.delete(); rsv.delete();
+    r_cur = null; b_cur = null;
+  endfunction
+  task reset_watch();
+    forever begin
+      @(posedge vif.rst);
+      vif.bvalid = 0; vif.rvalid = 0; vif.rlast = 0;
+      vif.awready = 0; vif.wready = 0; vif.arready = 0;
+      clear();
+    end
+  endtask
+
+  function fab_rsp_req capture(bit wr);
+    fab_rsp_req q = new();
+    if (wr) begin
+      q.id = vif.mon_cb.awid; q.addr = vif.mon_cb.awaddr; q.len = vif.mon_cb.awlen;
+      q.size = vif.mon_cb.awsize; q.burst = vif.mon_cb.awburst; q.lock = vif.mon_cb.awlock;
+    end else begin
+      q.id = vif.mon_cb.arid; q.addr = vif.mon_cb.araddr; q.len = vif.mon_cb.arlen;
+      q.size = vif.mon_cb.arsize; q.burst = vif.mon_cb.arburst; q.lock = vif.mon_cb.arlock;
+    end
+    q.resp = 2'b00;
+    return q;
+  endfunction
+  function bit same_shape(fab_rsp_req a, fab_rsp_req b);
+    return a.addr == b.addr && a.len == b.len && a.size == b.size && a.burst == b.burst;
+  endfunction
+  // Bytes a request may touch, as [lo, hi).
+  function void span(fab_rsp_req q, output logic [ADDR_W-1:0] lo, output logic [ADDR_W-1:0] hi);
+    lo = '1; hi = '0;
+    for (int i = 0; i <= q.len; i++) begin
+      logic [ADDR_W-1:0] a = fab_burst::beat_addr(q.addr, q.size, q.len, q.burst, i) & ~ADDR_W'((1 << q.size) - 1);
+      if (a < lo) lo = a;
+      if (a + ADDR_W'(1 << q.size) > hi) hi = a + ADDR_W'(1 << q.size);
+    end
+  endfunction
+
+  task accept();
+    forever begin
+      @(vif.mon_cb);
+      cyc++;
+      if (vif.rst) continue;
+      if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
+        fab_rsp_req q = capture(1);
+        if (q.lock) q.excl_ok = rsv.exists(q.id) && same_shape(rsv[q.id], q);
+        wq.push_back(q);
+      end
+      if (vif.mon_cb.arvalid && vif.mon_cb.arready) rq.push_back(capture(0));
+      #1ns;
+      if (vif.rst) continue;
+      vif.awready = fab_chance(ready_pct); vif.arready = fab_chance(ready_pct);
+    end
+  endtask
+
+  // Apply buffered W beats, in order, to the oldest write still missing data.
+  function void apply_w();
+    while (wb_d.size() && wq.size()) begin
+      fab_rsp_req q = wq[0];
+      logic [MAX_DW-1:0] d = wb_d.pop_front();
+      logic [MAX_SB-1:0] s = wb_s.pop_front();
+      logic [ADDR_W-1:0] a = fab_burst::beat_addr(q.addr, q.size, q.len, q.burst, q.beat);
+      logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
+      logic [1:0] r = mem.region_resp(a, q.size);
+      q.resp = fab_worse(q.resp, r);
+      if (r == 2'b00 && (!q.lock || q.excl_ok))
+        for (int j = 0; j < MAX_SB; j++) if (s[j]) mem.m[base + j] = d[j*8 +: 8];
+      q.beat++;
+      if (q.beat == q.len + 1) begin
+        logic [ADDR_W-1:0] lo, hi;
+        void'(wq.pop_front());
+        if (q.lock) begin
+          if (q.resp == 2'b00 && q.excl_ok) begin q.resp = 2'b01; n_exokay++; end
+          rsv.delete(q.id);
+        end else begin
+          // A normal write to reserved bytes clears the reservation.
+          span(q, lo, hi);
+          foreach (rsv[k]) begin
+            logic [ADDR_W-1:0] rl, rh;
+            span(rsv[k], rl, rh);
+            if (lo < rh && hi > rl) rsv.delete(k);
+          end
+        end
+        q.ready_at = cyc + longint'($urandom_range(0, b_delay_max));
+        bq.push_back(q);
+      end
+    end
+  endfunction
+
+  task w_channel();
+    forever begin
+      @(vif.mon_cb);
+      if (vif.rst) continue;
+      if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
+        wb_d.push_back(vif.mon_cb.wdata); wb_s.push_back(vif.mon_cb.wstrb);
+      end
+      apply_w();
+      #1ns;
+      if (vif.rst) continue;
+      vif.wready = (wq.size() != 0 || (early_w && wb_d.size() < 256)) && fab_chance(ready_pct);
+    end
+  endtask
+
+  // Candidates: the oldest entry of each ID (per-ID order, AXI A6.2).
+  // Oldest request of each ID (same-ID order kept); with probability
+  // reorder_pct a random one of them. src >= 0: only IDs of that source port.
+  function int pick(ref fab_rsp_req q[$], input bit need_ready, input int src = -1);
+    int heads[$];
+    foreach (q[i]) begin
+      bit older = 0;
+      for (int k = 0; k < i; k++) if (q[k].id == q[i].id) begin older = 1; break; end
+      if (src >= 0 && int'(q[i].id[S_ID_W +: 3]) != src) continue;
+      if (!older && (!need_ready || q[i].ready_at <= cyc)) heads.push_back(i);
+    end
+    if (heads.size() == 0) return -1;
+    if (heads.size() > 1 && fab_chance(reo_force >= 0 ? reo_force : reorder_pct)) begin
+      int k = heads[$urandom_range(0, heads.size() - 1)];
+      if (k != heads[0]) n_reordered++;
+      return k;
+    end
+    return heads[0];
+  endfunction
+
+  task b_channel();
+    forever begin
+      @(vif.mon_cb);
+      if (vif.rst) continue;
+      if (b_cur != null && vif.mon_cb.bvalid && vif.mon_cb.bready) b_cur = null;
+      if (b_cur == null) begin
+        int k = pick(bq, 1);
+        if (k >= 0) begin b_cur = bq[k]; bq.delete(k); end
+      end
+      #1ns;
+      if (vif.rst) continue;
+      if (b_cur != null) begin vif.bid = b_cur.id; vif.bresp = b_cur.resp; end
+      vif.bvalid = (b_cur != null);
+    end
+  endtask
+
+  function void present_r();
+    logic [ADDR_W-1:0] a = fab_burst::beat_addr(r_cur.addr, r_cur.size, r_cur.len, r_cur.burst, r_cur.beat);
+    logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
+    logic [1:0] r = mem.region_resp(a, r_cur.size);
+    logic [MAX_DW-1:0] d;
+    for (int j = 0; j < MAX_SB; j++) d[j*8 +: 8] = (r == 2'b00) ? mem.rd(base + j) : 8'h00;
+    if (r == 2'b00 && r_cur.lock) r = 2'b01;
+    vif.rid = r_cur.id; vif.rdata = d; vif.rresp = r; vif.rlast = (r_cur.beat == r_cur.len);
+  endfunction
+
+  task r_channel();
+    bit presenting = 0;
+    forever begin
+      @(vif.mon_cb);
+      if (vif.rst) begin presenting = 0; continue; end
+      if (presenting && vif.mon_cb.rvalid && vif.mon_cb.rready) begin
+        presenting = 0;
+        if (r_cur.beat == 0 && r_cur.lock) rsv[r_cur.id] = r_cur;   // reservation at the first beat
+        r_cur.beat++;
+        if (r_cur.beat > r_cur.len) begin
+          foreach (rq[i]) if (rq[i] == r_cur) begin rq.delete(i); break; end
+          r_cur = null;
+        end else if (fab_chance(ilv_force >= 0 ? ilv_force : interleave_pct)) begin
+          // Another ID may continue next (interleaving, AXI A5.3.5 / A6).
+          // With the FAB-BUG-004 waiver only IDs of the same source port.
+          fab_rsp_req prev = r_cur;
+          int k = pick(rq, 0, waive4 ? int'(prev.id[S_ID_W +: 3]) : -1);
+          if (k >= 0 && rq[k] != prev) begin r_cur = rq[k]; n_interleaved++; end
+        end
+      end
+      if (!presenting) begin
+        if (r_cur == null) begin
+          int k = pick(rq, 0);
+          if (k >= 0) r_cur = rq[k];
+        end
+        if (r_cur != null && !fab_chance(r_gap_pct)) presenting = 1;
+      end
+      #1ns;
+      if (vif.rst) begin presenting = 0; continue; end
+      if (presenting) present_r();
+      vif.rvalid = presenting;
+      if (!presenting) vif.rlast = 0;
+    end
+  endtask
 
   task run_phase(uvm_phase phase);
     vif.awready = 0; vif.wready = 0; vif.arready = 0; vif.bvalid = 0; vif.rvalid = 0; vif.rlast = 0;
     fork
-      forever begin   // AW / AR acceptance
-        @(posedge vif.clk);
-        if (vif.rst) begin rq.delete(); wq.delete(); bq.delete(); end
-        else begin
-          if (vif.awvalid && vif.awready) begin
-            b_t b; b.id = vif.awid; b.addr = vif.awaddr; b.len = vif.awlen; b.size = vif.awsize; b.burst = vif.awburst;
-            wq.push_back(b);
-          end
-          if (vif.arvalid && vif.arready) begin
-            b_t b; b.id = vif.arid; b.addr = vif.araddr; b.len = vif.arlen; b.size = vif.arsize; b.burst = vif.arburst;
-            rq.push_back(b);
-          end
-        end
-        #1ns vif.awready = fab_chance(ready_pct); vif.arready = fab_chance(ready_pct);
-      end
+      reset_watch();
+      accept();
       w_channel();
       r_channel();
       b_channel();
     join
   endtask
-
-  task w_channel();
-    int beat = 0;
-    bit err = 0;
-    forever begin
-      @(posedge vif.clk);
-      if (vif.rst) begin beat = 0; err = 0; end
-      else if (vif.wvalid && vif.wready && wq.size()) begin
-        b_t b = wq[0];
-        logic [ADDR_W-1:0] a = fab_burst::beat_addr(b.addr, b.size, b.len, b.burst, beat);
-        logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
-        // The target answers SLVERR for any beat addressed to an error page
-        // (whatever its strobes); such beats write nothing.
-        if (mem.is_err(a)) err = 1;
-        else for (int j = 0; j < MAX_SB; j++)
-          if (vif.wstrb[j]) mem.m[base + j] = vif.wdata[j*8 +: 8];
-        beat++;
-        if (beat == b.len + 1) begin
-          br_t r; r.id = b.id; r.resp = err ? 2'b10 : 2'b00;
-          void'(wq.pop_front()); bq.push_back(r); beat = 0; err = 0;
-        end
-      end
-      #1ns vif.wready = (wq.size() != 0) && fab_chance(ready_pct);
-    end
-  endtask
-
-  task r_channel();
-    forever begin
-      b_t b;
-      @(posedge vif.clk);
-      if (rq.size() == 0 || vif.rst) continue;
-      b = rq.pop_front();
-      for (int i = 0; i <= b.len && !vif.rst; i++) begin
-        logic [ADDR_W-1:0] a = fab_burst::beat_addr(b.addr, b.size, b.len, b.burst, i);
-        logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
-        logic [MAX_DW-1:0] d;
-        bit err = 0;
-        for (int j = 0; j < MAX_SB; j++) begin
-          d[j*8 +: 8] = mem.rd(base + j);
-        end
-        for (int k = 0; k < (1 << b.size); k++) if (mem.is_err((a & ~ADDR_W'((1 << b.size) - 1)) + k)) err = 1;
-        while (fab_chance(r_gap_pct)) @(posedge vif.clk);
-        #1ns vif.rvalid = 1; vif.rid = b.id; vif.rdata = d; vif.rresp = err ? 2'b10 : 2'b00; vif.rlast = (i == b.len);
-        do @(posedge vif.clk); while (!vif.rready && !vif.rst);
-        #1ns vif.rvalid = 0; vif.rlast = 0;
-      end
-    end
-  endtask
-
-  task b_channel();
-    forever begin
-      br_t r;
-      @(posedge vif.clk);
-      if (bq.size() == 0 || vif.rst) continue;
-      r = bq.pop_front();
-      repeat ($urandom_range(0, b_delay_max)) @(posedge vif.clk);
-      #1ns vif.bvalid = 1; vif.bid = r.id; vif.bresp = r.resp;
-      do @(posedge vif.clk); while (!vif.bready && !vif.rst);
-      #1ns vif.bvalid = 0;
-    end
-  endtask
 endclass
 
 // --------------------------------------------------------------- monitor
 // Passive: rebuilds complete transactions from handshakes. W beats belong to
-// the oldest AW whose data is incomplete (AXI4 has no WID); B and R are
-// matched to the oldest outstanding transaction with the same ID.
+// the oldest AW whose data is incomplete (AXI4 has no WID; W may lead its AW,
+// A3.3.1); B and R are matched to the oldest outstanding transaction with
+// the same ID. A reset drops every outstanding transaction (reported on
+// drop_ap); a response after it, for a transaction issued before it, has no
+// match and is an error (MAS §12.3 "no orphaned responses").
 class fab_monitor extends uvm_monitor;
   `uvm_component_utils(fab_monitor)
   virtual fab_axi_if vif;
@@ -220,61 +448,122 @@ class fab_monitor extends uvm_monitor;
   int  port;
   uvm_analysis_port #(fab_txn) ap;        // completed transactions
   uvm_analysis_port #(fab_txn) req_ap;    // requests as accepted (AW/AR)
-  int unsigned n_done;
+  uvm_analysis_port #(fab_txn) drop_ap;   // outstanding transactions dropped by a reset
+  int unsigned n_done, n_dropped, n_resets;
+  longint unsigned cyc;
+  fab_txn wdata_q[$], wresp_q[$], rd_q[$];
+  logic [MAX_DW-1:0] early_d[$];
+  logic [MAX_SB-1:0] early_s[$];
+  bit                early_l[$];
+  fab_txn            r_open;              // read whose burst has started and not ended
+  int unsigned       aw_wait, ar_wait;
+
   function new(string name, uvm_component parent);
     super.new(name, parent);
     ap = new("ap", this);
     req_ap = new("req_ap", this);
+    drop_ap = new("drop_ap", this);
   endfunction
   function void build_phase(uvm_phase phase);
     fab_cfg cfg;
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     if (is_mgr) vif = cfg.m_vif[port]; else vif = cfg.s_vif[port];
   endfunction
+  function string side();
+    return $sformatf("%s[%0d]", is_mgr ? "M" : "S", port);
+  endfunction
+  function int unsigned outstanding();
+    return wdata_q.size() + wresp_q.size() + rd_q.size();
+  endfunction
+  function int unsigned out_rd();
+    return rd_q.size();
+  endfunction
+  function int unsigned out_wr();
+    return wdata_q.size() + wresp_q.size();
+  endfunction
+
+  function fab_txn capture(bit wr);
+    fab_txn t = fab_txn::type_id::create(wr ? "aw" : "ar");
+    t.port_is_mgr = is_mgr; t.port = port; t.is_write = wr; t.t_req = cyc;
+    if (wr) begin
+      t.id = vif.mon_cb.awid; t.addr = vif.mon_cb.awaddr; t.len = vif.mon_cb.awlen; t.size = vif.mon_cb.awsize;
+      t.burst = vif.mon_cb.awburst; t.lock = vif.mon_cb.awlock; t.cache = vif.mon_cb.awcache;
+      t.prot = vif.mon_cb.awprot; t.qos = vif.mon_cb.awqos; t.req_wait = aw_wait;
+      t.outst_at_req = wdata_q.size() + wresp_q.size();
+      foreach (wdata_q[i]) if (wdata_q[i].id == t.id) t.same_id_at_req++;
+      foreach (wresp_q[i]) if (wresp_q[i].id == t.id) t.same_id_at_req++;
+    end else begin
+      t.id = vif.mon_cb.arid; t.addr = vif.mon_cb.araddr; t.len = vif.mon_cb.arlen; t.size = vif.mon_cb.arsize;
+      t.burst = vif.mon_cb.arburst; t.lock = vif.mon_cb.arlock; t.cache = vif.mon_cb.arcache;
+      t.prot = vif.mon_cb.arprot; t.qos = vif.mon_cb.arqos; t.req_wait = ar_wait;
+      t.outst_at_req = rd_q.size();
+      foreach (rd_q[i]) if (rd_q[i].id == t.id) t.same_id_at_req++;
+    end
+    return t;
+  endfunction
+
+  function void complete(fab_txn t, ref fab_txn older_a[$], ref fab_txn older_b[$]);
+    t.t_done = cyc;
+    foreach (older_a[i]) if (older_a[i] != t && older_a[i].t_req < t.t_req) t.ooo = 1;
+    foreach (older_b[i]) if (older_b[i] != t && older_b[i].t_req < t.t_req) t.ooo = 1;
+    t.done = 1;
+    n_done++;
+    ap.write(t);
+  endfunction
+
+  function void drop_all();
+    fab_txn all[$];
+    all = {wdata_q, wresp_q, rd_q};
+    foreach (all[i]) begin all[i].dropped = 1; n_dropped++; drop_ap.write(all[i]); end
+    wdata_q.delete(); wresp_q.delete(); rd_q.delete();
+    early_d.delete(); early_s.delete(); early_l.delete();
+    r_open = null; aw_wait = 0; ar_wait = 0;
+  endfunction
 
   task run_phase(uvm_phase phase);
-    fab_txn wdata_q[$], wresp_q[$], rd_q[$];
-    // AXI4 allows W beats before their AW (A3.3.1); hold them until it arrives.
-    logic [MAX_DW-1:0] early_d[$];
-    logic [MAX_SB-1:0] early_s[$];
-    bit                early_l[$];
+    fab_txn none[$];
+    bit in_rst = 0;
     forever begin
       @(vif.mon_cb);
+      cyc++;
       if (vif.mon_cb.rst) begin
-        wdata_q.delete(); wresp_q.delete(); rd_q.delete(); early_d.delete(); early_s.delete(); early_l.delete();
+        if (!in_rst) begin n_resets++; drop_all(); end
+        in_rst = 1;
         continue;
       end
+      in_rst = 0;
       if (uvm_report_enabled(UVM_DEBUG, UVM_INFO, "FAB_HS")) begin
         string h = "";
         if (vif.mon_cb.awvalid && vif.mon_cb.awready) h = {h, $sformatf(" AW(id=%0h a=%010h len=%0d sz=%0d b=%0d)", vif.mon_cb.awid, vif.mon_cb.awaddr, vif.mon_cb.awlen, vif.mon_cb.awsize, vif.mon_cb.awburst)};
         if (vif.mon_cb.wvalid && vif.mon_cb.wready) h = {h, $sformatf(" W(last=%0b strb=%0h)", vif.mon_cb.wlast, vif.mon_cb.wstrb)};
         if (vif.mon_cb.bvalid && vif.mon_cb.bready) h = {h, $sformatf(" B(id=%0h r=%0d)", vif.mon_cb.bid, vif.mon_cb.bresp)};
         if (vif.mon_cb.arvalid && vif.mon_cb.arready) h = {h, $sformatf(" AR(id=%0h a=%010h len=%0d sz=%0d b=%0d)", vif.mon_cb.arid, vif.mon_cb.araddr, vif.mon_cb.arlen, vif.mon_cb.arsize, vif.mon_cb.arburst)};
-        if (vif.mon_cb.rvalid && vif.mon_cb.rready) h = {h, $sformatf(" R(id=%0h r=%0d last=%0b d=%0h)", vif.mon_cb.rid, vif.mon_cb.rresp, vif.mon_cb.rlast, vif.mon_cb.rdata)};
-        if (h != "") `uvm_info("FAB_HS", $sformatf("%s[%0d]%s", is_mgr ? "M" : "S", port, h), UVM_DEBUG)
+        if (vif.mon_cb.rvalid && vif.mon_cb.rready) h = {h, $sformatf(" R(id=%0h r=%0d last=%0b)", vif.mon_cb.rid, vif.mon_cb.rresp, vif.mon_cb.rlast)};
+        if (h != "") `uvm_info("FAB_HS", {side(), h}, UVM_DEBUG)
       end
+      // Write address.
       if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
-        fab_txn t = fab_txn::type_id::create("aw");
-        t.port_is_mgr = is_mgr; t.port = port; t.is_write = 1; t.id = vif.mon_cb.awid;
-        t.addr = vif.mon_cb.awaddr; t.len = vif.mon_cb.awlen; t.size = vif.mon_cb.awsize;
-        t.burst = vif.mon_cb.awburst; t.cache = vif.mon_cb.awcache;
+        fab_txn t = capture(1);
+        if (wdata_q.size() == 0 && early_d.size() != 0) t.w_before_aw = 1;
         wdata_q.push_back(t);
         req_ap.write(t);
-      end
+        aw_wait = 0;
+      end else if (vif.mon_cb.awvalid) aw_wait++;
+      // Write data, attached in order to the oldest write still missing data.
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
         early_d.push_back(vif.mon_cb.wdata); early_s.push_back(vif.mon_cb.wstrb); early_l.push_back(vif.mon_cb.wlast);
       end
-      // Attach buffered W beats, in order, to the oldest write still missing data.
       while (early_d.size() && wdata_q.size()) begin
         fab_txn t = wdata_q[0];
         t.data.push_back(early_d.pop_front()); t.strb.push_back(early_s.pop_front());
-        if (early_l.pop_front() != (t.data.size() == int'(t.len) + 1)) t.last_ok = 0;
-        if (t.data.size() == int'(t.len) + 1) begin
+        if (early_l.pop_front() != (t.data.size() == t.beats())) t.last_ok = 0;
+        if (t.data.size() == t.beats()) begin
           void'(wdata_q.pop_front());
-          if (t.b_early >= 0) begin n_done++; ap.write(t); end   // B already seen
+          if (t.b_early >= 0) complete(t, wresp_q, wdata_q);   // B already seen
           else wresp_q.push_back(t);
         end
       end
+      // Write response.
       if (vif.mon_cb.bvalid && vif.mon_cb.bready) begin
         int k = -1;
         foreach (wresp_q[i]) if (wresp_q[i].id == vif.mon_cb.bid) begin k = i; break; end
@@ -282,7 +571,7 @@ class fab_monitor extends uvm_monitor;
           // AXI4 A3.3.1: B only after the last W beat. Attribute an early B to
           // the oldest incomplete write with that ID; the scoreboard reports it.
           foreach (wdata_q[i]) if (wdata_q[i].id == vif.mon_cb.bid && wdata_q[i].b_early < 0) begin k = i; break; end
-          if (k < 0) `uvm_error("FAB_MON", $sformatf("%s[%0d]: B id=%0h with no outstanding write", is_mgr ? "M" : "S", port, vif.mon_cb.bid))
+          if (k < 0) `uvm_error("FAB_MON", $sformatf("%s: B id=%0h with no outstanding write", side(), vif.mon_cb.bid))
           else begin
             wdata_q[k].b_early = wdata_q[k].data.size();
             wdata_q[k].resp.push_back(vif.mon_cb.bresp);
@@ -291,31 +580,31 @@ class fab_monitor extends uvm_monitor;
           fab_txn t = wresp_q[k];
           wresp_q.delete(k);
           t.resp.push_back(vif.mon_cb.bresp);
-          n_done++;
-          ap.write(t);
+          complete(t, wresp_q, wdata_q);
         end
       end
+      // Read address.
       if (vif.mon_cb.arvalid && vif.mon_cb.arready) begin
-        fab_txn t = fab_txn::type_id::create("ar");
-        t.port_is_mgr = is_mgr; t.port = port; t.is_write = 0; t.id = vif.mon_cb.arid;
-        t.addr = vif.mon_cb.araddr; t.len = vif.mon_cb.arlen; t.size = vif.mon_cb.arsize;
-        t.burst = vif.mon_cb.arburst; t.cache = vif.mon_cb.arcache;
+        fab_txn t = capture(0);
         rd_q.push_back(t);
         req_ap.write(t);
-      end
+        ar_wait = 0;
+      end else if (vif.mon_cb.arvalid) ar_wait++;
+      // Read data.
       if (vif.mon_cb.rvalid && vif.mon_cb.rready) begin
         int k = -1;
         foreach (rd_q[i]) if (rd_q[i].id == vif.mon_cb.rid) begin k = i; break; end
-        if (k < 0) `uvm_error("FAB_MON", $sformatf("%s[%0d]: R id=%0h with no outstanding read", is_mgr ? "M" : "S", port, vif.mon_cb.rid))
+        if (k < 0) `uvm_error("FAB_MON", $sformatf("%s: R id=%0h with no outstanding read", side(), vif.mon_cb.rid))
         else begin
           fab_txn t = rd_q[k];
+          if (r_open != null && r_open != t) begin r_open.interleaved = 1; t.interleaved = 1; end
           t.data.push_back(vif.mon_cb.rdata); t.resp.push_back(vif.mon_cb.rresp);
-          if (vif.mon_cb.rlast != (t.data.size() == int'(t.len) + 1)) t.last_ok = 0;
-          if (vif.mon_cb.rlast || t.data.size() == int'(t.len) + 1) begin
+          if (vif.mon_cb.rlast != (t.data.size() == t.beats())) t.last_ok = 0;
+          if (vif.mon_cb.rlast || t.data.size() == t.beats()) begin
             rd_q.delete(k);
-            n_done++;
-            ap.write(t);
-          end
+            if (r_open == t) r_open = null;
+            complete(t, rd_q, none);
+          end else r_open = t;
         end
       end
     end

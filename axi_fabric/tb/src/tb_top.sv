@@ -9,10 +9,13 @@ module tb_top;
   logic clk, rst;
   initial clk = 1'b0;
   always #5ns clk = ~clk;
+  // Reset (synchronous, active-high, MAS §5.4) comes from ctl: high at time
+  // 0, released by the test; tests may pulse it in mid-traffic.
+  fab_ctl_if ctl (clk);
+  assign rst = ctl.rst;
   initial begin
-    rst = 1'b1;
     repeat (4) @(posedge clk);
-    #1ns rst = 1'b0;     // synchronous, active-high (MAS §5.4)
+    @(negedge clk) ctl.rst = 1'b0;
   end
 
   fab_axi_if s_if [S_COUNT] (clk);
@@ -386,6 +389,7 @@ module tb_top;
     uvm_config_db#(virtual fab_axi_if)::set(null, "uvm_test_top", "m_vif0", m_if[0]);
     uvm_config_db#(virtual fab_axi_if)::set(null, "uvm_test_top", "m_vif1", m_if[1]);
     uvm_config_db#(virtual fab_axi_if)::set(null, "uvm_test_top", "m_vif2", m_if[2]);
+    uvm_config_db#(virtual fab_ctl_if)::set(null, "uvm_test_top", "ctl", ctl);
     if ($test$plusargs("trace")) begin $dumpfile("wave.vcd"); $dumpvars(0, tb_top); end
     run_test();
   end

@@ -14,7 +14,8 @@ from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
 RTL = TB.parent / "ref" / "rtl"
-WAIVERS = ["+waive_FAB_BUG_001", "+waive_FAB_BUG_002", "+waive_FAB_BUG_003"]
+WAIVERS = ["+waive_FAB_BUG_001", "+waive_FAB_BUG_002", "+waive_FAB_BUG_003", "+waive_FAB_BUG_004",
+           "+waive_FAB_BUG_005"]
 
 # name: (file, original text, mutated text, test, expected signature, what it breaks)
 MUTANTS = {
@@ -22,7 +23,7 @@ MUTANTS = {
         "axi_nic_fabric_top.sv",
         ".M_ADDR_WIDTH({32'd38, 32'd38, 32'd38})",
         ".M_ADDR_WIDTH({32'd38, 32'd37, 32'd38})",
-        "fab_routing_test", "expected 0",
+        "fab_routing_test", "never reached its manager",
         "manager 1 decodes only half its window (FAB-REQ-001)"),
     "M2_id_not_zero_extended": (
         "axi_nic_fabric_top.sv",
@@ -60,6 +61,46 @@ MUTANTS = {
         "decerr_len_next = decerr_len_reg-1;\n                        decerr_m_axi_rlast_next = (decerr_len_next == 1);",
         "fab_error_test", "LAST not on the final beat",
         "DECERR read burst ends a beat early (FAB-REQ-002, FAB-REQ-007)"),
+    "M8_awprot_not_forwarded": (
+        "axi_nic_fabric_top.sv",
+        "assign AXI_MASTER_IFM_NIC_FEBM_AXI4_AWPROT = xm_awprot[0*3 +: 3];",
+        "assign AXI_MASTER_IFM_NIC_FEBM_AXI4_AWPROT = 3'b000;",
+        "fab_smoke_test", "AxPROT",
+        "AWPROT not forwarded to manager 0 (FAB-REQ-011)"),
+    "M9_arqos_not_forwarded": (
+        "axi_nic_fabric_top.sv",
+        "assign AXI_MASTER_IFM_NIC_FEBM_AXI4_ARQOS = xm_arqos[0*4 +: 4];",
+        "assign AXI_MASTER_IFM_NIC_FEBM_AXI4_ARQOS = 4'h0;",
+        "fab_smoke_test", "AxQOS",
+        "ARQOS not forwarded to manager 0 (FAB-REQ-011)"),
+    "M10_awlock_dropped": (
+        "axi_nic_fabric_top.sv",
+        "assign AXI_MASTER_IFM_NIC_DPS_ASLV1_AWLOCK = xm_awlock[2];",
+        "assign AXI_MASTER_IFM_NIC_DPS_ASLV1_AWLOCK = 1'b0;",
+        "fab_exclusive_test", "AxLOCK",
+        "AWLOCK not forwarded to manager 2: exclusive writes become normal (FAB-REQ-011, FAB-REQ-012)"),
+    "M11_exokay_lost": (
+        "axi_crossbar_wr.v",
+        "wire [1:0]             m_axi_bresp_mux  = {2'b11, int_m_axi_bresp} >> b_grant_encoded*2;",
+        "wire [1:0]             m_axi_bresp_mux  = ({2'b11, int_m_axi_bresp} >> b_grant_encoded*2) & 2'b10;",
+        "fab_exclusive_test", "BRESP 0, expected 1",
+        "EXOKAY on B returned as OKAY (FAB-REQ-006, FAB-REQ-012)"),
+    "M12_write_arbiter_fixed_priority": (
+        "axi_crossbar_wr.v",
+        ".ARB_TYPE_ROUND_ROBIN(1),\n            .ARB_BLOCK(1),\n            .ARB_BLOCK_ACK(1),\n"
+        "            .ARB_LSB_HIGH_PRIORITY(1)\n        )\n        a_arb_inst",
+        ".ARB_TYPE_ROUND_ROBIN(0),\n            .ARB_BLOCK(1),\n            .ARB_BLOCK_ACK(1),\n"
+        "            .ARB_LSB_HIGH_PRIORITY(1)\n        )\n        a_arb_inst",
+        "fab_concurrency_test", "round-robin bound",
+        "write-address arbitration per manager is fixed priority, not round-robin (FAB-REQ-013)"),
+    "M13_aw_register_not_reset": (
+        "axi_register_wr.v",
+        "        s_axi_awready_reg <= 1'b0;\n        m_axi_awvalid_reg <= 1'b0;\n    end else begin\n"
+        "        s_axi_awready_reg <= s_axi_awready_eawly;",
+        "        s_axi_awready_reg <= 1'b0;\n    end else begin\n"
+        "        s_axi_awready_reg <= s_axi_awready_eawly;",
+        "fab_reset_test", "a_reset_quiet",
+        "manager-side AW register keeps AWVALID through reset (FAB-REQ-009)"),
 }
 
 
