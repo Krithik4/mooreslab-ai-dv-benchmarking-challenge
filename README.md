@@ -74,13 +74,17 @@ project rules.
   regression, merged coverage, known-bug reproductions and mutation checks and
   writes the captured output to `<design>/docs/results/` (packaged), so every
   reported number has its run output in the archive. All five were regenerated on
-  the final code; every result reproduced. Two documented numbers were corrected
-  from the evidence: serial compared cycles (70,079, not 70,128), fabric waived
+  the final code; every result reproduced. Documented figures corrected from the
+  evidence: serial compared cycles (70,079, not 70,128), fabric waived
   runs (FAB-BUG-003 in 3, FAB-BUG-005 in 18) and the fabric reset-test scale figures. Also: bridge test table gained Type and
   pass-criterion columns; fabric test plan states closure goals and its coverage
   report prints one line per covergroup with sample counts.
+- **Spec traceability (2026-12-06):** decided not to quote the confidential MAS
+  (the raters have the spec; the benchmark guide says it ships with the sample).
+  Instead, the 11 spec-related decisions that lacked a citation (arbiter D6; bridge
+  D1, D4, D5, D8; DMA D3, D4, D5, D7, D8, D11) now name their MAS/XML sections and
+  say in our own words what the spec states or leaves out.
 - Next: resubmit the second iterations (user), then read the new scorecards.
-  Pending decision: quote short spec excerpts for recorded decisions (or not).
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 
