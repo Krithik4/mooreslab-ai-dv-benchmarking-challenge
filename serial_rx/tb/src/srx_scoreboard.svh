@@ -126,6 +126,15 @@ class srx_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void check_phase(uvm_phase phase);
+    // End of test: the stimulus must have drained. A frame still in START,
+    // DATA, PARITY or STOP was cut off, so its outcome was never checked.
+    if (model.state inside {S_START, S_DATA, S_PARITY, S_STOP})
+      `uvm_error("SRX_SB_DRAIN", $sformatf("test ended with a frame in flight (model state %s)", model.state.name()))
+    // An SRX-BUG-001 window still open at the end could not be decided.
+    if (alt_active) begin
+      n_bug001_undecided++;
+      alt_active = 0;
+    end
     if (n_done < 64'(cfg.min_done_frames))
       `uvm_error("SRX_SB_NOCHECK",
         $sformatf("only %0d frames received, need >= %0d", n_done, cfg.min_done_frames))

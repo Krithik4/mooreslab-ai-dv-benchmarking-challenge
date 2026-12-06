@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in serial_rx/tb)
-# generated: 2026-12-06 17:26 UTC
+# generated: 2026-12-06 18:38 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git d06050e plus uncommitted changes in serial_rx/tb
+# source:    git 36820df plus uncommitted changes in serial_rx/tb
 
 ## [default] srx_model_selftest seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -13,12 +13,12 @@
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=6 done=0 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_model_selftest
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=0 latency_ok=0 idle_start=0 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_model_selftest seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -29,12 +29,12 @@ SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=6 done=0 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_model_selftest
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=0 latency_ok=0 idle_start=0 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_model_selftest seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -45,12 +45,12 @@ SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=6 done=0 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_model_selftest
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=0 latency_ok=0 idle_start=0 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_smoke_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -61,12 +61,12 @@ SRX_SVA_COVER done=0 latency_ok=0 idle_start=1 idle_hold=4 start=0 data_continue
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=191 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=192 done=10 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=10 latency_ok=10 idle_start=10 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_smoke_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -77,12 +77,12 @@ SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=70 start=10 data_con
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=8.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=191 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=192 done=10 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=10 latency_ok=10 idle_start=10 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_smoke_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -93,12 +93,12 @@ SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=70 start=10 data_con
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=9.4% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=169 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=170 done=10 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=48 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=10 latency_ok=10 idle_start=10 idle_hold=48 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_spec_example_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -109,12 +109,12 @@ SRX_SVA_COVER done=10 latency_ok=10 idle_start=11 idle_hold=48 start=10 data_con
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=62 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_example_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_spec_example_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -125,12 +125,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=62 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_example_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_spec_example_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -141,12 +141,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=62 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_example_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_spec_as_drawn_test seed=1
 [SRX_D1] MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM: a5 a5 b1
@@ -158,12 +158,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=12 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=69 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_as_drawn_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_spec_as_drawn_test seed=7
 [SRX_D1] MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM: a5 a5 b1
@@ -175,12 +175,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=69 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_as_drawn_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_spec_as_drawn_test seed=42
 [SRX_D1] MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM: a5 a5 b1
@@ -192,12 +192,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=69 done=3 resets=4 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_spec_as_drawn_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=3 latency_ok=3 idle_start=4 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_all_bytes_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -208,12 +208,12 @@ SRX_SVA_COVER done=3 latency_ok=3 idle_start=5 idle_hold=19 start=4 data_continu
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=3506 done=256 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_all_bytes_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=256 latency_ok=256 idle_start=256 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_all_bytes_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -224,12 +224,12 @@ SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 dat
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=3506 done=256 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_all_bytes_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=256 latency_ok=256 idle_start=256 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_all_bytes_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -240,12 +240,12 @@ SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 dat
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=3506 done=256 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_all_bytes_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=256 latency_ok=256 idle_start=256 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_parity_error_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -256,12 +256,12 @@ SRX_SVA_COVER done=256 latency_ok=256 idle_start=257 idle_hold=432 start=256 dat
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=38.4% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2761 done=67 resets=3 bad_parity_stops=91 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2762 done=67 resets=4 bad_parity_stops=91 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :   92
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=67 latency_ok=67 idle_start=167 idle_hold=748 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=67 stop_missing=8 bad_parity=91 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=91
+SRX_SVA_COVER done=67 latency_ok=67 idle_start=166 idle_hold=748 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=67 stop_missing=8 bad_parity=91 wait_exit=8 wait_hold=12 reset=4 reset_in_frame=0 waived_bug001=91
 
 ## [default] srx_parity_error_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -272,12 +272,12 @@ SRX_SVA_COVER done=67 latency_ok=67 idle_start=167 idle_hold=748 start=166 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=36.2% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2597 done=60 resets=3 bad_parity_stops=98 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2598 done=60 resets=4 bad_parity_stops=98 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :   99
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=60 latency_ok=60 idle_start=167 idle_hold=584 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=60 stop_missing=8 bad_parity=98 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=98
+SRX_SVA_COVER done=60 latency_ok=60 idle_start=166 idle_hold=584 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=60 stop_missing=8 bad_parity=98 wait_exit=8 wait_hold=12 reset=4 reset_in_frame=0 waived_bug001=98
 
 ## [default] srx_parity_error_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -288,12 +288,12 @@ SRX_SVA_COVER done=60 latency_ok=60 idle_start=167 idle_hold=584 start=166 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=35.9% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2698 done=54 resets=3 bad_parity_stops=104 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2699 done=54 resets=4 bad_parity_stops=104 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :  105
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=54 latency_ok=54 idle_start=167 idle_hold=685 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=54 stop_missing=8 bad_parity=104 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=104
+SRX_SVA_COVER done=54 latency_ok=54 idle_start=166 idle_hold=685 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=54 stop_missing=8 bad_parity=104 wait_exit=8 wait_hold=12 reset=4 reset_in_frame=0 waived_bug001=104
 
 ## [default] srx_stop_error_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -304,12 +304,12 @@ SRX_SVA_COVER done=54 latency_ok=54 idle_start=167 idle_hold=685 start=166 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=35.9% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2573 done=62 resets=3 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2574 done=62 resets=4 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   11
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=62 latency_ok=62 idle_start=151 idle_hold=505 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=62 stop_missing=78 bad_parity=10 wait_exit=78 wait_hold=189 reset=3 reset_in_frame=1 waived_bug001=10
+SRX_SVA_COVER done=62 latency_ok=62 idle_start=150 idle_hold=505 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=62 stop_missing=78 bad_parity=10 wait_exit=78 wait_hold=189 reset=4 reset_in_frame=0 waived_bug001=10
 
 ## [default] srx_stop_error_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -320,12 +320,12 @@ SRX_SVA_COVER done=62 latency_ok=62 idle_start=151 idle_hold=505 start=150 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=38.1% cg_wait=76.5% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2621 done=58 resets=3 bad_parity_stops=11 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2622 done=58 resets=4 bad_parity_stops=11 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   12
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=58 latency_ok=58 idle_start=151 idle_hold=535 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=58 stop_missing=81 bad_parity=11 wait_exit=81 wait_hold=204 reset=3 reset_in_frame=1 waived_bug001=11
+SRX_SVA_COVER done=58 latency_ok=58 idle_start=150 idle_hold=535 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=58 stop_missing=81 bad_parity=11 wait_exit=81 wait_hold=204 reset=4 reset_in_frame=0 waived_bug001=11
 
 ## [default] srx_stop_error_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -336,12 +336,12 @@ SRX_SVA_COVER done=58 latency_ok=58 idle_start=151 idle_hold=535 start=150 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=36.2% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2638 done=59 resets=3 bad_parity_stops=13 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2639 done=59 resets=4 bad_parity_stops=13 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   14
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=59 latency_ok=59 idle_start=151 idle_hold=581 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=59 stop_missing=78 bad_parity=13 wait_exit=78 wait_hold=178 reset=3 reset_in_frame=1 waived_bug001=13
+SRX_SVA_COVER done=59 latency_ok=59 idle_start=150 idle_hold=581 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=59 stop_missing=78 bad_parity=13 wait_exit=78 wait_hold=178 reset=4 reset_in_frame=0 waived_bug001=13
 
 ## [default] srx_back_to_back_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -352,12 +352,12 @@ SRX_SVA_COVER done=59 latency_ok=59 idle_start=151 idle_hold=581 start=150 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=45.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2409 done=200 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=200 latency_ok=200 idle_start=200 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_back_to_back_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -368,12 +368,12 @@ SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=45.6% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2409 done=200 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=200 latency_ok=200 idle_start=200 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_back_to_back_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -384,12 +384,12 @@ SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=44.2% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2409 done=200 resets=4 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    1
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+SRX_SVA_COVER done=200 latency_ok=200 idle_start=200 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 waived_bug001=0
 
 ## [default] srx_reset_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -400,12 +400,12 @@ SRX_SVA_COVER done=200 latency_ok=200 idle_start=201 idle_hold=7 start=200 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=36.5% cg_wait=52.9% cg_reset=97.1% cg_hazard=0.0%
-[SRX_SB] checked=2012 done=98 resets=89 bad_parity_stops=5 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2013 done=98 resets=90 bad_parity_stops=5 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=93 latency_ok=93 idle_start=145 idle_hold=353 start=140 data_continue=906 data_last=121 parity=118 stop_valid=98 stop_missing=10 bad_parity=5 wait_exit=8 wait_hold=22 reset=89 reset_in_frame=34 waived_bug001=5
+SRX_SVA_COVER done=93 latency_ok=93 idle_start=144 idle_hold=353 start=140 data_continue=906 data_last=121 parity=118 stop_valid=98 stop_missing=10 bad_parity=5 wait_exit=8 wait_hold=22 reset=90 reset_in_frame=33 waived_bug001=5
 
 ## [default] srx_reset_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -416,12 +416,12 @@ SRX_SVA_COVER done=93 latency_ok=93 idle_start=145 idle_hold=353 start=140 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=38.7% cg_wait=70.6% cg_reset=91.4% cg_hazard=0.0%
-[SRX_SB] checked=2026 done=94 resets=110 bad_parity_stops=9 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2027 done=94 resets=111 bad_parity_stops=9 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :   10
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=89 latency_ok=89 idle_start=147 idle_hold=362 start=141 data_continue=892 data_last=121 parity=118 stop_valid=94 stop_missing=10 bad_parity=9 wait_exit=6 wait_hold=19 reset=110 reset_in_frame=38 waived_bug001=9
+SRX_SVA_COVER done=89 latency_ok=89 idle_start=146 idle_hold=362 start=141 data_continue=892 data_last=121 parity=118 stop_valid=94 stop_missing=10 bad_parity=9 wait_exit=6 wait_hold=19 reset=111 reset_in_frame=37 waived_bug001=9
 
 ## [default] srx_reset_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -432,12 +432,12 @@ SRX_SVA_COVER done=89 latency_ok=89 idle_start=147 idle_hold=362 start=141 data_
 [SRX_COV] FCOV cg_hazard samples=0 pct=0.0
 [SRX_COV] blind_windows=0 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=39.0% cg_wait=70.6% cg_reset=97.1% cg_hazard=0.0%
-[SRX_SB] checked=2039 done=88 resets=96 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2040 done=88 resets=97 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :   11
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=86 latency_ok=86 idle_start=148 idle_hold=340 start=144 data_continue=914 data_last=121 parity=118 stop_valid=88 stop_missing=15 bad_parity=10 wait_exit=12 wait_hold=36 reset=96 reset_in_frame=38 waived_bug001=10
+SRX_SVA_COVER done=86 latency_ok=86 idle_start=147 idle_hold=340 start=144 data_continue=914 data_last=121 parity=118 stop_valid=88 stop_missing=15 bad_parity=10 wait_exit=12 wait_hold=36 reset=97 reset_in_frame=37 waived_bug001=10
 
 ## [default] srx_invalid_b2b_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -448,12 +448,12 @@ SRX_SVA_COVER done=86 latency_ok=86 idle_start=148 idle_hold=340 start=144 data_
 [SRX_COV] FCOV cg_hazard samples=11 pct=100.0
 [SRX_COV] blind_windows=4 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=564 done=16 resets=4 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_invalid_b2b_test
 UVM_WARNING :   17
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+SRX_SVA_COVER done=16 latency_ok=16 idle_start=40 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=4 reset_in_frame=0 waived_bug001=8
 
 ## [default] srx_invalid_b2b_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -464,12 +464,12 @@ SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_con
 [SRX_COV] FCOV cg_hazard samples=11 pct=100.0
 [SRX_COV] blind_windows=4 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=564 done=16 resets=4 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_invalid_b2b_test
 UVM_WARNING :   17
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+SRX_SVA_COVER done=16 latency_ok=16 idle_start=40 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=4 reset_in_frame=0 waived_bug001=8
 
 ## [default] srx_invalid_b2b_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -480,12 +480,12 @@ SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_con
 [SRX_COV] FCOV cg_hazard samples=11 pct=100.0
 [SRX_COV] blind_windows=4 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=564 done=16 resets=4 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_invalid_b2b_test
 UVM_WARNING :   17
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+SRX_SVA_COVER done=16 latency_ok=16 idle_start=40 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=4 reset_in_frame=0 waived_bug001=8
 
 ## [default] srx_line_break_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -496,12 +496,12 @@ SRX_SVA_COVER done=16 latency_ok=16 idle_start=41 idle_hold=46 start=40 data_con
 [SRX_COV] FCOV cg_hazard samples=1 pct=50.0
 [SRX_COV] blind_windows=1 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
-[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
+[SRX_SB] checked=280 done=5 resets=4 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
 [SRX_TEST] TEST PASSED: srx_line_break_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=5 latency_ok=5 idle_start=10 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_line_break_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -512,12 +512,12 @@ SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_conti
 [SRX_COV] FCOV cg_hazard samples=1 pct=50.0
 [SRX_COV] blind_windows=1 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
-[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
+[SRX_SB] checked=280 done=5 resets=4 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
 [SRX_TEST] TEST PASSED: srx_line_break_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=5 latency_ok=5 idle_start=10 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_line_break_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -528,12 +528,12 @@ SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_conti
 [SRX_COV] FCOV cg_hazard samples=1 pct=50.0
 [SRX_COV] blind_windows=1 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
-[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
+[SRX_SB] checked=280 done=5 resets=4 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0
 [SRX_TEST] TEST PASSED: srx_line_break_test
 UVM_WARNING :    2
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+SRX_SVA_COVER done=5 latency_ok=5 idle_start=10 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=4 reset_in_frame=0 waived_bug001=1
 
 ## [default] srx_noise_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -544,12 +544,12 @@ SRX_SVA_COVER done=5 latency_ok=5 idle_start=11 idle_hold=20 start=10 data_conti
 [SRX_COV] FCOV cg_hazard samples=30 pct=100.0
 [SRX_COV] blind_windows=9 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=37.6% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=2327 done=61 resets=3 bad_parity_stops=34 bug001_windows=12 waived_bug001=9 bug001_spec=0 bug001_undecided=1 mismatches=0
+[SRX_SB] checked=2328 done=61 resets=4 bad_parity_stops=34 bug001_windows=12 waived_bug001=9 bug001_spec=0 bug001_undecided=1 mismatches=0
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   46
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=61 latency_ok=61 idle_start=162 idle_hold=291 start=161 data_continue=1127 data_last=161 parity=161 stop_valid=61 stop_missing=64 bad_parity=36 wait_exit=64 wait_hold=39 reset=3 reset_in_frame=1 waived_bug001=36
+SRX_SVA_COVER done=61 latency_ok=61 idle_start=161 idle_hold=291 start=161 data_continue=1127 data_last=161 parity=161 stop_valid=61 stop_missing=64 bad_parity=36 wait_exit=64 wait_hold=39 reset=4 reset_in_frame=0 waived_bug001=36
 
 ## [default] srx_noise_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -560,12 +560,12 @@ SRX_SVA_COVER done=61 latency_ok=61 idle_start=162 idle_hold=291 start=161 data_
 [SRX_COV] FCOV cg_hazard samples=25 pct=100.0
 [SRX_COV] blind_windows=12 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=34.8% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=2352 done=61 resets=3 bad_parity_stops=35 bug001_windows=17 waived_bug001=16 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2353 done=61 resets=4 bad_parity_stops=35 bug001_windows=17 waived_bug001=16 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   55
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=61 latency_ok=61 idle_start=161 idle_hold=337 start=160 data_continue=1120 data_last=160 parity=160 stop_valid=61 stop_missing=61 bad_parity=38 wait_exit=61 wait_hold=33 reset=3 reset_in_frame=1 waived_bug001=38
+SRX_SVA_COVER done=61 latency_ok=61 idle_start=160 idle_hold=337 start=160 data_continue=1120 data_last=160 parity=160 stop_valid=61 stop_missing=61 bad_parity=38 wait_exit=61 wait_hold=33 reset=4 reset_in_frame=0 waived_bug001=38
 
 ## [default] srx_noise_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -576,12 +576,12 @@ SRX_SVA_COVER done=61 latency_ok=61 idle_start=161 idle_hold=337 start=160 data_
 [SRX_COV] FCOV cg_hazard samples=23 pct=100.0
 [SRX_COV] blind_windows=9 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=34.3% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
-[SRX_SB] checked=2322 done=67 resets=3 bad_parity_stops=43 bug001_windows=15 waived_bug001=14 bug001_spec=0 bug001_undecided=0 mismatches=0
+[SRX_SB] checked=2323 done=67 resets=4 bad_parity_stops=43 bug001_windows=15 waived_bug001=14 bug001_spec=0 bug001_undecided=0 mismatches=0
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   63
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=67 latency_ok=67 idle_start=164 idle_hold=289 start=163 data_continue=1141 data_last=163 parity=163 stop_valid=67 stop_missing=48 bad_parity=48 wait_exit=48 wait_hold=28 reset=3 reset_in_frame=1 waived_bug001=48
+SRX_SVA_COVER done=67 latency_ok=67 idle_start=163 idle_hold=289 start=163 data_continue=1141 data_last=163 parity=163 stop_valid=67 stop_missing=48 bad_parity=48 wait_exit=48 wait_hold=28 reset=4 reset_in_frame=0 waived_bug001=48
 
 ## [default] srx_random_test seed=1
 [SRX_DRV] idle_cycles_no_item=4
@@ -592,12 +592,12 @@ SRX_SVA_COVER done=67 latency_ok=67 idle_start=164 idle_hold=289 start=163 data_
 [SRX_COV] FCOV cg_hazard samples=39 pct=100.0
 [SRX_COV] blind_windows=21 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=74.6% cg_wait=82.4% cg_reset=74.3% cg_hazard=100.0%
-[SRX_SB] checked=6997 done=342 resets=52 bad_parity_stops=64 bug001_windows=24 waived_bug001=17 bug001_spec=0 bug001_undecided=6 mismatches=0
+[SRX_SB] checked=6998 done=342 resets=53 bad_parity_stops=64 bug001_windows=24 waived_bug001=17 bug001_spec=0 bug001_undecided=6 mismatches=0
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :   81
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=340 latency_ok=340 idle_start=481 idle_hold=1047 start=479 data_continue=3319 data_last=469 parity=469 stop_valid=342 stop_missing=61 bad_parity=63 wait_exit=61 wait_hold=157 reset=52 reset_in_frame=15 waived_bug001=63
+SRX_SVA_COVER done=340 latency_ok=340 idle_start=480 idle_hold=1047 start=479 data_continue=3319 data_last=469 parity=469 stop_valid=342 stop_missing=61 bad_parity=63 wait_exit=61 wait_hold=157 reset=53 reset_in_frame=14 waived_bug001=63
 
 ## [default] srx_random_test seed=7
 [SRX_DRV] idle_cycles_no_item=4
@@ -608,12 +608,12 @@ SRX_SVA_COVER done=340 latency_ok=340 idle_start=481 idle_hold=1047 start=479 da
 [SRX_COV] FCOV cg_hazard samples=12 pct=100.0
 [SRX_COV] blind_windows=7 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=71.5% cg_wait=82.4% cg_reset=51.4% cg_hazard=100.0%
-[SRX_SB] checked=7626 done=294 resets=32 bad_parity_stops=64 bug001_windows=7 waived_bug001=5 bug001_spec=0 bug001_undecided=2 mismatches=0
+[SRX_SB] checked=7627 done=294 resets=33 bad_parity_stops=64 bug001_windows=7 waived_bug001=5 bug001_spec=0 bug001_undecided=2 mismatches=0
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :   74
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=294 latency_ok=294 idle_start=479 idle_hold=1543 start=477 data_continue=3319 data_last=471 parity=471 stop_valid=294 stop_missing=107 bad_parity=68 wait_exit=107 wait_hold=261 reset=32 reset_in_frame=10 waived_bug001=68
+SRX_SVA_COVER done=294 latency_ok=294 idle_start=478 idle_hold=1543 start=477 data_continue=3319 data_last=471 parity=471 stop_valid=294 stop_missing=107 bad_parity=68 wait_exit=107 wait_hold=261 reset=33 reset_in_frame=9 waived_bug001=68
 
 ## [default] srx_random_test seed=42
 [SRX_DRV] idle_cycles_no_item=4
@@ -624,10 +624,10 @@ SRX_SVA_COVER done=294 latency_ok=294 idle_start=479 idle_hold=1543 start=477 da
 [SRX_COV] FCOV cg_hazard samples=42 pct=100.0
 [SRX_COV] blind_windows=19 (SRX-BUG-001 signature, waiver on)
 [SRX_COV] cg_frame=73.2% cg_wait=82.4% cg_reset=54.3% cg_hazard=100.0%
-[SRX_SB] checked=7472 done=303 resets=49 bad_parity_stops=78 bug001_windows=21 waived_bug001=17 bug001_spec=0 bug001_undecided=2 mismatches=0
+[SRX_SB] checked=7473 done=303 resets=50 bad_parity_stops=78 bug001_windows=21 waived_bug001=17 bug001_spec=0 bug001_undecided=2 mismatches=0
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :   98
 UVM_ERROR :    0
 UVM_FATAL :    0
-SRX_SVA_COVER done=303 latency_ok=303 idle_start=480 idle_hold=1493 start=479 data_continue=3312 data_last=467 parity=466 stop_valid=303 stop_missing=82 bad_parity=80 wait_exit=82 wait_hold=182 reset=49 reset_in_frame=15 waived_bug001=80
+SRX_SVA_COVER done=303 latency_ok=303 idle_start=479 idle_hold=1493 start=479 data_continue=3312 data_last=467 parity=466 stop_valid=303 stop_missing=82 bad_parity=80 wait_exit=82 wait_hold=182 reset=50 reset_in_frame=14 waived_bug001=80
 

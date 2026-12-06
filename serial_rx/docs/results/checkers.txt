@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-06 17:43 UTC
-# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git d06050e plus uncommitted changes in serial_rx/tb
+# generated: 2026-12-06 19:03 UTC
+# simulator: 
+# source:    git 36820df plus uncommitted changes in serial_rx/tb
 
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003)
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
@@ -45,11 +45,11 @@ DETECTED M9_reset_ignored_in_stop: a reset in the STOP cycle is ignored (SRX-REQ
          checkers that fired: scoreboard, assertions, illegal-bin
 CHECKERS: 9/9 mutants detected by the intended checker; scoreboard also fired on 5/9
 OK        F1_bug001_fixed srx_invalid_b2b_test waiver on: waived_bug001=0 bug001_spec=8
-         PASS  srx_invalid_b2b_test       seed=1      0s  checked=563 done=8 resets=3 bad_parity_stops=12 bug001_windows=12 waived_bug001=0 bug001_spec=8 bug001_undecided=0 mismatches=0  cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+         PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=8 resets=4 bad_parity_stops=12 bug001_windows=12 waived_bug001=0 bug001_spec=8 bug001_undecided=0 mismatches=0  cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
 OK        F1_bug001_fixed srx_random_test waiver on: waived_bug001=0 bug001_spec=19
-         PASS  srx_random_test            seed=1      0s  checked=6997 done=319 resets=52 bad_parity_stops=71 bug001_windows=26 waived_bug001=0 bug001_spec=19 bug001_undecided=6 mismatches=0  cg_frame=74.6% cg_wait=82.4% cg_reset=74.3% cg_hazard=100.0%
+         PASS  srx_random_test            seed=1      1s  checked=6998 done=319 resets=53 bad_parity_stops=71 bug001_windows=26 waived_bug001=0 bug001_spec=19 bug001_undecided=6 mismatches=0  cg_frame=74.6% cg_wait=82.4% cg_reset=74.3% cg_hazard=100.0%
 OK        F1_bug001_fixed srx_parity_b2b_test no waiver: waived_bug001=0 bug001_spec=0
-         PASS  srx_parity_b2b_test        seed=1      1s  checked=49 done=1 resets=3 bad_parity_stops=2 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=7.5% cg_wait=17.6% cg_reset=0.0% cg_hazard=50.0%
+         PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=7.5% cg_wait=17.6% cg_reset=0.0% cg_hazard=50.0%
 FIX-CHECK: 3/3 runs as expected with SRX-BUG-001 fixed
 
 # exit status: 0

@@ -9,6 +9,9 @@ set -u
 cd "$(dirname "$0")/.."
 tests=$1; seeds=$2
 fails=0; runs=0
+# Coverage of this regression only: a .dat left from an earlier run (another
+# test list or an older build) must not be merged by cov-summary.
+rm -f build/default/*_s*.dat
 for t in $tests; do
   for s in $seeds; do
     runs=$((runs + 1))

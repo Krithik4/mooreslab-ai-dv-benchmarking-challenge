@@ -16,7 +16,7 @@ All commands run from `tb/`.
 | --- | --- |
 | `make run TEST=srx_random_test SEED=7 [WAIVE=1] [TRACE=1]` | One test; log in `build/default/<test>_s<seed>.log` |
 | `make regress [SEEDS="1 7 42"]` | All tests × seeds with the SRX-BUG-001 waiver, then `srx_parity_b2b_test` without it as a tracked expected failure; nonzero exit if anything is not as expected |
-| `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`); prints per-covergroup bins, illegal-bin hits and cover-property hits |
+| `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
 | `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired. Then the fix check: the suggested SRX-BUG-001 fix on a copy must make the waiver unused. `python3 scripts/mutate.py <names>` runs a subset (`fix` for the fix check only) |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
@@ -39,19 +39,19 @@ All results come from one `make evidence` run on the final code (JOBS=4). Its ca
 
 | Check | Result |
 | --- | --- |
-| Regression (13 tests × seeds 1, 7, 42, waiver on) | **39 runs passed**; 72,279 cycles compared, 0 mismatches |
+| Regression (13 tests × seeds 1, 7, 42, waiver on) | **39 runs passed**; 72,318 cycles compared, 0 mismatches |
 | Tracked expected failure | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44 |
 | Known defect (`make known-bug`) | Fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires |
 | Latency (`a_latency`, 12 cycles, D9) | Held on every frame: `latency_ok` equals the assertion's done count in all 39 runs (3,233 frames) |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | Received `a5 a5 b1` for the labels `4b 62 / 4b` on every seed; DUT and §6 model agree on every cycle |
 | Checker efficacy | **9/9 mutants detected by the intended checker**; the scoreboard also fired on 5 of 9 |
 | SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver |
-| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 362/362, `cg_wait` 17/17, `cg_reset` 35/35, `cg_hazard` 2/2 bins: **100%** |
+| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 362/362, `cg_wait` 17/17, `cg_reset` 35/35, `cg_hazard` 2/2 bins: **100%**; 0 key clashes (no stale `.dat` merged) |
 | Illegal bins | 4 defined, 0 hit |
 | Cover properties | **14/14 hit** |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
-Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=340, latency_ok=340, start=479, data_continue=3319, stop_valid=342, stop_missing=61, bad_parity=63, wait_exit=61, wait_hold=157, reset=52, reset_in_frame=15. In `srx_reset_test` seed 1, reset=89 and reset_in_frame=34.
+Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=340, latency_ok=340, start=479, data_continue=3319, stop_valid=342, stop_missing=61, bad_parity=63, wait_exit=61, wait_hold=157, reset=53, reset_in_frame=14. In `srx_reset_test` seed 1, reset=90 and reset_in_frame=33.
 
 SRX-BUG-001 signature windows in the scoreboard (D7), per seed 1 / 7 / 42:
 
@@ -116,4 +116,7 @@ Each ambiguity is resolved in `testplan.md` (D1–D8). D1 and D5 are open questi
   - Scoreboard: the SRX-BUG-001 waiver is self-retiring (two hypotheses at the signature, counted per outcome). The fix check shows it is unused on fixed RTL.
   - Assertions: `a_latency`, exact-signature waiver, encoding tied to the RTL enum by parameters, a "Fails if / Cover" comment on every property.
   - Coverage: per-cycle `done` slot with illegal bins, reset phase × release line, a framer that follows MAS §6 only (blind window at the signature).
-  - Stimulus: reset with the line toggling, idle gaps up to 40 cycles, phases released both high and low, driver idle-cycle count; the unused `rand` fields were removed.
+  - Stimulus: reset with the line toggling, idle gaps up to 40 cycles, phases released both high and low, driver idle-cycle count, pins driven from time 0; the unused `rand` fields were removed.
+  - Test plan: a procedure for retiring the SRX-BUG-001 waiver once the RTL is fixed.
+  - Scoreboard end-of-test check: a frame still in flight when the stimulus ends fails the run (`SRX_SB_DRAIN`), and an SRX-BUG-001 window still open at the end is counted as undecided.
+  - Coverage merge hardened (`scripts/cov_merge.py`, `regress.sh`): old `.dat` files are deleted before each regression, counts are summed per bin, and a bin that appears under two different source keys is reported as a clash. Found on the arbiter, where `.dat` files left from an older build overwrote live bins in the merge. The serial merge was not affected (39 files for 39 runs); `coverage.txt` now prints the clash count (0).

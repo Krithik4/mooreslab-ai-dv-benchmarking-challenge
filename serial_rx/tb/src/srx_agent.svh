@@ -21,6 +21,11 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   // timing). With no item pending, the line returns to idle high (MAS §2.1,
   // "line idles high") with reset low, for exactly that cycle.
   task run_phase(uvm_phase phase);
+    // Defined values from time 0 (reset asserted, line idle high): a
+    // clocking-block drive only takes effect at the first clock edge, which
+    // would leave both pins undriven (X in a 4-state simulator) until then.
+    vif.reset = 1'b1;
+    vif.in    = 1'b1;
     vif.drv_cb.reset <= 1'b1;
     vif.drv_cb.in    <= 1'b1;
     forever begin

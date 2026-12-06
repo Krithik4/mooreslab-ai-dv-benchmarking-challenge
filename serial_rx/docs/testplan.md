@@ -92,8 +92,9 @@ the MAS states only as waveforms (§17) are covered through D1 and the
 Every test starts with a 2-cycle reset (`srx_reset_seq`). Pass criterion for
 every regression test: the run exits 0 with "TEST PASSED". That means no
 `SRX_SB_MISMATCH`, no `SRX_SVA` error, no illegal coverage bin, no UVM timeout
-(20 ms), and at least the listed number of valid frames (done pulses) compared
-(`SRX_SB_NOCHECK` otherwise). Focused tests use knob values outside the ranges
+(20 ms), at least the listed number of valid frames (done pulses) compared
+(`SRX_SB_NOCHECK` otherwise), and no frame still in flight when the test ends
+(`SRX_SB_DRAIN`: a frame cut off by the end of stimulus would go unchecked). Focused tests use knob values outside the ranges
 `srx_random_test` draws from (`c_ranges`: bad parity 0–40%, bad stop 0–30%,
 back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result in
 `results/regression.txt` (seeds 1, 7, 42).
@@ -176,9 +177,27 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | FD-2 (D9) | "10 cycles" (§5.4, §9.2, §12.2) vs the §6 FSM (12) | 12 cycles, fixed | `a_latency` passes on every frame of every test; `latency_ok` equals `done` in every `SRX_SVA_COVER` line | If 10 is normative, the RTL misses it by 2 cycles on every frame: a new RTL bug; `LATENCY` in `srx_sva.sv` becomes 10. |
 | FD-3 (D5) | §6.2 "left-shifting" vs LSB first (§2.1, §3.2, §4.1) | LSB first | `srx_all_bytes_test` (all 256 values) and `a_done_byte`; mutant M1 (MSB first) is caught | If MSB first is normative, the RTL is wrong on every non-palindromic byte; the model and tracker shift direction flip. |
 
+### Retiring the SRX-BUG-001 waiver when the RTL is fixed
+
+The waiver is a temporary measure for one reported defect. Once a fixed RTL is
+supplied:
+1. `make checkers` already runs the fix check. On the fixed RTL, the waived tests
+   must show `waived_bug001=0`, and `srx_parity_b2b_test` must pass without the
+   waiver.
+2. Run `make regress` with `WAIVE` unset for every test. Then move
+   `srx_parity_b2b_test` from `make known-bug` into the regression list as a normal
+   passing test (it becomes the regression test for SRX-BUG-001).
+3. Remove `+waive_SRX_BUG_001` handling from the scoreboard, `srx_sva.sv` and the
+   coverage framer. Without the blind window, restore the parity-error cause in
+   `cg_wait.x_len_cause`, where a WAIT_STOP longer than one cycle after a parity
+   error becomes reachable.
+
+Until then, the unwaived reproduction runs in every regression, so the defect
+cannot silently disappear from view.
+
 ## Stimulus, timing and completion
 
-- Clock 10 ns. The driver applies `in`/`reset` 1 ns after the rising edge; it fetches the next item at the falling edge, so back-to-back items keep their exact timing, and drives the line high (reset low) in any cycle with no item. It reports those cycles (`idle_cycles_no_item=`). The monitor samples every pin with `#1step`. One line bit per cycle (§2.1).
+- Clock 10 ns. From time 0 the driver holds `reset` high and the line high, so no pin is undriven before the first edge. It then applies `in`/`reset` 1 ns after the rising edge; it fetches the next item at the falling edge, so back-to-back items keep their exact timing, and drives the line high (reset low) in any cycle with no item. It reports those cycles (`idle_cycles_no_item=`). The monitor samples every pin with `#1step`. One line bit per cycle (§2.1).
 - Each frame descriptor (`srx_frame`) randomizes the data and the START-slot value. Bad parity, the missing-stop length (1–6), and the idle gap are drawn by `srx_frames_seq` from its knobs, in one place. The gap is 1–8 cycles, or 9–40 cycles for 5% of the gaps. Sequence knobs are `rand` with `c_ranges`. Weighted choices use `$urandom_range` (the tool ignores `dist`).
 - Seeds: `+verilator+seed+N` (the regression uses 1, 7, 42), printed in every log with the test's requirement list.
 - End of test: see "Test list". A 20 ms timeout guards against hangs.
