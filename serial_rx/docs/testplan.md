@@ -66,7 +66,11 @@ Checks: SB = scoreboard `SRX_SB_MISMATCH`; `a_*` = assertions in `srx_sva.sv`;
 The Tests column lists exactly the tests whose `reqs()` (printed in every log)
 include the requirement, so this table and the test list below are each other's
 inverse. Both tables are also in CSV form, generated from this file by
-`make plan-csv`: `testplan_requirements.csv` and `testplan_tests.csv`. Priority: P1 = a failure loses or corrupts data; P2 = a failure breaks
+`make plan-csv`: `testplan_requirements.csv` and `testplan_tests.csv`. The same
+mapping is stated three times (the Tests column below, the Requirements column of
+the test table, and each test class's `reqs()` string, which the test prints in its
+log); `make plan-csv` checks that all three agree in both directions (47 links) and
+fails, naming the one-sided link, if they do not. Priority: P1 = a failure loses or corrupts data; P2 = a failure breaks
 recovery or timing, but not the data of a valid frame.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |
