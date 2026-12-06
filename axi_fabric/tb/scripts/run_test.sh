@@ -17,7 +17,7 @@ start=$(date +%s)
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))
 summary=$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' "$log")
-cov=$(grep -m1 -oE 'cg_route=[0-9.]+%' "$log")
+cov=$(grep -m1 -oE 'fab_cov.cg_route samples=[0-9]+ pct=[0-9.]+' "$log" | sed 's/fab_cov.cg_route samples=[0-9]* pct=/cg_route=/; s/$/%/')
 case "$expect" in
   pass)
     if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log"; then

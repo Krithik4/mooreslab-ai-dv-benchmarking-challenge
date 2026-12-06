@@ -147,7 +147,7 @@ class fab_coverage extends uvm_component;
     cp_kind : coverpoint s_kind { bins idle = {0}; bins reads = {1}; bins writes = {2}; bins both = {3}; }
   endgroup
 
-  int unsigned n_sub, n_link, n_arb, n_reset;
+  int unsigned n_sub, n_link, n_arb, n_reset, n_s128, n_s256, n_s512, n_conv;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -170,14 +170,17 @@ class fab_coverage extends uvm_component;
       k4 = (end_off > 4096) ? 3 : (end_off == 4096) ? 0 : (end_off > 4096 - 64) ? 1 : 2;
     end
     case (dwb)
-      16: cg_shape_128.sample(t.burst, t.beats(), t.size, unal, k4);
-      32: cg_shape_256.sample(t.burst, t.beats(), t.size, unal, k4);
-      default: cg_shape_512.sample(t.burst, t.beats(), t.size, unal, k4);
+      16: begin n_s128++; cg_shape_128.sample(t.burst, t.beats(), t.size, unal, k4); end
+      32: begin n_s256++; cg_shape_256.sample(t.burst, t.beats(), t.size, unal, k4); end
+      default: begin n_s512++; cg_shape_512.sample(t.burst, t.beats(), t.size, unal, k4); end
     endcase
     cg_attr.sample(t.is_write, t.lock, t.prot, t.qos, t.cache[1]);
     if (t.is_write) foreach (t.strb[i]) if (t.strb[i] != fab_burst::lanes(
         fab_burst::beat_addr(t.addr, t.size, t.len, t.burst, i), t.size, dwb)) partial = 1;
-    if (dwb < MAX_SB) cg_convert.sample(t.port, merged, t.cache[1], (1 << t.size) == dwb, unal, t.is_write, partial);
+    if (dwb < MAX_SB) begin
+      n_conv++;
+      cg_convert.sample(t.port, merged, t.cache[1], (1 << t.size) == dwb, unal, t.is_write, partial);
+    end
     case (t.resp.size() ? t.resp[0] : 2'b00)
       2'b01: kind = 1;
       2'b10: kind = 2;
@@ -203,11 +206,23 @@ class fab_coverage extends uvm_component;
     cg_reset.sample(kind);
   endfunction
 
+  // One line per covergroup: FCOV <name> samples=<n> pct=<p> (this run only;
+  // the regression total comes from the merged database, `make cov-summary`).
+  function void fcov_line(string name, int unsigned n, real pct);
+    `uvm_info("FAB_COV", $sformatf("FCOV fab_cov.%s samples=%0d pct=%0.1f", name, n, pct), UVM_NONE)
+  endfunction
   function void report_phase(uvm_phase phase);
-    `uvm_info("FAB_COV", $sformatf("cg_route=%0.1f%% (%0d) cg_shape_128=%0.1f%% cg_shape_256=%0.1f%% cg_shape_512=%0.1f%% cg_attr=%0.1f%% cg_convert=%0.1f%% cg_resp=%0.1f%% cg_conc=%0.1f%% cg_id=%0.1f%% (%0d) cg_mgr=%0.1f%% cg_arb=%0.1f%% (%0d) cg_reset=%0.1f%% (%0d)",
-              cg_route.get_inst_coverage(), n_sub, cg_shape_128.get_inst_coverage(), cg_shape_256.get_inst_coverage(),
-              cg_shape_512.get_inst_coverage(), cg_attr.get_inst_coverage(), cg_convert.get_inst_coverage(),
-              cg_resp.get_inst_coverage(), cg_conc.get_inst_coverage(), cg_id.get_inst_coverage(), n_link,
-              cg_mgr.get_inst_coverage(), cg_arb.get_inst_coverage(), n_arb, cg_reset.get_inst_coverage(), n_reset), UVM_NONE)
+    fcov_line("cg_route", n_sub, cg_route.get_inst_coverage());
+    fcov_line("cg_shape_128", n_s128, cg_shape_128.get_inst_coverage());
+    fcov_line("cg_shape_256", n_s256, cg_shape_256.get_inst_coverage());
+    fcov_line("cg_shape_512", n_s512, cg_shape_512.get_inst_coverage());
+    fcov_line("cg_attr", n_sub, cg_attr.get_inst_coverage());
+    fcov_line("cg_convert", n_conv, cg_convert.get_inst_coverage());
+    fcov_line("cg_resp", n_sub, cg_resp.get_inst_coverage());
+    fcov_line("cg_conc", n_sub, cg_conc.get_inst_coverage());
+    fcov_line("cg_id", n_link, cg_id.get_inst_coverage());
+    fcov_line("cg_mgr", n_link, cg_mgr.get_inst_coverage());
+    fcov_line("cg_arb", n_arb, cg_arb.get_inst_coverage());
+    fcov_line("cg_reset", n_reset, cg_reset.get_inst_coverage());
   endfunction
 endclass
