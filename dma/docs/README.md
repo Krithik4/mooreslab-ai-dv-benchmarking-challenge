@@ -1,77 +1,136 @@
 # Multi-Channel DMA Controller
 
-Status (2026-12-04): baseline environment complete at DATA_W = 32 and 64. Five RTL
-defects are reproduced (`bugs.md`).
+Status (2026-12-05): second iteration complete at DATA_W = 32 and 64. Six RTL defects
+are reproduced (`bugs.md`), including DMA-BUG-006, found in this iteration.
 
-Documents: `testplan.md` (requirements DMA-REQ-001..014, checks, coverage,
-decisions D1–D9) and `bugs.md` (DMA-BUG-001..005, plus items checked and not reported).
+Documents:
+- `testplan.md`: requirements DMA-REQ-001..016 with their checks, coverage and tests;
+  the coverage plan and goals; decisions D1–D13.
+- `bugs.md`: DMA-BUG-001..006, and items checked but not reported.
+- `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run
 
-Setup, tool versions and the Verilator rules this environment follows are in
-`toolchain.md`. All commands run from `tb/`.
+All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
 | `make run TEST=dma_random_test SEED=7 [CFG=d32\|d64] [WAIVERS=...]` | one test; log in `build/<cfg>/<test>_s<seed>.log` |
-| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 9 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
+| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 13 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
+| `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
-| `make checkers` | 7 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make checkers` | 14 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 
 A run passes only if the exit code is 0 and the log contains "TEST PASSED".
-`WAIVERS` defaults to `+waive_DMA_BUG_001` (testplan D-table): it turns the
-DMA-BUG-001 address and destination-memory checks into counted warnings
-(`waived=` in the summary line) so the other checks stay active. The data that
-was written is still checked, in order, against the source (write-stream check).
-Regression transfers are at most 256 bytes because longer ones lose data
-(DMA-BUG-005); `dma_large_test` covers that case.
 
-## Results (2026-12-04)
+`WAIVERS` defaults to `+waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006`
+(testplan D9). Each waiver matches only the exact symptom of its defect and turns it into
+a counted warning (`waived00n=` in the summary line). Any other failure of the same check
+stays an error. Regression transfers stay within the 64-beat data FIFO because longer
+ones lose data (DMA-BUG-005); `dma_large_test` covers that case.
 
-All runs were made from the same code, in one batch (874 s).
+## Results (2026-12-05)
+
+Regression, coverage and known-bug results come from one batch. The checker run was
+made separately from the same code, after the batch was stopped for lack of host memory
+during its checker step.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (9 tests × d32/d64 × seeds 1, 7, 42, waiver on) | **54 runs, 0 failed** |
-| Checker efficacy | `make checkers` | **7/7 mutants detected by the intended checker** |
-| Known defects | `make known-bug` | all 5 reproductions fail with the expected signature (below) |
+| Regression | `make regress` (13 tests × d32/d64 × seeds 1, 7, 42, waivers on) | **78 runs, 0 failed** |
+| Functional coverage | `make cov-summary` | **100% of the bins of all 7 covergroups in both configurations**; 4 illegal bins defined, 0 hit |
+| Assertion covers | `make cov-summary` | **10/10 hit** in both configurations |
+| Known defects | `make known-bug` | all 6 reproductions fail with the expected signature (below) |
+| Checker efficacy | `make checkers` | **14/14 mutants detected by the intended checker** (637 s) |
 
-| Reproduction (no waiver, d32, seed 1) | Signature |
+Checked over the 78 regression runs:
+- **Transfers:** 1,934 transfers checked end to end (1,820 DONE, 114 ERROR), out of 2,116 started; the other 182 were dropped by a reset.
+- **Register reads:** 26,248 APB reads compared with the register model.
+- **Arbitration:** 250 grants with two or more contenders.
+- **Completion paths:**
+
+  | How the completion was seen | Count |
+  | --- | --- |
+  | `ch_irq` | 1,538 |
+  | `dma_irq` | 158 |
+  | next descriptor | 138 |
+  | STATUS poll | 58 |
+  | IRQ_STATUS poll | 42 |
+
+- **Waived symptoms:**
+
+  | Defect | Count |
+  | --- | --- |
+  | DMA-BUG-001 | 7,833 |
+  | DMA-BUG-002 | 174 |
+  | DMA-BUG-003 | 6 |
+  | DMA-BUG-006 | 110 |
+
+  Unwaived mismatches: 0.
+
+| Reproduction (d32, seed 1, without its own waiver) | Signature |
 | --- | --- |
-| `dma_block_test` | DMA-BUG-001 (AW address not advanced for an outstanding burst) |
-| `dma_partial_tail_test` | DMA-BUG-002 (strobe count exceeds the transfer length) |
-| `dma_zero_len_test` | DMA-BUG-003 (completion after the zero-length error) |
+| `dma_block_test` | DMA-BUG-001: `AW address 1003098c, expected 10030990 (ch 1): destination pointer not advanced for bursts without a response yet` |
+| `dma_partial_tail_test` | DMA-BUG-002: `W strobe on byte 6 of a 6-byte transfer (final partial beat written in full)` |
+| `dma_zero_len_test` | DMA-BUG-003: `a second completion (SEEN_CH_IRQ) for one zero-length start: DONE after the configuration error` |
 | `dma_reset_glitch_test` | `DMA_SB_MISMATCH` (DMA-BUG-004, asynchronous reset) |
-| `dma_large_test` | "read beats requested" (DMA-BUG-005, data lost past the FIFO) |
+| `dma_large_test` | DMA-BUG-005: `completed ... after 4008 of 4096 bytes were written and acknowledged` |
+| `dma_arb_test` | DMA-BUG-006: `service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 1 2 3` |
 
-Coverage per run (instance coverage; this tool does not merge runs), d32:
-- **`cg_reg`:** 80.8% in `dma_reg_test`.
-- **`cg_burst`:** 94.1–100% in `dma_block_test`.
-- **`cg_end`:** 90.9% in `dma_error_test`, which also has error=4, done=4.
-- **`cg_start`:** 61.0% in `dma_block_test`, and 56–59% in the random, multi-channel and sync tests.
+Assertion antecedents (`DMA_SVA_COVER`, `dma_random_test` seed 1):
 
-Uncovered `cg_start` bins are mostly lengths above 256 B, which are excluded from
-regression by DMA-BUG-005.
+| Antecedent | d32 | d64 |
+| --- | --- | --- |
+| ar_stall | 60 | 58 |
+| aw_stall | 137 | 132 |
+| w_stall | 898 | 857 |
+| wlast | 188 | 193 |
+| ar_while_outstanding | 84 | 76 |
+| aw_while_outstanding | 212 | 214 |
 
-Assertion antecedents (`DMA_SVA_COVER`, `dma_random_test` d32 seed 1): ar_stall=35,
-aw_stall=55, w_stall=223, ar_while_outstanding=12, aw_while_outstanding=121.
+Resets with bursts in flight are covered by `dma_reset_test`.
 
 | Mutant | Fault | Test | Caught by |
 | --- | --- | --- | --- |
-| M1 | read data corrupted into the FIFO | smoke | write-stream check (`DMA_SB_MISMATCH`) |
+| M1 | read data corrupted into the FIFO | smoke | write-stream check |
 | M2 | AXI read error not reported | error | CHANNEL_STATUS read vs model |
-| M3 | read bursts may cross 4 KB | block (directed page-end starts) | `a_ar_shape` |
+| M3 | read bursts may cross 4 KB | block | `a_ar_shape` |
 | M4 | WLAST on the wrong beat | block | W-beat check (`WLAST=`) |
 | M5 | LENGTH_BYTES not saturated | reg | APB read vs model |
 | M6 | CHANNEL_STATUS not read-to-clear | smoke | APB read vs model |
-| M7 | external sync ignored | sync | completion timeout ("never completed") |
+| M7 | external sync ignored | sync | completion check ("never completed") |
+| M8 | arbiter priority never rotates | arb | service-order check |
+| M9 | `ch_irq` ignores IRQ_ENABLE | irq | IRQ path check ("pulsed while IRQ_ENABLE=0") |
+| M10 | `dma_irq` ignores IRQ_ENABLE_MASK | irq | IRQ path check ("no masked-in channel") |
+| M11 | ERROR with ERR_CODE 0 | error | STATUS check (D5) |
+| M12 | START accepted with ENABLE=0 | reg | SYNC_LATCH read vs model (start latched) |
+| M13 | STATUS.BUSY never set | irq | BUSY check (D3) |
+| M14 | BREADY withheld | smoke | `a_bready_live` |
 
-The first `make checkers` run in this batch missed M2 and M3. M2 was caught only by the
-register read, not by the intended completion check. That check had compared the
-monitor's DONE/ERROR decode with itself, so it was removed; the outcome is now checked
-through the CHANNEL_STATUS read against the model. M3 missed because random offsets
-rarely reached a page end, so `dma_block_test` now adds directed transfers that start
-3–5 words before a 4 KB boundary. Both changes are in this batch's results.
+## Progress log
+
+- **2026-12-04: baseline.**
+  - 9 tests, 54 regression runs, 7/7 mutants.
+  - DMA-BUG-001..005.
+  - Coverage per run only.
+- **2026-12-05: second iteration.** This addresses the review of the first entry.
+  - **Stimulus:**
+    - APB: back-to-back transfers, aborted cleanly on reset.
+    - AXI memory: back-to-back bursts; early WREADY; errors on any beat with the worst BRESP; drops everything on reset.
+    - Same-cycle `ch_sync_i` starts, to create contention.
+  - **Scoreboard:**
+    - Expected addresses advance from the programmed pointer, not from the observed one.
+    - Round-robin service-order model.
+    - IRQ path checks (IRQ_ENABLE=0, IRQ_ENABLE_MASK, `dma_irq`).
+    - Completion accepted only after all responses.
+    - SYNC_LATCH and BUSY compared where the spec makes them certain.
+    - Write-queue drain at end of test.
+    - Narrower waivers.
+  - **Assertions:** WLAST and beat count, one descriptor at a time, R/B IDs, BREADY and W liveness, VALIDs low in reset.
+  - **Coverage:** seven covergroups, merged across runs, with temporal, concurrency, reset and interrupt-configuration bins.
+  - **New tests:** `dma_irq_test`, `dma_arb_test`, `dma_reset_test`; negative register accesses; error injection on any burst with recovery.
+  - **New bug:** DMA-BUG-006.
+  - **Mutants:** seven added. A first M11 (completion without the `wr_out_bursts` term) turned out to be equivalent, because completion also waits for the remaining length, which only reaches 0 on the last B. It was replaced by a zero-ERR_CODE mutant.
 
 ## Supplied inputs (expected in `../ref/`, not included)
 
@@ -89,23 +148,13 @@ rarely reached a page end, so `dma_block_test` now adds directed transfers that 
 License: the archive has no license file. The MAS is marked "Internal Use Only" and the
 ARM PDFs carry proprietary notices. Don't redistribute them.
 
-The ARM protocol PDFs are not yet read in full.
+## Spec ambiguities
 
-## Spec ambiguities noted on first read
-
-- The MAS is "abstracted from RTL" (§1, revision history) and leaves register bit
-  layouts "implementation-defined" (§11.2). Only the IP-XACT XML gives bit fields,
-  a 0x100 channel stride, and a global block at 0xF00.
-- Status semantics conflict. The MAS (§8.1, site text) says DONE/ERROR are "sticky".
-  The XML says CHANNEL_STATUS DONE/ERROR are read-to-clear, and IRQ_STATUS reads clear
-  "back to the current live IRQ state".
-- START appears twice: CHANNEL_CONTROL bit 4 and SYNC_LATCH bit 0 write-one (XML only).
-- LENGTH_BYTES saturates above 1,048,576 (XML only). The MAS calls the block cap
-  "implementation-defined". Packet-mode semantics are only "packet-aligned operation
-  based on the AXI data bus granularity" (§6.1).
-- Error codes: ERR_CODE is 8 bits, but its values aren't enumerated. Zero length
-  is the only named configuration error.
-- The base MAS references AXI4 and the addendum adds IDs, but the supplied AXI PDF
-  is v1.0 (2004).
-- The addendum says one descriptor executes at a time and all outstanding
-  transactions share one ID.
+All are recorded with their decisions in `testplan.md` (D1–D13). The main ones:
+- The MAS leaves register bit layouts "implementation-defined" (§11.2). Only the IP-XACT XML gives bit fields, a 0x100 channel stride, and a global block at 0xF00.
+- DONE/ERROR are "sticky" in the MAS (§8.1), but read-to-clear in the XML.
+- START appears twice: CHANNEL_CONTROL bit 4, and SYNC_LATCH bit 0 write-one (XML only).
+- ERR_CODE values are not enumerated.
+- MAX_BURST_BEATS has no value in the MAS.
+- `dma_irq` is a pulse per completion, not a level (D10).
+- The supplied AXI PDF is v1.0 (2004), while the MAS references AXI4.
