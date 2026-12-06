@@ -45,7 +45,7 @@ TESTS   ?= brg_smoke_test brg_csr_test brg_apb_rw_test brg_partial_write_test br
 # d64 regression they are listed as N/A, not run and not counted as passes.
 D32_ONLY ?= brg_csr_test brg_error_test brg_timeout_test brg_timeout_max_test brg_reset_csr_test
 
-.PHONY: build run regress known-bug checkers cov-summary clean
+.PHONY: evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -80,3 +80,8 @@ cov-summary:
 
 clean:
 	rm -rf $(BUILD)
+
+# Regenerate ../docs/results/ from real runs (regress, cov-summary, known-bug,
+# checkers). STEPS="regress cov" runs a subset.
+evidence:
+	@scripts/evidence.sh $(STEPS)

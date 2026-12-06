@@ -42,7 +42,7 @@ TESTS   ?= dma_smoke_test dma_reg_test dma_block_test dma_packet_test dma_multi_
            dma_sync_test dma_error_test dma_irq_test dma_arb_test dma_reset_test dma_stress_test \
            dma_random_test dma_zero_len_test
 
-.PHONY: build run regress known-bug checkers cov-summary clean
+.PHONY: evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -78,3 +78,8 @@ cov-summary:
 
 clean:
 	rm -rf $(BUILD)
+
+# Regenerate ../docs/results/ from real runs (regress, cov-summary, known-bug,
+# checkers). STEPS="regress cov" runs a subset.
+evidence:
+	@scripts/evidence.sh $(STEPS)

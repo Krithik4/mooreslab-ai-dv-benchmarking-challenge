@@ -40,7 +40,7 @@ WAIVERS ?= +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_B
 TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_ordering_test \
            fab_outstanding_test fab_exclusive_test fab_reset_test fab_perf_test fab_fairness_test fab_random_test fab_recovery_test
 
-.PHONY: build run regress known-bug checkers cov-summary clean
+.PHONY: evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.v) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -73,3 +73,8 @@ cov-summary:
 
 clean:
 	rm -rf $(BUILD)
+
+# Regenerate ../docs/results/ from real runs (regress, cov-summary, known-bug,
+# checkers). STEPS="regress cov" runs a subset.
+evidence:
+	@scripts/evidence.sh $(STEPS)

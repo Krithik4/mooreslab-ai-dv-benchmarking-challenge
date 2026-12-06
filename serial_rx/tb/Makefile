@@ -40,7 +40,7 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_all_bytes
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
            srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
-.PHONY: build run regress known-bug cov-summary checkers clean
+.PHONY: evidence build run regress known-bug cov-summary checkers clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -72,3 +72,8 @@ checkers:
 
 clean:
 	rm -rf $(BUILD)
+
+# Regenerate ../docs/results/ from real runs (regress, cov-summary, known-bug,
+# checkers). STEPS="regress cov" runs a subset.
+evidence:
+	@scripts/evidence.sh $(STEPS)

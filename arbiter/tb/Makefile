@@ -61,7 +61,7 @@ TESTS   ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_weights_
            wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test wrr_reset_test \
            wrr_random_test wrr_refill_update_test
 
-.PHONY: build run regress known-bug cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
+.PHONY: evidence build run regress known-bug cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
 
 # ------------------------------------------------------------------ build/run
@@ -160,3 +160,8 @@ probe-uvm:
 	$(call expect_pass,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES,$(BUILD)/probe/uvm.pass.log)
 	$(call expect_fail,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +BAD,$(BUILD)/probe/uvm.bad.log)
 	$(call expect_fail,$(BUILD)/probe/uvm/Vprobe_uvm,+UVM_NO_RELNOTES +FATAL,$(BUILD)/probe/uvm.fatal.log)
+
+# Regenerate ../docs/results/ from real runs (regress, cov-summary, known-bug,
+# checkers). STEPS="regress cov" runs a subset.
+evidence:
+	@scripts/evidence.sh $(STEPS)
