@@ -90,8 +90,17 @@ project rules.
   (`serial_rx/docs/README.md`, progress). Regression 39/39 plus the tracked
   SRX-BUG-001 failure; merged coverage 100% (418/418 bins, 0 illegal hits, 14/14
   cover properties); 9/9 mutants caught; SRX-BUG-001 fix check 3/3.
-- Next: arbiter third iteration from its round-2 card; then resubmit serial and
-  arbiter (user) when their entry slots reopen.
+- **Arbiter third iteration (2026-12-06):** every round-2 card finding addressed
+  (`arbiter/docs/README.md`, progress). Regression 132/132 over 6 builds; merged
+  coverage 100% on every build with 0 stale-run key clashes; 10/10 mutants caught;
+  `badcw` and `badn` rejected.
+- **Coverage merge fix (2026-12-06, arbiter and serial):** `.dat` files left from an
+  older build were merged and overwrote live bins (found as false holes on the
+  arbiter). `regress.sh` now deletes old `.dat` files, and `cov_merge.py` sums
+  counts and reports key clashes. Bridge, DMA and fabric use the same script and
+  have not been rechecked yet.
+- Next: resubmit serial and arbiter (user) when their entry slots reopen; then
+  recheck the bridge, DMA and fabric coverage merges.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

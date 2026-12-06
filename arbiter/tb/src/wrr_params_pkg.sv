@@ -1,6 +1,7 @@
 // Build-time configuration of the arbiter under test. One simulator build per
 // configuration; the Makefile passes the values as defines (see CONFIGS there).
-// MAS §15: N is a power of 2 (4..64), PRIORITY_W default 4, CREDIT_W default 8.
+// MAS §15: N is a power of 2; §12.4/§19 bound the size, so builds use N = 4..128
+// (testplan D9). PRIORITY_W default 4, CREDIT_W default 8.
 `ifndef WRR_N
   `define WRR_N 32
 `endif

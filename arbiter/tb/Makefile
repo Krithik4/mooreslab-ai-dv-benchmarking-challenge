@@ -4,7 +4,7 @@
 #   make run      TEST=wrr_smoke_test [SEED=1] [CFG=default] [TRACE=1]
 #   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n64 n128 pw2 pw6"]
 #   make known-bug                                 expected-defect reproduction
-#   make cfg-check                                 illegal CREDIT_W must be rejected
+#   make cfg-check                                 illegal CREDIT_W and N must be rejected
 #   make cov-summary                               coverage merged over all runs, per config, with holes
 #   make checkers                                  mutation / checker-efficacy runs
 #   make probe                                     toolchain probe
@@ -40,6 +40,8 @@ CFG_DEFS_pw2     := +define+WRR_N=8  +define+WRR_PRIORITY_W=2 +define+WRR_CREDIT
 CFG_DEFS_pw6     := +define+WRR_N=16 +define+WRR_PRIORITY_W=6 +define+WRR_CREDIT_W=7
 # Illegal on purpose: refill 16 does not fit 4 bits. Only used by cfg-check.
 CFG_DEFS_badcw   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4
+# Illegal on purpose: N=12 is not a power of 2 (MAS §15). Only used by cfg-check.
+CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 
 TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
@@ -57,9 +59,11 @@ SEED    ?= 1
 SEEDS   ?= 1 7 42
 CFGS    ?= default n4 n64 n128 pw2 pw6
 # The regression excludes the expected-defect test (see make known-bug).
-TESTS   ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_weights_test \
-           wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test wrr_reset_test \
-           wrr_random_test wrr_refill_update_test
+# Directed tests draw nothing from the seed (identical results on every seed),
+# so they run once per configuration (seed 1); the others run on every seed.
+DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_update_test
+TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
+           wrr_reset_test wrr_random_test
 
 .PHONY: evidence build run regress known-bug cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
@@ -81,7 +85,7 @@ run: build
 	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
 
 regress:
-	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)"
+	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(DTESTS)"
 
 # The RTL's asynchronous reset (bugs.md ARB-BUG-001) must fail the glitch test
 # with a scoreboard mismatch; a pass or any other failure is reported.
@@ -89,10 +93,13 @@ known-bug:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/run_test.sh $(BUILD)/default wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH
 
-# MAS §15: a CREDIT_W too narrow for MAX_PRIO + 1 must be reported (WRR_CFG).
+# MAS §15: a CREDIT_W too narrow for MAX_PRIO + 1, and an N that is not a
+# power of 2, must each be reported (WRR_CFG).
 cfg-check:
 	@$(MAKE) --no-print-directory build CFG=badcw
 	@scripts/run_test.sh $(BUILD)/badcw wrr_smoke_test 1 fail:WRR_CFG
+	@$(MAKE) --no-print-directory build CFG=badn
+	@scripts/run_test.sh $(BUILD)/badn wrr_smoke_test 1 fail:WRR_CFG
 
 cov-summary:
 	@python3 -I scripts/cov_merge.py $(BUILD)

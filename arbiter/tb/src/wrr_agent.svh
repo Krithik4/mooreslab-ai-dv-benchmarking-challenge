@@ -3,6 +3,10 @@
 class wrr_driver extends uvm_driver #(wrr_stim_item);
   `uvm_component_utils(wrr_driver)
   virtual wrr_if vif;
+  // Cycles with no pending item. The driver then drives a defined idle cycle:
+  // no weight update and ack low; req and rst keep their last values, so a
+  // gap in the stimulus never invents a request change or a reset edge.
+  longint unsigned n_idle_cycles;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -15,6 +19,10 @@ class wrr_driver extends uvm_driver #(wrr_stim_item);
     vif = cfg.vif;
   endfunction
 
+  function void report_phase(uvm_phase phase);
+    `uvm_info("WRR_DRV", $sformatf("idle_cycles_no_item=%0d", n_idle_cycles), UVM_LOW)
+  endfunction
+
   // One item per clock cycle (see the timing contract in wrr_if.sv).
   task run_phase(uvm_phase phase);
     vif.rst = 1'b1;
@@ -24,7 +32,23 @@ class wrr_driver extends uvm_driver #(wrr_stim_item);
     vif.drv_cb.prio_id  <= '0;
     vif.drv_cb.prio     <= '0;
     forever begin
-      seq_item_port.get_next_item(req);
+      // An item that a sequence posts at any time before the next rising
+      // edge (sequence start-up takes a few delta cycles) is driven at that
+      // edge, exactly as with a blocking get. The retries run at most 4 ns
+      // after the falling edge, so they end before the rising edge.
+      seq_item_port.try_next_item(req);
+      for (int k = 0; k < 4 && req == null; k++) begin
+        #1ns;
+        seq_item_port.try_next_item(req);
+      end
+      if (req == null) begin
+        @(vif.drv_cb);
+        vif.drv_cb.prio_upt <= 1'b0;
+        @(negedge vif.clk);
+        vif.ack = 1'b0;
+        n_idle_cycles++;
+        continue;
+      end
       @(vif.drv_cb);
       vif.drv_cb.req      <= req.req_vec;
       vif.drv_cb.prio_upt <= req.upt;

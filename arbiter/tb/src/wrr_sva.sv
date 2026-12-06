@@ -50,6 +50,17 @@ module wrr_sva #(
   // ------------------------------------------------------ helper signals
   // Packed copy of the credit array, so $stable applies to it.
   logic [N*CREDIT_W-1:0]   credit_vec;
+  // Packed copy of the weight array, so a_reset_values can pass the whole
+  // state to state_is_reset() as sampled arguments.
+  logic [N*PRIORITY_W-1:0] prio_vec;
+  // Slices of the packed copies, for failure messages that print the value
+  // before the edge ($past works on the packed copies only in this tool).
+  function automatic logic [CREDIT_W-1:0] credit_at(logic [N*CREDIT_W-1:0] cv, int unsigned idx);
+    return cv[idx*CREDIT_W +: CREDIT_W];
+  endfunction
+  function automatic logic [PRIORITY_W-1:0] prio_at(logic [N*PRIORITY_W-1:0] pv, int unsigned idx);
+    return pv[idx*PRIORITY_W +: PRIORITY_W];
+  endfunction
   // Expected winner from the visible state (MAS §6.3): first i, scanning
   // from pointer_r, with req[i] && credit_r[i] != 0.
   logic                    exp_found;
@@ -58,6 +69,7 @@ module wrr_sva #(
   always_comb begin
     for (int i = 0; i < N; i++) begin
       credit_vec[i*CREDIT_W +: CREDIT_W]     = credit_r[i];
+      prio_vec[i*PRIORITY_W +: PRIORITY_W]   = prio_reg[i];
     end
     exp_found = 1'b0;
     exp_idx   = '0;
@@ -128,8 +140,9 @@ module wrr_sva #(
       |-> ##1 (rst || ((credit_r[g] == c - 1'b1) && (pointer_r == ID_BITS'((32'(g) + 1) % N))));
   endproperty
   a_consume: assert property (p_consume)
-    else sva_fail($sformatf("%m: after consuming id %0d: credit=%0d pointer_r=%0d",
-                            $past(gnt_id), credit_r[$past(gnt_id)], $sampled(pointer_r)));
+    else sva_fail($sformatf("%m: after consuming id %0d: credit=%0d pointer_r=%0d, expected credit=%0d pointer_r=%0d",
+                            $past(gnt_id), credit_r[$past(gnt_id)], $sampled(pointer_r),
+                            credit_at($past(credit_vec), $past(gnt_id)) - 1'b1, (32'($past(gnt_id)) + 1) % N));
 
   for (genvar i = 0; i < N; i++) begin : g_state
     // ARB-REQ-005 frame condition: a consumed grant leaves every other credit unchanged.
@@ -139,8 +152,8 @@ module wrr_sva #(
         |-> ##1 (rst || credit_r[i] == c);
     endproperty
     a_consume_frame: assert property (p_consume_frame)
-      else sva_fail($sformatf("%m: credit[%0d] changed to %0d while id %0d was consumed",
-                              i, credit_r[i], $past(gnt_id)));
+      else sva_fail($sformatf("%m: credit[%0d] changed %0d -> %0d while id %0d was consumed",
+                              i, credit_at($past(credit_vec), i), $sampled(credit_r[i]), $past(gnt_id)));
 
     // ARB-REQ-007/010 (MAS §6.2, D4): a refill sets credit[i] = prio[i] + 1,
     // using a weight written in the same cycle.
@@ -150,8 +163,11 @@ module wrr_sva #(
         |-> ##1 (rst || credit_r[i] == CREDIT_W'(p) + 1'b1);
     endproperty
     a_refill: assert property (p_refill)
-      else sva_fail($sformatf("%m: credit[%0d]=%0d after refill, weight %0d",
-                              i, credit_r[i], prio_reg[i]));
+      else sva_fail($sformatf("%m: credit[%0d]=%0d after refill, expected %0d (weight %0d%s)",
+                              i, $sampled(credit_r[i]),
+                              32'(($past(prio_upt) && $past(prio_id) == ID_BITS'(i)) ? $past(prio) : prio_at($past(prio_vec), i)) + 1,
+                              ($past(prio_upt) && $past(prio_id) == ID_BITS'(i)) ? $past(prio) : prio_at($past(prio_vec), i),
+                              ($past(prio_upt) && $past(prio_id) == ID_BITS'(i)) ? ", written in the refill cycle" : ""));
 
     // ARB-REQ-009/012/013 frame condition: a weight changes only through
     // prio_upt for that index, or through a reset sampled at an edge.
@@ -161,8 +177,8 @@ module wrr_sva #(
         |-> ##1 (rst || prio_reg[i] == p);
     endproperty
     a_prio_frame: assert property (p_prio_frame)
-      else sva_fail($sformatf("%m: prio_reg[%0d] changed to %0d without an update or a reset edge",
-                              i, prio_reg[i]));
+      else sva_fail($sformatf("%m: prio_reg[%0d] changed %0d -> %0d without an update or a reset edge",
+                              i, prio_at($past(prio_vec), i), $sampled(prio_reg[i])));
   end
 
   // D5 (MAS §6.3): a refill cycle does not move the pointer.
@@ -177,23 +193,36 @@ module wrr_sva #(
     @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 (rst || prio_reg[id] == v);
   endproperty
   a_prio_write: assert property (p_prio_write)
-    else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, written %0d", $past(prio_id), prio_reg[$past(prio_id)], $past(prio)));
+    else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, expected the written %0d", $past(prio_id), prio_reg[$past(prio_id)], $past(prio)));
 
-  // ARB-REQ-014/015 (MAS §16.1). Kept as the spec lists them; unfailable for
-  // power-of-2 N (see the initial check above), so they are documentation only.
+  // ARB-REQ-014/015 (MAS §16.1). DOCUMENTATION ONLY: kept because the spec
+  // lists them, but they cannot fail for a power-of-2 N (every ID_BITS-wide
+  // value is < N; the initial check above enforces the power of 2). They are
+  // not counted as checkers in the test plan, and no mutant targets them.
   a_pointer_range: assert property (@(posedge clk) !rst |-> 32'(pointer_r) < N)
     else sva_fail($sformatf("%m: pointer_r=%0d", $sampled(pointer_r)));
   a_prio_id_range: assert property (@(posedge clk) !rst && prio_upt |-> 32'(prio_id) < N)
     else sva_fail($sformatf("%m: prio_id=%0d", $sampled(prio_id)));
 
   // ARB-REQ-012 (MAS §10.3): state after a reset edge, whatever ack/prio_upt did.
-  function automatic bit state_is_reset();
+  // The state is passed in as arguments, so the property samples it in the
+  // Preponed region like any other operand (no read of live signals).
+  function automatic bit state_is_reset(logic [ID_BITS-1:0] ptr, logic [N*CREDIT_W-1:0] cv,
+                                        logic [N*PRIORITY_W-1:0] pv);
     for (int i = 0; i < N; i++)
-      if (credit_r[i] != CREDIT_W'(1) || prio_reg[i] != '0) return 0;
-    return pointer_r == '0;
+      if (cv[i*CREDIT_W +: CREDIT_W] != CREDIT_W'(1) || pv[i*PRIORITY_W +: PRIORITY_W] != '0) return 0;
+    return ptr == '0;
   endfunction
-  a_reset_values: assert property (@(posedge clk) rst |-> ##1 state_is_reset())
-    else sva_fail($sformatf("%m: state not at reset values after a reset edge (pointer_r=%0d)", $sampled(pointer_r)));
+  function automatic string first_non_reset(logic [N*CREDIT_W-1:0] cv, logic [N*PRIORITY_W-1:0] pv);
+    for (int i = 0; i < N; i++)
+      if (cv[i*CREDIT_W +: CREDIT_W] != CREDIT_W'(1) || pv[i*PRIORITY_W +: PRIORITY_W] != '0)
+        return $sformatf("credit[%0d]=%0d prio[%0d]=%0d", i, cv[i*CREDIT_W +: CREDIT_W],
+                         i, pv[i*PRIORITY_W +: PRIORITY_W]);
+    return "all credits 1, all weights 0";
+  endfunction
+  a_reset_values: assert property (@(posedge clk) rst |-> ##1 state_is_reset(pointer_r, credit_vec, prio_vec))
+    else sva_fail($sformatf("%m: state not at reset values after a reset edge: pointer_r=%0d (expected 0), %s",
+                            $sampled(pointer_r), first_non_reset($sampled(credit_vec), $sampled(prio_vec))));
 
   // ------------------------------------------------- antecedent coverage
   // Cover properties for the antecedents. Their action blocks are not

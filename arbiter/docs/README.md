@@ -1,14 +1,13 @@
 # Weighted Round Robin Arbiter
 
-Status (2026-12-05): second iteration complete. The first entry's scorecard
-findings are addressed: stronger assertions (selection, frame and reset rules with
-no `disable iff`), a richer coverage model (temporal, reset and update-kind bins,
-illegal bins), per-test pass criteria in the plan, and coverage merged across the
-regression. The regression, the checker mutation runs, the configuration check and
-the known-bug reproduction all pass, and merged coverage is 100% on every legal build.
+Status (2026-12-06): third iteration complete, from the round-2 scorecard (92.4%).
+The regression, the checker mutation runs, both configuration checks and the
+known-bug reproduction all pass, and merged coverage is 100% on every legal build.
+Changes in this iteration are listed under "Progress" at the end.
 
-Documents: `testplan.md` (requirements, per-test table, coverage closure, decisions
-D1–D10), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
+Documents: `testplan.md` (requirements, per-test table with spec sections, coverage
+and last result, §12 performance figures, coverage closure, decisions D1–D10, formal
+deviations FD-1..3, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
 Verilator rules).
 
 ## How to run
@@ -19,10 +18,10 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | Command | What it does |
 | --- | --- |
 | `make run TEST=wrr_random_test SEED=7 [CFG=default] [TRACE=1]` | one test; log in `build/<cfg>/<test>_s<seed>.log`, coverage in `build/<cfg>/<test>_s<seed>.dat`, VCD in `build/<cfg>/wave.vcd` |
-| `make regress [CFGS=...] [TESTS=...] [SEEDS="1 7 42"]` | every config × test × seed; nonzero exit on any failure |
-| `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, illegal-bin hits and cover properties |
+| `make regress [CFGS=...] [TESTS=...] [DTESTS=...] [SEEDS="1 7 42"]` | every config × random test × seed, plus every directed test once (seed 1); deletes the config's old `.dat` files first; nonzero exit on any failure |
+| `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, key clashes (bins from a stale build), illegal-bin hits and cover properties |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
-| `make cfg-check` | the illegal build `badcw` (CREDIT_W too narrow for MAX_PRIO+1) must be rejected with `WRR_CFG` |
+| `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check and checkers in that order and writes their output to `docs/results/` (below) |
 | `make probe` | toolchain probe |
@@ -42,13 +41,14 @@ Configurations (MAS §15, D9):
 | `pw2` | 8 | 2 | 3 | narrowest legal credit width |
 | `pw6` | 16 | 6 | 7 | wide weights (0..63), narrowest legal credit width |
 | `badcw` | 8 | 4 | 4 | illegal on purpose, `cfg-check` only |
+| `badn` | 12 | 4 | 8 | illegal on purpose (N not a power of 2), `cfg-check` only |
 
 Each run passes only if the exit code is 0, the log contains "TEST PASSED", and the
 scoreboard compared at least the test's minimum number of cycles (`testplan.md`).
 The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
 drops those lines (`RTL: ...`) from the saved log.
 
-## Results (2026-12-05)
+## Results (2026-12-06)
 
 All results come from one `make evidence` run on the final code (builds with
 `JOBS=4`). Its captured output is in `docs/results/`, and every number below can be
@@ -57,39 +57,40 @@ checked there:
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS/FAIL line per config × test × seed, with the scoreboard summary |
-| `results/runs.txt` | from each of the 180 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, final UVM error/warning counts |
-| `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, illegal bins, cover properties |
+| `results/runs.txt` | from each of the 132 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
+| `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, key clashes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
-| `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` build rejected |
+| `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` and `badn` builds rejected |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Result |
 | --- | --- |
-| Regression (6 configs × 10 tests × seeds 1, 7, 42) | **180 runs, 0 failed**; 516,870 cycles compared by the scoreboard, 0 mismatches |
+| Regression (6 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **132 runs, 0 failed**; 504,234 cycles compared by the scoreboard, 0 mismatches |
 | Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001); the frame assertions also fire |
-| Illegal configuration | `badcw` build fails `wrr_smoke_test` with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`, as expected |
+| Illegal configurations | `badcw` fails with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`; `badn` stops at time 0 with `WRR_CFG ... N=12 is not a power of 2` |
+| Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 30 runs of each configuration (`make cov-summary`):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`):
 
-| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Illegal bins hit | Cover properties |
-| --- | --- | --- | --- | --- | --- | --- |
-| default | 51/51 | 52/52 | 18/18 | 6/6 | 0 of 2 | 12/12 |
-| n4 | 51/51 | 24/24 | 18/18 | 6/6 | 0 of 2 | 12/12 |
-| n64 | 51/51 | 84/84 | 18/18 | 6/6 | 0 of 2 | 12/12 |
-| n128 | 51/51 | 148/148 | 18/18 | 6/6 | 0 of 2 | 12/12 |
-| pw2 | 51/51 | 28/28 | 18/18 | 6/6 | 0 of 2 | 12/12 |
-| pw6 | 51/51 | 36/36 | 18/18 | 6/6 | 0 of 2 | 12/12 |
+| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Key clashes | Illegal bins hit | Cover properties |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| default | 71/71 | 69/69 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| n4 | 71/71 | 41/41 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| n64 | 71/71 | 101/101 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| n128 | 71/71 | 165/165 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| pw2 | 71/71 | 45/45 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| pw6 | 71/71 | 53/53 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
 
 Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
 a single requestor (all configs; new segment in `wrr_ack_stall_test`), and an update
 to weight 0 in a refill cycle (`n64`; new case in `wrr_refill_update_test`).
 
 Assertion antecedents reached (`WRR_SVA_COVER`, default config, `wrr_random_test`
-seeds 1 / 7 / 42): refill_with_req 8 / 12 / 8, stall 1136 / 962 / 993,
-consume 2354 / 2583 / 2625, ack_without_grant 19 / 25 / 27, pointer_wrap 223 / 240 / 259.
+seeds 1 / 7 / 42): refill_with_req 7 / 12 / 8, stall 1139 / 962 / 993,
+consume 2352 / 2583 / 2625, ack_without_grant 17 / 25 / 27, pointer_wrap 222 / 240 / 259.
 The reset antecedents are reached in `wrr_reset_test` (seed 1: reset_with_req 10,
-reset_with_ack 10, reset_with_upt 11).
+reset_with_ack 6, reset_with_upt 7).
 
 Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own `+bug` path):
 
@@ -220,3 +221,14 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
 - Document control: the MAS is dated 2025-04-22, but its revision table lists v1.2
   on 2025-04-28. The §4.3 file names (`wrr_*.sv`) don't match the single supplied
   RTL file.
+
+## Progress
+
+- **2026-12-06, third iteration** (round-2 scorecard, 92.4%):
+  - Test plan: formal deviations FD-1..3 for the spec conflicts (D1, D2, D5); a table of the §12 performance figures, each checked or excluded with the reason; Spec § / Coverage / Last regression columns in the test table; the requirements table is the exact inverse of each test's `reqs()`; ARB-REQ-014/015 marked documentation only.
+  - Assertions: `a_reset_values` takes the state as sampled arguments; failure messages print the expected values (`$past` of packed copies).
+  - Coverage: how a stall ends (ack, withdrawn, preempted, reset); illegal bins for a round-quota overrun and for `gnt_id` not naming the `gnt_w` bit; scan skip distance; update in the middle of a quota; update kind × value and weight × wait crosses; an intent comment on every coverpoint.
+  - Driver: a defined idle cycle when no item is pending (no update, `ack` low), counted.
+  - Tests: directed tests run once per build; every test prints its requirement list.
+  - `cfg-check`: new `badn` build (N = 12).
+  - Coverage merge integrity: see `testplan.md`, coverage closure.

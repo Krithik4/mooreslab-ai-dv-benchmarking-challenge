@@ -24,8 +24,9 @@ debug-visible state and the §16.1 assertion list, and the §17 example scenario
 
 Out of scope, with reason:
 - ECC, parity, security and safety features: §13 states the block has none.
-- Performance and scaling figures (§12): synthesis and timing properties, not
-  observable in an RTL simulation. Fairness over a round (ARB-REQ-011) is checked.
+- Performance figures that are synthesis or timing properties (§12.3, §12.4
+  efficiency, §4.4 critical path): not observable in an RTL simulation. Each §12
+  figure is listed with its status in "Performance figures" below.
 - X/Z propagation and the RTL's `#2` output delay: see Known gaps and D8.
 - Integration-level checks that §16.2 assigns to the integrator (for example an
   illegal-ack monitor); ack without a grant is driven as legal stimulus (D7).
@@ -40,8 +41,9 @@ How each requirement is closed:
 3. Covergroups sampled from the pins measure that each rule, corner and
    combination was actually exercised; closure is judged on the merged regression.
 4. Directed tests pin down the spec examples and corners; constrained-random tests
-   (knobs solved by `randomize()`) explore the rest; every test runs on every legal
-   build and three seeds.
+   (knobs solved by `randomize()`) explore the rest. Every test runs on every legal
+   build; the random tests on three seeds, the directed tests (which draw nothing
+   from the seed) once.
 5. Checker efficacy is demonstrated, not assumed: `make checkers` injects 10 RTL
    faults and each must be caught by its intended checker; the RTL defect
    ARB-BUG-001 has its own failing reproduction (`make known-bug`).
@@ -60,28 +62,33 @@ How each requirement is closed:
 
 ## Requirements and traceability
 
-Test names are the UVM test classes in `tb/src/wrr_tests.svh`; "all" means every test in the regression list.
+Test names are the UVM test classes in `tb/src/wrr_tests.svh`, without the `wrr_`
+prefix and `_test` suffix. The Tests column lists exactly the tests whose `reqs()`
+list (printed in every log as `requirements ARB-REQ ...`) includes the requirement,
+so this table and the Requirements column of the test list are each other's
+inverse. Every assertion and the scoreboard run in every test; the column names
+the tests designed to exercise the requirement.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARB-REQ-001 | P1 | `gnt_w` is one-hot or zero; `gnt_id` encodes the granted index | §5, §7.2, §16.1 | `a_gnt_onehot0`, `a_gnt_id_match`; SB compares both | `cp_gnt_pop` (illegal_bins `multi`) | all |
-| ARB-REQ-002 | P1 | Only a requesting requestor with nonzero credit is granted; someone eligible is always granted | §6.3 | `a_gnt_to_requestor`, `a_gnt_has_credit`, `a_select`; SB | `cp_gnt_to_idle` (illegal_bins), `x_req_event` | all |
-| ARB-REQ-003 | P1 | Scan from the round-robin pointer; first `req && credit>0` wins | §6.3, §7.1 | `a_select`; SB (model `select`) | `cp_id`, `cp_wrap`, `c_pointer_wrap` | `wrr_smoke_test`, `wrr_weights_test`, `wrr_random_test`, `wrr_req_churn_test` |
-| ARB-REQ-004 | P1 | A consumed grant moves the pointer to winner+1 mod N | §6.3 | `a_consume`; SB | `cp_wrap` | all traffic tests |
-| ARB-REQ-005 | P1 | Credit decrements by 1, for the winner only, on ack | §6.2 | `a_consume`, `a_consume_frame[i]`; SB | `cp_event.grant_ack`, `c_consume` | all traffic tests |
-| ARB-REQ-006 | P1 | Without ack the grant is held and the state is unchanged (D3) | §6.2, §5 (`ack`) | `a_hold_without_ack`, `a_state_frozen_without_ack`; SB | `cp_event.grant_stall`, `cp_stall_len`, `x_stall_len_pop`, `c_stall`, `c_stall_req_stable` | `wrr_ack_stall_test`, `wrr_req_churn_test`, `wrr_random_test`, `wrr_spec_scenario_test` |
-| ARB-REQ-007 | P1 | No eligible requestor: every credit := prio+1; the pointer does not move (D5) | §6.2, §6.3, §7.1, §8.2 | `a_refill[i]`, `a_refill_pointer`; SB | `cp_event.nogrant_refill`/`nogrant_idle`, `c_refill_with_req` | all |
-| ARB-REQ-008 | P2 | Progress: a refill cycle is followed by a grant if anyone requests | §9.2, §12.2, §16.1 | `a_progress_after_refill`; SB | `c_refill_with_req`, `cp_wait_len` | all |
-| ARB-REQ-009 | P2 | `prio_upt` writes `prio` into `prio_reg[prio_id]`; nothing else changes a weight except a reset edge | §6.1 | `a_prio_write`, `a_prio_frame[i]`; SB via later grants | `cp_upt_val`, `cp_upt_id`, `c_prio_write` | `wrr_prio_update_test`, `wrr_random_test`, `wrr_spec_scenario_test`, `wrr_weights_test` |
-| ARB-REQ-010 | P2 | Updates are allowed at any time, including with ack; a same-cycle update feeds that cycle's refill (D4) | §5, §6.1, §11.1 | `a_refill[i]`; SB (`wrr_refill_update_test` makes it visible in the grant order) | `x_upt_event`, `cp_upt_kind`, `c_upt_with_ack`, `c_upt_in_refill` | `wrr_prio_update_test`, `wrr_refill_update_test`, `wrr_spec_scenario_test` |
-| ARB-REQ-011 | P1 | Weighted share: per round each continuous requestor gets weight+1 grants | §6.2, §14.2 | SB (exact grant sequence) | `cp_quota_complete`, `cp_weight`, `x_id_weight` | `wrr_weights_test`, `wrr_refill_update_test` |
-| ARB-REQ-012 | P1 | Reset: prio=0, credit=1, pointer=0, whatever `req`/`ack`/`prio_upt` do during reset | §10.2, §10.3 | `a_reset_values`; model reset | `cg_reset` (traffic, ack, update, programmed weights), `c_reset_with_*` | `wrr_reset_test`, all (initial reset) |
-| ARB-REQ-013 | P1 | Reset is synchronous: a pulse between edges has no effect | §5, §10.2 | SB; `a_prio_frame`, `a_consume_frame`, `a_consume` (no property uses an asynchronous `disable iff`) | (directed) | `wrr_reset_glitch_test` (**fails: ARB-BUG-001**) |
-| ARB-REQ-014 | P3 | `pointer_r < N` | §16.1 | `a_pointer_range` | n/a | all |
-| ARB-REQ-015 | P3 | `prio_id < N` when updating (input legality) | §16.1 | `a_prio_id_range` | n/a | all |
-| ARB-REQ-016 | P1 | Grant is combinational, in the same cycle as the request | §5, §9.1, §9.2 | SB samples request and grant of the same cycle; `a_select` | `cp_event`, `cp_wait_len.wait_0` | all |
-| ARB-REQ-017 | P2 | Parameterization: N a power of 2; CREDIT_W holds prio+1 | §3, §12.4, §15, §19 | builds below; SB config check (`WRR_CFG`); SVA power-of-2 check | `cp_id` per build | regression; `make cfg-check` |
-| ARB-REQ-018 | P2 | Zero weight still gets one grant per round (D2) | §6.2 formula | SB | `cp_weight.zero`, `cp_quota_complete.zero` | `wrr_weights_test`, `wrr_random_test` |
+| ARB-REQ-001 | P1 | `gnt_w` is one-hot or zero; `gnt_id` encodes the granted index | §5, §7.2, §16.1 | `a_gnt_onehot0`, `a_gnt_id_match`; SB compares both | `cp_gnt_pop` (illegal_bins `multi`), `cp_id_match` (illegal_bins `id_mismatch`) | smoke, random |
+| ARB-REQ-002 | P1 | Only a requesting requestor with nonzero credit is granted; someone eligible is always granted | §6.3 | `a_gnt_to_requestor`, `a_gnt_has_credit`, `a_select`; SB | `cp_gnt_to_idle` (illegal_bins), `x_req_event` | smoke, req_churn, random |
+| ARB-REQ-003 | P1 | Scan from the round-robin pointer; first `req && credit>0` wins | §6.3, §7.1 | `a_select`; SB (model `select`) | `cp_id`, `cp_wrap`, `cp_skip`, `c_pointer_wrap` | smoke, spec_scenario, weights, req_churn, random |
+| ARB-REQ-004 | P1 | A consumed grant moves the pointer to winner+1 mod N | §6.3 | `a_consume`; SB | `cp_wrap` | smoke, spec_scenario, random |
+| ARB-REQ-005 | P1 | Credit decrements by 1, for the winner only, on ack | §6.2 | `a_consume`, `a_consume_frame[i]`; SB | `cp_event.grant_ack`, `cp_quota_overrun` (illegal_bins `overrun`), `c_consume` | smoke, spec_scenario, random |
+| ARB-REQ-006 | P1 | Without ack the grant is held and the state is unchanged (D3) | §6.2, §5 (`ack`) | `a_hold_without_ack`, `a_state_frozen_without_ack`; SB | `cp_event.grant_stall`, `cp_stall_len`, `x_stall_len_pop`, `cp_stall_end`, `c_stall`, `c_stall_req_stable` | spec_scenario, ack_stall, req_churn, random |
+| ARB-REQ-007 | P1 | No eligible requestor: every credit := prio+1; the pointer does not move (D5) | §6.2, §6.3, §7.1, §8.2 | `a_refill[i]`, `a_refill_pointer`; SB | `cp_event.nogrant_refill`/`nogrant_idle`, `c_refill_with_req` | smoke, spec_scenario, random |
+| ARB-REQ-008 | P2 | Progress: a refill cycle is followed by a grant if anyone requests | §9.2, §12.2, §16.1 | `a_progress_after_refill`; SB | `c_refill_with_req`, `cp_wait_len` | smoke, random |
+| ARB-REQ-009 | P2 | `prio_upt` writes `prio` into `prio_reg[prio_id]`; nothing else changes a weight except a reset edge | §6.1 | `a_prio_write`, `a_prio_frame[i]`; SB via later grants | `cp_upt_val`, `cp_upt_id`, `c_prio_write` | spec_scenario, prio_update, random |
+| ARB-REQ-010 | P2 | Updates are allowed at any time, including with ack; a same-cycle update feeds that cycle's refill (D4) | §5, §6.1, §11.1 | `a_refill[i]`; SB (`wrr_refill_update_test` makes it visible in the grant order) | `x_upt_event`, `cp_upt_kind`, `x_upt_kind_val`, `cp_upt_mid_quota`, `c_upt_with_ack`, `c_upt_in_refill` | spec_scenario, prio_update, refill_update, random |
+| ARB-REQ-011 | P1 | Weighted share: per round each continuous requestor gets weight+1 grants | §6.2, §14.2 | SB (exact grant sequence) | `cp_quota_complete`, `cp_weight`, `x_id_weight`, `x_weight_wait` | weights, refill_update, random |
+| ARB-REQ-012 | P1 | Reset: prio=0, credit=1, pointer=0, whatever `req`/`ack`/`prio_upt` do during reset | §10.2, §10.3 | `a_reset_values`; model reset | `cg_reset` (traffic, ack, update, programmed weights), `c_reset_with_*` | spec_scenario, reset, random |
+| ARB-REQ-013 | P1 | Reset is synchronous: a pulse between edges has no effect | §5, §10.2 | SB; `a_prio_frame`, `a_consume_frame`, `a_consume` (no property uses an asynchronous `disable iff`) | (directed) | reset_glitch (**fails: ARB-BUG-001**) |
+| ARB-REQ-014 | P3 | `pointer_r < N` | §16.1 | `a_pointer_range` | n/a | random (not falsifiable, see below) |
+| ARB-REQ-015 | P3 | `prio_id < N` when updating (input legality) | §16.1 | `a_prio_id_range` | n/a | random (not falsifiable, see below) |
+| ARB-REQ-016 | P1 | Grant is combinational, in the same cycle as the request | §5, §9.1, §9.2 | SB samples request and grant of the same cycle; `a_select` | `cp_event`, `cp_wait_len.wait_0` | smoke, random |
+| ARB-REQ-017 | P2 | Parameterization: N a power of 2; CREDIT_W holds prio+1 | §3, §12.4, §15, §19 | builds below; SB config check (`WRR_CFG`); SVA power-of-2 check | `cp_id` per build | every build of the regression; `make cfg-check` (`badcw`, `badn`) |
+| ARB-REQ-018 | P2 | Zero weight still gets one grant per round (D2) | §6.2 formula | SB | `cp_weight.zero`, `cp_quota_complete.zero` | weights, refill_update, random |
 
 Priority: P1 is the core grant contract (a failure gives a wrong or missing grant);
 P2 is behaviour that is visible only in some traffic or builds; P3 is a sanity check
@@ -90,8 +97,21 @@ meet the sign-off criteria below.
 
 ARB-REQ-014 and ARB-REQ-015 cannot fail for a legal (power-of-2) N: `pointer_r` and
 `prio_id` are `$clog2(N)` bits wide, so every value is below N. The two assertions are
-kept because §16.1 lists them, but they are recorded as not falsifiable. The legal-N
-precondition itself is checked once at time 0 in `wrr_sva` (`WRR_CFG`, `$fatal`).
+kept because §16.1 lists them, but they are documentation only: they are not counted
+as checkers for sign-off, and no mutant targets them. The legal-N precondition that
+makes them true is itself checked at time 0 in `wrr_sva` (`WRR_CFG`, `$fatal`), and
+`make cfg-check` shows that check rejecting N = 12 (`badn`).
+
+## Performance figures (MAS §12, §9.2)
+
+| Figure | Status | How |
+| --- | --- | --- |
+| §12.1 one grant per cycle; input accepted every cycle | checked | `a_select` (a grant whenever someone is eligible, every cycle) and SB; back-to-back consumed grants in every traffic test (`cp_event.grant_ack` on consecutive cycles, `cp_wait_len.wait_0`) |
+| §12.2 / §9.2 latency 1 cycle (normal) | checked (ARB-REQ-016) | the grant is compared in the same cycle as the request; "1 cycle" is read as the stage-0 combinational grant of §9.1 |
+| §12.2 / §9.2 latency 2 cycles (credit refill) | checked (ARB-REQ-008) | `a_progress_after_refill`; `c_refill_with_req` |
+| §12.3 resources: N×4, N×8, log2(N) bits | excluded (synthesis) | the bound state has these widths (PRIORITY_W, CREDIT_W, ID_BITS), but storage cost is not a simulation property |
+| §12.4 "efficient up to N = 64", hierarchical WRR above | excluded (efficiency); function checked | N = 64 and N = 128 are built and pass the full regression (D9) |
+| §4.4 critical path < 1 ns at 1 GHz | excluded (timing) | not observable in RTL simulation |
 
 ## Configurations
 
@@ -104,35 +124,45 @@ precondition itself is checked once at time 0 in `wrr_sva` (`WRR_CFG`, `$fatal`)
 | `pw2` | 8 | 2 | 3 | narrowest weights, narrowest legal credit counter (refill 4 in 3 bits) |
 | `pw6` | 16 | 6 | 7 | wide weights 0..63, narrowest legal credit counter (refill 64 in 7 bits) |
 | `badcw` | 8 | 4 | 4 | illegal on purpose (refill 16 > 15): `make cfg-check` must fail with `WRR_CFG` |
+| `badn` | 12 | 4 | 8 | illegal on purpose (not a power of 2): `make cfg-check` must fail with `WRR_CFG` |
 
 ## Tests
 
-Every regression test runs on every legal build with seeds 1, 7 and 42. A run passes
+Every regression test runs on every legal build. The random tests run with seeds 1, 7
+and 42. The four directed tests (`model_selftest`, `smoke`, `spec_scenario`,
+`refill_update`) draw nothing from the seed and gave identical results on every seed,
+so they run once per build (seed 1); counting them three times would add no
+coverage. A run passes
 only if the simulator exits 0, the log contains `TEST PASSED`, there is no
 UVM_ERROR/UVM_FATAL (every assertion failure is a UVM_ERROR), no illegal bin was hit,
 and the scoreboard compared at least the minimum number of non-reset cycles listed
 (otherwise `WRR_SB_NOCHECK`).
 
-| Test | Type | Stimulus and knobs | Main checkers | Pass/fail | Requirements | Min. compared cycles |
-| --- | --- | --- | --- | --- | --- | --- |
-| `wrr_model_selftest` | self-test | four hand-computed examples on the reference model only (round-robin + refill, weights 2/0 with the pointer held across a refill, held grant without ack, same-cycle update in a refill) | `WRR_MODEL_SELFTEST` | no error | model for 003–007, 010 | 0 |
-| `wrr_smoke_test` | smoke | weights 0 (reset), all requesting, every grant acked; 4·N cycles | SB, all SVA | pass criteria above | 001–005, 007, 008, 016 | 4·N |
-| `wrr_spec_scenario_test` | directed | MAS §17 scenarios A–E on requestors 0..3, each after a reset, run under the §6–§8 rules (D1); weights above MAX_PRIO are clamped | SB, all SVA | pass criteria above | 003–007, 009, 010 | 150 |
-| `wrr_weights_test` | directed | weight patterns all-0, all-max, i mod (max+1), one heavy, random; all requesting and acked; plus a sparse mask (every 3rd); 3 rounds each | SB exact grant order | pass criteria above | 011, 018, 003 | 6·3·N·(MAX_PRIO+2) |
-| `wrr_ack_stall_test` | focused random | 2000 cycles, stall 85%, ack-without-grant 20% (outside the random ranges); then 500 cycles with only requestor N/2 requesting and stall 85% (long stalls with no competitor) | `a_hold_without_ack`, `a_state_frozen_without_ack`, SB | pass criteria above | 006, D7 | 2500 |
-| `wrr_prio_update_test` | focused random | 3000 cycles, update 75%, idle 30%, stall 25% | `a_prio_write`, `a_prio_frame`, `a_refill`, SB | pass criteria above | 009, 010 | 3000 |
-| `wrr_req_churn_test` | focused random | requests redrawn every cycle (hold 0%), first sparse (2%), then dense (98%), stall 35% | `a_select`, `a_hold_without_ack`, SB | pass criteria above | 002, 003, 006 | 2000 |
-| `wrr_reset_test` | directed + random | 4 traffic segments (update 20%, so weights are programmed), each followed by a reset of 1–4 cycles; resets coincide with all requests, ack and `prio_upt` (to index N-1 or 0) | `a_reset_values`, SB model reset | pass criteria above | 012 | 800 |
-| `wrr_random_test` | constrained random | 8 segments of 500 cycles; knobs drawn by `randomize()` under `wrr_traffic_seq::c_ranges` (request 5–95%, all-request 0–30%, idle 0–20%, stall 0–60%, ack-without-grant 0–10%, update 0–30%, hold 0–90%) | all | pass criteria above | 001–011, 016, 018 | 4000 |
-| `wrr_refill_update_test` | directed | all requesting: a weight written in exactly the refill cycle, then two rounds. Three cases raise requestor 0, N/2 or N-1 from 0 to MAX_PRIO; a fourth lowers N/2 from MAX_PRIO to 0 | SB grant order (target must get MAX_PRIO+1, resp. 1, grants), `a_refill` | pass criteria above | 010, 011, 018 | 4·(3N+2·MAX_PRIO+3) |
-| `wrr_reset_glitch_test` | negative (expected fail) | weights 2, five grants, then a 1 ns `rst` pulse between edges, then all requesting | SB, `a_prio_frame`, `a_consume_frame` | must fail with `WRR_SB_MISMATCH` (`make known-bug`) | 013 | 4·N |
-| `wrr_smoke_test` on `badcw` | negative (configuration) | illegal CREDIT_W | SB config check | must fail with `WRR_CFG` (`make cfg-check`) | 017 | — |
+| Test | Type | Stimulus and knobs | Spec § | Main checkers | Coverage targeted | Pass/fail | Requirements | Min. compared cycles | Last regression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `wrr_model_selftest` | self-test | four hand-computed examples on the reference model only (round-robin + refill, weights 2/0 with the pointer held across a refill, held grant without ack, same-cycle update in a refill) | §6–§8 | `WRR_MODEL_SELFTEST` | — | no error | model (003–007, 010 by hand-computed examples) | 0 | pass 6/6 |
+| `wrr_smoke_test` | smoke | weights 0 (reset), all requesting, every grant acked; 4·N cycles | §6.2, §6.3, §7.1 | SB, all SVA | `cp_event`, `cp_wrap` | pass criteria above | 001–005, 007, 008, 016 | 4·N | pass 6/6 |
+| `wrr_spec_scenario_test` | directed | MAS §17 scenarios A–E on requestors 0..3, each after a reset, run under the §6–§8 rules (D1); weights above MAX_PRIO are clamped | §17 (under §6–§8, FD-1) | SB, all SVA | `cp_upt_kind`, `x_upt_event` | pass criteria above | 003–007, 009, 010, 012 | 150 | pass 6/6 |
+| `wrr_weights_test` | directed | weight patterns all-0, all-max, i mod (max+1), one heavy, random; all requesting and acked; plus a sparse mask (every 3rd); 3 rounds each | §6.2, §14.2 | SB exact grant order | `cp_quota_complete`, `x_id_weight`, `cp_weight` | pass criteria above | 003, 011, 018 | 6·3·N·(MAX_PRIO+2) | pass 18/18 |
+| `wrr_ack_stall_test` | focused random | 2000 cycles, stall 85%, ack-without-grant 20% (outside the random ranges); then 500 cycles with only requestor N/2 requesting and stall 85% (long stalls with no competitor) | §5 (`ack`), §6.2 | `a_hold_without_ack`, `a_state_frozen_without_ack`, SB | `cp_stall_len`, `x_stall_len_pop`, `cp_stall_end`, `cp_ack_without_grant` | pass criteria above | 006 | 2500 | pass 18/18 |
+| `wrr_prio_update_test` | focused random | 3000 cycles, update 75%, idle 30%, stall 25% | §6.1, §11.1 | `a_prio_write`, `a_prio_frame`, `a_refill`, SB | `x_upt_event`, `x_upt_kind_val`, `cp_upt_mid_quota` | pass criteria above | 009, 010 | 3000 | pass 18/18 |
+| `wrr_req_churn_test` | focused random | requests redrawn every cycle (hold 0%), first sparse (2%), then dense (98%), stall 35% | §6.3, §7.1 | `a_select`, `a_hold_without_ack`, SB | `x_req_event`, `cp_skip`, `cp_stall_end.by_preempted` | pass criteria above | 002, 003, 006 | 2000 | pass 18/18 |
+| `wrr_reset_test` | directed + random | 4 traffic segments (update 20%, so weights are programmed), each followed by a reset of 1–4 cycles; resets coincide with all requests, ack and `prio_upt` (to index N-1 or 0) | §10.2, §10.3 | `a_reset_values`, SB model reset | `cg_reset`, `cp_stall_end.by_reset` | pass criteria above | 012 | 800 | pass 18/18 |
+| `wrr_random_test` | constrained random | 8 segments of 500 cycles; knobs drawn by `randomize()` under `wrr_traffic_seq::c_ranges` (request 5–95%, all-request 0–30%, idle 0–20%, stall 0–60%, ack-without-grant 0–10%, update 0–30%, hold 0–90%) | all | all | all covergroups | pass criteria above | 001–012, 014–016, 018 | 4000 | pass 18/18 |
+| `wrr_refill_update_test` | directed | all requesting: a weight written in exactly the refill cycle, then two rounds. Three cases raise requestor 0, N/2 or N-1 from 0 to MAX_PRIO; a fourth lowers N/2 from MAX_PRIO to 0 | §6.1, §6.2, §11.1 (D4) | SB grant order (target must get MAX_PRIO+1, resp. 1, grants), `a_refill` | `c_upt_in_refill`, `x_upt_event.nogrant_refill_*` | pass criteria above | 010, 011, 018 | 4·(3N+2·MAX_PRIO+3) | pass 6/6 |
+| `wrr_reset_glitch_test` | negative (expected fail) | weights 2, five grants, then a 1 ns `rst` pulse between edges, then all requesting | §5, §10.2 | SB, `a_prio_frame`, `a_consume_frame` | (directed) | must fail with `WRR_SB_MISMATCH` (`make known-bug`) | 013 | 4·N | XFAIL as expected (ARB-BUG-001) |
+| `wrr_smoke_test` on `badcw`, `badn` | negative (configuration) | illegal CREDIT_W; N = 12 (not a power of 2) | §15 | SB config check; SVA power-of-2 check | — | must fail with `WRR_CFG` (`make cfg-check`) | 017 | — | 2/2 rejected as expected |
 
 Checker efficacy is shown separately: `make checkers` injects 10 faults into copies of
 the RTL (or uses its `+bug` path) and requires each to be caught by its intended checker
 (list in `README.md`).
 
 ## Coverage closure
+
+The coverage bookkeeping (weights, round quota, scan pointer) is rebuilt from the
+pins by MAS §6 rules, independent of the reference model; its illegal bins are a
+second check next to the scoreboard. Every coverpoint has a comment giving its
+requirement or intent.
 
 Every build is compiled with `--coverage-user`, so each run writes its covergroup
 bin counts and cover-property hits to `<test>_s<seed>.dat`. `make cov-summary`
@@ -144,9 +174,9 @@ the covergroup was not exercised in that run, whatever the percentage.
 
 | Covergroup | Content | Goal (merged, each legal build) | Main contributing tests |
 | --- | --- | --- | --- |
-| `cg_cycle` | event × request population, update value × event, update id/kind, ack without grant; illegal: multi-grant, grant to an idle requestor | 100% of bins, 0 illegal hits | `wrr_random_test`, `wrr_req_churn_test`, `wrr_prio_update_test` |
-| `cg_grant` | every id served, id class × weight class, wrap, complete quota per weight class | 100% | `wrr_weights_test`, `wrr_random_test` |
-| `cg_temporal` | stall-run length × competing requestors, request-to-grant wait | 100% | `wrr_ack_stall_test`, `wrr_random_test` |
+| `cg_cycle` | event × request population, update value × event, update kind × value, update id, update in the middle of a quota, ack without grant; illegal: multi-grant, grant to an idle requestor, `gnt_id` not naming the `gnt_w` bit | 100% of bins, 0 illegal hits | `wrr_random_test`, `wrr_req_churn_test`, `wrr_prio_update_test` |
+| `cg_grant` | every id served, id class × weight class, wrap, complete quota per weight class, scan skip distance (0, 1, up to N/2, more), weight × wait before the grant; illegal: more grants in a round than the credits loaded at its refill | 100%, 0 illegal hits | `wrr_weights_test`, `wrr_random_test` |
+| `cg_temporal` | stall-run length × competing requestors; how a stall ends (ack, request withdrawn, preempted by a new requestor earlier in scan order, reset); request-to-grant wait | 100% | `wrr_ack_stall_test`, `wrr_random_test`, `wrr_reset_test` |
 | `cg_reset` | reset with/without traffic, with ack, with update, with programmed/default weights | 100% | `wrr_reset_test` |
 | cover properties | every `c_*` antecedent cover in `wrr_sva` hit | 12/12 | `wrr_random_test`, `wrr_reset_test` |
 
@@ -156,6 +186,14 @@ merged run (a stall of 8+ cycles with a single requestor) was closed by the
 single-requestor segment of `wrr_ack_stall_test`. The next run left one hole on
 `n64` only (an update to weight 0 in a refill cycle with requests), closed by the
 weight-lowering case of `wrr_refill_update_test`.
+
+Merge integrity: `make regress` deletes each build's old `.dat` files before it
+runs, and `cov_merge.py` sums counts per bin and reports any bin that appears
+under two different source keys (a run from an older build). This was added
+after a merge that included `.dat` files left from an earlier test list. Their
+bins, recorded at older source lines, overwrote live counts, and 10 `cg_cycle`
+cross bins were wrongly reported as holes. `coverage.txt` prints the clash
+count (0 on every build).
 
 ## Ambiguities and decisions
 
@@ -172,9 +210,24 @@ weight-lowering case of `wrr_refill_update_test`.
 | D9 | §12.4 says "works efficiently up to N = 64"; §19 says it "does not scale well beyond 128 requestors"; §15 only requires a power of 2. | N = 128 is legal and is built (`n128`); larger N is outside the stated range. |
 | D10 | Reset coinciding with `ack` or `prio_upt` is not described. | Reset wins (§10.2 "all internal state ... is reset"): after any reset edge the state is the §10.3 reset state. |
 
+### Formal deviations (spec conflicts decided here)
+
+Three of the decisions above choose between two statements of the MAS that
+contradict each other. The specification owner has not ruled on them, so each one
+is recorded as a formal deviation. Each record gives the decision, the evidence
+that the environment and the RTL follow it, and what would change if the owner
+ruled the other way. Sign-off accepts them as deviations, not as resolved.
+
+| ID | Conflict | Decision | Evidence | If ruled the other way |
+| --- | --- | --- | --- | --- |
+| FD-1 (D1) | §17 scenario tables (credits 1 after writing weights 4; "higher weight wins" in D and E) vs the §6–§8 rules (every no-grant cycle refills with prio+1; the first eligible requestor from the pointer wins) | §6–§8 | `wrr_spec_scenario_test` runs scenarios A–E. DUT, reference model and assertions agree on every cycle under §6–§8. The sequence comments give the state §6–§8 predict at each step | If §17 is normative, the RTL is wrong for A, D and E: refill and selection would need new rules (weight-ordered selection), and `wrr_ref_model.select`/`refill`, `a_select` and `a_refill` change. |
+| FD-2 (D2) | §14.2 "weight 0 does not get replenished" vs refill = prio+1 (§6.2, §7.1, §14.2) | prio+1: weight 0 gets one grant per round | `wrr_weights_test` all-0 pattern; `cp_weight.zero`, `cp_quota_complete.zero` hit on every build; `a_refill` holds on every refill | If weight 0 means "no grants", the RTL is wrong for every zero-weight requestor; the refill rule, `a_refill` and the model's `refill` change, and ARB-REQ-018 is inverted. |
+| FD-3 (D5) | §7.1 step 5 "always increment pointer after decision" vs §6.3 (the pointer moves to i+1 only when a requestor i is found) | §6.3: a refill cycle does not move the pointer | `a_refill_pointer` in every run (antecedent counted as `refill_with_req`); model self-test case 2 (pointer held across a refill) | If §7.1 is normative, the RTL is wrong after every refill: the grant order after each refill shifts by one. `a_refill_pointer` would expect pointer+1, and the model's `step` would change. |
+
 ## Stimulus, timing and completion
 
 - Clock 10 ns. The driver applies `req`/`prio*`/`rst` 1 ns after the rising edge, and `ack` at the falling edge from the grant then visible. The monitor samples every pin with `#1step` at the rising edge.
+- A cycle with no pending item is a defined idle cycle: no weight update, `ack` low, `req` and `rst` unchanged (so a gap never invents a request change or a reset edge). The driver counts these cycles (`idle_cycles_no_item=`). In the regression they occur only in the 5-cycle drain at the end of each test.
 - Traffic knobs: request density, all-request and idle cycles, request holding, stall rate, ack-without-grant, update rate. Weights are drawn as 0, max, or uniform. Per-cycle draws use `$urandom_range`, because `dist` weights are ignored by this tool; the knobs themselves are `rand` with range constraints, solved by `randomize()` in `wrr_random_test`.
 - Seeds: `+verilator+seed+N` (the regression uses 1, 7, 42). Every log prints its seed, configuration and traffic knobs.
 - End of test: any UVM_ERROR/UVM_FATAL, including all assertion failures (reported as `WRR_SVA`) and illegal-bin hits, and fewer compared cycles than the test's minimum (`WRR_SB_NOCHECK`), fail the run with a nonzero exit. A 20 ms timeout guards against hangs.
@@ -187,12 +240,12 @@ by a captured run in `docs/results/` (`make evidence`):
 | # | Criterion | Evidence | Status |
 | --- | --- | --- | --- |
 | 1 | Every requirement ARB-REQ-001..018 has at least one checker and one test that exercises it (table above) | this plan | met |
-| 2 | Regression: 10 tests × 6 legal builds × seeds 1, 7, 42 = 180 runs, all pass with zero UVM_ERROR/FATAL and every test's minimum compared cycles | `regression.txt`, `runs.txt` | met (180/180) |
-| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 12/12 cover properties hit | `coverage.txt` | met on all 6 builds |
+| 2 | Regression on 6 legal builds: 6 random tests × seeds 1, 7, 42 plus 4 directed tests once = 22 runs per build, 132 in all; all pass with zero UVM_ERROR/FATAL and every test's minimum compared cycles | `regression.txt`, `runs.txt` | met (132/132) |
+| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 12/12 cover properties hit | `coverage.txt` | met on all 6 builds |
 | 4 | Every known RTL defect reproduced by a test that fails with its signature, and reported in `bugs.md` | `known_bugs.txt` | met (ARB-BUG-001) |
-| 5 | Illegal configuration rejected at elaboration | `cfg_check.txt` | met (`badcw`) |
+| 5 | Illegal configurations rejected at time 0 | `cfg_check.txt` | met (`badcw`, `badn`) |
 | 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (10/10) |
-| 7 | Every ambiguity recorded with a decision (D1–D10) | this plan | met |
+| 7 | Every ambiguity recorded with a decision (D1–D10); every spec conflict a recorded formal deviation (FD-1..3) | this plan | met, with FD-1..3 open for the spec owner |
 
 A failing criterion blocks sign-off; nothing is waived. ARB-REQ-013 is the only
 requirement the RTL does not meet (ARB-BUG-001); it is signed off as "bug found and

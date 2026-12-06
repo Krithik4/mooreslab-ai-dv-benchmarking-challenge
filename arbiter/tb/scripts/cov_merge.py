@@ -8,6 +8,12 @@ configuration this script merges those files with verilator_coverage into
 hit over the whole regression, and names every bin that no run hit (a hole).
 Cover properties are listed with their total hit counts.
 
+Counts are summed per bin path. A bin path that appears under more than one
+point key (for example a .dat left over from an older build, whose points
+carry other source lines) is reported as a key clash, so a stale file can
+neither hide nor fake a hit. regress.sh deletes old .dat files before a
+regression for the same reason.
+
   cov_merge.py [build_dir] [config ...]
 Exit status: 0 always (holes are reported, not judged; see docs/testplan.md).
 """
@@ -50,7 +56,8 @@ def main():
         merged = cfg / "merged_cov.dat"
         subprocess.run([TOOL, "--write", str(merged), *map(str, dats)],
                        check=True, capture_output=True)
-        bins = defaultdict(dict)     # covergroup -> {bin path: count}
+        bins = defaultdict(lambda: defaultdict(int))   # covergroup -> {bin path: count}
+        keys = defaultdict(set)      # bin path -> distinct (file, line, column) keys
         illegal = {}                 # illegal bin path -> count (must stay 0)
         covers = {}
         for f, n in parse(merged):
@@ -58,10 +65,11 @@ def main():
                 cg = f.get("page", "").split("/")[-1].replace("__vlAnonCG_", "")
                 path = f.get("h", "?").replace("__vlAnonCG_", "")
                 kind = f.get("bin_type", "")
+                keys[path].add((f.get("f"), f.get("l"), f.get("n")))
                 if kind == "illegal":
-                    illegal[path] = n
+                    illegal[path] = illegal.get(path, 0) + n
                 elif kind != "ignore":
-                    bins[cg][path] = n
+                    bins[cg][path] += n
             else:
                 name = f.get("h", f.get("o", "?"))
                 covers[name] = covers.get(name, 0) + n
@@ -72,6 +80,10 @@ def main():
             print(f"   {cg:<12} {hit:>4}/{len(pts):<4} bins hit  {100.0 * hit / len(pts):5.1f}%")
             for b in sorted(p for p, n in pts.items() if n == 0):
                 print(f"      HOLE {b}")
+        clashes = sorted(p for p, k in keys.items() if len(k) > 1)
+        print(f"   key clashes (same bin from different builds): {len(clashes)}")
+        for p in clashes:
+            print(f"      CLASH {p}")
         bad = [p for p, n in illegal.items() if n]
         print(f"   illegal bins: {len(illegal)} defined, {len(bad)} hit")
         for p in bad:

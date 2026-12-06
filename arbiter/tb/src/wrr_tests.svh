@@ -28,6 +28,7 @@ class wrr_base_test extends uvm_test;
     if ($value$plusargs("verilator+seed+%d", seed))
       `uvm_info("WRR_TEST", $sformatf("seed=%0d", seed), UVM_NONE)
     `uvm_info("WRR_TEST", $sformatf("config N=%0d PRIORITY_W=%0d CREDIT_W=%0d", N, PRIORITY_W, CREDIT_W), UVM_NONE)
+    `uvm_info("WRR_TEST", $sformatf("requirements ARB-REQ %s (docs/testplan.md)", reqs()), UVM_NONE)
     phase.raise_objection(this);
     rs.start(env.agent.sqr);
     body();
@@ -37,6 +38,12 @@ class wrr_base_test extends uvm_test;
 
   virtual task body();
   endtask
+
+  // Requirements this test targets, printed in every log. The Tests column of
+  // the requirements table in docs/testplan.md is the inverse of these lists.
+  virtual function string reqs();
+    return "";
+  endfunction
 
   // Completion check: the scoreboard must compare at least this many
   // non-reset cycles, i.e. every cycle the test's stimulus drives outside reset.
@@ -55,6 +62,7 @@ endclass
 // Strict round-robin with all weights 0 (reset default), every requestor active.
 class wrr_smoke_test extends wrr_base_test;
   `uvm_component_utils(wrr_smoke_test)
+  function string reqs(); return "001-005,007,008,016"; endfunction
   function int unsigned min_checked();
     return 4 * N;
   endfunction
@@ -71,6 +79,7 @@ endclass
 
 class wrr_spec_scenario_test extends wrr_base_test;
   `uvm_component_utils(wrr_spec_scenario_test)
+  function string reqs(); return "003-007,009,010,012"; endfunction
   function int unsigned min_checked();
     return 150;
   endfunction
@@ -87,6 +96,7 @@ endclass
 // each round grants requestor i exactly weight[i] + 1 times (ARB-REQ-011, 018).
 class wrr_weights_test extends wrr_base_test;
   `uvm_component_utils(wrr_weights_test)
+  function string reqs(); return "003,011,018"; endfunction
   function int unsigned min_checked();
     return 6 * 3 * N * (MAX_PRIO + 2);
   endfunction
@@ -119,6 +129,7 @@ endclass
 
 class wrr_ack_stall_test extends wrr_base_test;
   `uvm_component_utils(wrr_ack_stall_test)
+  function string reqs(); return "006"; endfunction
   function int unsigned min_checked();
     return 2500;
   endfunction
@@ -142,6 +153,7 @@ endclass
 
 class wrr_prio_update_test extends wrr_base_test;
   `uvm_component_utils(wrr_prio_update_test)
+  function string reqs(); return "009,010"; endfunction
   function int unsigned min_checked();
     return 3000;
   endfunction
@@ -160,6 +172,7 @@ endclass
 // first sparse (2%), then dense (98%), both outside the random range 5-95.
 class wrr_req_churn_test extends wrr_base_test;
   `uvm_component_utils(wrr_req_churn_test)
+  function string reqs(); return "002,003,006"; endfunction
   function int unsigned min_checked();
     return 2000;
   endfunction
@@ -183,6 +196,7 @@ endclass
 // reset must override (a_reset_values, scoreboard).
 class wrr_reset_test extends wrr_base_test;
   `uvm_component_utils(wrr_reset_test)
+  function string reqs(); return "012"; endfunction
   function int unsigned min_checked();
     return 4 * 200;
   endfunction
@@ -208,6 +222,7 @@ endclass
 // Several segments, each with its knobs randomized under wrr_traffic_seq::c_ranges.
 class wrr_random_test extends wrr_base_test;
   `uvm_component_utils(wrr_random_test)
+  function string reqs(); return "001-012,014-016,018"; endfunction
   function int unsigned min_checked();
     return 8 * 500;
   endfunction
@@ -229,6 +244,7 @@ endclass
 // and last requestor, and lowered from MAX_PRIO to 0 for the middle one.
 class wrr_refill_update_test extends wrr_base_test;
   `uvm_component_utils(wrr_refill_update_test)
+  function string reqs(); return "010,011,018"; endfunction
   function int unsigned min_checked();
     return 4 * (3 * N + 2 * MAX_PRIO + 3);
   endfunction
@@ -252,6 +268,7 @@ endclass
 // away from their reset values, so an asynchronous reset becomes visible.
 class wrr_reset_glitch_test extends wrr_base_test;
   `uvm_component_utils(wrr_reset_glitch_test)
+  function string reqs(); return "013"; endfunction
   function int unsigned min_checked();
     return 4 * N;
   endfunction
@@ -267,6 +284,7 @@ endclass
 // Reference-model self-test on hand-computed examples (no DUT comparison).
 class wrr_model_selftest extends wrr_base_test;
   `uvm_component_utils(wrr_model_selftest)
+  function string reqs(); return "model"; endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
