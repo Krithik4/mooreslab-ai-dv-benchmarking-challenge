@@ -39,6 +39,12 @@ class srx_base_seq extends uvm_sequence #(srx_bit_item);
   task reset(int unsigned cycles = 2, bit line = 1'b1);
     repeat (cycles) send_bit(line, 1'b1);
   endtask
+
+  // Reset with the line toggling at random during it (MAS §10.3: the line
+  // value during reset must not matter).
+  task reset_noisy(int unsigned cycles);
+    repeat (cycles) send_bit(1'($urandom_range(1)), 1'b1);
+  endtask
 endclass
 
 class srx_reset_seq extends srx_base_seq;
@@ -57,6 +63,9 @@ endclass
 // legal ranges, so srx_random_test randomizes them and the focused tests set
 // values outside those ranges (testplan.md, per-test table). Per-frame draws
 // use $urandom_range because `dist` weights are ignored (toolchain.md rule 8).
+// Per-frame ranges: missing stop 1-6 cycles; idle gap 1-8 cycles, or 9-40
+// cycles for 5% of the frames with a gap (long gaps); mid-frame resets 1-4
+// cycles with the line toggling.
 class srx_frames_seq extends srx_base_seq;
   `uvm_object_utils(srx_frames_seq)
   int unsigned      n_frames          = 50;
@@ -86,7 +95,9 @@ class srx_frames_seq extends srx_base_seq;
       if (f.randomize() == 0) `uvm_fatal("SRX_RAND", "frame randomize failed")
       f.bad_parity = srx_chance(bad_parity_pct);
       f.stop_low   = srx_chance(bad_stop_pct) ? $urandom_range(1, 6) : 0;
-      f.idle_after = srx_chance(b2b_pct) ? 0 : $urandom_range(1, 8);
+      f.idle_after = srx_chance(b2b_pct) ? 0
+                   : srx_chance(5)       ? $urandom_range(9, 40)
+                   :                       $urandom_range(1, 8);
       if (!random_slot) f.start_slot = 0;
       // D6: without b2b_after_invalid, keep one idle cycle after an invalid
       // frame (with a bad-parity frame, a start bit right after it is where
@@ -95,13 +106,14 @@ class srx_frames_seq extends srx_base_seq;
         f.idle_after = 1;
       if (srx_chance(reset_pct)) begin
         // SRX-REQ-009: cut the frame by a reset at a random bit, 1-4 cycles
-        // long, with a random line value; the next frame may start at release.
+        // long, with the line toggling at random during it; the next frame
+        // may start at release.
         bit q[$];
         int unsigned cut;
         f.to_bits(q);
         cut = $urandom_range(q.size() - 1);
         for (int i = 0; i < cut; i++) send_bit(q[i]);
-        reset($urandom_range(1, 4), 1'($urandom_range(1)));
+        reset_noisy($urandom_range(1, 4));
         idle($urandom_range(0, 2));
       end else
         send_frame(f);
@@ -171,6 +183,37 @@ class srx_spec_example_seq extends srx_base_seq;
   endtask
 endclass
 
+// MAS §17 waveforms driven exactly as drawn (D1 characterization): idle, a
+// one-cycle start bit, the 8 data bits LSB first in the following cycles,
+// parity, stop, one high cycle (the done cycle in the drawing), then the
+// next frame's start bit.
+// Error-free example: 0x4b then 0x62, both good parity. Second example: 0x4b
+// good, 0x62 with failing parity. The reference model (MAS §6 FSM, with its
+// START cycle) predicts what the DUT receives; the test reports it against
+// the bytes the waveform labels.
+class srx_spec_as_drawn_seq extends srx_base_seq;
+  `uvm_object_utils(srx_spec_as_drawn_seq)
+  function new(string name = "srx_spec_as_drawn_seq");
+    super.new(name);
+  endfunction
+  task drawn_frame(bit [7:0] data, bit bad_parity);
+    send_bit(1'b0);                                   // start bit (one cycle)
+    for (int i = 0; i < 8; i++) send_bit(data[i]);    // data, no START slot
+    send_bit(srx_odd_parity_bit(data) ^ bad_parity);  // parity
+    send_bit(1'b1);                                   // stop
+    send_bit(1'b1);                                   // high cycle before the next start
+  endtask
+  task body();
+    idle(3);
+    drawn_frame(8'h4b, 0);
+    drawn_frame(8'h62, 0);
+    idle(6);
+    drawn_frame(8'h4b, 0);
+    drawn_frame(8'h62, 1);
+    idle(6);
+  endtask
+endclass
+
 // SRX-REQ-009: a reset landing in every phase, of several lengths, released
 // with the line high or low; a clean frame after each proves recovery.
 class srx_reset_phase_seq extends srx_base_seq;
@@ -194,16 +237,25 @@ class srx_reset_phase_seq extends srx_base_seq;
     int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13};
     // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
     int b_offsets[] = '{11, 12};
-    foreach (a_offsets[k]) begin
-      cut(8'h3c, 3, a_offsets[k], 1, 1'b1);
-      idle(2);
-      frame(8'ha5 ^ 8'(k));
+    // Each phase is released twice: into an idle line (high), and straight
+    // into the next frame's start bit (low) (cg_reset.x_phase_line).
+    for (int rel = 1; rel >= 0; rel--) begin
+      foreach (a_offsets[k]) begin
+        cut(8'h3c, 3, a_offsets[k], 1, 1'b1);
+        if (rel != 0) idle(2);
+        frame(8'ha5 ^ 8'(k));
+      end
+      foreach (b_offsets[k]) begin
+        cut(8'h3c, 0, b_offsets[k], 1, 1'b1);
+        if (rel != 0) idle(2);
+        frame(8'h5a ^ 8'(k));
+      end
     end
-    foreach (b_offsets[k]) begin
-      cut(8'h3c, 0, b_offsets[k], 1, 1'b1);
-      idle(2);
-      frame(8'h5a ^ 8'(k));
-    end
+    // A 4-cycle reset in DATA with the line toggling during it.
+    cut(8'h0f, 0, 5, 0, 1'b1);
+    reset_noisy(4);
+    idle(1);
+    frame(8'hf0);
     // C: reset lengths 1, 2, 3, 5 in DATA, released with the line low (the
     // next frame's start bit is the first bit after reset) or high.
     begin

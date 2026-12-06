@@ -1,51 +1,54 @@
 # Regression
 # command:   make --no-print-directory regress   (run in serial_rx/tb)
-# generated: 2026-12-06 03:57 UTC
+# generated: 2026-12-06 17:26 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c4e68fd plus uncommitted changes in serial_rx/tb
+# source:    git d06050e plus uncommitted changes in serial_rx/tb
 
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm -Mdir build/default -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_pkg.sv src/srx_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/default/compile.log 2>&1 \
   || (grep -E '%Error' build/default/compile.log | head -30; exit 1)
-built build/default: 0 warnings in build/default/compile.log
-PASS  srx_model_selftest         seed=1      0s  checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_model_selftest         seed=7      0s  checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_model_selftest         seed=42     0s  checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_smoke_test             seed=1      0s  checked=182 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=8.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_smoke_test             seed=7      1s  checked=177 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_smoke_test             seed=42     0s  checked=170 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_spec_example_test      seed=1      0s  checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_spec_example_test      seed=7      0s  checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_spec_example_test      seed=42     0s  checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_all_bytes_test         seed=1      1s  checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_all_bytes_test         seed=7      0s  checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_all_bytes_test         seed=42     0s  checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_parity_error_test      seed=1      6s  checked=2492 done=63 resets=3 bad_parity_stops=95 waived_bug001=0 mismatches=0  cg_frame=36.7% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_parity_error_test      seed=7      5s  checked=2551 done=66 resets=3 bad_parity_stops=92 waived_bug001=0 mismatches=0  cg_frame=36.2% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_parity_error_test      seed=42     6s  checked=2553 done=59 resets=3 bad_parity_stops=99 waived_bug001=0 mismatches=0  cg_frame=35.4% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_stop_error_test        seed=1      6s  checked=2567 done=62 resets=3 bad_parity_stops=8 waived_bug001=0 mismatches=0  cg_frame=35.4% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_stop_error_test        seed=7      5s  checked=2606 done=66 resets=3 bad_parity_stops=12 waived_bug001=0 mismatches=0  cg_frame=36.7% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_stop_error_test        seed=42     5s  checked=2595 done=59 resets=3 bad_parity_stops=11 waived_bug001=0 mismatches=0  cg_frame=36.5% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_back_to_back_test      seed=1      7s  checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=44.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_back_to_back_test      seed=7      6s  checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=42.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_back_to_back_test      seed=42     6s  checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0  cg_frame=42.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
-PASS  srx_reset_test             seed=1      4s  checked=1784 done=82 resets=91 bad_parity_stops=7 waived_bug001=0 mismatches=0  cg_frame=39.0% cg_wait=52.9% cg_reset=100.0% cg_hazard=0.0%
-PASS  srx_reset_test             seed=7      3s  checked=1750 done=74 resets=87 bad_parity_stops=9 waived_bug001=0 mismatches=0  cg_frame=34.0% cg_wait=52.9% cg_reset=100.0% cg_hazard=0.0%
-PASS  srx_reset_test             seed=42     4s  checked=1807 done=94 resets=62 bad_parity_stops=7 waived_bug001=0 mismatches=0  cg_frame=38.7% cg_wait=41.2% cg_reset=94.7% cg_hazard=0.0%
-PASS  srx_invalid_b2b_test       seed=1      0s  checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0  cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_invalid_b2b_test       seed=7      0s  checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0  cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_invalid_b2b_test       seed=42     0s  checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0  cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_line_break_test        seed=1      0s  checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0  cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
-PASS  srx_line_break_test        seed=7      1s  checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0  cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
-PASS  srx_line_break_test        seed=42     0s  checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0  cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
-PASS  srx_noise_test             seed=1      1s  checked=2316 done=61 resets=3 bad_parity_stops=36 waived_bug001=14 mismatches=0  cg_frame=39.2% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_noise_test             seed=7      1s  checked=2334 done=61 resets=3 bad_parity_stops=38 waived_bug001=17 mismatches=0  cg_frame=37.8% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_noise_test             seed=42     1s  checked=2323 done=67 resets=3 bad_parity_stops=48 waived_bug001=16 mismatches=0  cg_frame=40.1% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
-PASS  srx_random_test            seed=1     17s  checked=6893 done=332 resets=41 bad_parity_stops=56 waived_bug001=27 mismatches=0  cg_frame=76.0% cg_wait=82.4% cg_reset=84.2% cg_hazard=100.0%
-PASS  srx_random_test            seed=7     17s  checked=7175 done=292 resets=51 bad_parity_stops=72 waived_bug001=11 mismatches=0  cg_frame=75.7% cg_wait=82.4% cg_reset=89.5% cg_hazard=100.0%
-PASS  srx_random_test            seed=42    17s  checked=7341 done=295 resets=56 bad_parity_stops=79 waived_bug001=25 mismatches=0  cg_frame=76.2% cg_wait=82.4% cg_reset=89.5% cg_hazard=100.0%
+built build/default: 33 warnings in build/default/compile.log
+PASS  srx_model_selftest         seed=1      0s  checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_model_selftest         seed=7      0s  checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_model_selftest         seed=42     0s  checked=5 done=0 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_smoke_test             seed=1      0s  checked=191 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_smoke_test             seed=7      0s  checked=191 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=8.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_smoke_test             seed=42     0s  checked=169 done=10 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=9.4% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_example_test      seed=1      0s  checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_example_test      seed=7      0s  checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_example_test      seed=42     0s  checked=61 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_as_drawn_test     seed=1      0s  checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_as_drawn_test     seed=7      0s  checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_spec_as_drawn_test     seed=42     0s  checked=68 done=3 resets=3 bad_parity_stops=1 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=8.6% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_all_bytes_test         seed=1      0s  checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_all_bytes_test         seed=7      0s  checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_all_bytes_test         seed=42     0s  checked=3505 done=256 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_parity_error_test      seed=1      1s  checked=2761 done=67 resets=3 bad_parity_stops=91 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=38.4% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_parity_error_test      seed=7      0s  checked=2597 done=60 resets=3 bad_parity_stops=98 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=36.2% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_parity_error_test      seed=42     0s  checked=2698 done=54 resets=3 bad_parity_stops=104 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=35.9% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_stop_error_test        seed=1      0s  checked=2573 done=62 resets=3 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=35.9% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_stop_error_test        seed=7      0s  checked=2621 done=58 resets=3 bad_parity_stops=11 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=38.1% cg_wait=76.5% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_stop_error_test        seed=42     0s  checked=2638 done=59 resets=3 bad_parity_stops=13 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=36.2% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_back_to_back_test      seed=1      1s  checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=45.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_back_to_back_test      seed=7      0s  checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=45.6% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_back_to_back_test      seed=42     0s  checked=2408 done=200 resets=3 bad_parity_stops=0 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=44.2% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+PASS  srx_reset_test             seed=1      0s  checked=2012 done=98 resets=89 bad_parity_stops=5 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=36.5% cg_wait=52.9% cg_reset=97.1% cg_hazard=0.0%
+PASS  srx_reset_test             seed=7      0s  checked=2026 done=94 resets=110 bad_parity_stops=9 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=38.7% cg_wait=70.6% cg_reset=91.4% cg_hazard=0.0%
+PASS  srx_reset_test             seed=42     0s  checked=2039 done=88 resets=96 bad_parity_stops=10 bug001_windows=0 waived_bug001=0 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=39.0% cg_wait=70.6% cg_reset=97.1% cg_hazard=0.0%
+PASS  srx_invalid_b2b_test       seed=1      0s  checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_invalid_b2b_test       seed=7      0s  checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_invalid_b2b_test       seed=42     0s  checked=563 done=16 resets=3 bad_parity_stops=8 bug001_windows=8 waived_bug001=8 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=13.8% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_line_break_test        seed=1      0s  checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0  cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
+PASS  srx_line_break_test        seed=7      0s  checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0  cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
+PASS  srx_line_break_test        seed=42     0s  checked=279 done=5 resets=3 bad_parity_stops=1 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=1 mismatches=0  cg_frame=13.0% cg_wait=47.1% cg_reset=0.0% cg_hazard=50.0%
+PASS  srx_noise_test             seed=1      0s  checked=2327 done=61 resets=3 bad_parity_stops=34 bug001_windows=12 waived_bug001=9 bug001_spec=0 bug001_undecided=1 mismatches=0  cg_frame=37.6% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_noise_test             seed=7      0s  checked=2352 done=61 resets=3 bad_parity_stops=35 bug001_windows=17 waived_bug001=16 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=34.8% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_noise_test             seed=42     0s  checked=2322 done=67 resets=3 bad_parity_stops=43 bug001_windows=15 waived_bug001=14 bug001_spec=0 bug001_undecided=0 mismatches=0  cg_frame=34.3% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
+PASS  srx_random_test            seed=1      1s  checked=6997 done=342 resets=52 bad_parity_stops=64 bug001_windows=24 waived_bug001=17 bug001_spec=0 bug001_undecided=6 mismatches=0  cg_frame=74.6% cg_wait=82.4% cg_reset=74.3% cg_hazard=100.0%
+PASS  srx_random_test            seed=7      0s  checked=7626 done=294 resets=32 bad_parity_stops=64 bug001_windows=7 waived_bug001=5 bug001_spec=0 bug001_undecided=2 mismatches=0  cg_frame=71.5% cg_wait=82.4% cg_reset=51.4% cg_hazard=100.0%
+PASS  srx_random_test            seed=42     1s  checked=7472 done=303 resets=49 bad_parity_stops=78 bug001_windows=21 waived_bug001=17 bug001_spec=0 bug001_undecided=2 mismatches=0  cg_frame=73.2% cg_wait=82.4% cg_reset=54.3% cg_hazard=100.0%
 XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/default/srx_parity_b2b_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(49) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
-REGRESSION: 37 runs (1 expected failure: SRX-BUG-001), 0 not as expected
+      UVM_ERROR src/srx_scoreboard.svh(92) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
+REGRESSION: 40 runs (1 expected failure: SRX-BUG-001), 0 not as expected
 
 # exit status: 0

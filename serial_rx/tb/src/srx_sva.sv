@@ -1,11 +1,14 @@
 `timescale 1ns/1ps
 // Assertions for serial_dp, bound into the DUT (no RTL edits; the bind is at
 // the end of this file). They check the MAS §6 FSM diagram transition by
-// transition, plus the received byte and parity, using trackers built only
-// from the `in` pin (never from the DUT's own parity or shift register).
+// transition, plus the received byte, the parity and the start-to-done
+// latency, using trackers built only from the `in` pin (never from the DUT's
+// own parity or shift register).
 //
-// The state encoding follows the declaration order of the RTL enum, which
-// matches the MAS §6.1 state list: IDLE, START, DATA, PARITY, STOP, WAIT_STOP.
+// State encoding: the localparams below follow the MAS §6.1 state list. The
+// bind passes the RTL's own enum constants in as parameters (RTL_IDLE ...),
+// and an elaboration-time check stops the run if the two encodings differ,
+// so the assertions can never silently decode the wrong state.
 //
 // Reset style: no `disable iff`. Every property samples `!reset` in its
 // antecedent; reset is synchronous (MAS §10.2), so a transition decided at an
@@ -16,7 +19,13 @@
 // (%m) and the sampled operands, so the end-of-test check fails the run.
 // Multi-term consequents avoid "|=> (a || b)", which this tool never fails
 // (toolchain.md rule 6); conjunctions are safe.
-module srx_sva (
+//
+// Each property comment gives: the requirement and spec source, what a
+// failure means, and the antecedent cover (c_*) that proves it was exercised.
+module srx_sva #(
+  parameter logic [2:0] RTL_IDLE = 3'd0, RTL_START = 3'd1, RTL_DATA = 3'd2,
+                        RTL_PARITY = 3'd3, RTL_STOP = 3'd4, RTL_WAIT_STOP = 3'd5
+) (
   input wire       clk,
   input wire       reset,
   input wire       in,
@@ -27,6 +36,16 @@ module srx_sva (
 );
   localparam logic [2:0] IDLE = 3'd0, START = 3'd1, DATA = 3'd2,
                          PARITY = 3'd3, STOP = 3'd4, WAIT_STOP = 3'd5;
+  // Start bit sampled in IDLE -> done visible: START slot + 8 DATA + PARITY +
+  // STOP cycles, then the registered done (testplan D1, D9).
+  localparam int LATENCY = 12;
+
+  initial begin
+    if (RTL_IDLE != IDLE || RTL_START != START || RTL_DATA != DATA ||
+        RTL_PARITY != PARITY || RTL_STOP != STOP || RTL_WAIT_STOP != WAIT_STOP)
+      $fatal(1, "SRX_SVA_ENC %m: RTL state encoding %0d/%0d/%0d/%0d/%0d/%0d differs from the checker's 0..5",
+             RTL_IDLE, RTL_START, RTL_DATA, RTL_PARITY, RTL_STOP, RTL_WAIT_STOP);
+  end
 
   bit waive_bug001;
   initial waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
@@ -63,99 +82,157 @@ module srx_sva (
       endcase
     end
   end
+  // start_hist[i]: a start bit was sampled in IDLE i+1 edges before the
+  // current one (shift register instead of $past(..., 12)).
+  logic [LATENCY-1:0] start_hist;
+  always_ff @(posedge clk)
+    start_hist <= {start_hist[LATENCY-2:0], !reset && state == IDLE && !in};
 
   // ------------------------------------------------------------ outputs
-  // SRX-REQ-004 (MAS §5.4): done is a single-cycle pulse.
+  // a_done_one_cycle. SRX-REQ-004 (MAS §5.4): done is a single-cycle pulse.
+  // Fails if: done stays high in the cycle after a done cycle.
+  // Cover: c_done.
   a_done_one_cycle: assert property (@(posedge clk) !reset && done |=> !done)
     else sva_fail($sformatf("%m: done high for two cycles (out_byte=%02h)", $sampled(out_byte)));
 
-  // SRX-REQ-004/005/006/007: done only in the cycle after a STOP cycle with a
-  // high stop bit and odd parity over data + parity (tracker, not the DUT).
+  // a_done_after_valid_stop. SRX-REQ-004/005/006/007 (MAS §5.4, §6, §8.3):
+  // done only in the cycle after a STOP cycle with a high stop bit and odd
+  // parity over data + parity (tracker, not the DUT).
+  // Fails if: done rises after an invalid frame, or outside the post-stop cycle.
+  // Cover: c_done, c_stop_valid.
   a_done_after_valid_stop: assert property (@(posedge clk)
       !reset && done |-> $past(!reset && state == STOP && in && tb_par))
     else sva_fail($sformatf("%m: done without a valid frame (previous state=%0d in=%0b tracked parity=%0b)",
                             $past(state), $past(in), $past(tb_par)));
 
-  // SRX-REQ-003: the byte presented with done is the one received, LSB first.
+  // a_done_byte. SRX-REQ-003 (MAS §2.1, §3.2, §4.1): the byte presented with
+  // done is the one received, LSB first.
+  // Fails if: out_byte differs from the tracker's byte in a done cycle
+  // (wrong bit order, a lost or extra bit).
+  // Cover: c_done.
   a_done_byte: assert property (@(posedge clk) !reset && done |-> out_byte == tb_shreg)
     else sva_fail($sformatf("%m: out_byte=%02h, received %02h", $sampled(out_byte), $sampled(tb_shreg)));
 
-  // SRX-REQ-005: the DUT's parity checker agrees with the tracker when the
-  // frame is judged (catches a parity block that miscounts).
+  // a_latency. SRX-REQ-012 (MAS §5.4, §9.2, §12.2 under D1/D9): done comes
+  // exactly LATENCY cycles after the start bit was sampled in IDLE, for every
+  // frame (fixed latency).
+  // Fails if: a frame takes more or fewer cycles from start bit to done.
+  // Cover: c_done (every done is measured; counted as latency_ok).
+  a_latency: assert property (@(posedge clk) !reset && done |-> start_hist[LATENCY-1])
+    else sva_fail($sformatf("%m: done without a start bit %0d cycles earlier (start-bit history, newest first: %b)",
+                            LATENCY, $sampled(start_hist)));
+
+  // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
+  // agrees with the tracker when the frame is judged.
+  // Fails if: the parity block miscounts or was not restarted for this frame.
+  // Cover: c_stop_valid, c_stop_missing, c_bad_parity (every STOP cycle).
   a_parity_matches: assert property (@(posedge clk)
       !reset && state == STOP |-> odd_parity == tb_par)
     else sva_fail($sformatf("%m: odd_parity=%0b, tracked parity over data+parity=%0b",
                             $sampled(odd_parity), $sampled(tb_par)));
 
   // -------------------------------------------- FSM diagram, MAS §6
-  // Only the six §6.1 states are ever entered.
+  // a_state_legal. MAS §6.1: only the six listed states are ever entered.
+  // Fails if: the state register holds an unused encoding (6 or 7).
+  // Cover: every c_* below (one per legal state).
   a_state_legal: assert property (@(posedge clk) state <= WAIT_STOP)
     else sva_fail($sformatf("%m: state=%0d", $sampled(state)));
 
-  // SRX-REQ-001: a low line in IDLE is a start bit.
+  // a_idle_to_start. SRX-REQ-001 (MAS §4.4, §6): a low line in IDLE is a start bit.
+  // Fails if: a start bit is missed.
+  // Cover: c_idle_start.
   a_idle_to_start: assert property (@(posedge clk) !reset && state == IDLE && !in |=> state == START)
     else sva_fail($sformatf("%m: start bit not detected (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-001: a high line keeps IDLE.
+  // a_idle_hold. SRX-REQ-001: a high line keeps IDLE.
+  // Fails if: IDLE is left without a start bit (false start).
+  // Cover: c_idle_hold.
   a_idle_hold: assert property (@(posedge clk) !reset && state == IDLE && in |=> state == IDLE)
     else sva_fail($sformatf("%m: left IDLE without a start bit (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-002/010: START lasts one cycle whatever the line value.
+  // a_start_to_data. SRX-REQ-002/010 (MAS §6, "next clock"): START lasts one
+  // cycle whatever the line value.
+  // Fails if: START lasts longer, or the line value in START changes the path.
+  // Cover: c_start_state (with both line values: cg_frame.cp_start_slot).
   a_start_to_data: assert property (@(posedge clk) !reset && state == START |=> state == DATA)
     else sva_fail($sformatf("%m: START not followed by DATA (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-002: DATA lasts exactly eight cycles ...
+  // a_data_continue. SRX-REQ-002 (MAS §5.4, §6.1): DATA lasts exactly eight cycles ...
+  // Fails if: DATA ends before the eighth bit.
+  // Cover: c_data_continue.
   a_data_continue: assert property (@(posedge clk)
       !reset && state == DATA && tb_nbits < 4'd7 |=> state == DATA)
     else sva_fail($sformatf("%m: DATA left after %0d bits (now state=%0d)", $past(tb_nbits) + 1, $sampled(state)));
 
-  // ... then PARITY.
+  // a_data_to_parity. ... then PARITY.
+  // Fails if: DATA runs past eight bits or skips PARITY.
+  // Cover: c_data_last.
   a_data_to_parity: assert property (@(posedge clk)
       !reset && state == DATA && tb_nbits == 4'd7 |=> state == PARITY)
     else sva_fail($sformatf("%m: no PARITY after 8 data bits (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-002: PARITY lasts one cycle, then STOP.
+  // a_parity_to_stop. SRX-REQ-002: PARITY lasts one cycle, then STOP.
+  // Fails if: PARITY lasts longer or skips STOP.
+  // Cover: c_parity.
   a_parity_to_stop: assert property (@(posedge clk) !reset && state == PARITY |=> state == STOP)
     else sva_fail($sformatf("%m: PARITY not followed by STOP (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-004/005: a valid frame returns to IDLE with done.
+  // a_stop_valid. SRX-REQ-004/005 (MAS §6): a valid frame returns to IDLE with done.
+  // Fails if: a valid frame is dropped (no done) or does not return to IDLE.
+  // Cover: c_stop_valid.
   a_stop_valid: assert property (@(posedge clk)
       !reset && state == STOP && in && tb_par |=> state == IDLE && done)
     else sva_fail($sformatf("%m: valid frame: now state=%0d done=%0b", $sampled(state), $sampled(done)));
 
-  // SRX-REQ-006: a missing stop bit enters WAIT_STOP without done.
+  // a_stop_missing. SRX-REQ-006 (MAS §6, §8.3): a missing stop bit enters
+  // WAIT_STOP without done.
+  // Fails if: a frame with stop bit 0 is accepted or leaves the error path.
+  // Cover: c_stop_missing.
   a_stop_missing: assert property (@(posedge clk)
       !reset && state == STOP && !in |=> state == WAIT_STOP && !done)
     else sva_fail($sformatf("%m: stop bit 0: now state=%0d done=%0b", $sampled(state), $sampled(done)));
 
-  // SRX-REQ-007 (MAS §6: STOP -> WAIT_STOP on "odd_parity == 0"): a
-  // bad-parity frame with a good stop bit also enters WAIT_STOP. The RTL
-  // returns to IDLE (SRX-BUG-001). With +waive_SRX_BUG_001 the failure is a
-  // counted warning (SRX_WAIVED_BUG_001); otherwise it is an error.
+  // a_stop_bad_parity. SRX-REQ-007 (MAS §6: STOP -> WAIT_STOP on
+  // "odd_parity == 0"): a bad-parity frame with a good stop bit also enters
+  // WAIT_STOP, without done.
+  // Fails if: the frame goes anywhere else, or raises done.
+  // Cover: c_bad_parity.
+  // Known defect SRX-BUG-001: the RTL goes to IDLE without done. With
+  // +waive_SRX_BUG_001, exactly that signature (state IDLE, done low) is a
+  // counted warning (SRX_WAIVED_BUG_001); any other wrong outcome, such as a
+  // done for the bad frame, is still an error.
   int unsigned n_waived_bug001;
   a_stop_bad_parity: assert property (@(posedge clk)
       !reset && state == STOP && in && !tb_par |=> state == WAIT_STOP && !done)
     else begin
-      if (waive_bug001) begin
+      if (waive_bug001 && $sampled(state) == IDLE && !$sampled(done)) begin
         n_waived_bug001++;
         uvm_pkg::uvm_report_warning("SRX_WAIVED_BUG_001",
-          $sformatf("%m: bad-parity frame went to state=%0d, not WAIT_STOP (waived)", $sampled(state)),
+          $sformatf("%m: bad-parity frame went to IDLE, not WAIT_STOP (SRX-BUG-001 signature, waived)"),
           uvm_pkg::UVM_NONE);
       end else
-        sva_fail($sformatf("%m: bad-parity frame went to state=%0d, not WAIT_STOP (SRX-BUG-001)",
-                           $sampled(state)));
+        sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, not WAIT_STOP%s",
+                           $sampled(state), $sampled(done),
+                           ($sampled(state) == IDLE && !$sampled(done)) ? " (SRX-BUG-001)" : ""));
     end
 
-  // SRX-REQ-006/011: WAIT_STOP exits as soon as the line is high ...
+  // a_wait_exit. SRX-REQ-006/011 (MAS §6): WAIT_STOP exits as soon as the line is high ...
+  // Fails if: the receiver stays stuck after the line recovers.
+  // Cover: c_wait_exit.
   a_wait_exit: assert property (@(posedge clk) !reset && state == WAIT_STOP && in |=> state == IDLE)
     else sva_fail($sformatf("%m: WAIT_STOP did not exit on a high line (now state=%0d)", $sampled(state)));
 
-  // ... and holds while it is low, however long (line break).
+  // a_wait_hold. ... and holds while it is low, however long (line break).
+  // Fails if: WAIT_STOP is left while the line is still low (a break taken
+  // as a start bit).
+  // Cover: c_wait_hold (lengths: cg_wait.cp_len, up to 16+ cycles).
   a_wait_hold: assert property (@(posedge clk) !reset && state == WAIT_STOP && !in |=> state == WAIT_STOP)
     else sva_fail($sformatf("%m: WAIT_STOP left while the line is low (now state=%0d)", $sampled(state)));
 
-  // SRX-REQ-009 (MAS §10.2/§10.3): synchronous reset to IDLE, done low,
-  // whatever the phase and the line value.
+  // a_reset. SRX-REQ-009 (MAS §10.2/§10.3): synchronous reset to IDLE, done
+  // low, whatever the phase and the line value.
+  // Fails if: any state survives a reset edge, or done is high after it.
+  // Cover: c_reset, c_reset_frame (phases: cg_reset.cp_phase).
   a_reset: assert property (@(posedge clk) reset |=> state == IDLE && !done)
     else sva_fail($sformatf("%m: after reset state=%0d done=%0b", $sampled(state), $sampled(done)));
 
@@ -181,13 +258,14 @@ module srx_sva (
 
   int unsigned n_done, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
-               n_reset_in_frame;
+               n_reset_in_frame, n_latency_ok;
   always @(posedge clk) begin
     if (reset) begin
       n_reset <= n_reset + 1;
       if (state != IDLE) n_reset_in_frame <= n_reset_in_frame + 1;
     end else begin
       if (done)                                 n_done          <= n_done + 1;
+      if (done && start_hist[LATENCY-1])        n_latency_ok    <= n_latency_ok + 1;
       if (state == IDLE && !in)                 n_idle_start    <= n_idle_start + 1;
       if (state == IDLE && in)                  n_idle_hold     <= n_idle_hold + 1;
       if (state == START)                       n_start         <= n_start + 1;
@@ -202,12 +280,16 @@ module srx_sva (
     end
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("SRX_SVA_COVER done=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d waived_bug001=%0d",
-                 n_done, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
+  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d waived_bug001=%0d",
+                 n_done, n_latency_ok, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                  n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
                  n_reset_in_frame, n_waived_bug001);
 endmodule
 
 // Self-bound: every serial_dp instance gets the checker; ports connect by name
-// (state and odd_parity are DUT internals, read-only).
-bind serial_dp srx_sva u_srx_sva (.*);
+// (state and odd_parity are DUT internals, read-only). The parameters are the
+// RTL's own enum constants, resolved in the serial_dp scope.
+bind serial_dp srx_sva #(
+  .RTL_IDLE(IDLE), .RTL_START(START), .RTL_DATA(DATA),
+  .RTL_PARITY(PARITY), .RTL_STOP(STOP), .RTL_WAIT_STOP(WAIT_STOP)
+) u_srx_sva (.*);

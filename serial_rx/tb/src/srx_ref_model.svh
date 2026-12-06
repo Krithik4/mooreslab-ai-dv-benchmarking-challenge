@@ -32,6 +32,22 @@ class srx_ref_model extends uvm_object;
     super.new(name);
   endfunction
 
+  // Copy the whole state from another model (used by the scoreboard to
+  // follow a second hypothesis after the SRX-BUG-001 signature).
+  function void copy_state(srx_ref_model o);
+    state = o.state; nbits = o.nbits; shreg = o.shreg; ones = o.ones; valid = o.valid;
+    exp_done = o.exp_done; exp_byte = o.exp_byte; bad_parity_stop = o.bad_parity_stop;
+  endfunction
+
+  // True when both models will predict the same outputs from now on.
+  function bit same_state(srx_ref_model o);
+    if (state != o.state || valid != o.valid || exp_done != o.exp_done) return 0;
+    if (exp_done && exp_byte != o.exp_byte) return 0;
+    if (state == S_DATA || state == S_PARITY || state == S_STOP)
+      return nbits == o.nbits && shreg == o.shreg && ones == o.ones;
+    return 1;
+  endfunction
+
   function void step(bit reset, bit in);
     exp_done = 1'b0;
     bad_parity_stop = 1'b0;

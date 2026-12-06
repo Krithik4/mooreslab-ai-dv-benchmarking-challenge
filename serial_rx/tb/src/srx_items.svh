@@ -28,14 +28,17 @@ class srx_cycle_item extends uvm_sequence_item;
 endclass
 
 // Frame descriptor used by sequences (not sent to the driver directly).
+// data and start_slot are drawn by randomize(). The error and spacing fields
+// are set by the sequence that owns the frame (directed values, or draws
+// governed by srx_frames_seq's knobs), so their legal ranges live in one
+// place: srx_frames_seq.
 class srx_frame extends uvm_object;
   `uvm_object_utils(srx_frame)
   rand bit [7:0]   data;
-  rand bit         bad_parity;    // flip the parity bit
-  rand int unsigned stop_low;     // cycles of 0 in place of the stop bit (0 = good stop)
   rand bit         start_slot;    // line value in the START-state cycle (MAS §6: not examined)
-  rand int unsigned idle_after;   // idle-high cycles after the stop bit
-  constraint c_ranges { stop_low <= 6; idle_after <= 8; }
+  bit              bad_parity;    // flip the parity bit
+  int unsigned     stop_low;      // cycles of 0 in place of the stop bit (0 = good stop)
+  int unsigned     idle_after;    // idle-high cycles after the stop bit
   function new(string name = "srx_frame");
     super.new(name);
   endfunction

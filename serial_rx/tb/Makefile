@@ -36,7 +36,7 @@ TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-
 TEST    ?= srx_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
-TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_all_bytes_test \
+TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test \
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
            srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 

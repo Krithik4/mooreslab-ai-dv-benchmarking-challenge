@@ -84,7 +84,14 @@ project rules.
   Instead, the 11 spec-related decisions that lacked a citation (arbiter D6; bridge
   D1, D4, D5, D8; DMA D3, D4, D5, D7, D8, D11) now name their MAS/XML sections and
   say in our own words what the spec states or leaves out.
-- Next: resubmit the second iterations (user), then read the new scorecards.
+- **Round-2 ratings (2026-12-06, submitted by the user):** serial 95.4%, arbiter
+  92.4%, bridge 87.3%, fabric 86.4%, DMA 85.3%.
+- **Serial third iteration (2026-12-06):** every round-2 card finding addressed
+  (`serial_rx/docs/README.md`, progress). Regression 39/39 plus the tracked
+  SRX-BUG-001 failure; merged coverage 100% (418/418 bins, 0 illegal hits, 14/14
+  cover properties); 9/9 mutants caught; SRX-BUG-001 fix check 3/3.
+- Next: arbiter third iteration from its round-2 card; then resubmit serial and
+  arbiter (user) when their entry slots reopen.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

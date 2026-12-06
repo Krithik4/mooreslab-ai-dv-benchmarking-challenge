@@ -6,7 +6,13 @@ build/mut/<name>/ref/rtl/ (the original in ../ref is never touched). The copy
 is built with the normal testbench, the listed test is run (with the
 SRX-BUG-001 waiver, as in the regression), and the run must exit nonzero with
 the listed signature in its log. Exit status: number of mutants not detected.
+
+Each line also records which other checkers fired in the same run (scoreboard
+SRX_SB_MISMATCH, assertions SRX_SVA, an illegal coverage bin), so the
+scoreboard's own kill rate is visible per mutant, not only the intended
+checker's. Only the intended checker decides DETECTED/MISSED.
 """
+import re
 import shutil
 import subprocess
 import sys
@@ -59,43 +65,92 @@ MUTANTS = {
 }
 
 
+# Fix check (not a mutant): the fix suggested in docs/bugs.md for SRX-BUG-001,
+# applied to a copy of the RTL. With it, the waived regression tests must pass
+# with waived_bug001=0 and bug001_spec>0 (the scoreboard's waiver retires
+# itself when the DUT follows MAS §6), and the known-bug reproduction must
+# pass without the waiver. This shows the waiver cannot hide a correct DUT
+# and that the suggested fix is right.
+FIX = ("F1_bug001_fixed",
+       "if (in == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle",
+       "if (in == 1'b1 && odd_parity == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle")
+FIX_RUNS = [("srx_invalid_b2b_test", ["+waive_SRX_BUG_001"], True),
+            ("srx_random_test", ["+waive_SRX_BUG_001"], True),
+            ("srx_parity_b2b_test", [], False)]
+
+
 def run(cmd):
     return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
 
 
+def build_copy(name, orig, mut):
+    """Copy the RTL, apply one edit, build. Returns an error string or None."""
+    rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
+    if rtl_copy.exists():
+        shutil.rmtree(rtl_copy)
+    rtl_copy.mkdir(parents=True)
+    for f in RTL.iterdir():
+        if f.suffix in (".sv", ".vf"):
+            shutil.copy2(f, rtl_copy / f.name)
+    src = rtl_copy / "serial_dp.sv"
+    text = src.read_text()
+    if text.count(orig) != 1:
+        return f"edit applies {text.count(orig)} times (need 1)"
+    src.write_text(text.replace(orig, mut))
+    b = run(["make", "--no-print-directory", "build",
+             f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
+    if b.returncode != 0:
+        return f"does not build\n{b.stdout[-800:]}{b.stderr[-800:]}"
+    return None
+
+
+def fix_check():
+    name, orig, fixed = FIX
+    err = build_copy(name, orig, fixed)
+    if err:
+        print(f"FIX-CHECK BROKEN {name}: {err}")
+        return 1
+    bad = 0
+    for test, args, waived in FIX_RUNS:
+        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", "pass"] + args)
+        log = (TB / "build" / "mut" / name / "obj" / f"{test}_s1.log").read_text(errors="replace")
+        m = re.search(r"waived_bug001=(\d+) bug001_spec=(\d+)", log)
+        waived_n, spec_n = (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
+        ok = r.returncode == 0 and (not waived or (waived_n == 0 and spec_n > 0))
+        bad += not ok
+        print(f"{'OK  ' if ok else 'FAIL'}      {name} {test} {'waiver on' if waived else 'no waiver'}: "
+              f"waived_bug001={waived_n} bug001_spec={spec_n}\n         {r.stdout.strip()}")
+    print(f"FIX-CHECK: {len(FIX_RUNS) - bad}/{len(FIX_RUNS)} runs as expected with SRX-BUG-001 fixed")
+    return bad
+
+
 def main():
     missed = 0
-    only = set(sys.argv[1:])          # optional: mutant names to run
+    sb_hits = 0
+    only = set(sys.argv[1:])          # optional: mutant names to run (or "fix")
     todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
     for name, (orig, mut, test, seed, sig, what) in todo.items():
-        mdir = TB / "build" / "mut" / name
-        rtl_copy = mdir / "ref" / "rtl"
-        if rtl_copy.exists():
-            shutil.rmtree(rtl_copy)
-        rtl_copy.mkdir(parents=True)
-        for f in RTL.iterdir():
-            if f.suffix in (".sv", ".vf"):
-                shutil.copy2(f, rtl_copy / f.name)
-        src = rtl_copy / "serial_dp.sv"
-        text = src.read_text()
-        if text.count(orig) != 1:
-            print(f"BROKEN   {name}: edit applies {text.count(orig)} times (need 1)")
-            missed += 1
-            continue
-        src.write_text(text.replace(orig, mut))
-        b = run(["make", "--no-print-directory", "build",
-                 f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
-        if b.returncode != 0:
-            print(f"BROKEN   {name}: mutant does not build\n{b.stdout[-800:]}{b.stderr[-800:]}")
+        err = build_copy(name, orig, mut)
+        if err:
+            print(f"BROKEN   {name}: {err}")
             missed += 1
             continue
         r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}",
                  "+waive_SRX_BUG_001"])
         ok = r.returncode == 0
-        print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
+        log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
+        text = log.read_text(errors="replace") if log.exists() else ""
+        also = [lbl for lbl, key in (("scoreboard", "SRX_SB_MISMATCH"), ("assertions", "[SRX_SVA]"),
+                                     ("illegal-bin", "Illegal bin")) if key in text]
+        sb_hits += "SRX_SB_MISMATCH" in text
+        print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}"
+              f"\n         checkers that fired: {', '.join(also) or 'none'}")
         missed += not ok
-    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker")
-    sys.exit(missed)
+    if todo:
+        print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker; "
+              f"scoreboard also fired on {sb_hits}/{len(todo)}")
+    fix_bad = fix_check() if (not only or "fix" in only) else 0
+    sys.exit(missed + fix_bad)
 
 
 if __name__ == "__main__":

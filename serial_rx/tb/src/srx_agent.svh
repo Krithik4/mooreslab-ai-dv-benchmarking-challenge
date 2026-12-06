@@ -40,6 +40,13 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   endtask
 
   longint unsigned n_idle_cycles;   // cycles driven idle because no item was pending
+
+  // Starvation counter: cycles the sequence did not supply an item (the
+  // line idled high). Back-to-back stimulus relies on this staying low
+  // inside a sequence; reported so a timing change is visible.
+  function void report_phase(uvm_phase phase);
+    `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d", n_idle_cycles), UVM_LOW)
+  endfunction
 endclass
 
 class srx_monitor extends uvm_monitor;

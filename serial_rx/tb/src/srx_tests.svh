@@ -86,6 +86,28 @@ class srx_spec_example_test extends srx_base_test;
   endtask
 endclass
 
+// D1 characterization: the MAS §17 waveforms driven exactly as drawn (no
+// START slot). Passes when the DUT matches the MAS §6 reference model on
+// every cycle (scoreboard, assertions). It also reports the bytes received
+// against the bytes the waveforms label (0x4b 0x62, then 0x4b): they differ,
+// which is the D1 spec inconsistency, evidenced in every regression.
+class srx_spec_as_drawn_test extends srx_base_test;
+  `uvm_component_utils(srx_spec_as_drawn_test)
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  function string reqs(); return "001,002,012"; endfunction
+  // Under the §6 FSM the four drawn frames give three valid receptions.
+  function int unsigned min_frames(); return 3; endfunction
+  task body();
+    srx_spec_as_drawn_seq s = srx_spec_as_drawn_seq::type_id::create("s");
+    string got = "";
+    s.start(env.agent.sqr);
+    foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
+    `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM:%s", got), UVM_NONE)
+  endtask
+endclass
+
 // All 256 byte values, good parity, mixed gaps.
 class srx_all_bytes_test extends srx_base_test;
   `uvm_component_utils(srx_all_bytes_test)
@@ -175,7 +197,10 @@ class srx_invalid_b2b_test extends srx_base_test;
     super.new(name, parent);
   endfunction
   function string reqs(); return "006,007,008,011"; endfunction
-  function int unsigned min_frames(); return 16; endfunction
+  // MAS §6 guarantees the 8 valid frames after a recovery; the 8 frames that
+  // start right after a bad-parity frame are lost per spec (received only
+  // by the defective RTL), so they do not count toward the minimum.
+  function int unsigned min_frames(); return 8; endfunction
   task body();
     srx_invalid_b2b_seq s = srx_invalid_b2b_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -220,7 +245,7 @@ class srx_random_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001-011"; endfunction
+  function string reqs(); return "001-012"; endfunction
   function int unsigned min_frames(); return 150; endfunction
   task body();
     repeat (6) begin
