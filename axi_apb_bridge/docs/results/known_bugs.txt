@@ -1,0 +1,24 @@
+# Known-bug reproductions (each must fail with its bug's signature)
+# command:   make --no-print-directory known-bug   (run in axi_apb_bridge/tb)
+# generated: 2026-12-06 04:00 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in axi_apb_bridge/tb
+
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+BRG_DATA_W=32 -Mdir build/d32 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/brg_params_pkg.sv src/brg_tap_if.sv src/brg_rst_if.sv -F ../ref/rtl/rtl.vf src/brg_pkg.sv src/brg_sva.sv src/tb_top.sv > build/d32/compile.log 2>&1 \
+  || (grep -E '%Error' build/d32/compile.log | head -30; exit 1)
+built build/d32: 0 warnings in build/d32/compile.log
+XFAIL brg_unaligned_test         seed=1    rc=1, signature a_paddr found (expected)  log=build/d32/brg_unaligned_test_s1.log
+      UVM_ERROR @ 65000: reporter [BRG_SVA] tb_top.u_sva.a_paddr: PADDR=00001501 is the unaligned AXI address (AW 00001501, AR 00000000) (BRG_BUG_001)
+      UVM_ERROR @ 75000: reporter [BRG_SVA] tb_top.u_sva.a_paddr: PADDR=00001501 is the unaligned AXI address (AW 00001501, AR 00000000) (BRG_BUG_001)
+XFAIL brg_unaligned_csr_test     seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/d32/brg_unaligned_csr_test_s1.log
+      UVM_ERROR src/brg_scoreboard.svh(72) @ 85000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected a2b30001 | READ  addr=00000001 data=00000000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(72) @ 175000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00001000, expected 00000055 | READ  addr=00000008 data=00001000 resp=0
+XFAIL brg_write_first_test       seed=1    rc=1, signature a_write_first found (expected)  log=build/d32/brg_write_first_test_s1.log
+      UVM_ERROR @ 45000: reporter [BRG_SVA] tb_top.u_sva.a_write_first: read accepted (ARADDR=00001400) with aw_done=0 w_done=0 AWVALID=1 WVALID=1 (BRG_BUG_002)
+      UVM_ERROR @ 165000: reporter [BRG_SVA] tb_top.u_sva.a_write_first: read accepted (ARADDR=00001400) with aw_done=0 w_done=0 AWVALID=1 WVALID=1 (BRG_BUG_002)
+XFAIL brg_reset_outputs_test     seed=1    rc=1, signature a_reset_ready_low found (expected)  log=build/d32/brg_reset_outputs_test_s1.log
+      UVM_ERROR @ 5000: reporter [BRG_SVA] tb_top.u_sva.a_reset_ready_low: during reset AWREADY=1 WREADY=1 ARREADY=1 (BRG_BUG_003)
+      UVM_ERROR @ 15000: reporter [BRG_SVA] tb_top.u_sva.a_reset_ready_low: during reset AWREADY=1 WREADY=1 ARREADY=1 (BRG_BUG_003)
+
+# exit status: 0

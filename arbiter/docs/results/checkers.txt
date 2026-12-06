@@ -1,0 +1,49 @@
+# Checker efficacy: mutants of a copy of the RTL
+# command:   make --no-print-directory checkers   (run in arbiter/tb)
+# generated: 2026-12-06 03:54 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in arbiter/tb
+
+DETECTED M1_scan_from_zero: fixed-priority scan from index 0 instead of the round-robin pointer (ARB-REQ-003)
+         XFAIL wrr_random_test            seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M1_scan_from_zero/obj/wrr_random_test_s1.log
+      UVM_ERROR src/wrr_scoreboard.svh(47) @ 215000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=21 rst=0 req=40488808 ack=1 gnt_w=00000008 gnt_id=3 upt=0 id=12 prio=15 | expected gnt_w=00000800 gnt_id=11 (ptr=10 credit[exp]=1)
+      UVM_ERROR src/wrr_scoreboard.svh(47) @ 235000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=23 rst=0 req=480600a0 ack=1 gnt_w=00000020 gnt_id=5 upt=1 id=15 prio=15 | expected gnt_w=00020000 gnt_id=17 (ptr=15 credit[exp]=4)
+DETECTED M2_consume_without_ack: credits and pointer advance on every grant, ack ignored (ARB-REQ-005/006)
+         XFAIL wrr_ack_stall_test         seed=1    rc=1, signature a_state_frozen_without_ack found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M2_consume_without_ack/obj/wrr_ack_stall_test_s1.log
+      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: pointer 0 -> 2 or credits changed without ack
+      UVM_ERROR @ 65000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: pointer 3 -> 6 or credits changed without ack
+DETECTED M4_gnt_id_off_by_one: encoded grant id disagrees with the one-hot grant (ARB-REQ-001)
+         XFAIL wrr_smoke_test             seed=1    rc=1, signature a_gnt_id_match found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M4_gnt_id_off_by_one/obj/wrr_smoke_test_s1.log
+      UVM_ERROR @ 35000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_gnt_id_match: gnt_w=00000001 gnt_id=1
+      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_gnt_id_match: gnt_w=00000002 gnt_id=2
+DETECTED M5_refill_without_plus1: refill to prio instead of prio+1: weight-0 requestors starve (ARB-REQ-007/008)
+         XFAIL wrr_smoke_test             seed=1    rc=1, signature a_progress_after_refill found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M5_refill_without_plus1/obj/wrr_smoke_test_s1.log
+      UVM_ERROR @ 365000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_progress_after_refill: req=ffffffff but no grant after the refill cycle
+      UVM_ERROR @ 375000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_progress_after_refill: req=ffffffff but no grant after the refill cycle
+DETECTED M6_pointer_stuck: pointer not moved past the consumed winner (ARB-REQ-004)
+         XFAIL wrr_random_test            seed=1    rc=1, signature a_consume found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M6_pointer_stuck/obj/wrr_random_test_s1.log
+      UVM_ERROR @ 85000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_consume: after consuming id 0: credit=0 pointer_r=0
+      UVM_ERROR @ 95000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_consume: after consuming id 3: credit=0 pointer_r=0
+DETECTED M7_update_on_stall: state advances when ack is withheld, so the grant moves away (ARB-REQ-006)
+         XFAIL wrr_ack_stall_test         seed=1    rc=1, signature a_hold_without_ack found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M7_update_on_stall/obj/wrr_ack_stall_test_s1.log
+      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_hold_without_ack: grant moved from 00000002 to 00000004 without ack (req 0019ade6 -> 0019ade6)
+      UVM_ERROR @ 75000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_hold_without_ack: grant moved from 00000008 to 00000010 without ack (req 7d6ee9fc -> 7d6ee9fc)
+DETECTED M8_refill_moves_pointer: a refill cycle moves the pointer (D5, MAS §6.3)
+         XFAIL wrr_random_test            seed=1    rc=1, signature a_refill_pointer found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M8_refill_moves_pointer/obj/wrr_random_test_s1.log
+      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_refill_pointer: pointer 0 -> 1 in a refill cycle
+      UVM_ERROR @ 55000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_refill_pointer: pointer 1 -> 2 in a refill cycle
+DETECTED M9_consume_refills_others: a consumed grant also refills every other credit (ARB-REQ-005 frame)
+         XFAIL wrr_smoke_test             seed=1    rc=1, signature a_consume_frame found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M9_consume_refills_others/obj/wrr_smoke_test_s1.log
+      UVM_ERROR @ 55000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[0].a_consume_frame: credit[0] changed to 1 while id 1 was consumed
+      UVM_ERROR @ 65000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[1].a_consume_frame: credit[1] changed to 1 while id 2 was consumed
+DETECTED M3_refill_ignores_same_cycle_update: refill uses the stored weight, dropping a same-cycle update (ARB-REQ-010, D4)
+         XFAIL wrr_prio_update_test       seed=1    rc=1, signature a_refill found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/default/wrr_prio_update_test_s1.log
+      UVM_ERROR @ 235000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[25].a_refill: credit[25]=1 after refill, weight 15
+      UVM_ERROR @ 375000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[2].a_refill: credit[2]=1 after refill, weight 15
+DETECTED M3b_refill_update_in_grant_order: same fault as M3, now visible to the scoreboard in the grant order (ARB-REQ-010, D4)
+         XFAIL wrr_refill_update_test     seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/default/wrr_refill_update_test_s1.log
+      UVM_ERROR src/wrr_scoreboard.svh(47) @ 705000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=70 rst=0 req=ffffffff ack=0 gnt_w=00000000 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000001 gnt_id=0 (ptr=0 credit[exp]=15)
+      UVM_ERROR src/wrr_scoreboard.svh(47) @ 725000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=72 rst=0 req=ffffffff ack=1 gnt_w=00000002 gnt_id=1 upt=0 id=0 prio=0 | expected gnt_w=00000001 gnt_id=0 (ptr=1 credit[exp]=14)
+CHECKERS: 10/10 mutants detected by the intended checker
+
+# exit status: 0

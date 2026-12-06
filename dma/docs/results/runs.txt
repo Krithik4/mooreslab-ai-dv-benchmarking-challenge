@@ -1,0 +1,708 @@
+# Per-run summary lines, taken from each regression log listed in regression.txt
+# command:   scripts/evidence.sh regress   (run in dma/tb)
+# generated: 2026-12-06 04:03 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in dma/tb
+
+## [d32] dma_smoke_test seed=1
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (16) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=10 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :   10
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=1 aw_stall=1 w_stall=12 wlast=13 w_mid=23 ar_while_outstanding=0 aw_while_outstanding=11 r_hs=36 b_hs=13 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_smoke_test seed=7
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (15) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=9 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :    9
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=1 aw_stall=3 w_stall=10 wlast=12 w_mid=24 ar_while_outstanding=0 aw_while_outstanding=8 r_hs=36 b_hs=12 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_smoke_test seed=42
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (16) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=10 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :   10
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=2 aw_stall=3 w_stall=7 wlast=13 w_mid=23 ar_while_outstanding=0 aw_while_outstanding=13 r_hs=36 b_hs=13 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_reg_test seed=1
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_reg_test seed=7
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_reg_test seed=42
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_block_test seed=1
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=97.2% (219) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=130 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  130
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=21 aw_stall=43 w_stall=204 wlast=154 w_mid=650 ar_while_outstanding=51 aw_while_outstanding=149 r_hs=804 b_hs=154 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_block_test seed=7
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=88.9% (219) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=130 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  130
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=13 aw_stall=28 w_stall=240 wlast=154 w_mid=650 ar_while_outstanding=49 aw_while_outstanding=146 r_hs=804 b_hs=154 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_block_test seed=42
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=91.7% (225) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=134 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  134
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=20 aw_stall=40 w_stall=178 wlast=158 w_mid=646 ar_while_outstanding=59 aw_while_outstanding=155 r_hs=804 b_hs=158 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_packet_test seed=1
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=47.2% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=2 aw_stall=0 w_stall=0 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_packet_test seed=7
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=47.2% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=2 w_stall=2 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_packet_test seed=42
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=50.0% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=5 aw_stall=3 w_stall=3 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_multi_channel_test seed=1
+[DMA_COV] cg_xfer=37.6% (21) cg_burst=88.9% (298) cg_reg=64.4% (111) cg_start_req=37.5% (21) cg_arb=59.1% (21) cg_irq=33.3% (21) cg_reset=20.0% (1)
+[DMA_SB] checked=21 started=21 done=21 error=0 apb_reads=27 contended_grants=0 reset_dropped=0 seen_ch_irq=21 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=171 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  171
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=30 aw_stall=51 w_stall=421 wlast=192 w_mid=1364 ar_while_outstanding=109 aw_while_outstanding=203 r_hs=1556 b_hs=192 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_multi_channel_test seed=7
+[DMA_COV] cg_xfer=37.6% (25) cg_burst=80.6% (338) cg_reg=64.4% (131) cg_start_req=37.5% (25) cg_arb=59.1% (25) cg_irq=33.3% (25) cg_reset=20.0% (1)
+[DMA_SB] checked=25 started=25 done=25 error=0 apb_reads=31 contended_grants=0 reset_dropped=0 seen_ch_irq=25 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=194 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  194
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=20 aw_stall=48 w_stall=455 wlast=219 w_mid=1464 ar_while_outstanding=110 aw_while_outstanding=222 r_hs=1683 b_hs=219 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_multi_channel_test seed=42
+[DMA_COV] cg_xfer=37.6% (24) cg_burst=80.6% (343) cg_reg=64.4% (126) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=30 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=197 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  197
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=28 aw_stall=58 w_stall=385 wlast=221 w_mid=1538 ar_while_outstanding=122 aw_while_outstanding=231 r_hs=1759 b_hs=221 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_sync_test seed=1
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=58.3% (71) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=39 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   39
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=14 w_stall=34 wlast=55 w_mid=73 ar_while_outstanding=0 aw_while_outstanding=47 r_hs=128 b_hs=55 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_sync_test seed=7
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=66.7% (71) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=39 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   39
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=6 aw_stall=13 w_stall=37 wlast=55 w_mid=73 ar_while_outstanding=0 aw_while_outstanding=42 r_hs=128 b_hs=55 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_sync_test seed=42
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=61.1% (74) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=42 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   42
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=5 aw_stall=12 w_stall=25 wlast=58 w_mid=70 ar_while_outstanding=0 aw_while_outstanding=42 r_hs=128 b_hs=58 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_error_test seed=1
+[DMA_COV] cg_xfer=62.4% (32) cg_burst=83.3% (311) cg_reg=64.4% (230) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (28) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=17 error=15 apb_reads=102 contended_grants=0 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=0 seen_status=0 seen_irq_status=4 seen_next=0 waived001=194 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  194
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=21 aw_stall=42 w_stall=293 wlast=226 w_mid=904 ar_while_outstanding=64 aw_while_outstanding=222 r_hs=1130 b_hs=226 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_error_test seed=7
+[DMA_COV] cg_xfer=65.9% (32) cg_burst=86.1% (297) cg_reg=64.4% (227) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (28) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=19 error=13 apb_reads=99 contended_grants=0 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=0 seen_status=2 seen_irq_status=2 seen_next=0 waived001=180 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  180
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=26 aw_stall=40 w_stall=318 wlast=212 w_mid=920 ar_while_outstanding=67 aw_while_outstanding=199 r_hs=1132 b_hs=212 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_error_test seed=42
+[DMA_COV] cg_xfer=65.9% (32) cg_burst=86.1% (332) cg_reg=64.4% (222) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (29) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=18 error=14 apb_reads=94 contended_grants=0 reset_dropped=0 seen_ch_irq=29 seen_dma_irq=0 seen_status=2 seen_irq_status=1 seen_next=0 waived001=207 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  207
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=23 aw_stall=69 w_stall=288 wlast=239 w_mid=1080 ar_while_outstanding=74 aw_while_outstanding=248 r_hs=1319 b_hs=239 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_irq_test seed=1
+[DMA_COV] cg_xfer=55.3% (71) cg_burst=80.6% (427) cg_reg=67.8% (661) cg_start_req=37.5% (71) cg_arb=59.1% (71) cg_irq=100.0% (50) cg_reset=20.0% (1)
+[DMA_SB] checked=71 started=71 done=71 error=0 apb_reads=330 contended_grants=0 reset_dropped=0 seen_ch_irq=34 seen_dma_irq=16 seen_status=3 seen_irq_status=6 seen_next=12 waived001=251 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  251
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=34 aw_stall=77 w_stall=289 wlast=322 w_mid=800 ar_while_outstanding=46 aw_while_outstanding=298 r_hs=1122 b_hs=322 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_irq_test seed=7
+[DMA_COV] cg_xfer=54.1% (82) cg_burst=83.3% (532) cg_reg=67.8% (846) cg_start_req=37.5% (82) cg_arb=59.1% (82) cg_irq=100.0% (55) cg_reset=20.0% (1)
+[DMA_SB] checked=82 started=82 done=82 error=0 apb_reads=471 contended_grants=0 reset_dropped=0 seen_ch_irq=37 seen_dma_irq=18 seen_status=4 seen_irq_status=5 seen_next=18 waived001=317 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  317
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=27 aw_stall=75 w_stall=431 wlast=399 w_mid=1158 ar_while_outstanding=63 aw_while_outstanding=357 r_hs=1557 b_hs=399 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_irq_test seed=42
+[DMA_COV] cg_xfer=55.3% (74) cg_burst=80.6% (477) cg_reg=67.8% (552) cg_start_req=37.5% (74) cg_arb=59.1% (74) cg_irq=100.0% (52) cg_reset=20.0% (1)
+[DMA_SB] checked=74 started=74 done=74 error=0 apb_reads=209 contended_grants=0 reset_dropped=0 seen_ch_irq=38 seen_dma_irq=14 seen_status=5 seen_irq_status=3 seen_next=14 waived001=282 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  282
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=25 aw_stall=80 w_stall=288 wlast=356 w_mid=974 ar_while_outstanding=59 aw_while_outstanding=319 r_hs=1330 b_hs=356 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_arb_test seed=1
+[DMA_COV] cg_xfer=40.0% (59) cg_burst=72.2% (309) cg_reg=57.6% (295) cg_start_req=37.5% (12) cg_arb=95.5% (59) cg_irq=33.3% (59) cg_reset=20.0% (1)
+[DMA_SB] checked=59 started=59 done=59 error=0 apb_reads=12 contended_grants=35 reset_dropped=0 seen_ch_irq=59 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=172 waived002=0 waived003=0 waived006=15 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  187
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=23 aw_stall=55 w_stall=170 wlast=231 w_mid=448 ar_while_outstanding=22 aw_while_outstanding=205 r_hs=679 b_hs=231 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_arb_test seed=7
+[DMA_COV] cg_xfer=40.0% (56) cg_burst=83.3% (281) cg_reg=57.6% (280) cg_start_req=37.5% (12) cg_arb=95.5% (55) cg_irq=33.3% (56) cg_reset=20.0% (1)
+[DMA_SB] checked=56 started=56 done=56 error=0 apb_reads=12 contended_grants=31 reset_dropped=0 seen_ch_irq=56 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=156 waived002=0 waived003=0 waived006=13 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  169
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=24 aw_stall=56 w_stall=184 wlast=212 w_mid=397 ar_while_outstanding=23 aw_while_outstanding=178 r_hs=609 b_hs=212 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_arb_test seed=42
+[DMA_COV] cg_xfer=40.0% (63) cg_burst=72.2% (329) cg_reg=57.6% (315) cg_start_req=37.5% (12) cg_arb=100.0% (62) cg_irq=33.3% (63) cg_reset=20.0% (1)
+[DMA_SB] checked=63 started=63 done=63 error=0 apb_reads=12 contended_grants=38 reset_dropped=0 seen_ch_irq=63 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=182 waived002=0 waived003=0 waived006=18 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  200
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=25 aw_stall=56 w_stall=175 wlast=245 w_mid=527 ar_while_outstanding=25 aw_while_outstanding=214 r_hs=772 b_hs=245 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_reset_test seed=1
+[DMA_COV] cg_xfer=47.1% (15) cg_burst=77.8% (155) cg_reg=100.0% (4648) cg_start_req=87.5% (202) cg_arb=59.1% (39) cg_irq=66.7% (12) cg_reset=100.0% (11)
+[DMA_SB] checked=15 started=42 done=15 error=0 apb_reads=2922 contended_grants=0 reset_dropped=27 seen_ch_irq=11 seen_dma_irq=1 seen_status=0 seen_irq_status=0 seen_next=3 waived001=90 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   90
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=12 aw_stall=22 w_stall=117 wlast=108 w_mid=367 ar_while_outstanding=29 aw_while_outstanding=93 r_hs=505 b_hs=105 w_without_aw=0 reset_cycles=27 reset_with_bursts=5
+
+## [d32] dma_reset_test seed=7
+[DMA_COV] cg_xfer=48.2% (14) cg_burst=83.3% (146) cg_reg=100.0% (4672) cg_start_req=87.5% (208) cg_arb=59.1% (48) cg_irq=100.0% (12) cg_reset=80.0% (11)
+[DMA_SB] checked=14 started=48 done=14 error=0 apb_reads=2922 contended_grants=0 reset_dropped=34 seen_ch_irq=10 seen_dma_irq=2 seen_status=0 seen_irq_status=0 seen_next=2 waived001=83 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   83
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=14 aw_stall=36 w_stall=139 wlast=99 w_mid=364 ar_while_outstanding=30 aw_while_outstanding=96 r_hs=505 b_hs=95 w_without_aw=0 reset_cycles=31 reset_with_bursts=6
+
+## [d32] dma_reset_test seed=42
+[DMA_COV] cg_xfer=49.4% (13) cg_burst=86.1% (133) cg_reg=100.0% (4653) cg_start_req=87.5% (203) cg_arb=59.1% (43) cg_irq=100.0% (10) cg_reset=80.0% (11)
+[DMA_SB] checked=13 started=43 done=13 error=0 apb_reads=2923 contended_grants=0 reset_dropped=30 seen_ch_irq=9 seen_dma_irq=1 seen_status=0 seen_irq_status=0 seen_next=3 waived001=75 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   75
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=8 aw_stall=21 w_stall=66 wlast=91 w_mid=278 ar_while_outstanding=25 aw_while_outstanding=85 r_hs=399 b_hs=88 w_without_aw=0 reset_cycles=28 reset_with_bursts=6
+
+## [d32] dma_stress_test seed=1
+[DMA_COV] cg_xfer=37.6% (17) cg_burst=88.9% (141) cg_reg=64.4% (90) cg_start_req=37.5% (17) cg_arb=59.1% (17) cg_irq=33.3% (17) cg_reset=20.0% (1)
+[DMA_SB] checked=17 started=17 done=17 error=0 apb_reads=22 contended_grants=0 reset_dropped=0 seen_ch_irq=17 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=82 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :   82
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=60 aw_stall=123 w_stall=891 wlast=99 w_mid=470 ar_while_outstanding=63 aw_while_outstanding=175 r_hs=569 b_hs=99 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_stress_test seed=7
+[DMA_COV] cg_xfer=36.5% (19) cg_burst=88.9% (160) cg_reg=64.4% (100) cg_start_req=37.5% (19) cg_arb=59.1% (19) cg_irq=33.3% (19) cg_reset=20.0% (1)
+[DMA_SB] checked=19 started=19 done=19 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=19 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=93 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :   93
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=55 aw_stall=192 w_stall=914 wlast=112 w_mid=514 ar_while_outstanding=61 aw_while_outstanding=224 r_hs=626 b_hs=112 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_stress_test seed=42
+[DMA_COV] cg_xfer=35.3% (21) cg_burst=91.7% (184) cg_reg=59.3% (110) cg_start_req=37.5% (21) cg_arb=54.5% (21) cg_irq=33.3% (21) cg_reset=20.0% (1)
+[DMA_SB] checked=21 started=21 done=21 error=0 apb_reads=26 contended_grants=0 reset_dropped=0 seen_ch_irq=21 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=106 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :  106
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=78 aw_stall=188 w_stall=1098 wlast=127 w_mid=615 ar_while_outstanding=79 aw_while_outstanding=260 r_hs=742 b_hs=127 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_random_test seed=1
+[DMA_COV] cg_xfer=77.6% (48) cg_burst=97.2% (290) cg_reg=71.2% (944) cg_start_req=62.5% (30) cg_arb=86.4% (48) cg_irq=100.0% (36) cg_reset=20.0% (1)
+[DMA_SB] checked=48 started=48 done=46 error=2 apb_reads=715 contended_grants=10 reset_dropped=0 seen_ch_irq=26 seen_dma_irq=10 seen_status=6 seen_irq_status=0 seen_next=6 waived001=140 waived002=29 waived003=0 waived006=4 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  173
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=60 aw_stall=137 w_stall=898 wlast=188 w_mid=986 ar_while_outstanding=84 aw_while_outstanding=212 r_hs=1174 b_hs=188 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_random_test seed=7
+[DMA_COV] cg_xfer=81.2% (45) cg_burst=97.2% (326) cg_reg=71.2% (588) cg_start_req=62.5% (34) cg_arb=86.4% (45) cg_irq=100.0% (37) cg_reset=20.0% (1)
+[DMA_SB] checked=45 started=45 done=39 error=6 apb_reads=371 contended_grants=5 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=9 seen_status=1 seen_irq_status=0 seen_next=7 waived001=178 waived002=25 waived003=0 waived006=3 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  206
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=66 aw_stall=169 w_stall=1044 wlast=223 w_mid=1048 ar_while_outstanding=100 aw_while_outstanding=204 r_hs=1271 b_hs=223 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_random_test seed=42
+[DMA_COV] cg_xfer=83.5% (45) cg_burst=100.0% (262) cg_reg=71.2% (698) cg_start_req=62.5% (32) cg_arb=81.8% (45) cg_irq=100.0% (35) cg_reset=20.0% (1)
+[DMA_SB] checked=45 started=45 done=41 error=4 apb_reads=484 contended_grants=6 reset_dropped=0 seen_ch_irq=27 seen_dma_irq=8 seen_status=5 seen_irq_status=0 seen_next=5 waived001=129 waived002=27 waived003=0 waived006=2 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  158
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=92 aw_stall=176 w_stall=1009 wlast=174 w_mid=772 ar_while_outstanding=87 aw_while_outstanding=197 r_hs=946 b_hs=174 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_zero_len_test seed=1
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=61.1% (7) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=5 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    6
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=1 w_stall=1 wlast=6 w_mid=10 ar_while_outstanding=0 aw_while_outstanding=6 r_hs=16 b_hs=6 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_zero_len_test seed=7
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=55.6% (6) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=4 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    5
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=6 wlast=5 w_mid=11 ar_while_outstanding=0 aw_while_outstanding=3 r_hs=16 b_hs=5 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d32] dma_zero_len_test seed=42
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=61.1% (6) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=4 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    5
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=1 w_stall=4 wlast=5 w_mid=11 ar_while_outstanding=0 aw_while_outstanding=3 r_hs=16 b_hs=5 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_smoke_test seed=1
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (15) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=9 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :    9
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=1 aw_stall=1 w_stall=9 wlast=12 w_mid=16 ar_while_outstanding=0 aw_while_outstanding=10 r_hs=28 b_hs=12 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_smoke_test seed=7
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (14) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=8 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :    8
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=1 aw_stall=3 w_stall=7 wlast=11 w_mid=17 ar_while_outstanding=0 aw_while_outstanding=7 r_hs=28 b_hs=11 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_smoke_test seed=42
+[DMA_COV] cg_xfer=22.4% (3) cg_burst=66.7% (15) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=3 started=3 done=3 error=0 apb_reads=9 contended_grants=0 reset_dropped=0 seen_ch_irq=3 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=9 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_smoke_test
+UVM_WARNING :    9
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=2 aw_stall=3 w_stall=6 wlast=12 w_mid=16 ar_while_outstanding=0 aw_while_outstanding=12 r_hs=28 b_hs=12 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_reg_test seed=1
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_reg_test seed=7
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_reg_test seed=42
+[DMA_COV] cg_xfer=0.0% (0) cg_burst=0.0% (0) cg_reg=100.0% (437) cg_start_req=62.5% (16) cg_arb=0.0% (0) cg_irq=0.0% (0) cg_reset=20.0% (1)
+[DMA_SB] checked=0 started=0 done=0 error=0 apb_reads=282 contended_grants=0 reset_dropped=0 seen_ch_irq=0 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reg_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=0 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=0 b_hs=0 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_block_test seed=1
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=97.2% (202) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=121 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  121
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=14 aw_stall=37 w_stall=169 wlast=145 w_mid=528 ar_while_outstanding=39 aw_while_outstanding=143 r_hs=673 b_hs=145 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_block_test seed=7
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=91.7% (198) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=117 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  117
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=12 aw_stall=28 w_stall=207 wlast=141 w_mid=532 ar_while_outstanding=38 aw_while_outstanding=133 r_hs=673 b_hs=141 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_block_test seed=42
+[DMA_COV] cg_xfer=38.8% (24) cg_burst=86.1% (203) cg_reg=64.4% (168) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=72 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=120 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_block_test
+UVM_WARNING :  120
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=15 aw_stall=36 w_stall=141 wlast=144 w_mid=529 ar_while_outstanding=42 aw_while_outstanding=142 r_hs=673 b_hs=144 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_packet_test seed=1
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=47.2% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=2 aw_stall=0 w_stall=0 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_packet_test seed=7
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=47.2% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=2 w_stall=2 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_packet_test seed=42
+[DMA_COV] cg_xfer=30.6% (8) cg_burst=50.0% (16) cg_reg=64.4% (56) cg_start_req=37.5% (8) cg_arb=59.1% (8) cg_irq=33.3% (8) cg_reset=20.0% (1)
+[DMA_SB] checked=8 started=8 done=8 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=8 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=0 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_packet_test
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=5 aw_stall=3 w_stall=3 wlast=8 w_mid=0 ar_while_outstanding=0 aw_while_outstanding=0 r_hs=8 b_hs=8 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_multi_channel_test seed=1
+[DMA_COV] cg_xfer=38.8% (21) cg_burst=86.1% (201) cg_reg=64.4% (111) cg_start_req=37.5% (21) cg_arb=59.1% (21) cg_irq=33.3% (21) cg_reset=20.0% (1)
+[DMA_SB] checked=21 started=21 done=21 error=0 apb_reads=27 contended_grants=0 reset_dropped=0 seen_ch_irq=21 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=122 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  122
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=13 aw_stall=46 w_stall=198 wlast=143 w_mid=639 ar_while_outstanding=47 aw_while_outstanding=151 r_hs=782 b_hs=143 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_multi_channel_test seed=7
+[DMA_COV] cg_xfer=37.6% (25) cg_burst=80.6% (216) cg_reg=64.4% (131) cg_start_req=37.5% (25) cg_arb=59.1% (25) cg_irq=33.3% (25) cg_reset=20.0% (1)
+[DMA_SB] checked=25 started=25 done=25 error=0 apb_reads=31 contended_grants=0 reset_dropped=0 seen_ch_irq=25 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=127 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  127
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=14 aw_stall=49 w_stall=254 wlast=152 w_mid=695 ar_while_outstanding=47 aw_while_outstanding=153 r_hs=847 b_hs=152 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_multi_channel_test seed=42
+[DMA_COV] cg_xfer=37.6% (24) cg_burst=80.6% (221) cg_reg=64.4% (126) cg_start_req=37.5% (24) cg_arb=59.1% (24) cg_irq=33.3% (24) cg_reset=20.0% (1)
+[DMA_SB] checked=24 started=24 done=24 error=0 apb_reads=30 contended_grants=0 reset_dropped=0 seen_ch_irq=24 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=130 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_multi_channel_test
+UVM_WARNING :  130
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=18 aw_stall=40 w_stall=197 wlast=154 w_mid=732 ar_while_outstanding=54 aw_while_outstanding=150 r_hs=886 b_hs=154 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_sync_test seed=1
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=58.3% (71) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=39 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   39
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=14 w_stall=34 wlast=55 w_mid=73 ar_while_outstanding=0 aw_while_outstanding=47 r_hs=128 b_hs=55 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_sync_test seed=7
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=66.7% (71) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=39 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   39
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=6 aw_stall=13 w_stall=37 wlast=55 w_mid=73 ar_while_outstanding=0 aw_while_outstanding=42 r_hs=128 b_hs=55 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_sync_test seed=42
+[DMA_COV] cg_xfer=36.5% (16) cg_burst=61.1% (74) cg_reg=66.1% (104) cg_start_req=37.5% (8) cg_arb=59.1% (16) cg_irq=33.3% (16) cg_reset=20.0% (1)
+[DMA_SB] checked=16 started=16 done=16 error=0 apb_reads=32 contended_grants=0 reset_dropped=0 seen_ch_irq=16 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=42 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_sync_test
+UVM_WARNING :   42
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=5 aw_stall=12 w_stall=25 wlast=58 w_mid=70 ar_while_outstanding=0 aw_while_outstanding=42 r_hs=128 b_hs=58 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_error_test seed=1
+[DMA_COV] cg_xfer=62.4% (32) cg_burst=83.3% (311) cg_reg=64.4% (230) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (28) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=17 error=15 apb_reads=102 contended_grants=0 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=0 seen_status=0 seen_irq_status=4 seen_next=0 waived001=194 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  194
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=21 aw_stall=42 w_stall=293 wlast=226 w_mid=904 ar_while_outstanding=64 aw_while_outstanding=222 r_hs=1130 b_hs=226 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_error_test seed=7
+[DMA_COV] cg_xfer=65.9% (32) cg_burst=86.1% (297) cg_reg=64.4% (227) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (28) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=19 error=13 apb_reads=99 contended_grants=0 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=0 seen_status=2 seen_irq_status=2 seen_next=0 waived001=180 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  180
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=26 aw_stall=40 w_stall=318 wlast=212 w_mid=920 ar_while_outstanding=67 aw_while_outstanding=199 r_hs=1132 b_hs=212 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_error_test seed=42
+[DMA_COV] cg_xfer=65.9% (32) cg_burst=86.1% (332) cg_reg=64.4% (222) cg_start_req=37.5% (32) cg_arb=59.1% (32) cg_irq=33.3% (29) cg_reset=20.0% (1)
+[DMA_SB] checked=32 started=32 done=18 error=14 apb_reads=94 contended_grants=0 reset_dropped=0 seen_ch_irq=29 seen_dma_irq=0 seen_status=2 seen_irq_status=1 seen_next=0 waived001=207 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_error_test
+UVM_WARNING :  207
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=23 aw_stall=69 w_stall=288 wlast=239 w_mid=1080 ar_while_outstanding=74 aw_while_outstanding=248 r_hs=1319 b_hs=239 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_irq_test seed=1
+[DMA_COV] cg_xfer=55.3% (71) cg_burst=80.6% (427) cg_reg=67.8% (661) cg_start_req=37.5% (71) cg_arb=59.1% (71) cg_irq=100.0% (50) cg_reset=20.0% (1)
+[DMA_SB] checked=71 started=71 done=71 error=0 apb_reads=330 contended_grants=0 reset_dropped=0 seen_ch_irq=34 seen_dma_irq=16 seen_status=3 seen_irq_status=6 seen_next=12 waived001=251 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  251
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=34 aw_stall=77 w_stall=289 wlast=322 w_mid=800 ar_while_outstanding=46 aw_while_outstanding=298 r_hs=1122 b_hs=322 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_irq_test seed=7
+[DMA_COV] cg_xfer=54.1% (82) cg_burst=83.3% (532) cg_reg=67.8% (846) cg_start_req=37.5% (82) cg_arb=59.1% (82) cg_irq=100.0% (55) cg_reset=20.0% (1)
+[DMA_SB] checked=82 started=82 done=82 error=0 apb_reads=471 contended_grants=0 reset_dropped=0 seen_ch_irq=37 seen_dma_irq=18 seen_status=4 seen_irq_status=5 seen_next=18 waived001=317 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  317
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=27 aw_stall=75 w_stall=431 wlast=399 w_mid=1158 ar_while_outstanding=63 aw_while_outstanding=357 r_hs=1557 b_hs=399 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_irq_test seed=42
+[DMA_COV] cg_xfer=55.3% (74) cg_burst=80.6% (477) cg_reg=67.8% (552) cg_start_req=37.5% (74) cg_arb=59.1% (74) cg_irq=100.0% (52) cg_reset=20.0% (1)
+[DMA_SB] checked=74 started=74 done=74 error=0 apb_reads=209 contended_grants=0 reset_dropped=0 seen_ch_irq=38 seen_dma_irq=14 seen_status=5 seen_irq_status=3 seen_next=14 waived001=282 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_irq_test
+UVM_WARNING :  282
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=25 aw_stall=80 w_stall=288 wlast=356 w_mid=974 ar_while_outstanding=59 aw_while_outstanding=319 r_hs=1330 b_hs=356 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_arb_test seed=1
+[DMA_COV] cg_xfer=40.0% (59) cg_burst=72.2% (309) cg_reg=57.6% (295) cg_start_req=37.5% (12) cg_arb=95.5% (59) cg_irq=33.3% (59) cg_reset=20.0% (1)
+[DMA_SB] checked=59 started=59 done=59 error=0 apb_reads=12 contended_grants=35 reset_dropped=0 seen_ch_irq=59 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=172 waived002=0 waived003=0 waived006=15 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  187
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=23 aw_stall=55 w_stall=170 wlast=231 w_mid=448 ar_while_outstanding=22 aw_while_outstanding=205 r_hs=679 b_hs=231 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_arb_test seed=7
+[DMA_COV] cg_xfer=40.0% (56) cg_burst=83.3% (281) cg_reg=57.6% (280) cg_start_req=37.5% (12) cg_arb=95.5% (55) cg_irq=33.3% (56) cg_reset=20.0% (1)
+[DMA_SB] checked=56 started=56 done=56 error=0 apb_reads=12 contended_grants=31 reset_dropped=0 seen_ch_irq=56 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=156 waived002=0 waived003=0 waived006=13 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  169
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=24 aw_stall=56 w_stall=184 wlast=212 w_mid=397 ar_while_outstanding=23 aw_while_outstanding=178 r_hs=609 b_hs=212 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_arb_test seed=42
+[DMA_COV] cg_xfer=40.0% (63) cg_burst=72.2% (329) cg_reg=57.6% (315) cg_start_req=37.5% (12) cg_arb=100.0% (62) cg_irq=33.3% (63) cg_reset=20.0% (1)
+[DMA_SB] checked=63 started=63 done=63 error=0 apb_reads=12 contended_grants=38 reset_dropped=0 seen_ch_irq=63 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=182 waived002=0 waived003=0 waived006=18 mismatches=0
+[DMA_TEST] TEST PASSED: dma_arb_test
+UVM_WARNING :  200
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=25 aw_stall=56 w_stall=175 wlast=245 w_mid=527 ar_while_outstanding=25 aw_while_outstanding=214 r_hs=772 b_hs=245 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_reset_test seed=1
+[DMA_COV] cg_xfer=48.2% (15) cg_burst=86.1% (148) cg_reg=100.0% (4648) cg_start_req=87.5% (202) cg_arb=59.1% (39) cg_irq=66.7% (12) cg_reset=100.0% (11)
+[DMA_SB] checked=15 started=42 done=15 error=0 apb_reads=2922 contended_grants=0 reset_dropped=27 seen_ch_irq=11 seen_dma_irq=1 seen_status=0 seen_irq_status=0 seen_next=3 waived001=84 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   84
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=10 aw_stall=19 w_stall=108 wlast=102 w_mid=345 ar_while_outstanding=27 aw_while_outstanding=85 r_hs=477 b_hs=99 w_without_aw=0 reset_cycles=27 reset_with_bursts=5
+
+## [d64] dma_reset_test seed=7
+[DMA_COV] cg_xfer=49.4% (14) cg_burst=86.1% (140) cg_reg=100.0% (4672) cg_start_req=87.5% (208) cg_arb=59.1% (48) cg_irq=100.0% (12) cg_reset=80.0% (11)
+[DMA_SB] checked=14 started=48 done=14 error=0 apb_reads=2922 contended_grants=0 reset_dropped=34 seen_ch_irq=10 seen_dma_irq=2 seen_status=0 seen_irq_status=0 seen_next=2 waived001=78 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   78
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=11 aw_stall=37 w_stall=133 wlast=94 w_mid=341 ar_while_outstanding=29 aw_while_outstanding=91 r_hs=477 b_hs=90 w_without_aw=0 reset_cycles=31 reset_with_bursts=6
+
+## [d64] dma_reset_test seed=42
+[DMA_COV] cg_xfer=50.6% (13) cg_burst=86.1% (126) cg_reg=100.0% (4653) cg_start_req=87.5% (203) cg_arb=59.1% (43) cg_irq=100.0% (10) cg_reset=80.0% (11)
+[DMA_SB] checked=13 started=43 done=13 error=0 apb_reads=2923 contended_grants=0 reset_dropped=30 seen_ch_irq=9 seen_dma_irq=1 seen_status=0 seen_irq_status=0 seen_next=3 waived001=68 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_reset_test
+UVM_WARNING :   68
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=13 aw_stall=15 w_stall=62 wlast=84 w_mid=257 ar_while_outstanding=26 aw_while_outstanding=70 r_hs=371 b_hs=81 w_without_aw=0 reset_cycles=28 reset_with_bursts=6
+
+## [d64] dma_stress_test seed=1
+[DMA_COV] cg_xfer=36.5% (17) cg_burst=91.7% (164) cg_reg=64.4% (90) cg_start_req=37.5% (17) cg_arb=59.1% (17) cg_irq=33.3% (17) cg_reset=20.0% (1)
+[DMA_SB] checked=17 started=17 done=17 error=0 apb_reads=22 contended_grants=0 reset_dropped=0 seen_ch_irq=17 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=96 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :   96
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=75 aw_stall=170 w_stall=1023 wlast=113 w_mid=553 ar_while_outstanding=96 aw_while_outstanding=208 r_hs=666 b_hs=113 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_stress_test seed=7
+[DMA_COV] cg_xfer=36.5% (19) cg_burst=88.9% (175) cg_reg=64.4% (100) cg_start_req=37.5% (19) cg_arb=59.1% (19) cg_irq=33.3% (19) cg_reset=20.0% (1)
+[DMA_SB] checked=19 started=19 done=19 error=0 apb_reads=24 contended_grants=0 reset_dropped=0 seen_ch_irq=19 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=102 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :  102
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=94 aw_stall=206 w_stall=1125 wlast=121 w_mid=605 ar_while_outstanding=86 aw_while_outstanding=229 r_hs=726 b_hs=121 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_stress_test seed=42
+[DMA_COV] cg_xfer=34.1% (21) cg_burst=91.7% (160) cg_reg=59.3% (110) cg_start_req=37.5% (21) cg_arb=54.5% (21) cg_irq=33.3% (21) cg_reset=20.0% (1)
+[DMA_SB] checked=21 started=21 done=21 error=0 apb_reads=26 contended_grants=0 reset_dropped=0 seen_ch_irq=21 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=94 waived002=0 waived003=0 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_stress_test
+UVM_WARNING :   94
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=59 aw_stall=171 w_stall=787 wlast=115 w_mid=419 ar_while_outstanding=49 aw_while_outstanding=210 r_hs=534 b_hs=115 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_random_test seed=1
+[DMA_COV] cg_xfer=77.6% (48) cg_burst=100.0% (288) cg_reg=71.2% (938) cg_start_req=62.5% (30) cg_arb=86.4% (48) cg_irq=100.0% (36) cg_reset=20.0% (1)
+[DMA_SB] checked=48 started=48 done=46 error=2 apb_reads=709 contended_grants=10 reset_dropped=0 seen_ch_irq=26 seen_dma_irq=10 seen_status=6 seen_irq_status=0 seen_next=6 waived001=145 waived002=32 waived003=0 waived006=4 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  181
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=58 aw_stall=132 w_stall=857 wlast=193 w_mid=857 ar_while_outstanding=76 aw_while_outstanding=214 r_hs=1050 b_hs=193 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_random_test seed=7
+[DMA_COV] cg_xfer=83.5% (45) cg_burst=100.0% (322) cg_reg=71.2% (577) cg_start_req=62.5% (34) cg_arb=86.4% (45) cg_irq=100.0% (37) cg_reset=20.0% (1)
+[DMA_SB] checked=45 started=45 done=38 error=7 apb_reads=360 contended_grants=5 reset_dropped=0 seen_ch_irq=28 seen_dma_irq=9 seen_status=4 seen_irq_status=0 seen_next=4 waived001=179 waived002=31 waived003=0 waived006=3 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  213
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=77 aw_stall=183 w_stall=927 wlast=224 w_mid=939 ar_while_outstanding=96 aw_while_outstanding=226 r_hs=1163 b_hs=224 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_random_test seed=42
+[DMA_COV] cg_xfer=81.2% (45) cg_burst=100.0% (253) cg_reg=71.2% (737) cg_start_req=62.5% (32) cg_arb=81.8% (45) cg_irq=100.0% (35) cg_reset=20.0% (1)
+[DMA_SB] checked=45 started=45 done=42 error=3 apb_reads=523 contended_grants=6 reset_dropped=0 seen_ch_irq=27 seen_dma_irq=8 seen_status=4 seen_irq_status=0 seen_next=6 waived001=119 waived002=30 waived003=0 waived006=2 mismatches=0
+[DMA_TEST] TEST PASSED: dma_random_test
+UVM_WARNING :  151
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=101 aw_stall=163 w_stall=1106 wlast=164 w_mid=804 ar_while_outstanding=78 aw_while_outstanding=168 r_hs=968 b_hs=164 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_zero_len_test seed=1
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=52.8% (5) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=3 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    4
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=0 wlast=4 w_mid=4 ar_while_outstanding=0 aw_while_outstanding=3 r_hs=8 b_hs=4 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_zero_len_test seed=7
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=52.8% (5) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=3 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    4
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=0 w_stall=2 wlast=4 w_mid=4 ar_while_outstanding=0 aw_while_outstanding=2 r_hs=8 b_hs=4 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+
+## [d64] dma_zero_len_test seed=42
+[DMA_COV] cg_xfer=25.9% (2) cg_burst=58.3% (5) cg_reg=33.9% (14) cg_start_req=37.5% (2) cg_arb=31.8% (2) cg_irq=33.3% (3) cg_reset=20.0% (1)
+[DMA_SB] checked=2 started=2 done=1 error=1 apb_reads=6 contended_grants=0 reset_dropped=0 seen_ch_irq=2 seen_dma_irq=0 seen_status=0 seen_irq_status=0 seen_next=0 waived001=3 waived002=0 waived003=1 waived006=0 mismatches=0
+[DMA_TEST] TEST PASSED: dma_zero_len_test
+UVM_WARNING :    4
+UVM_ERROR :    0
+UVM_FATAL :    0
+DMA_SVA_COVER ar_stall=0 aw_stall=1 w_stall=3 wlast=4 w_mid=4 ar_while_outstanding=0 aw_while_outstanding=2 r_hs=8 b_hs=4 w_without_aw=0 reset_cycles=4 reset_with_bursts=0
+

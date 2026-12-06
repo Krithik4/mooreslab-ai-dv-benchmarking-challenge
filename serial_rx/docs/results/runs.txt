@@ -1,0 +1,474 @@
+# Per-run summary lines, taken from each regression log listed in regression.txt
+# command:   scripts/evidence.sh regress   (run in serial_rx/tb)
+# generated: 2026-12-06 03:57 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in serial_rx/tb
+
+## [default] srx_model_selftest seed=1
+[SRX_COV] FCOV cg_frame samples=0 pct=0.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_model_selftest
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_model_selftest seed=7
+[SRX_COV] FCOV cg_frame samples=0 pct=0.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_model_selftest
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_model_selftest seed=42
+[SRX_COV] FCOV cg_frame samples=0 pct=0.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=5 done=0 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_model_selftest
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=0 idle_start=1 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_smoke_test seed=1
+[SRX_COV] FCOV cg_frame samples=10 pct=8.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=8.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=182 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_smoke_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=10 idle_start=11 idle_hold=61 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_smoke_test seed=7
+[SRX_COV] FCOV cg_frame samples=10 pct=8.8
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=177 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_smoke_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=10 idle_start=11 idle_hold=56 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_smoke_test seed=42
+[SRX_COV] FCOV cg_frame samples=10 pct=8.8
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=8.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=170 done=10 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_smoke_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=10 idle_start=11 idle_hold=49 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_spec_example_test seed=1
+[SRX_COV] FCOV cg_frame samples=4 pct=6.9
+[SRX_COV] FCOV cg_wait samples=1 pct=11.8
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_spec_example_test
+UVM_WARNING :    2
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_spec_example_test seed=7
+[SRX_COV] FCOV cg_frame samples=4 pct=6.9
+[SRX_COV] FCOV cg_wait samples=1 pct=11.8
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_spec_example_test
+UVM_WARNING :    2
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_spec_example_test seed=42
+[SRX_COV] FCOV cg_frame samples=4 pct=6.9
+[SRX_COV] FCOV cg_wait samples=1 pct=11.8
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=6.9% cg_wait=11.8% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=61 done=3 resets=3 bad_parity_stops=1 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_spec_example_test
+UVM_WARNING :    2
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=3 idle_start=5 idle_hold=12 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_all_bytes_test seed=1
+[SRX_COV] FCOV cg_frame samples=256 pct=79.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_all_bytes_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_all_bytes_test seed=7
+[SRX_COV] FCOV cg_frame samples=256 pct=79.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_all_bytes_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_all_bytes_test seed=42
+[SRX_COV] FCOV cg_frame samples=256 pct=79.0
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=79.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=3505 done=256 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_all_bytes_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=256 idle_start=257 idle_hold=432 start=256 data_continue=1792 data_last=256 parity=256 stop_valid=256 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_parity_error_test seed=1
+[SRX_COV] FCOV cg_frame samples=166 pct=36.7
+[SRX_COV] FCOV cg_wait samples=103 pct=52.9
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=36.7% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2492 done=63 resets=3 bad_parity_stops=95 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_parity_error_test
+UVM_WARNING :   96
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=63 idle_start=167 idle_hold=479 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=63 stop_missing=8 bad_parity=95 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=95
+
+## [default] srx_parity_error_test seed=7
+[SRX_COV] FCOV cg_frame samples=166 pct=36.2
+[SRX_COV] FCOV cg_wait samples=100 pct=52.9
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=36.2% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2551 done=66 resets=3 bad_parity_stops=92 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_parity_error_test
+UVM_WARNING :   93
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=66 idle_start=167 idle_hold=538 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=66 stop_missing=8 bad_parity=92 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=92
+
+## [default] srx_parity_error_test seed=42
+[SRX_COV] FCOV cg_frame samples=166 pct=35.4
+[SRX_COV] FCOV cg_wait samples=107 pct=52.9
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=35.4% cg_wait=52.9% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2553 done=59 resets=3 bad_parity_stops=99 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_parity_error_test
+UVM_WARNING :  100
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=59 idle_start=167 idle_hold=540 start=166 data_continue=1162 data_last=166 parity=166 stop_valid=59 stop_missing=8 bad_parity=99 wait_exit=8 wait_hold=12 reset=3 reset_in_frame=1 waived_bug001=99
+
+## [default] srx_stop_error_test seed=1
+[SRX_COV] FCOV cg_frame samples=150 pct=35.4
+[SRX_COV] FCOV cg_wait samples=88 pct=82.4
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=35.4% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2567 done=62 resets=3 bad_parity_stops=8 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_stop_error_test
+UVM_WARNING :    9
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=62 idle_start=151 idle_hold=515 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=62 stop_missing=80 bad_parity=8 wait_exit=80 wait_hold=171 reset=3 reset_in_frame=1 waived_bug001=8
+
+## [default] srx_stop_error_test seed=7
+[SRX_COV] FCOV cg_frame samples=150 pct=36.7
+[SRX_COV] FCOV cg_wait samples=84 pct=82.4
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=36.7% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2606 done=66 resets=3 bad_parity_stops=12 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_stop_error_test
+UVM_WARNING :   13
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=66 idle_start=151 idle_hold=544 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=66 stop_missing=72 bad_parity=12 wait_exit=72 wait_hold=189 reset=3 reset_in_frame=1 waived_bug001=12
+
+## [default] srx_stop_error_test seed=42
+[SRX_COV] FCOV cg_frame samples=150 pct=36.5
+[SRX_COV] FCOV cg_wait samples=91 pct=82.4
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=36.5% cg_wait=82.4% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2595 done=59 resets=3 bad_parity_stops=11 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_stop_error_test
+UVM_WARNING :   12
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=59 idle_start=151 idle_hold=510 start=150 data_continue=1050 data_last=150 parity=150 stop_valid=59 stop_missing=80 bad_parity=11 wait_exit=80 wait_hold=204 reset=3 reset_in_frame=1 waived_bug001=11
+
+## [default] srx_back_to_back_test seed=1
+[SRX_COV] FCOV cg_frame samples=200 pct=44.5
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=44.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_back_to_back_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_back_to_back_test seed=7
+[SRX_COV] FCOV cg_frame samples=200 pct=42.5
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=42.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_back_to_back_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_back_to_back_test seed=42
+[SRX_COV] FCOV cg_frame samples=200 pct=42.5
+[SRX_COV] FCOV cg_wait samples=0 pct=0.0
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=42.5% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0%
+[SRX_SB] checked=2408 done=200 resets=3 bad_parity_stops=0 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_back_to_back_test
+UVM_WARNING :    1
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=200 idle_start=201 idle_hold=7 start=200 data_continue=1400 data_last=200 parity=200 stop_valid=200 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=3 reset_in_frame=1 waived_bug001=0
+
+## [default] srx_reset_test seed=1
+[SRX_COV] FCOV cg_frame samples=96 pct=39.0
+[SRX_COV] FCOV cg_wait samples=13 pct=52.9
+[SRX_COV] FCOV cg_reset samples=40 pct=100.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=39.0% cg_wait=52.9% cg_reset=100.0% cg_hazard=0.0%
+[SRX_SB] checked=1784 done=82 resets=91 bad_parity_stops=7 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_reset_test
+UVM_WARNING :    8
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=81 idle_start=128 idle_hold=306 start=126 data_continue=805 data_last=106 parity=101 stop_valid=82 stop_missing=7 bad_parity=7 wait_exit=6 wait_hold=22 reset=91 reset_in_frame=33 waived_bug001=7
+
+## [default] srx_reset_test seed=7
+[SRX_COV] FCOV cg_frame samples=95 pct=34.0
+[SRX_COV] FCOV cg_wait samples=19 pct=52.9
+[SRX_COV] FCOV cg_reset samples=40 pct=100.0
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=34.0% cg_wait=52.9% cg_reset=100.0% cg_hazard=0.0%
+[SRX_SB] checked=1750 done=74 resets=87 bad_parity_stops=9 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_reset_test
+UVM_WARNING :   10
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=73 idle_start=129 idle_hold=306 start=125 data_continue=780 data_last=102 parity=99 stop_valid=74 stop_missing=12 bad_parity=9 wait_exit=10 wait_hold=20 reset=87 reset_in_frame=36 waived_bug001=9
+
+## [default] srx_reset_test seed=42
+[SRX_COV] FCOV cg_frame samples=107 pct=38.7
+[SRX_COV] FCOV cg_wait samples=11 pct=41.2
+[SRX_COV] FCOV cg_reset samples=29 pct=94.7
+[SRX_COV] FCOV cg_hazard samples=0 pct=0.0
+[SRX_COV] cg_frame=38.7% cg_wait=41.2% cg_reset=94.7% cg_hazard=0.0%
+[SRX_SB] checked=1807 done=94 resets=62 bad_parity_stops=7 waived_bug001=0 mismatches=0
+[SRX_TEST] TEST PASSED: srx_reset_test
+UVM_WARNING :    8
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=93 idle_start=130 idle_hold=329 start=126 data_continue=818 data_last=111 parity=110 stop_valid=94 stop_missing=6 bad_parity=7 wait_exit=5 wait_hold=12 reset=62 reset_in_frame=24 waived_bug001=7
+
+## [default] srx_invalid_b2b_test seed=1
+[SRX_COV] FCOV cg_frame samples=40 pct=15.5
+[SRX_COV] FCOV cg_wait samples=16 pct=64.7
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=24 pct=100.0
+[SRX_COV] cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0
+[SRX_TEST] TEST PASSED: srx_invalid_b2b_test
+UVM_WARNING :   17
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+
+## [default] srx_invalid_b2b_test seed=7
+[SRX_COV] FCOV cg_frame samples=40 pct=15.5
+[SRX_COV] FCOV cg_wait samples=16 pct=64.7
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=24 pct=100.0
+[SRX_COV] cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0
+[SRX_TEST] TEST PASSED: srx_invalid_b2b_test
+UVM_WARNING :   17
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+
+## [default] srx_invalid_b2b_test seed=42
+[SRX_COV] FCOV cg_frame samples=40 pct=15.5
+[SRX_COV] FCOV cg_wait samples=16 pct=64.7
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=24 pct=100.0
+[SRX_COV] cg_frame=15.5% cg_wait=64.7% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=563 done=16 resets=3 bad_parity_stops=8 waived_bug001=8 mismatches=0
+[SRX_TEST] TEST PASSED: srx_invalid_b2b_test
+UVM_WARNING :   17
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=16 idle_start=41 idle_hold=46 start=40 data_continue=280 data_last=40 parity=40 stop_valid=16 stop_missing=16 bad_parity=8 wait_exit=16 wait_hold=20 reset=3 reset_in_frame=1 waived_bug001=8
+
+## [default] srx_line_break_test seed=1
+[SRX_COV] FCOV cg_frame samples=10 pct=13.8
+[SRX_COV] FCOV cg_wait samples=4 pct=41.2
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=1 pct=50.0
+[SRX_COV] cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
+[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0
+[SRX_TEST] TEST PASSED: srx_line_break_test
+UVM_WARNING :    3
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_line_break_test seed=7
+[SRX_COV] FCOV cg_frame samples=10 pct=13.8
+[SRX_COV] FCOV cg_wait samples=4 pct=41.2
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=1 pct=50.0
+[SRX_COV] cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
+[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0
+[SRX_TEST] TEST PASSED: srx_line_break_test
+UVM_WARNING :    3
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_line_break_test seed=42
+[SRX_COV] FCOV cg_frame samples=10 pct=13.8
+[SRX_COV] FCOV cg_wait samples=4 pct=41.2
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=1 pct=50.0
+[SRX_COV] cg_frame=13.8% cg_wait=41.2% cg_reset=0.0% cg_hazard=50.0%
+[SRX_SB] checked=279 done=5 resets=3 bad_parity_stops=1 waived_bug001=1 mismatches=0
+[SRX_TEST] TEST PASSED: srx_line_break_test
+UVM_WARNING :    3
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=5 idle_start=11 idle_hold=20 start=10 data_continue=70 data_last=10 parity=10 stop_valid=5 stop_missing=4 bad_parity=1 wait_exit=4 wait_hold=134 reset=3 reset_in_frame=1 waived_bug001=1
+
+## [default] srx_noise_test seed=1
+[SRX_COV] FCOV cg_frame samples=161 pct=39.2
+[SRX_COV] FCOV cg_wait samples=86 pct=76.5
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=40 pct=100.0
+[SRX_COV] cg_frame=39.2% cg_wait=76.5% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=2316 done=61 resets=3 bad_parity_stops=36 waived_bug001=14 mismatches=0
+[SRX_TEST] TEST PASSED: srx_noise_test
+UVM_WARNING :   51
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=61 idle_start=162 idle_hold=280 start=161 data_continue=1127 data_last=161 parity=161 stop_valid=61 stop_missing=64 bad_parity=36 wait_exit=64 wait_hold=39 reset=3 reset_in_frame=1 waived_bug001=36
+
+## [default] srx_noise_test seed=7
+[SRX_COV] FCOV cg_frame samples=160 pct=37.8
+[SRX_COV] FCOV cg_wait samples=82 pct=82.4
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=40 pct=100.0
+[SRX_COV] cg_frame=37.8% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=2334 done=61 resets=3 bad_parity_stops=38 waived_bug001=17 mismatches=0
+[SRX_TEST] TEST PASSED: srx_noise_test
+UVM_WARNING :   56
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=61 idle_start=161 idle_hold=319 start=160 data_continue=1120 data_last=160 parity=160 stop_valid=61 stop_missing=61 bad_parity=38 wait_exit=61 wait_hold=33 reset=3 reset_in_frame=1 waived_bug001=38
+
+## [default] srx_noise_test seed=42
+[SRX_COV] FCOV cg_frame samples=163 pct=40.1
+[SRX_COV] FCOV cg_wait samples=80 pct=82.4
+[SRX_COV] FCOV cg_reset samples=0 pct=0.0
+[SRX_COV] FCOV cg_hazard samples=38 pct=100.0
+[SRX_COV] cg_frame=40.1% cg_wait=82.4% cg_reset=0.0% cg_hazard=100.0%
+[SRX_SB] checked=2323 done=67 resets=3 bad_parity_stops=48 waived_bug001=16 mismatches=0
+[SRX_TEST] TEST PASSED: srx_noise_test
+UVM_WARNING :   65
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=67 idle_start=164 idle_hold=290 start=163 data_continue=1141 data_last=163 parity=163 stop_valid=67 stop_missing=48 bad_parity=48 wait_exit=48 wait_hold=28 reset=3 reset_in_frame=1 waived_bug001=48
+
+## [default] srx_random_test seed=1
+[SRX_COV] FCOV cg_frame samples=467 pct=76.0
+[SRX_COV] FCOV cg_wait samples=108 pct=82.4
+[SRX_COV] FCOV cg_reset samples=15 pct=84.2
+[SRX_COV] FCOV cg_hazard samples=74 pct=100.0
+[SRX_COV] cg_frame=76.0% cg_wait=82.4% cg_reset=84.2% cg_hazard=100.0%
+[SRX_SB] checked=6893 done=332 resets=41 bad_parity_stops=56 waived_bug001=27 mismatches=0
+[SRX_TEST] TEST PASSED: srx_random_test
+UVM_WARNING :   84
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=331 idle_start=480 idle_hold=926 start=477 data_continue=3301 data_last=469 parity=468 stop_valid=332 stop_missing=79 bad_parity=56 wait_exit=79 wait_hold=188 reset=41 reset_in_frame=13 waived_bug001=56
+
+## [default] srx_random_test seed=7
+[SRX_COV] FCOV cg_frame samples=464 pct=75.7
+[SRX_COV] FCOV cg_wait samples=160 pct=82.4
+[SRX_COV] FCOV cg_reset samples=18 pct=89.5
+[SRX_COV] FCOV cg_hazard samples=14 pct=100.0
+[SRX_COV] cg_frame=75.7% cg_wait=82.4% cg_reset=89.5% cg_hazard=100.0%
+[SRX_SB] checked=7175 done=292 resets=51 bad_parity_stops=72 waived_bug001=11 mismatches=0
+[SRX_TEST] TEST PASSED: srx_random_test
+UVM_WARNING :   84
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=291 idle_start=479 idle_hold=1107 start=478 data_continue=3313 data_last=467 parity=466 stop_valid=292 stop_missing=100 bad_parity=72 wait_exit=99 wait_hold=254 reset=51 reset_in_frame=16 waived_bug001=72
+
+## [default] srx_random_test seed=42
+[SRX_COV] FCOV cg_frame samples=465 pct=76.2
+[SRX_COV] FCOV cg_wait samples=144 pct=82.4
+[SRX_COV] FCOV cg_reset samples=21 pct=89.5
+[SRX_COV] FCOV cg_hazard samples=49 pct=100.0
+[SRX_COV] cg_frame=76.2% cg_wait=82.4% cg_reset=89.5% cg_hazard=100.0%
+[SRX_SB] checked=7341 done=295 resets=56 bad_parity_stops=79 waived_bug001=25 mismatches=0
+[SRX_TEST] TEST PASSED: srx_random_test
+UVM_WARNING :  105
+UVM_ERROR :    0
+UVM_FATAL :    0
+SRX_SVA_COVER done=293 idle_start=479 idle_hold=1314 start=477 data_continue=3315 data_last=467 parity=466 stop_valid=295 stop_missing=91 bad_parity=79 wait_exit=90 wait_hold=215 reset=56 reset_in_frame=15 waived_bug001=79
+

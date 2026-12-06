@@ -1,0 +1,150 @@
+# Merged functional coverage over the regression
+# command:   make --no-print-directory cov-summary   (run in axi_apb_bridge/tb)
+# generated: 2026-12-06 04:00 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in axi_apb_bridge/tb
+
+== d32: 39 runs merged into build/d32/merged_cov.dat
+   cg_apb         23/23   bins hit  100.0%
+   cg_csr         43/43   bins hit  100.0%
+   cg_errrec      14/14   bins hit  100.0%
+   cg_lane         4/4    bins hit  100.0%
+   cg_leg          5/5    bins hit  100.0%
+   cg_order       28/28   bins hit  100.0%
+   cg_reset        7/7    bins hit  100.0%
+   cg_timeout     29/29   bins hit  100.0%
+   cg_txn         85/85   bins hit  100.0%
+   illegal bins: 7 defined, 0 hit
+   cover properties: 20/20 hit
+== d64: 24 runs merged into build/d64/merged_cov.dat
+   cg_apb         20/23   bins hit   87.0%
+      HOLE cg_apb.cp_end.aborted
+      HOLE cg_apb.x_dir_end.read_x_aborted
+      HOLE cg_apb.x_dir_end.write_x_aborted
+   cg_csr          0/43   bins hit    0.0%
+      HOLE cg_csr.cp_dir.read
+      HOLE cg_csr.cp_dir.write
+      HOLE cg_csr.cp_reg.ctrl
+      HOLE cg_csr.cp_reg.err_addr
+      HOLE cg_csr.cp_reg.err_info
+      HOLE cg_csr.cp_reg.id
+      HOLE cg_csr.cp_reg.reserved
+      HOLE cg_csr.cp_reg.status
+      HOLE cg_csr.cp_reg.timeout
+      HOLE cg_csr.cp_rw_reg.ctrl
+      HOLE cg_csr.cp_rw_reg.timeout
+      HOLE cg_csr.cp_unaligned.aligned
+      HOLE cg_csr.cp_unaligned.unaligned
+      HOLE cg_csr.cp_wstrb.full
+      HOLE cg_csr.cp_wstrb.none
+      HOLE cg_csr.cp_wstrb.one_byte
+      HOLE cg_csr.cp_wstrb.partial
+      HOLE cg_csr.x_dir_unaligned.read_x_aligned
+      HOLE cg_csr.x_dir_unaligned.read_x_unaligned
+      HOLE cg_csr.x_dir_unaligned.write_x_aligned
+      HOLE cg_csr.x_dir_unaligned.write_x_unaligned
+      HOLE cg_csr.x_reg_dir.ctrl_x_read
+      HOLE cg_csr.x_reg_dir.ctrl_x_write
+      HOLE cg_csr.x_reg_dir.err_addr_x_read
+      HOLE cg_csr.x_reg_dir.err_addr_x_write
+      HOLE cg_csr.x_reg_dir.err_info_x_read
+      HOLE cg_csr.x_reg_dir.err_info_x_write
+      HOLE cg_csr.x_reg_dir.id_x_read
+      HOLE cg_csr.x_reg_dir.id_x_write
+      HOLE cg_csr.x_reg_dir.reserved_x_read
+      HOLE cg_csr.x_reg_dir.reserved_x_write
+      HOLE cg_csr.x_reg_dir.status_x_read
+      HOLE cg_csr.x_reg_dir.status_x_write
+      HOLE cg_csr.x_reg_dir.timeout_x_read
+      HOLE cg_csr.x_reg_dir.timeout_x_write
+      HOLE cg_csr.x_rw_strb.ctrl_x_full
+      HOLE cg_csr.x_rw_strb.ctrl_x_none
+      HOLE cg_csr.x_rw_strb.ctrl_x_one_byte
+      HOLE cg_csr.x_rw_strb.ctrl_x_partial
+      HOLE cg_csr.x_rw_strb.timeout_x_full
+      HOLE cg_csr.x_rw_strb.timeout_x_none
+      HOLE cg_csr.x_rw_strb.timeout_x_one_byte
+      HOLE cg_csr.x_rw_strb.timeout_x_partial
+   cg_errrec       0/14   bins hit    0.0%
+      HOLE cg_errrec.cp_cause.decode
+      HOLE cg_errrec.cp_cause.pslverr
+      HOLE cg_errrec.cp_cause.timeout
+      HOLE cg_errrec.cp_code.decerr
+      HOLE cg_errrec.cp_code.pslverr
+      HOLE cg_errrec.cp_code.timeout
+      HOLE cg_errrec.cp_is_write.read
+      HOLE cg_errrec.cp_is_write.write
+      HOLE cg_errrec.x_cause_dir.decode_x_read
+      HOLE cg_errrec.x_cause_dir.decode_x_write
+      HOLE cg_errrec.x_cause_dir.pslverr_x_read
+      HOLE cg_errrec.x_cause_dir.pslverr_x_write
+      HOLE cg_errrec.x_cause_dir.timeout_x_read
+      HOLE cg_errrec.x_cause_dir.timeout_x_write
+   cg_lane         8/8    bins hit  100.0%
+   cg_leg          3/5    bins hit   60.0%
+      HOLE cg_leg.cp_leg.read_timeout
+      HOLE cg_leg.cp_leg.write_timeout
+   cg_order       28/28   bins hit  100.0%
+   cg_reset        7/7    bins hit  100.0%
+   cg_timeout      0/29   bins hit    0.0%
+      HOLE cg_timeout.cp_kind.read
+      HOLE cg_timeout.cp_kind.write
+      HOLE cg_timeout.cp_rel.abort
+      HOLE cg_timeout.cp_rel.at_limit
+      HOLE cg_timeout.cp_rel.below
+      HOLE cg_timeout.cp_val.below_16
+      HOLE cg_timeout.cp_val.dflt
+      HOLE cg_timeout.cp_val.max
+      HOLE cg_timeout.cp_val.other
+      HOLE cg_timeout.cp_zero.abort
+      HOLE cg_timeout.cp_zero.at_limit
+      HOLE cg_timeout.x_rel_kind.abort_x_read
+      HOLE cg_timeout.x_rel_kind.abort_x_write
+      HOLE cg_timeout.x_rel_kind.at_limit_x_read
+      HOLE cg_timeout.x_rel_kind.at_limit_x_write
+      HOLE cg_timeout.x_rel_kind.below_x_read
+      HOLE cg_timeout.x_rel_kind.below_x_write
+      HOLE cg_timeout.x_rel_val.abort_x_below_16
+      HOLE cg_timeout.x_rel_val.abort_x_dflt
+      HOLE cg_timeout.x_rel_val.abort_x_max
+      HOLE cg_timeout.x_rel_val.abort_x_other
+      HOLE cg_timeout.x_rel_val.at_limit_x_below_16
+      HOLE cg_timeout.x_rel_val.at_limit_x_dflt
+      HOLE cg_timeout.x_rel_val.at_limit_x_max
+      HOLE cg_timeout.x_rel_val.at_limit_x_other
+      HOLE cg_timeout.x_rel_val.below_x_below_16
+      HOLE cg_timeout.x_rel_val.below_x_dflt
+      HOLE cg_timeout.x_rel_val.below_x_max
+      HOLE cg_timeout.x_rel_val.below_x_other
+   cg_txn         59/85   bins hit   69.4%
+      HOLE cg_txn.cp_apb_out.timeout
+      HOLE cg_txn.cp_out.csr
+      HOLE cg_txn.cp_out.decerr
+      HOLE cg_txn.cp_out.timeout
+      HOLE cg_txn.cp_region.regs
+      HOLE cg_txn.cp_region.reserved
+      HOLE cg_txn.cp_resp.decerr
+      HOLE cg_txn.cp_timeout_en.timeout_enabled
+      HOLE cg_txn.cp_to_en.on
+      HOLE cg_txn.x_kind_out.read_x_csr
+      HOLE cg_txn.x_kind_out.read_x_decerr
+      HOLE cg_txn.x_kind_out.read_x_timeout
+      HOLE cg_txn.x_kind_out.write_x_csr
+      HOLE cg_txn.x_kind_out.write_x_decerr
+      HOLE cg_txn.x_kind_out.write_x_timeout
+      HOLE cg_txn.x_region_kind.regs_x_read
+      HOLE cg_txn.x_region_kind.regs_x_write
+      HOLE cg_txn.x_region_kind.reserved_x_read
+      HOLE cg_txn.x_region_kind.reserved_x_write
+      HOLE cg_txn.x_strb_out.full_x_timeout
+      HOLE cg_txn.x_strb_out.half_x_timeout
+      HOLE cg_txn.x_strb_out.one_byte_x_timeout
+      HOLE cg_txn.x_strb_out.other_x_timeout
+      HOLE cg_txn.x_strb_out.zero_x_timeout
+      HOLE cg_txn.x_to_en_out.on_x_okay
+      HOLE cg_txn.x_to_en_out.on_x_slverr
+   illegal bins: 7 defined, 0 hit
+   cover tb_top.u_sva.c_apb_abort: NEVER HIT
+   cover properties: 19/20 hit
+
+# exit status: 0

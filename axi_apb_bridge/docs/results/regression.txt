@@ -1,0 +1,85 @@
+# Regression
+# command:   make --no-print-directory regress   (run in axi_apb_bridge/tb)
+# generated: 2026-12-06 04:00 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in axi_apb_bridge/tb
+
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+BRG_DATA_W=32 -Mdir build/d32 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/brg_params_pkg.sv src/brg_tap_if.sv src/brg_rst_if.sv -F ../ref/rtl/rtl.vf src/brg_pkg.sv src/brg_sva.sv src/tb_top.sv > build/d32/compile.log 2>&1 \
+  || (grep -E '%Error' build/d32/compile.log | head -30; exit 1)
+built build/d32: 0 warnings in build/d32/compile.log
+[d32 ] PASS  brg_smoke_test             seed=1      1s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_smoke_test             seed=7      0s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_smoke_test             seed=42     0s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=37.6% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_csr_test               seed=1      0s  checked=49 apb=0 aborts=0 resets=1 waived001=5 waived002=0 mismatches=0  cg_txn=29.4% cg_order=46.4% cg_csr=100.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=0.0% cg_reset=0.0%
+[d32 ] PASS  brg_csr_test               seed=7      0s  checked=49 apb=0 aborts=0 resets=1 waived001=5 waived002=0 mismatches=0  cg_txn=29.4% cg_order=46.4% cg_csr=100.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=0.0% cg_reset=0.0%
+[d32 ] PASS  brg_csr_test               seed=42     0s  checked=49 apb=0 aborts=0 resets=1 waived001=5 waived002=0 mismatches=0  cg_txn=29.4% cg_order=46.4% cg_csr=100.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=0.0% cg_reset=0.0%
+[d32 ] PASS  brg_apb_rw_test            seed=1      0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_apb_rw_test            seed=7      0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_apb_rw_test            seed=42     0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_partial_write_test     seed=1      0s  checked=232 apb=323 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_partial_write_test     seed=7      1s  checked=232 apb=314 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_partial_write_test     seed=42     0s  checked=232 apb=320 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_error_test             seed=1      0s  checked=240 apb=205 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=72.9% cg_order=100.0% cg_csr=41.9% cg_timeout=0.0% cg_errrec=64.3% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_error_test             seed=7      0s  checked=240 apb=213 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=75.3% cg_order=100.0% cg_csr=41.9% cg_timeout=0.0% cg_errrec=64.3% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_error_test             seed=42     0s  checked=240 apb=208 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=76.5% cg_order=100.0% cg_csr=41.9% cg_timeout=0.0% cg_errrec=64.3% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_apb_error_test         seed=1      0s  checked=200 apb=219 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_apb_error_test         seed=7      0s  checked=200 apb=226 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_apb_error_test         seed=42     1s  checked=200 apb=220 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_test           seed=1      0s  checked=81 apb=45 aborts=23 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=58.8% cg_order=46.4% cg_csr=46.5% cg_timeout=86.2% cg_errrec=42.9% cg_apb=78.3% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_test           seed=7      0s  checked=81 apb=45 aborts=23 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=58.8% cg_order=46.4% cg_csr=46.5% cg_timeout=86.2% cg_errrec=42.9% cg_apb=78.3% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_test           seed=42     1s  checked=81 apb=45 aborts=23 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=58.8% cg_order=46.4% cg_csr=46.5% cg_timeout=86.2% cg_errrec=42.9% cg_apb=78.3% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_max_test       seed=1      5s  checked=10 apb=3 aborts=1 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=31.8% cg_order=46.4% cg_csr=46.5% cg_timeout=37.9% cg_errrec=28.6% cg_apb=30.4% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_max_test       seed=7      5s  checked=10 apb=3 aborts=1 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=31.8% cg_order=46.4% cg_csr=46.5% cg_timeout=37.9% cg_errrec=28.6% cg_apb=30.4% cg_reset=0.0%
+[d32 ] PASS  brg_timeout_max_test       seed=42     5s  checked=10 apb=3 aborts=1 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=31.8% cg_order=46.4% cg_csr=46.5% cg_timeout=37.9% cg_errrec=28.6% cg_apb=30.4% cg_reset=0.0%
+[d32 ] PASS  brg_order_test             seed=1      0s  checked=38 apb=62 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=43.5% cg_order=85.7% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_order_test             seed=7      0s  checked=38 apb=62 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=44.7% cg_order=92.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_order_test             seed=42     0s  checked=38 apb=56 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=44.7% cg_order=89.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d32 ] PASS  brg_reset_test             seed=1      0s  checked=229 apb=251 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=28.6%
+[d32 ] PASS  brg_reset_test             seed=7      0s  checked=228 apb=249 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=57.1%
+[d32 ] PASS  brg_reset_test             seed=42     0s  checked=230 apb=252 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=57.1%
+[d32 ] PASS  brg_reset_phase_test       seed=1      0s  checked=7 apb=9 aborts=0 resets=8 waived001=0 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d32 ] PASS  brg_reset_phase_test       seed=7      1s  checked=7 apb=9 aborts=0 resets=8 waived001=0 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d32 ] PASS  brg_reset_phase_test       seed=42     0s  checked=7 apb=9 aborts=0 resets=8 waived001=0 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d32 ] PASS  brg_reset_csr_test         seed=1      0s  checked=16 apb=1 aborts=0 resets=2 waived001=0 waived002=0 mismatches=0  cg_txn=30.6% cg_order=46.4% cg_csr=55.8% cg_timeout=0.0% cg_errrec=28.6% cg_apb=21.7% cg_reset=14.3%
+[d32 ] PASS  brg_reset_csr_test         seed=7      0s  checked=16 apb=1 aborts=0 resets=2 waived001=0 waived002=0 mismatches=0  cg_txn=30.6% cg_order=46.4% cg_csr=55.8% cg_timeout=0.0% cg_errrec=28.6% cg_apb=21.7% cg_reset=14.3%
+[d32 ] PASS  brg_reset_csr_test         seed=42     0s  checked=16 apb=1 aborts=0 resets=2 waived001=0 waived002=0 mismatches=0  cg_txn=30.6% cg_order=46.4% cg_csr=55.8% cg_timeout=0.0% cg_errrec=28.6% cg_apb=21.7% cg_reset=14.3%
+[d32 ] PASS  brg_random_test            seed=1      0s  checked=634 apb=645 aborts=16 resets=1 waived001=104 waived002=16 mismatches=0  cg_txn=87.1% cg_order=100.0% cg_csr=46.5% cg_timeout=58.6% cg_errrec=64.3% cg_apb=100.0% cg_reset=0.0%
+[d32 ] PASS  brg_random_test            seed=7      0s  checked=637 apb=507 aborts=27 resets=1 waived001=74 waived002=10 mismatches=0  cg_txn=87.1% cg_order=100.0% cg_csr=46.5% cg_timeout=44.8% cg_errrec=50.0% cg_apb=100.0% cg_reset=0.0%
+[d32 ] PASS  brg_random_test            seed=42     0s  checked=624 apb=276 aborts=0 resets=1 waived001=43 waived002=9 mismatches=0  cg_txn=82.4% cg_order=100.0% cg_csr=46.5% cg_timeout=41.4% cg_errrec=64.3% cg_apb=87.0% cg_reset=0.0%
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+BRG_DATA_W=64 -Mdir build/d64 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/brg_params_pkg.sv src/brg_tap_if.sv src/brg_rst_if.sv -F ../ref/rtl/rtl.vf src/brg_pkg.sv src/brg_sva.sv src/tb_top.sv > build/d64/compile.log 2>&1 \
+  || (grep -E '%Error' build/d64/compile.log | head -30; exit 1)
+built build/d64: 0 warnings in build/d64/compile.log
+[d64 ] PASS  brg_smoke_test             seed=1      0s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_smoke_test             seed=7      0s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_smoke_test             seed=42     0s  checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=46.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] N/A   brg_csr_test               control block not modelled at this DATA_W (testplan D5)
+[d64 ] PASS  brg_apb_rw_test            seed=1      0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_apb_rw_test            seed=7      0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_apb_rw_test            seed=42     0s  checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=38.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_partial_write_test     seed=1      1s  checked=712 apb=1042 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_partial_write_test     seed=7      0s  checked=712 apb=1035 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_partial_write_test     seed=42     0s  checked=712 apb=1042 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=48.2% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] N/A   brg_error_test             control block not modelled at this DATA_W (testplan D5)
+[d64 ] PASS  brg_apb_error_test         seed=1      0s  checked=200 apb=216 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d64 ] PASS  brg_apb_error_test         seed=7      0s  checked=200 apb=234 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d64 ] PASS  brg_apb_error_test         seed=42     1s  checked=200 apb=224 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=64.7% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=0.0%
+[d64 ] N/A   brg_timeout_test           control block not modelled at this DATA_W (testplan D5)
+[d64 ] N/A   brg_timeout_max_test       control block not modelled at this DATA_W (testplan D5)
+[d64 ] PASS  brg_order_test             seed=1      0s  checked=38 apb=61 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=43.5% cg_order=92.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_order_test             seed=7      0s  checked=38 apb=55 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=44.7% cg_order=92.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_order_test             seed=42     0s  checked=38 apb=66 aborts=0 resets=1 waived001=0 waived002=0 mismatches=0  cg_txn=44.7% cg_order=82.1% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=60.9% cg_reset=0.0%
+[d64 ] PASS  brg_reset_test             seed=1      0s  checked=229 apb=249 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=42.9%
+[d64 ] PASS  brg_reset_test             seed=7      0s  checked=229 apb=257 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=42.9%
+[d64 ] PASS  brg_reset_test             seed=42     0s  checked=229 apb=253 aborts=0 resets=7 waived001=0 waived002=0 mismatches=0  cg_txn=51.8% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=73.9% cg_reset=42.9%
+[d64 ] PASS  brg_reset_phase_test       seed=1      0s  checked=7 apb=9 aborts=0 resets=8 waived001=7 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d64 ] PASS  brg_reset_phase_test       seed=7      0s  checked=7 apb=9 aborts=0 resets=8 waived001=7 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d64 ] PASS  brg_reset_phase_test       seed=42     0s  checked=7 apb=9 aborts=0 resets=8 waived001=7 waived002=0 mismatches=0  cg_txn=20.0% cg_order=17.9% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=56.5% cg_reset=100.0%
+[d64 ] N/A   brg_reset_csr_test         control block not modelled at this DATA_W (testplan D5)
+[d64 ] PASS  brg_random_test            seed=1      1s  checked=631 apb=692 aborts=0 resets=1 waived001=29 waived002=21 mismatches=0  cg_txn=69.4% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=87.0% cg_reset=0.0%
+[d64 ] PASS  brg_random_test            seed=7      0s  checked=618 apb=650 aborts=0 resets=1 waived001=73 waived002=5 mismatches=0  cg_txn=67.1% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=87.0% cg_reset=0.0%
+[d64 ] PASS  brg_random_test            seed=42     0s  checked=617 apb=649 aborts=0 resets=1 waived001=84 waived002=14 mismatches=0  cg_txn=67.1% cg_order=100.0% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=87.0% cg_reset=0.0%
+REGRESSION: 63 runs, 0 failed, 5 test/config pairs not applicable
+
+# exit status: 0

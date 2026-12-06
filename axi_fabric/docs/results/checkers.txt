@@ -1,0 +1,61 @@
+# Checker efficacy: mutants of a copy of the RTL
+# command:   make --no-print-directory checkers   (run in axi_fabric/tb)
+# generated: 2026-12-06 04:37 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in axi_fabric/tb
+
+DETECTED M1_window_shrunk: manager 1 decodes only half its window (FAB-REQ-001)
+         XFAIL fab_routing_test           seed=1    rc=1, signature never reached its manager found (expected)  log=build/mut/M1_window_shrunk/obj/fab_routing_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 6705000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[1] WR id=2 addr=7ffffedac0 len=10 size=2 burst=0 lock=0 cache=0 prot=3 qos=3 beats=11
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 7185000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[1] RD id=2 addr=7ffffedac0 len=10 size=2 burst=0 lock=0 cache=0 prot=4 qos=5 beats=11
+DETECTED M2_id_not_zero_extended: manager-side ARID upper bits not zero (FAB-REQ-005)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature a_id_extend found (expected)  log=build/mut/M2_id_not_zero_extended/obj/fab_smoke_test_s1.log
+      UVM_ERROR @ 245000: reporter [FAB_SVA] M[0] a_id_extend: manager ID not zero-extended from 7 bits
+      UVM_ERROR @ 775000: reporter [FAB_SVA] M[0] a_id_extend: manager ID not zero-extended from 7 bits
+DETECTED M3_bid_slice_wrong: B returned with the wrong ID (FAB-REQ-005)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature no outstanding write found (expected)  log=build/mut/M3_bid_slice_wrong/obj/fab_smoke_test_s1.log
+      UVM_ERROR src/fab_agents.svh(580) @ 185000: uvm_test_top.env.s_mon0 [FAB_MON] S[0]: B id=0 with no outstanding write
+      UVM_ERROR src/fab_agents.svh(580) @ 2800425000: uvm_test_top.env.s_mon1 [FAB_MON] S[1]: B id=0 with no outstanding write
+DETECTED M4_narrow_wstrb_not_steered: adapter does not steer WSTRB by the low address bits (FAB-REQ-004)
+         XFAIL fab_burst_test             seed=1    rc=1, signature FAB_SB_MISMATCH found (expected)  log=build/mut/M4_narrow_wstrb_not_steered/obj/fab_burst_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 64865000: uvm_test_top.env.sb [FAB_SB_MISMATCH] write data at the manager port: byte 486000ac40 = 14, expected 52 | S[2] WR id=6 addr=486000ac60 len=3 size=4 burst=2 lock=0 cache=0 prot=2 qos=d beats=4
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 65055000: uvm_test_top.env.sb [FAB_SB_MISMATCH] write data at the manager port: byte 48b0009600 = 1d, expected db | S[2] WR id=b addr=48b0009618 len=7 size=3 burst=2 lock=0 cache=0 prot=6 qos=9 beats=8
+DETECTED M5_slverr_dropped: target SLVERR not passed through on B (FAB-REQ-006)
+         XFAIL fab_error_test             seed=1    rc=1, signature BRESP 0, expected 2 found (expected)  log=build/mut/M5_slverr_dropped/obj/fab_error_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 225000: uvm_test_top.env.sb [FAB_SB_MISMATCH] BRESP 0, expected 2 (target's BRESP, §8.4) | S[0] WR id=0 addr=7ffffff2c0 len=3 size=6 burst=0 lock=0 cache=a prot=4 qos=a beats=4
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 455000: uvm_test_top.env.sb [FAB_SB_MISMATCH] BRESP 0, expected 2 (target's BRESP, §8.4) | S[2] WR id=c addr=7ffffd3080 len=3 size=4 burst=2 lock=0 cache=1 prot=5 qos=e beats=4
+DETECTED M6_read_data_bit_flip: read data corrupted in the crossbar (FAB-REQ-003)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature FAB_SB_MISMATCH found (expected)  log=build/mut/M6_read_data_bit_flip/obj/fab_smoke_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 635000: uvm_test_top.env.sb [FAB_SB_MISMATCH] beat 0 lane 0 (addr 40a000b180) = 79, expected 78 | S[0] RD id=a addr=40a000b180 len=3 size=6 burst=1 lock=0 cache=6 prot=3 qos=3 beats=4
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 635000: uvm_test_top.env.sb [FAB_SB_MISMATCH] beat 1 lane 0 (addr 40a000b1c0) = 46, expected 47 | S[0] RD id=a addr=40a000b180 len=3 size=6 burst=1 lock=0 cache=6 prot=3 qos=3 beats=4
+DETECTED M7_decerr_rlast_early: DECERR read burst ends a beat early (FAB-REQ-002, FAB-REQ-007)
+         XFAIL fab_error_test             seed=1    rc=1, signature LAST not on the final beat found (expected)  log=build/mut/M7_decerr_rlast_early/obj/fab_error_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 8025000: uvm_test_top.env.sb [FAB_SB_MISMATCH] LAST not on the final beat | S[0] RD id=c addr=c00000c860 len=2 size=4 burst=1 lock=0 cache=3 prot=7 qos=8 beats=2
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 9315000: uvm_test_top.env.sb [FAB_SB_MISMATCH] LAST not on the final beat | S[1] RD id=2 addr=fffffedc00 len=12 size=6 burst=1 lock=0 cache=b prot=1 qos=4 beats=12
+DETECTED M8_awprot_not_forwarded: AWPROT not forwarded to manager 0 (FAB-REQ-011)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature AxPROT found (expected)  log=build/mut/M8_awprot_not_forwarded/obj/fab_smoke_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 125000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[0] WR id=a addr=00a00092a0: AxPROT 0, issued 5 | M[0] WR id=a addr=00a00092a0 len=0 size=5 burst=1 lock=0 cache=e prot=0 qos=4 beats=0
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 595000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[0] WR id=8 addr=008000c600: AxPROT 0, issued 2 | M[0] WR id=8 addr=008000c600 len=3 size=6 burst=1 lock=0 cache=f prot=0 qos=8 beats=0
+DETECTED M9_arqos_not_forwarded: ARQOS not forwarded to manager 0 (FAB-REQ-011)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature AxQOS found (expected)  log=build/mut/M9_arqos_not_forwarded/obj/fab_smoke_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 245000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[0] RD id=a addr=00a00092a0: AxQOS 0, issued c | M[0] RD id=a addr=00a00092a0 len=0 size=5 burst=1 lock=0 cache=e prot=5 qos=0 beats=0
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 785000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[0] RD id=8 addr=008000c600: AxQOS 0, issued 3 | M[0] RD id=8 addr=008000c600 len=3 size=6 burst=1 lock=0 cache=f prot=1 qos=0 beats=0
+DETECTED M10_awlock_dropped: AWLOCK not forwarded to manager 2: exclusive writes become normal (FAB-REQ-011, FAB-REQ-012)
+         XFAIL fab_exclusive_test         seed=1    rc=1, signature AxLOCK found (expected)  log=build/mut/M10_awlock_dropped/obj/fab_exclusive_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 875000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[1] WR id=7 addr=847000b3b6: AxLOCK 0, issued 1 | M[2] WR id=17 addr=847000b3b6 len=0 size=0 burst=1 lock=0 cache=0 prot=4 qos=2 beats=0
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 1335000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[3] WR id=b addr=8cb000acf8: AxLOCK 0, issued 1 | M[2] WR id=3b addr=8cb000acf8 len=3 size=0 burst=1 lock=0 cache=0 prot=4 qos=e beats=0
+DETECTED M11_exokay_lost: EXOKAY on B returned as OKAY (FAB-REQ-006, FAB-REQ-012)
+         XFAIL fab_exclusive_test         seed=1    rc=1, signature BRESP 0, expected 1 found (expected)  log=build/mut/M11_exokay_lost/obj/fab_exclusive_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 665000: uvm_test_top.env.sb [FAB_SB_MISMATCH] BRESP 0, expected 1 (target's BRESP, §8.4) | S[1] WR id=c addr=44c0009618 len=7 size=0 burst=1 lock=1 cache=0 prot=6 qos=6 beats=8
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 855000: uvm_test_top.env.sb [FAB_SB_MISMATCH] BRESP 0, expected 1 (target's BRESP, §8.4) | S[4] WR id=0 addr=1000009980 len=0 size=5 burst=1 lock=1 cache=0 prot=3 qos=d beats=1
+DETECTED M12_write_arbiter_fixed_priority: write-address arbitration per manager is fixed priority, not round-robin (FAB-REQ-013)
+         XFAIL fab_fairness_test          seed=1    rc=1, signature round-robin bound found (expected)  log=build/mut/M12_write_arbiter_fixed_priority/obj/fab_fairness_test_s1.log
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 3725000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[2] WR id=0 addr=0800008000: 120 requests of other ports reached M[0] first (round-robin bound 10, §11) | M[0] WR id=20 addr=0800008000 len=0 size=6 burst=1 lock=0 cache=2 prot=3 qos=c beats=0
+      UVM_ERROR src/fab_scoreboard.svh(81) @ 3745000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[3] WR id=0 addr=0c00008000: 121 requests of other ports reached M[0] first (round-robin bound 10, §11) | M[0] WR id=30 addr=0c00008000 len=0 size=6 burst=1 lock=0 cache=2 prot=7 qos=9 beats=0
+DETECTED M13_aw_register_not_reset: manager-side AW register keeps AWVALID through reset (FAB-REQ-009)
+         XFAIL fab_reset_test             seed=1    rc=1, signature a_reset_quiet found (expected)  log=build/mut/M13_aw_register_not_reset/obj/fab_reset_test_s1.log
+      UVM_ERROR @ 35375000: reporter [FAB_SVA] M[2] a_reset_quiet: VALID asserted during reset (aw=1 w=0 ar=0 b=0 r=0)
+      UVM_ERROR @ 35375000: reporter [FAB_SVA] M[1] a_reset_quiet: VALID asserted during reset (aw=1 w=0 ar=0 b=0 r=0)
+CHECKERS: 13/13 mutants detected by the intended checker
+
+# exit status: 0

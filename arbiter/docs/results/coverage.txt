@@ -1,0 +1,50 @@
+# Merged functional coverage over the regression
+# command:   make --no-print-directory cov-summary   (run in arbiter/tb)
+# generated: 2026-12-06 03:54 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in arbiter/tb
+
+== default: 30 runs merged into build/default/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant       52/52   bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+== n128: 30 runs merged into build/n128/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant      148/148  bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+== n4: 30 runs merged into build/n4/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant       24/24   bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+== n64: 30 runs merged into build/n64/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant       84/84   bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+== pw2: 30 runs merged into build/pw2/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant       28/28   bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+== pw6: 30 runs merged into build/pw6/merged_cov.dat
+   cg_cycle       51/51   bins hit  100.0%
+   cg_grant       36/36   bins hit  100.0%
+   cg_reset        6/6    bins hit  100.0%
+   cg_temporal    18/18   bins hit  100.0%
+   illegal bins: 2 defined, 0 hit
+   cover properties: 12/12 hit
+
+# exit status: 0

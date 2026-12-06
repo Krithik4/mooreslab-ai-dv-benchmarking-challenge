@@ -1,0 +1,32 @@
+# Merged functional coverage over the regression
+# command:   make --no-print-directory cov-summary   (run in axi_fabric/tb)
+# generated: 2026-12-06 04:38 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git c4e68fd plus uncommitted changes in axi_fabric/tb
+
+== default: 39 runs merged into build/default/merged_cov.dat
+   cg_arb         20/20   bins hit  100.0%
+   cg_attr        21/21   bins hit  100.0%
+   cg_conc        50/50   bins hit  100.0%
+   cg_convert     43/43   bins hit  100.0%
+   cg_id         135/135  bins hit  100.0%
+   cg_mgr         34/34   bins hit  100.0%
+   cg_reset        4/4    bins hit  100.0%
+   cg_resp        20/20   bins hit  100.0%
+   cg_route       75/75   bins hit  100.0%
+   cg_shape_128   35/40   bins hit   87.5%
+      HOLE cg_shape_128.cp_fixed_len.mid
+      HOLE cg_shape_128.cp_fixed_len.sixteen
+      HOLE cg_shape_128.cp_wrap_len.two
+      HOLE cg_shape_128.x_type_size.wrap_x_s[0]
+      HOLE cg_shape_128.x_type_size.wrap_x_s[1]
+   cg_shape_256   40/44   bins hit   90.9%
+      HOLE cg_shape_256.cp_fixed_len.mid
+      HOLE cg_shape_256.cp_fixed_len.sixteen
+      HOLE cg_shape_256.x_type_size.wrap_x_s[0]
+      HOLE cg_shape_256.x_type_size.wrap_x_s[1]
+   cg_shape_512   48/48   bins hit  100.0%
+   illegal bins: 16 defined, 0 hit
+   cover properties: 81/81 hit
+
+# exit status: 0
