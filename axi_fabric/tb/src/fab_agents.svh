@@ -457,6 +457,7 @@ class fab_monitor extends uvm_monitor;
   bit                early_l[$];
   fab_txn            r_open;              // read whose burst has started and not ended
   int unsigned       aw_wait, ar_wait;
+  int unsigned       aw_outst0, ar_outst0;   // outstanding when the waiting VALID rose
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -490,6 +491,7 @@ class fab_monitor extends uvm_monitor;
       t.burst = vif.mon_cb.awburst; t.lock = vif.mon_cb.awlock; t.cache = vif.mon_cb.awcache;
       t.prot = vif.mon_cb.awprot; t.qos = vif.mon_cb.awqos; t.req_wait = aw_wait;
       t.outst_at_req = wdata_q.size() + wresp_q.size();
+      t.outst_at_valid = (aw_wait == 0) ? t.outst_at_req : aw_outst0;
       foreach (wdata_q[i]) if (wdata_q[i].id == t.id) t.same_id_at_req++;
       foreach (wresp_q[i]) if (wresp_q[i].id == t.id) t.same_id_at_req++;
     end else begin
@@ -497,6 +499,7 @@ class fab_monitor extends uvm_monitor;
       t.burst = vif.mon_cb.arburst; t.lock = vif.mon_cb.arlock; t.cache = vif.mon_cb.arcache;
       t.prot = vif.mon_cb.arprot; t.qos = vif.mon_cb.arqos; t.req_wait = ar_wait;
       t.outst_at_req = rd_q.size();
+      t.outst_at_valid = (ar_wait == 0) ? t.outst_at_req : ar_outst0;
       foreach (rd_q[i]) if (rd_q[i].id == t.id) t.same_id_at_req++;
     end
     return t;
@@ -548,7 +551,10 @@ class fab_monitor extends uvm_monitor;
         wdata_q.push_back(t);
         req_ap.write(t);
         aw_wait = 0;
-      end else if (vif.mon_cb.awvalid) aw_wait++;
+      end else if (vif.mon_cb.awvalid) begin
+        if (aw_wait == 0) aw_outst0 = wdata_q.size() + wresp_q.size();
+        aw_wait++;
+      end
       // Write data, attached in order to the oldest write still missing data.
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
         early_d.push_back(vif.mon_cb.wdata); early_s.push_back(vif.mon_cb.wstrb); early_l.push_back(vif.mon_cb.wlast);
@@ -589,7 +595,10 @@ class fab_monitor extends uvm_monitor;
         rd_q.push_back(t);
         req_ap.write(t);
         ar_wait = 0;
-      end else if (vif.mon_cb.arvalid) ar_wait++;
+      end else if (vif.mon_cb.arvalid) begin
+        if (ar_wait == 0) ar_outst0 = rd_q.size();
+        ar_wait++;
+      end
       // Read data.
       if (vif.mon_cb.rvalid && vif.mon_cb.rready) begin
         int k = -1;

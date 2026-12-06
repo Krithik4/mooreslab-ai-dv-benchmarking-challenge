@@ -91,7 +91,7 @@ MUTANTS = {
         "            .ARB_LSB_HIGH_PRIORITY(1)\n        )\n        a_arb_inst",
         ".ARB_TYPE_ROUND_ROBIN(0),\n            .ARB_BLOCK(1),\n            .ARB_BLOCK_ACK(1),\n"
         "            .ARB_LSB_HIGH_PRIORITY(1)\n        )\n        a_arb_inst",
-        "fab_concurrency_test", "round-robin bound",
+        "fab_fairness_test", "round-robin bound",
         "write-address arbitration per manager is fixed priority, not round-robin (FAB-REQ-013)"),
     "M13_aw_register_not_reset": (
         "axi_register_wr.v",

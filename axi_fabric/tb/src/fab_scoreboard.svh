@@ -39,8 +39,9 @@ class fab_scoreboard extends uvm_scoreboard;
   fab_coverage cov;
 
   // Starvation bound (§11: per-manager round-robin among 6 sources): a
-  // request from an otherwise idle port reaches its manager before more than
-  // this many requests of other ports to the same manager and direction.
+  // request from a port with nothing else outstanding in that direction when
+  // its VALID rose reaches its manager before more than this many requests
+  // of other ports to the same manager and direction (counted from VALID).
   localparam int unsigned STARVE_MAX = 2 * (S_COUNT - 1);
 
   logic [7:0] ref_mem [logic [ADDR_W-1:0]];
@@ -49,7 +50,8 @@ class fab_scoreboard extends uvm_scoreboard;
   fab_txn     orphan[$];                     // manager requests not linked (yet)
   int unsigned mgr_out[S_COUNT][2];          // manager-side requests outstanding per source port
   int unsigned out_by[M_COUNT][2][16][S_COUNT];   // ... per manager, direction, 4-bit ID and source
-  longint unsigned g_tot[M_COUNT][2], g_src[M_COUNT][2][S_COUNT];
+  longint unsigned glog_cyc[M_COUNT][2][$];   // manager request acceptances: cycle, source port
+  int              glog_src[M_COUNT][2][$];
   longint unsigned n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_slverr, n_tdecerr,
                    n_exokay, n_excl_fail, n_dropped, n_starve_checked, n_mismatch, n_undef_skipped;
   int unsigned     max_others;
@@ -134,7 +136,6 @@ class fab_scoreboard extends uvm_scoreboard;
     if (win < 0) return;
     unlinked[s.port][d].push_back(s);
     // Idle port: only arbitration can delay this request (starvation check).
-    if (s.outst_at_req == 0) s.g_snap = longint'(g_tot[win][d] - g_src[win][d][s.port]);
     // A manager request seen first in the same cycle (monitor order).
     foreach (orphan[i]) if (try_link(orphan[i])) begin orphan.delete(i); break; end
   endfunction
@@ -182,15 +183,17 @@ class fab_scoreboard extends uvm_scoreboard;
       fail($sformatf("%s: S[%0d] already has %0d %s outstanding at the managers (limit 1, §8.3)", what, src,
                      mgr_out[src][d] - 1, d ? "write(s)" : "read(s)"), m);
     // Starvation bound.
-    if (s.g_snap >= 0) begin
-      longint unsigned others = (g_tot[m.port][d] - g_src[m.port][d][src]) - longint'(s.g_snap);
+    if (s.outst_at_valid == 0) begin
+      longint unsigned t0 = s.t_req - s.req_wait;   // cycle its VALID rose
+      longint unsigned others = 0;
+      foreach (glog_cyc[m.port][d][i])
+        if (glog_cyc[m.port][d][i] > t0 && glog_cyc[m.port][d][i] < m.t_req && glog_src[m.port][d][i] != src) others++;
       n_starve_checked++;
       if (others > max_others) max_others = int'(others);
       if (others > STARVE_MAX)
         fail($sformatf("%s: %0d requests of other ports reached M[%0d] first (round-robin bound %0d, §11)", what,
                        others, m.port, STARVE_MAX), m);
       if (cov != null) cov.sample_arb(m.port, d, int'(others), src);
-      s.g_snap = -1;
     end
     if (cov != null) begin
       int other_srcs = 0;
@@ -211,7 +214,12 @@ class fab_scoreboard extends uvm_scoreboard;
       fail("INCR burst crosses a 4 KB boundary", m);
     if (src < S_COUNT) begin mgr_out[src][m.is_write]++; out_by[m.port][m.is_write][m.id[3:0]][src]++; end
     if (!try_link(m)) orphan.push_back(m);
-    if (src < S_COUNT) begin g_tot[m.port][m.is_write]++; g_src[m.port][m.is_write][src]++; end
+    if (src < S_COUNT) begin
+      glog_cyc[m.port][m.is_write].push_back(m.t_req); glog_src[m.port][m.is_write].push_back(src);
+      if (glog_cyc[m.port][m.is_write].size() > 4096) begin
+        void'(glog_cyc[m.port][m.is_write].pop_front()); void'(glog_src[m.port][m.is_write].pop_front());
+      end
+    end
   endfunction
 
   function void write_mcpl(fab_txn m);

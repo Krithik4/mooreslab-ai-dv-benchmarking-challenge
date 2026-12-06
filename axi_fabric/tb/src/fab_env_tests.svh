@@ -555,16 +555,38 @@ class fab_reset_test extends fab_base_test;
   function void configure(fab_port_seq s); s.max_outst = 8; s.id_pool = 8; s.dir_mode = rd_only ? 2 : 0; endfunction
   task body();
     cfg.min_txns = 200;
+    // A slow target keeps requests waiting at the manager ports when reset hits.
+    for (int m = 0; m < M_COUNT; m++) env.rsp[m].ready_pct = 40;
     for (int r = 0; r < 5; r++) begin
       fork
         run_ports('1, 1000, 32, 3'b111, 0);
         begin
           repeat ($urandom_range(30, 600)) @(posedge cfg.s_vif[0].clk);
-          pulse_reset($urandom_range(1, 6));
+          pulse_reset(r == 0 ? 1 : $urandom_range(2, 6));
         end
       join
       repeat (10) @(posedge cfg.s_vif[0].clk);
     end
+    // Requests held at the manager ports when reset hits: the targets stop
+    // accepting AW/AR until every manager has one waiting, then reset.
+    for (int m = 0; m < M_COUNT; m++) env.rsp[m].ready_pct = 0;
+    fork
+      run_ports('1, 1000, 8, 3'b010, 0);
+      begin
+        int waited = 0;
+        while (waited < 2000) begin
+          bit all_wait = 1;
+          @(posedge cfg.s_vif[0].clk);
+          waited++;
+          for (int m = 0; m < M_COUNT; m++) if (!(cfg.m_vif[m].awvalid && cfg.m_vif[m].arvalid)) all_wait = 0;
+          if (all_wait) break;
+        end
+        repeat (5) @(posedge cfg.s_vif[0].clk);
+        pulse_reset(3);
+      end
+    join
+    for (int m = 0; m < M_COUNT; m++) env.rsp[m].ready_pct = 40;
+    repeat (10) @(posedge cfg.s_vif[0].clk);
     // Reads only outstanding.
     rd_only = 1;
     fork
@@ -626,6 +648,31 @@ class fab_perf_test extends fab_base_test;
       if (s[p].cyc_r) `uvm_info("FAB_PERF", $sformatf("flow %0d S[%0d] -> M[%0d] reads: %0d B in %0d cycles (%0.1f%% of port)",
                                 p + 1, p, flow_mgr[p], s[p].bytes_r, s[p].cyc_r, 100.0 * s[p].bytes_r / (s[p].cyc_r * dwb)), UVM_NONE)
     end
+  endtask
+endclass
+
+// Arbitration fairness (§11, §12.2, §12.5): ports 0-4 keep manager 0
+// saturated with back-to-back short bursts (writes, then reads) while port 5
+// issues single requests to it, one at a time. Round-robin must let each of
+// port 5's requests through within one round (scoreboard starvation bound).
+class fab_fairness_test extends fab_base_test;
+  `uvm_component_utils(fab_fairness_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    fab_port_seq s[S_COUNT];
+    cfg.min_txns = 300;
+    for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].ready_pct = 100; env.rsp[m].r_gap_pct = 0; env.rsp[m].b_delay_max = 2; end
+    for (int p = 0; p < S_COUNT; p++) begin
+      s[p] = new_seq(p);
+      s[p].only_mgr = 0; s[p].max_delay = 0; s[p].w_first_pct = 0;
+      if (p < 5) begin s[p].n = 60; s[p].stream_bytes = 64; s[p].max_outst = 8; s[p].id_pool = 2; end
+      else begin s[p].n = 40; s[p].max_outst = 1; s[p].max_beats = 4; s[p].unmapped_pct = 0; s[p].edge_pct = 0; end
+    end
+    for (int p = 0; p < S_COUNT; p++) begin
+      automatic int pp = p;
+      fork s[pp].start(env.sqr[pp]); join_none
+    end
+    wait fork;
   endtask
 endclass
 

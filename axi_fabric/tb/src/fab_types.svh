@@ -65,6 +65,7 @@ class fab_txn extends uvm_sequence_item;
   // Monitor facts (coverage and checks).
   longint unsigned   t_req, t_done;       // cycle of AW/AR handshake, of completion
   int unsigned       outst_at_req;        // same-direction transactions outstanding at this port
+  int unsigned       outst_at_valid;      // ... when its VALID first rose
   int unsigned       same_id_at_req;      // of those, with the same ID
   bit                w_before_aw;         // a W beat of this write arrived before its AW
   bit                ooo;                 // completed before an older same-direction transaction
@@ -73,7 +74,6 @@ class fab_txn extends uvm_sequence_item;
   // Scoreboard links.
   fab_txn            peer;          // subordinate <-> manager counterpart
   int unsigned       epoch;         // reset epoch it belongs to
-  longint            g_snap = -1;   // other ports' grants at its manager when accepted (idle port)
   // Stimulus knobs.
   int unsigned       aw_delay, w_gap_pct;
   bit                w_first;       // drive W without waiting for the AW handshake
