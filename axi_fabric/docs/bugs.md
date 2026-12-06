@@ -1,7 +1,11 @@
 # AXI4 NIC Fabric: bug reports
 
-All three are reproduced locally with `make -C axi_fabric/tb known-bug` (seed 1).
-They are not yet confirmed by MooresLab; the site lists 4 known bugs for this sample.
+All five are reproduced locally with `make -C axi_fabric/tb known-bug` (seed 1).
+FAB-BUG-001..003 were found in the first iteration, FAB-BUG-004 and FAB-BUG-005
+in the second (target-side read interleaving and the manager issue-limit check
+were added then). The site lists 7 known bugs for this sample; the first
+scorecard (2026-12-05) matched FAB-BUG-001..003 to known bugs. FAB-BUG-004 and
+FAB-BUG-005 are not yet reviewed.
 RTL line numbers refer to the supplied files in `../ref/rtl/`.
 
 ## FAB-BUG-001: a write to an unmapped address gets its DECERR B response before the last W beat
@@ -34,6 +38,28 @@ RTL line numbers refer to the supplied files in `../ref/rtl/`.
 | Actual | All 12 cases fail: `port 0: mapped write not completed within 2000 cycles after a DECERR write (FAB-BUG-003)`, and the same for reads and for ports 1–5. Waveform (port 0 write decoder): `s_cpl_valid` pulses at 385 ns for the DECERR write; `trans_count_reg` goes from 0 to 0x1F and `trans_limit` stays 1. The next AW (ID 0xD to M1, 575 ns) is never accepted. |
 | Fix | Count decode-error transactions in `trans_count_reg` (assert `trans_start` in the decode-error branch), or exclude decode-error responses from `s_cpl_valid`. |
 
+## FAB-BUG-004: read data interleaved by a target is also delivered to another subordinate port
+
+| Field | Value |
+| --- | --- |
+| Specification | AXI4 (IHI 0022G A5.3.5 / A6): a target may interleave read data of transactions with different IDs. MAS §8.3: transactions with different IDs or to different managers may complete out of order; "responses carry the originating ID so an initiator re-associates them". §10: the fabric "uses the low 7 bits to route the response back to the originating subordinate port". |
+| RTL | `axi_crossbar_rd.v` line 354, read response mux of subordinate port m: `m_axi_rvalid_mux = ({decerr_m_axi_rvalid_reg, int_m_axi_rvalid} >> r_grant_encoded) & r_grant_valid`. `int_m_axi_rvalid[n]` is manager n's RVALID whatever the beat's destination. The per-destination valid, `int_axi_rvalid[n*S_COUNT+m]` (line 501, decoded from RID), is used for the request (line 361) but not for the output. Port m's grant on manager n is held until RLAST (`ARB_BLOCK`), so while it is held every beat manager n presents, including beats routed to another port, also appears on port m. |
+| Test | `fab_r_interleave_test` (ports 0 and 5 read from manager 0 at once; the target interleaves R beats of different IDs on every beat), without `+waive_FAB_BUG_004` |
+| Actual | Manager 0 returns R beats of manager ID 0x53 (port 5, ID 3) and 0x01 (port 0, ID 1) interleaved. At 215 ns port 0 receives an R beat with RID 3, although its only ID-3 read completed at 155 ns: it is port 5's beat. Monitor: `S[0]: R id=3 with no outstanding read`; SVA: `S[0] a_r_id: R beat id=3 with no outstanding read of that ID`. In `fab_error_test` the same defect delivers a DECERR burst of port 2 (manager ID 0x22) to port 5 as five beats of RID 2, and ends port 5's own burst with RLAST on the wrong beat. Without target interleaving (`+fab_interleave_pct=0`) all tests pass. |
+| Fix | Select the per-destination valid in the mux: `m_axi_rvalid_mux = ({decerr_m_axi_rvalid_reg, int_axi_rvalid[...+m]} >> r_grant_encoded) & r_grant_valid` (manager n's bit for port m, as in the request at line 361). |
+
+## FAB-BUG-005: a manager port can have five writes outstanding (MAS: four)
+
+| Field | Value |
+| --- | --- |
+| Specification | MAS §8.3: "crossbar defaults are 2 ID threads, up to 16 accepted per subordinate port, and 4 issued per manager". |
+| RTL | `axi_crossbar_wr.v` (manager interface n): the issue limit only masks new requests (`a_request`, line 555: `!trans_limit`; `trans_limit`, line 495). The arbiter (`ARB_BLOCK_ACK`) registers its next grant on the cycle the previous AW is acknowledged, when `trans_count_reg` still holds the old value. The granted AW is then accepted on the next cycle (`trans_start`, line 559, does not check `trans_limit`), with the count already at 4. The read path (`axi_crossbar_rd.v` lines 436, 492, 496) has the same structure; a fifth read has not been observed. |
+| Test | `fab_outstanding_test` (all ports, 16 IDs, slow target B), without `+waive_FAB_BUG_005` |
+| Actual | Manager 2: AWs with IDs 0x2E, 0x39, 0x45 and 0x5C are accepted at 6765–6915 ns while ID 0x19 (accepted at 6485 ns) has no B yet: 5 writes outstanding. Internally, at 6905 ns `trans_count_reg = 4`, `trans_limit = 1` and `trans_start = 1`, and the count becomes 5. SVA: `M[2] a_issue_limit: AW accepted with 4 writes already outstanding (limit 4, MAS §8.3) (FAB-BUG-005)`. Data and responses stay correct. A target sized for four outstanding writes would see five. |
+| Fix | Block the handshake as well as the request: include `!trans_limit` in the AW valid toward the manager (`s_axi_awvalid_mux`), or count the grant, not the handshake, against the limit. |
+
 ## Checked and not reported
 
 - The MAS (§9) states that a modifiable full-size WRAP/FIXED burst on an adapted port is mis-packed, an inherited limitation. Stimulus follows the stated constraint (testplan D1).
+- Outstanding depth per subordinate port peaks at 8 (2 ID threads x 4 issued per manager), not 16: `S_ACCEPT` = 16 is not reachable with 2 threads and `M_ISSUE` = 4. This follows from the stated defaults (testplan D9).
+- Ports 2/3/4 have at most one write and one read outstanding at the managers (§8.3); checked on every request, no violation.

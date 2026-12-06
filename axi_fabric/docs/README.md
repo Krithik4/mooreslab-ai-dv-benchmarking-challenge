@@ -1,56 +1,71 @@
 # AXI4 NIC Fabric
 
-Status (2026-12-05): baseline environment complete. Three RTL defects are
-reproduced (`bugs.md`).
+Status (2026-12-05): second iteration complete. It addresses the first scorecard
+(66.0%): mid-traffic reset, request correlation at the managers, sideband and
+exclusive pass-through, a reordering/interleaving target, outstanding-depth and
+starvation checks, liveness and B-after-W assertions, merged coverage with illegal
+bins. Five RTL defects are reproduced (`bugs.md`), two of them new: FAB-BUG-004
+(interleaved read data duplicated to another port) and FAB-BUG-005 (five writes
+issued to a manager; MAS: four).
 
-Documents: `testplan.md` (requirements FAB-REQ-001..010, scoreboard model, checks,
-coverage, decisions D1–D7) and `bugs.md` (FAB-BUG-001..003).
+Documents: `testplan.md` (scoreboard model, assertions, requirements
+FAB-REQ-001..015, coverage plan, tests, decisions D1–D11, known gaps), `bugs.md`
+(FAB-BUG-001..005), `toolchain.md` (versions, setup, Verilator rules).
 
 ## How to run
 
-Setup, tool versions and the Verilator rules this environment follows are in
-`toolchain.md`. All commands run from `tb/`.
+All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
-| `make run TEST=fab_random_test SEED=7 [WAIVERS=...] [EXTRA=+UVM_VERBOSITY=UVM_DEBUG]` | one test; log in `build/default/<test>_s<seed>.log`. `UVM_DEBUG` prints every handshake on all nine ports |
+| `make run TEST=fab_random_test SEED=7 [WAIVERS=...] [EXTRA=+UVM_VERBOSITY=UVM_HIGH]` | one test; log in `build/default/<test>_s<seed>.log`. `UVM_HIGH` prints every request and completion the scoreboard sees; `EXTRA=+fab_trace` prints AR/R/AW/B handshakes on all ports |
 | `make run TEST=... TRACE=1 BDIR=build/trace` | separate build with `--trace`; VCD in `build/trace/wave.vcd` |
-| `make regress [SEEDS="1 7 42"]` | 7 tests × seeds, waivers on; nonzero exit on any failure |
+| `make regress [SEEDS="1 7 42"]` | 12 tests × seeds, waivers on; nonzero exit on any failure |
+| `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
-| `make checkers` | 7 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. `python3 scripts/mutate.py M5_slverr_dropped` runs one |
+| `make checkers [ONLY=M5_slverr_dropped]` | 13 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 
 A run passes only if the exit code is 0 and the log contains "TEST PASSED".
-`WAIVERS` defaults to `+waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003`
-(testplan D5). Each waiver affects only its own defect's check or stimulus, and
-waived events are counted (`waived=` in the summary line).
+`WAIVERS` defaults to `+waive_FAB_BUG_001` … `+waive_FAB_BUG_005` (testplan D5).
+Each waiver affects only its own defect's check or stimulus. Waived events are
+counted (`waived00n=` in the scoreboard and `FAB_SVA_COVER` lines).
+Debug overrides of the target model: `+fab_reorder_pct=N`, `+fab_interleave_pct=N`.
 
 ## Results (2026-12-05, final code)
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 7 tests × seeds 1, 7, 42, waivers on) | **21 runs, 0 failed**, 0 mismatches (2026-12-05, final code). Before that, the first batch had 6 failures, all testbench defects, since fixed: (1) the monitor rejected W beats arriving before their AW, which AXI4 allows (A3.3.1); (2) the memory model chose SLVERR from strobed bytes instead of the beat address; (3) `fab_random_test` placed a port's final unmapped access before a second round. |
-| Checker efficacy (`make checkers`, 7 mutants) | **7/7 mutants detected by the intended checker**. In the first run M7 was reported BROKEN, because its edit text matched two lines of the RTL. The harness edit was made unique, and M7 was then run alone (`python3 scripts/mutate.py M7_decerr_rlast_early`). |
-| Known defects (`make known-bug`) | All 3 reproductions fail with their own signature (FAB-BUG-001, FAB-BUG-002, FAB-BUG-003) |
+| Regression (`make regress`, 12 tests × seeds 1, 7, 42, all waivers) | **36 runs, 0 failed**, 0 mismatches. Waived symptoms over the 36 runs: FAB-BUG-001 in 11 runs, FAB-BUG-003 in 2 (recovery test), FAB-BUG-005 in 17; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. |
+| Merged coverage (`make cov-summary`, same 36 runs) | 10 of 12 covergroups at 100% (`cg_route` 75/75, `cg_attr` 21/21, `cg_convert` 43/43, `cg_resp` 20/20, `cg_id` 135/135, `cg_conc` 50/50, `cg_mgr` 34/34, `cg_arb` 20/20, `cg_reset` 4/4, `cg_shape_512` 48/48). `cg_shape_128` 35/40 and `cg_shape_256` 40/44: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 16 defined, 0 hit. Cover properties: 81/81 hit. |
+| Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
+| Checker efficacy (`make checkers`, 13 mutants) | **Incomplete.** The run was stopped by the host for low memory after 5 of 13 mutants. M1–M5 were each **detected by the intended checker** on the final code (M1 `never reached its manager`, M2 `a_id_extend`, M3 `no outstanding write`, M4 scoreboard data check, M5 `BRESP 0, expected 2`). M6–M13 have **not been run** on this code yet; rerun with `make checkers`. |
 
-| Mutant | Fault | Test | Caught by |
-| --- | --- | --- | --- |
-| M1 | manager 1 decodes only half its window | routing | SB response check (`BRESP 3, expected 0` on a top-of-window page) |
-| M2 | manager ARID upper bits not zero | smoke | `a_id_extend` |
-| M3 | B returned with the wrong ID | smoke | monitor (`B id=0 with no outstanding write`) |
-| M4 | adapter WSTRB not steered by address | burst | SB data check (port 2) |
-| M5 | target SLVERR replaced by OKAY on B | error | SB response check (`BRESP 0, expected 2`) |
-| M6 | read data bit flipped in the crossbar | smoke | SB data check |
-| M7 | DECERR read burst ends a beat early | error | SB framing check (`LAST not on the final beat`) |
+Development notes: the first runs of the new environment failed for testbench
+reasons, each fixed before the results above: (1) locals with initializers in the
+SVA `always` block were static (toolchain rule 14), so R beats were matched against a
+stale ID; (2) the adapted-port outstanding check counted the request being checked;
+(3) the SVA's exclusive-write count was consumed by a normal write's B of the same
+ID; (4) the liveness checks were not classified for ports stuck by the waived
+FAB-BUG-003. The other failures were FAB-BUG-004 and FAB-BUG-005.
 
-Coverage per run (seed 1):
-- **`cg_route`:** 100% in the routing, error and concurrency tests. The 6 × (3 windows + unmapped) × R/W matrix.
-- **`cg_resp`:** 100% in `fab_error_test` (OKAY, SLVERR and DECERR, on reads and writes).
-- **`cg_burst`:** 96.3% in the burst and concurrency tests.
-- **`cg_convert`:** 100% in most tests.
-- **`cg_id`:** 100% in most tests.
+Scale (seed 1): `fab_burst_test` 378 transactions, 9,325 read beats, 178 KB written;
+`fab_outstanding_test` 1,618 transactions; `fab_exclusive_test` 553 transactions with
+136 EXOKAY and 24 failed exclusives; `fab_reset_test` 541 transactions across 7 resets,
+56 transactions dropped by resets, 0 orphaned responses.
 
-Scale (seed 1): `fab_burst_test` checked 414 transactions and 9,572 read beats with 0
-mismatches. `fab_concurrency_test` checked 558 transactions from all six ports at once.
+Throughput (`fab_perf_test`, seed 1, back-to-back 4 KB INCR, target always ready):
+
+| Source | Writes | Reads |
+| --- | --- | --- |
+| S0, S1 (→ M0) and S5 (→ M2), 512 b, each alone | 96.0% of 64 B/cycle | 97.6% |
+| S3/S4 (256 b) alone → M1 | 95.1% of 32 B/cycle | 94.4% |
+| S2 (128 b) alone → M1 | 97.5% of 16 B/cycle | 97.1% |
+| §7 flows at once | flows 1 and 2 (S0, S1 → M0) 40.0% and 39.1% of their port each; flows 3/4 (S2, S3 → M1) 39.7% and 19.7%; flow 6 (S5 → M2) 97.9% (reads) | flow 3 36.1%, flow 5 (S4) 22.0% |
+
+The flows on M0 and M1 share one 512-bit manager port, so per-flow shares well below
+100% are expected; no requirement gives a target (testplan D11). No starvation:
+the largest number of other ports' requests ahead of a request from an idle port was
+4 (bound 10).
 
 ## Supplied inputs (expected in `../ref/`, not included)
 
@@ -63,7 +78,7 @@ mismatches. `fab_concurrency_test` checked 558 transactions from all six ports a
 | Spec | `axi_nic_fabric_MAS.pdf` (5 pp, read), `axi_nic_fabric_RM.md` and `axi_nic_fabric_registers.xml` (read; no registers), `IHI0022G_AMBA_AXI_protocol_spec_SP.pdf` (470 pp) |
 | RTL | `axi_nic_fabric_top.sv` and Forencich verilog-axi: `axi_crossbar*.v`, `axi_adapter*.v`, `axi_register_{rd,wr}.v`, `arbiter.v`, `priority_encoder.v`, `rtl.vf` |
 | Top | `axi_nic_fabric_top`: 6 subordinate ports (512/512/128/256/256/512b, ID4) to 3 manager ports (512b, ID14/18/18), 40-bit addresses, sync active-high `rst` |
-| Known bugs (site) | 4 |
+| Known bugs (site) | 7 (3 matched on the first scorecard: FAB-BUG-001..003) |
 
 License: the verilog-axi files carry the MIT notice "Copyright (c) 2018 Alex
 Forencich" in each file header. Keep those headers intact. The MAS and the ARM PDF
@@ -84,4 +99,9 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
 - §5.4 says that during reset "the fabric holds no in-flight state". §12.3 asks for
   mid-transaction reset recovery. The expected behavior of external agents is unspecified.
 - §8.3 lists outstanding depths (2 ID threads, 16 accepted, 4 issued) as "crossbar
-  defaults". Check them against the RTL parameters before using them as checks.
+  defaults". 16 accepted is unreachable with 2 threads × 4 issued (testplan D9); the
+  4-issued limit is checked and is exceeded by one (FAB-BUG-005).
+- §8.3 lets transactions to different managers complete out of order regardless of
+  ID, while AXI4 orders same-ID responses (testplan D7).
+- §5.4 and §12.3 do not say what external agents do with transactions cut by a reset.
+  Policy: abandon them; any later response for one is an orphan (testplan D6).
