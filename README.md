@@ -68,9 +68,19 @@ project rules.
   seeds); merged coverage 100% on 10 of 12 covergroups (holes: the FAB-BUG-002
   shapes); 5/5 known-bug reproductions fail as expected; 13/13 mutants caught.
   New defects FAB-BUG-004 (interleaved read data duplicated to another port) and
-  FAB-BUG-005 (five reads or writes issued to a manager). Package to be rebuilt
-  after commit and submitted by the user.
+  FAB-BUG-005 (five reads or writes issued to a manager). Submitted by the user
+  after the run evidence below is committed.
+- **Run evidence (2026-12-05):** `make evidence` in each design's `tb/` runs the
+  regression, merged coverage, known-bug reproductions and mutation checks and
+  writes the captured output to `<design>/docs/results/` (packaged), so every
+  reported number has its run output in the archive. All five were regenerated on
+  the final code; every result reproduced. Two documented numbers were corrected
+  from the evidence: serial compared cycles (70,079, not 70,128), fabric waived
+  runs (FAB-BUG-003 in 3, FAB-BUG-005 in 18) and the fabric reset-test scale figures. Also: bridge test table gained Type and
+  pass-criterion columns; fabric test plan states closure goals and its coverage
+  report prints one line per covergroup with sample counts.
 - Next: resubmit the second iterations (user), then read the new scorecards.
+  Pending decision: quote short spec excerpts for recorded decisions (or not).
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 
