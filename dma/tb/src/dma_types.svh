@@ -31,17 +31,24 @@ function automatic bit dma_chance(int unsigned pct);
 endfunction
 
 // Known-defect waivers (docs/bugs.md): +waive_DMA_BUG_00n downgrades only the
-// matching check to a counted warning.
+// exact symptom of that defect to a counted warning.
 function automatic bit dma_waived(int bug);
   return $test$plusargs($sformatf("waive_DMA_BUG_%03d", bug));
 endfunction
 
-// One observed event on the DMA boundary (built by dma_monitor).
-typedef enum {EV_APB, EV_AR, EV_AW, EV_R, EV_W, EV_B, EV_SYNC, EV_IRQ, EV_RESET} dma_ev_e;
+// How a transfer was started (DMA-REQ-001/003).
+typedef enum {HOW_CTRL, HOW_SYNC_REG, HOW_EXT} dma_how_e;
+// What revealed a completion to the scoreboard (DMA-REQ-012/015).
+typedef enum {SEEN_CH_IRQ, SEEN_DMA_IRQ, SEEN_STATUS, SEEN_IRQ_STATUS, SEEN_NEXT} dma_seen_e;
+
+// One observed event on the DMA boundary (built by dma_monitor). EV_TICK is
+// emitted first in every sampled cycle out of reset.
+typedef enum {EV_TICK, EV_APB, EV_AR, EV_AW, EV_W, EV_B, EV_R, EV_SYNC, EV_IRQ, EV_RESET} dma_ev_e;
 class dma_evt extends uvm_object;
   `uvm_object_utils(dma_evt)
   dma_ev_e           kind;
   longint unsigned   cycle;
+  int unsigned       wait_cycles;  // AXI: cycles VALID was high before the handshake
   // APB
   bit                write;
   logic [11:0]       paddr;
@@ -59,6 +66,7 @@ class dma_evt extends uvm_object;
   // Side band
   logic [N_CH-1:0]   bits;       // ch_sync or ch_irq
   logic              dma_irq;
+  bit                first;      // EV_RESET: first cycle of this reset
   function new(string name = "dma_evt");
     super.new(name);
   endfunction

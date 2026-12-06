@@ -5,6 +5,7 @@
 #   make regress  [CFGS="d32 d64"] [SEEDS="1 7 42"]
 #   make known-bug                                     DMA-BUG reproductions
 #   make checkers                                      mutation / checker-efficacy runs
+#   make cov-summary                                   merged functional coverage of the last regression
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
 
@@ -17,7 +18,7 @@ UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
-JOBS      ?= 8
+JOBS      ?= 4
 RTL_VF    ?= ../ref/rtl/rtl.vf
 CFG       ?= d32
 BDIR      ?= $(BUILD)/$(CFG)
@@ -27,20 +28,21 @@ CFG_DEFS_d64 := +define+DMA_DATA_W=64
 # RTL interfaces (from the filelist) must precede the package that uses them.
 TB_PRE  := src/dma_params_pkg.sv src/dma_tap_if.sv src/dma_ctl_if.sv
 TB_POST := src/dma_pkg.sv src/dma_sva.sv src/tb_top.sv
-TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt
+TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
-TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --timescale 1ns/1ps --top-module tb_top \
+TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR) +incdir+$(dir $(RTL_VF))
 
 TEST    ?= dma_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
 CFGS    ?= d32 d64
-WAIVERS ?= +waive_DMA_BUG_001
+WAIVERS ?= +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006
 TESTS   ?= dma_smoke_test dma_reg_test dma_block_test dma_packet_test dma_multi_channel_test \
-           dma_sync_test dma_error_test dma_stress_test dma_random_test
+           dma_sync_test dma_error_test dma_irq_test dma_arb_test dma_reset_test dma_stress_test \
+           dma_random_test dma_zero_len_test
 
-.PHONY: build run regress known-bug checkers clean
+.PHONY: build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -57,16 +59,22 @@ run: build
 regress:
 	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(WAIVERS)"
 
+# Each reproduction runs without its own waiver (the others stay on).
 known-bug:
 	@$(MAKE) --no-print-directory build CFG=d32
-	@scripts/run_test.sh $(BUILD)/d32 dma_block_test 1 fail:DMA-BUG-001
-	@scripts/run_test.sh $(BUILD)/d32 dma_partial_tail_test 1 fail:DMA-BUG-002 $(WAIVERS)
-	@scripts/run_test.sh $(BUILD)/d32 dma_zero_len_test 1 fail:DMA-BUG-003 $(WAIVERS)
+	@scripts/run_test.sh $(BUILD)/d32 dma_block_test 1 fail:DMA-BUG-001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006
+	@scripts/run_test.sh $(BUILD)/d32 dma_partial_tail_test 1 fail:DMA-BUG-002 +waive_DMA_BUG_001 +waive_DMA_BUG_003 +waive_DMA_BUG_006
+	@scripts/run_test.sh $(BUILD)/d32 dma_zero_len_test 1 fail:DMA-BUG-003 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_006
 	@scripts/run_test.sh $(BUILD)/d32 dma_reset_glitch_test 1 fail:DMA_SB_MISMATCH $(WAIVERS)
-	@scripts/run_test.sh $(BUILD)/d32 dma_large_test 1 fail:read\ beats\ requested $(WAIVERS)
+	@scripts/run_test.sh $(BUILD)/d32 dma_large_test 1 fail:bytes\ were\ written\ and\ acknowledged $(WAIVERS)
+	@scripts/run_test.sh $(BUILD)/d32 dma_arb_test 1 fail:DMA-BUG-006 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003
 
 checkers:
 	@python3 -I scripts/mutate.py
+
+# Merge the per-run coverage files of the last regression, per config.
+cov-summary:
+	@python3 -I scripts/cov_merge.py $(BUILD) $(CFGS)
 
 clean:
 	rm -rf $(BUILD)

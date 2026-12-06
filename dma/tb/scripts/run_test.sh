@@ -11,12 +11,13 @@ export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"
 bdir=$1; test=$2; seed=$3; expect=$4; shift 4
 log="$bdir/${test}_s${seed}.log"
 start=$(date +%s)
-( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES "$@" ) 2>&1 \
+( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES \
+    +verilator+coverage+file+"${test}_s${seed}.dat" "$@" ) 2>&1 \
   | grep -v ' RTL: ' > "$log"
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))
 summary=$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' "$log")
-cov=$(grep -m1 -oE 'cg_[a-z_]+=[0-9.]+%.*' "$log")
+cov=$(grep -m1 -oE 'cg_xfer=[0-9.]+%' "$log")
 case "$expect" in
   pass)
     if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log"; then

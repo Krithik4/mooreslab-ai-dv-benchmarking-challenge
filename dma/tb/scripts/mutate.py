@@ -14,7 +14,7 @@ from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
 RTL = TB.parent / "ref" / "rtl"
-WAIVERS = ["+waive_DMA_BUG_001"]
+WAIVERS = ["+waive_DMA_BUG_001", "+waive_DMA_BUG_002", "+waive_DMA_BUG_006"]
 
 # name: (file, original text, mutated text, test, expected signature, what it breaks)
 MUTANTS = {
@@ -26,7 +26,7 @@ MUTANTS = {
         "dma_axi_mm_engine.sv",
         "assign read_fault_now  = axi.RVALID && axi.RREADY && (axi.RRESP != AXI_RESP_OKAY);",
         "assign read_fault_now  = 1'b0;",
-        "dma_error_test", "APB read 110 = 00000002, expected 00000004",
+        "dma_error_test", "= 00000002, expected 00000004",
         "read SLVERR/DECERR not reported as a channel error (DMA-REQ-009)"),
     "M3_4kb_rule_broken": (
         "dma_axi_mm_engine.sv",
@@ -58,6 +58,39 @@ MUTANTS = {
         "assign sync_event = sw_start_pulse;",
         "dma_sync_test", "never completed",
         "external start input ignored (DMA-REQ-003)"),
+    "M8_arbiter_fixed_priority": (
+        "dma_rr_arbiter.sv",
+        "else if (accept) rr_ptr <= (rr_ptr == N-1) ? '0 : rr_ptr + 1'b1;",
+        "else if (accept) rr_ptr <= rr_ptr;",
+        "dma_arb_test", "service order:",
+        "priority never rotates: fixed priority instead of round robin (DMA-REQ-004)"),
+    "M9_ch_irq_ignores_enable": (
+        "dma_channel.sv", "assign irq        = irq_en & (done | error);",
+        "assign irq        = (done | error);",
+        "dma_irq_test", "pulsed while IRQ_ENABLE=0",
+        "ch_irq pulses with IRQ_ENABLE=0 (DMA-REQ-012)"),
+    "M10_dma_irq_unmasked": (
+        "dma.sv", "assign dma_irq = |(w_irq_status_ro & w_irq_enable_mask);",
+        "assign dma_irq = |w_irq_status_ro;",
+        "dma_irq_test", "dma_irq pulsed with no masked-in channel",
+        "global interrupt ignores IRQ_ENABLE_MASK (DMA-REQ-015)"),
+    "M11_error_code_zero": (
+        "dma.sv", "ch_xfer_error_code[i] = ch_xfer_error[i] ? eng_error_code : 8'h00;",
+        "ch_xfer_error_code[i] = 8'h00;",
+        "dma_error_test", "ERROR set with ERR_CODE 0",
+        "channel ERROR reported with a zero ERR_CODE (DMA-REQ-009)"),
+    "M12_start_while_disabled": (
+        "dma_channel.sv", "if (enable && sync_event) begin", "if (sync_event) begin",
+        "dma_reg_test", "= 00000001, expected 00000000",
+        "START accepted with ENABLE=0 (DMA-REQ-016)"),
+    "M13_busy_never_set": (
+        "dma_channel.sv", "busy         <= 1'b1;", "busy         <= 1'b0;",
+        "dma_irq_test", "BUSY=0, expected 1",
+        "STATUS.BUSY not set while the transfer executes (DMA-REQ-011)"),
+    "M14_bready_withheld": (
+        "dma_axi_mm_engine.sv", "axi.BREADY  = 1'b1;", "axi.BREADY  = 1'b0;",
+        "dma_smoke_test", "a_bready_live",
+        "write responses never accepted (DMA-REQ-007)"),
 }
 
 
@@ -67,7 +100,9 @@ def run(cmd):
 
 def main():
     missed = 0
-    for name, (fname, orig, mut, test, sig, what) in MUTANTS.items():
+    only = set(sys.argv[1:])          # optional: mutant names to run
+    todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
+    for name, (fname, orig, mut, test, sig, what) in todo.items():
         rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
         if rtl_copy.exists():
             shutil.rmtree(rtl_copy)
@@ -92,7 +127,7 @@ def main():
         ok = r.returncode == 0
         print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
         missed += not ok
-    print(f"CHECKERS: {len(MUTANTS) - missed}/{len(MUTANTS)} mutants detected by the intended checker")
+    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker")
     sys.exit(missed)
 
 

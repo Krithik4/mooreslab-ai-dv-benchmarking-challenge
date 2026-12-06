@@ -47,7 +47,7 @@ module tb_top;
     .awid(tap.awid), .awaddr(tap.awaddr), .awlen(tap.awlen), .awsize(tap.awsize), .awburst(tap.awburst),
     .awvalid(tap.awvalid), .awready(tap.awready),
     .wdata(tap.wdata), .wstrb(tap.wstrb), .wlast(tap.wlast), .wvalid(tap.wvalid), .wready(tap.wready),
-    .bvalid(tap.bvalid), .bready(tap.bready),
+    .bid(tap.bid), .bvalid(tap.bvalid), .bready(tap.bready),
     .arid(tap.arid), .araddr(tap.araddr), .arlen(tap.arlen), .arsize(tap.arsize), .arburst(tap.arburst),
     .arvalid(tap.arvalid), .arready(tap.arready),
     .rid(tap.rid), .rvalid(tap.rvalid), .rready(tap.rready), .rlast(tap.rlast)
