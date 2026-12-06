@@ -67,7 +67,11 @@ prefix and `_test` suffix. The Tests column lists exactly the tests whose `reqs(
 list (printed in every log as `requirements ARB-REQ ...`) includes the requirement,
 so this table and the Requirements column of the test list are each other's
 inverse. Both tables are also in CSV form, generated from this file by
-`make plan-csv`: `testplan_requirements.csv` and `testplan_tests.csv`. Every assertion and the scoreboard run in every test; the column names
+`make plan-csv`: `testplan_requirements.csv` and `testplan_tests.csv`. The same
+mapping is stated three times (the Tests column below, the Requirements column of
+the test table, and each test class's `reqs()` string, which the test prints in its
+log); `make plan-csv` checks that all three agree in both directions (47 links) and
+fails, naming the one-sided link, if they do not. Every assertion and the scoreboard run in every test; the column names
 the tests designed to exercise the requirement.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |

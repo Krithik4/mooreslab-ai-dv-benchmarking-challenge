@@ -9,11 +9,19 @@ Reads ../docs/testplan.md and writes, next to it:
 The Markdown plan is the source; the CSV files are regenerated from it by
 `make plan-csv`, so the two cannot disagree. Markdown backticks are dropped.
 
+Both tables state which tests exercise which requirement (the requirement
+row's Tests column, the test row's Requirements column), and each test class
+in ../src/*_tests.svh states it a third time in its reqs() string (printed in
+the test's log). The script checks that all three agree, in both directions,
+and exits 1, naming each one-sided link, if they do not.
+
   plan_csv.py [testplan.md]     (default: ../docs/testplan.md)
-  plan_csv.py --check           exit 1 if the CSV files are out of date
+  plan_csv.py --check           exit 1 if the CSV files are out of date or the
+                                two tables disagree
 """
 import csv
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -49,18 +57,86 @@ def render(hdr, rows):
     return buf.getvalue()
 
 
+def short(test_cell):
+    """wrr_smoke_test -> smoke; a configuration row ('... on badcw') -> cfg-check."""
+    if " on " in test_cell:
+        return "cfg-check"
+    name = test_cell.split()[0]
+    return re.sub(r"_test$", "", name.split("_", 1)[1])
+
+
+def req_ids(text):
+    """'001–005, 007' -> {'001', ..., '005', '007'}."""
+    ids = set()
+    for a, b in re.findall(r"(\d{3})(?:\s*[–-]\s*(\d{3}))?", text):
+        ids.update(f"{n:03d}" for n in range(int(a), int(b or a) + 1))
+    return ids
+
+
+def trace_pairs(req_hdr, req_rows, test_hdr, test_rows):
+    """(requirement, test) links as each table states them. The model self-test
+    checks the reference model, not the DUT, so it is linked to no requirement."""
+    col = test_hdr.index("Requirements" if "Requirements" in test_hdr else "REQs")
+    by_test = set()
+    for r in test_rows:
+        if r[col].startswith("model"):
+            continue
+        by_test.update((i, short(r[0])) for i in req_ids(r[col]))
+    known = {t for _, t in by_test}
+    tcol = req_hdr.index("Tests")
+    by_req = set()
+    for r in req_rows:
+        rid = r[0].rsplit("-", 1)[1]
+        cell = r[tcol]
+        for tok in re.split(r"[,;]", cell):
+            m = re.match(r"\s*([a-z0-9_]+)", tok)
+            if m and m.group(1) in known:
+                by_req.add((rid, m.group(1)))
+        if "cfg-check" in cell:
+            by_req.add((rid, "cfg-check"))
+    return by_req, by_test
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--check"]
     check = "--check" in sys.argv[1:]
     plan = Path(args[0]) if args else HERE.parent.parent / "docs" / "testplan.md"
     want = {}
+    parsed = {}
     for hdr, rows in tables(plan.read_text(encoding="utf-8")):
         if hdr[:2] == ["ID", "Pri"]:
             want["testplan_requirements.csv"] = render(hdr, rows)
+            parsed["req"] = (hdr, rows)
         elif hdr[0] == "Test" and "Requirements" in hdr or hdr[0] == "Test" and "REQs" in hdr:
             want["testplan_tests.csv"] = render(hdr, rows)
+            parsed["test"] = (hdr, rows)
     if len(want) != 2:
         sys.exit(f"plan_csv: expected a requirements and a test table in {plan}, found {sorted(want)}")
+    # Both tables state the requirement <-> test mapping; they must agree in
+    # both directions, or the plan is not traceable.
+    by_req, by_test = trace_pairs(*parsed["req"], *parsed["test"])
+    for rid, t in sorted(by_req - by_test):
+        print(f"plan_csv: requirement {rid} lists test {t}, but that test's row does not list {rid}")
+    for rid, t in sorted(by_test - by_req):
+        print(f"plan_csv: test {t} lists requirement {rid}, but that requirement's row does not list {t}")
+    # Third copy: each test class's reqs() string, which the test prints in its
+    # log. It must name exactly the requirements its plan row names.
+    in_src = set()
+    srcs = sorted((HERE.parent / "src").glob("*_tests.svh"))
+    for src in srcs:
+        for chunk in src.read_text(encoding="utf-8").split("\nclass ")[1:]:
+            m = re.search(r'function string reqs\(\); return "([^"]*)"', chunk)
+            if m and m.group(1) != "model":
+                in_src.update((i, short(chunk.split()[0])) for i in req_ids(m.group(1)))
+    plan_dut = {p for p in by_test if p[1] != "cfg-check"}
+    for rid, t in sorted(plan_dut - in_src):
+        print(f"plan_csv: plan links test {t} to {rid}, but the test's reqs() in the source does not")
+    for rid, t in sorted(in_src - plan_dut):
+        print(f"plan_csv: the test {t}'s reqs() names {rid}, but the plan does not link them")
+    if by_req != by_test or (srcs and in_src != plan_dut):
+        sys.exit(1)
+    print(f"plan_csv: requirement table, test table and tests' reqs() agree "
+          f"({len(by_req)} links, both directions)")
     stale = 0
     for name, text in want.items():
         out = plan.parent / name

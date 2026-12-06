@@ -20,7 +20,7 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make run TEST=wrr_random_test SEED=7 [CFG=default] [TRACE=1]` | one test; log in `build/<cfg>/<test>_s<seed>.log`, coverage in `build/<cfg>/<test>_s<seed>.dat`, VCD in `build/<cfg>/wave.vcd` |
 | `make regress [CFGS=...] [TESTS=...] [DTESTS=...] [SEEDS="1 7 42"]` | every config × random test × seed, plus every directed test once (seed 1); deletes the config's old `.dat` files first; nonzero exit on any failure |
 | `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, key clashes (bins from a stale build), illegal-bin hits and cover properties |
-| `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables (`scripts/plan_csv.py --check` reports a stale copy) |
+| `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
@@ -238,4 +238,7 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
   - `cg_reset` crosses: traffic × programmed weights, and ack during reset with and without requests pending (new reset case in `wrr_reset_test`).
   - `a_state_frozen_without_ack` failure message prints the expected pointer and the granted requestor's credit before and after.
   - Machine-readable plan: the requirements and test tables are exported to CSV (`make plan-csv`).
+  - Traceability check: `make plan-csv` verifies that the requirement table, the test
+    table and each test's `reqs()` give the same 47 requirement-test links in both
+    directions (a removed link in any of the three is reported and fails).
   - Coverage merge integrity: see `testplan.md`, coverage closure.
