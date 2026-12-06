@@ -20,7 +20,7 @@ All commands run from `tb/`.
 | --- | --- |
 | `make run TEST=fab_random_test SEED=7 [WAIVERS=...] [EXTRA=+UVM_VERBOSITY=UVM_HIGH]` | one test; log in `build/default/<test>_s<seed>.log`. `UVM_HIGH` prints every request and completion the scoreboard sees; `EXTRA=+fab_trace` prints AR/R/AW/B handshakes on all ports |
 | `make run TEST=... TRACE=1 BDIR=build/trace` | separate build with `--trace`; VCD in `build/trace/wave.vcd` |
-| `make regress [SEEDS="1 7 42"]` | 12 tests × seeds, waivers on; nonzero exit on any failure |
+| `make regress [SEEDS="1 7 42"]` | 13 tests × seeds, waivers on; nonzero exit on any failure |
 | `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
 | `make checkers [ONLY=M5_slverr_dropped]` | 13 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
@@ -35,10 +35,10 @@ Debug overrides of the target model: `+fab_reorder_pct=N`, `+fab_interleave_pct=
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 12 tests × seeds 1, 7, 42, all waivers) | **36 runs, 0 failed**, 0 mismatches. Waived symptoms over the 36 runs: FAB-BUG-001 in 11 runs, FAB-BUG-003 in 2 (recovery test), FAB-BUG-005 in 17; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. |
-| Merged coverage (`make cov-summary`, same 36 runs) | 10 of 12 covergroups at 100% (`cg_route` 75/75, `cg_attr` 21/21, `cg_convert` 43/43, `cg_resp` 20/20, `cg_id` 135/135, `cg_conc` 50/50, `cg_mgr` 34/34, `cg_arb` 20/20, `cg_reset` 4/4, `cg_shape_512` 48/48). `cg_shape_128` 35/40 and `cg_shape_256` 40/44: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 16 defined, 0 hit. Cover properties: 81/81 hit. |
+| Regression (`make regress`, 13 tests × seeds 1, 7, 42, all waivers) | **39 runs, 0 failed**, 0 mismatches. Waived symptoms over the 39 runs: FAB-BUG-001 in 11 runs, FAB-BUG-003 in 2 (recovery test), FAB-BUG-005 in 17 (a fifth read in 17 runs, a fifth write in 1); FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. |
+| Merged coverage (`make cov-summary`, same 39 runs) | 10 of 12 covergroups at 100% (`cg_route` 75/75, `cg_attr` 21/21, `cg_convert` 43/43, `cg_resp` 20/20, `cg_id` 135/135, `cg_conc` 50/50, `cg_mgr` 34/34, `cg_arb` 20/20, `cg_reset` 4/4, `cg_shape_512` 48/48). `cg_shape_128` 35/40 and `cg_shape_256` 40/44: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 16 defined, 0 hit. Cover properties: 81/81 hit. |
 | Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
-| Checker efficacy (`make checkers`, 13 mutants) | **Incomplete.** The run was stopped by the host for low memory after 5 of 13 mutants. M1–M5 were each **detected by the intended checker** on the final code (M1 `never reached its manager`, M2 `a_id_extend`, M3 `no outstanding write`, M4 scoreboard data check, M5 `BRESP 0, expected 2`). M6–M13 have **not been run** on this code yet; rerun with `make checkers`. |
+| Checker efficacy (`make checkers`, 13 mutants) | **13/13 mutants detected by the intended checker** on the final code (run in batches with `python3 scripts/mutate.py <names>`; a full `make checkers` run was stopped once by the host for low memory). In the first run M12 and M13 were missed; both exposed weak checks, fixed before the final run (see notes below). |
 
 Development notes: the first runs of the new environment failed for testbench
 reasons, each fixed before the results above: (1) locals with initializers in the
@@ -47,6 +47,30 @@ stale ID; (2) the adapted-port outstanding check counted the request being check
 (3) the SVA's exclusive-write count was consumed by a normal write's B of the same
 ID; (4) the liveness checks were not classified for ports stuck by the waived
 FAB-BUG-003. The other failures were FAB-BUG-004 and FAB-BUG-005.
+
+Mutation findings, fixed: M12 (fixed-priority write arbiter) passed the first
+checker run because the starvation count started at the subordinate handshake,
+after the arbitration wait, and no test saturated a manager. The count now starts
+when VALID rises, and `fab_fairness_test` saturates manager 0 from five ports.
+M13 (manager AW register not reset) was caught on only 3 of 5 seeds, because an AW
+was rarely waiting at a manager port when a reset hit. `fab_reset_test` now resets
+once while every manager has an AW and an AR waiting.
+
+| Mutant | Fault | Test | Caught by |
+| --- | --- | --- | --- |
+| M1 | manager 1 decodes only half its window | routing | SB (`completed, but the request never reached its manager`) |
+| M2 | manager ARID upper bits not zero | smoke | `a_id_extend` |
+| M3 | B returned with the wrong ID | smoke | monitor (`B id=0 with no outstanding write`) |
+| M4 | adapter WSTRB not steered by address | burst | SB write byte map |
+| M5 | target SLVERR replaced by OKAY on B | error | SB (`BRESP 0, expected 2`) |
+| M6 | read data bit flipped in the crossbar | smoke | SB read data |
+| M7 | DECERR read burst ends a beat early | error | SB (`LAST not on the final beat`) |
+| M8 | AWPROT not forwarded to M0 | smoke | SB link (`AxPROT 0, issued 5`) |
+| M9 | ARQOS not forwarded to M0 | smoke | SB link (`AxQOS 0, issued c`) |
+| M10 | AWLOCK not forwarded to M2 | exclusive | SB link (`AxLOCK 0, issued 1`) |
+| M11 | EXOKAY on B returned as OKAY | exclusive | SB (`BRESP 0, expected 1`) |
+| M12 | write arbitration fixed priority, not round-robin | fairness | SB starvation bound (`120 requests of other ports reached M[0] first`) |
+| M13 | manager AW register keeps AWVALID through reset | reset | `a_reset_quiet` |
 
 Scale (seed 1): `fab_burst_test` 378 transactions, 9,325 read beats, 178 KB written;
 `fab_outstanding_test` 1,618 transactions; `fab_exclusive_test` 553 transactions with
@@ -64,8 +88,9 @@ Throughput (`fab_perf_test`, seed 1, back-to-back 4 KB INCR, target always ready
 
 The flows on M0 and M1 share one 512-bit manager port, so per-flow shares well below
 100% are expected; no requirement gives a target (testplan D11). No starvation:
-the largest number of other ports' requests ahead of a request from an idle port was
-4 (bound 10).
+the largest number of other ports' requests ahead of a request from an idle port,
+counted from its VALID, was 6 over the regression (bound 10; `fab_fairness_test`
+saturates manager 0).
 
 ## Supplied inputs (expected in `../ref/`, not included)
 

@@ -38,9 +38,10 @@ error, and so is a mapped request that never reaches its manager.
   covering exactly the same 64-byte lines (start address equal or line-aligned).
   Merging is allowed, not required (D8).
 - Ports 2/3/4: at most one write and one read outstanding at the managers (§8.3).
-- Arbitration (§11): for a request from a port with nothing else outstanding in that
-  direction, the number of other ports' requests that reach the same manager first is
-  at most 10 (2 × (6 − 1), round-robin with slack; D10).
+- Arbitration (§11): for a request from a port that had nothing else outstanding in
+  that direction when its VALID rose, the number of other ports' requests accepted
+  at the same manager between that VALID and its own acceptance there is at most 10
+  (2 × (6 − 1), round-robin with slack; D10).
 
 **Per completed subordinate transaction:**
 - Unmapped address: DECERR on B or on every R beat (§6), and no manager request.
@@ -107,7 +108,7 @@ cycles, resets with traffic outstanding.
 | FAB-REQ-010 | Same-ID transactions to the same manager complete in order; different IDs may complete out of order and interleave | §8.3, A5.3 | monitor matches each response to the oldest outstanding request with that ID; a reorder shows as a data/response mismatch; `a_rlast`, `a_r_id` | `cg_conc.cp_ooo`, `cp_ilv` | ordering, concurrency, r_interleave |
 | FAB-REQ-011 | AxPROT, AxQOS, AxLOCK, AxCACHE forwarded unmodified | §2, Appendix A | SB link attributes | `cg_attr` | all |
 | FAB-REQ-012 | Exclusive accesses: AxLOCK reaches the target; EXOKAY / failed-exclusive OKAY passed through | §2, §8.4, A7.2 | SB link (lock) and response; `a_exokay`; reference memory follows the target | `cg_attr.x_lock_dir`, `cg_resp` exokay | exclusive, random |
-| FAB-REQ-013 | Round-robin arbitration per manager: no source starves | §11, §12.2 | SB starvation bound | `cg_arb` | concurrency, perf, all |
+| FAB-REQ-013 | Round-robin arbitration per manager: no source starves | §11, §12.2 | SB starvation bound | `cg_arb` | fairness, concurrency, perf, all |
 | FAB-REQ-014 | Outstanding limits: ports 2/3/4 one write and one read at the managers; at most 4 issued per manager | §8.3 | SB link (adapted ports); `a_issue_limit` | `cg_conc.cp_outst_*` | outstanding (**FAB-BUG-005**) |
 | FAB-REQ-015 | Throughput and fairness measured for single sources and the §7 reference flows | §12.5 | reported, not judged (D11) | — | perf |
 
@@ -143,8 +144,9 @@ monitor, SVA, end-of-test checks) and at least `min_txns` checked transactions.
 | `fab_ordering_test` | random stress | all ports to one manager, two IDs per port, up to 16 outstanding; the target reorders (70%) and interleaves (50%) across IDs | 400 | `cg_conc.cp_ooo`, `cp_ilv`, `cg_id.cp_same_port` | 005, 010 |
 | `fab_outstanding_test` | directed stress | all ports with 16 IDs and a slow target; then each port alone with its two ID threads on two managers, writes then reads only | 300 | `cg_conc.cp_outst_*` | 014 |
 | `fab_exclusive_test` | directed-random | exclusive read/write pairs (A7.2.4 shapes), exclusive writes without a reservation, normal writes to reserved bytes | 300 | `cg_attr.x_lock_dir`, `cg_resp` exokay | 011, 012 |
-| `fab_reset_test` | directed-random | five resets of 1–6 cycles at random points of full traffic, one with reads only outstanding, one idle; then traffic on every port | 200; no orphaned response | `cg_reset` | 009 |
+| `fab_reset_test` | directed-random | five resets (1 cycle, then 2–6) at random points of full traffic with a slow target; one while every manager has an AW and an AR waiting (targets not ready); one with reads only outstanding; one idle; then traffic on every port | 200; no orphaned response | `cg_reset` | 009 |
 | `fab_perf_test` | performance | each port alone with back-to-back 4 KB INCR bursts (write then read throughput), then the six §7 flows at once | 200; throughput reported | `cg_arb.cp_flow345` | 013, 015 |
+| `fab_fairness_test` | directed stress | ports 0–4 keep manager 0 saturated with back-to-back 64-byte bursts (writes, then reads); port 5 issues single requests to it, one at a time | 300; port 5 never passed by more than 10 | `cg_arb` | 013 |
 | `fab_random_test` | constrained random | three rounds: random port subsets, batch size, ID pool, W-before-AW, exclusive share, burst limits, READY/gap/B-delay/reorder/interleave settings (unmapped only in the last round) | 100 | all | all |
 | `fab_recovery_test` | directed | per port: unmapped write and read, each followed by a mapped access on the same channel (FAB-BUG-003; in regression with the waiver) | the mapped access completes | `cg_resp` fabric_decerr | 002 |
 
@@ -170,7 +172,7 @@ Known-defect reproductions (`make known-bug`, the defect's waiver off): `fab_dec
 | D7 | Same ID to different managers: AXI4 requires responses with the same ID in issue order, but §8.3 says only that same-ID transactions to the same manager complete in order and that "different managers may complete out of order". Within a batch the sequences send each ID to one manager. Read-backs of the previous batch can use the same ID toward another manager at the same time. The monitor matches each response to the oldest outstanding request with that ID (the AXI4 rule); the crossbar's ID threads keep that order, and no mismatch arose. Same ID from several ports at one manager is covered (`cg_id`). |
 | D8 | Burst merging on ports 2/3/4 (§9) is allowed, not required. The check accepts both forms, and `cg_convert` records which one the fabric used. |
 | D9 | §8.3 depths are "crossbar defaults". With 2 ID threads per port and 4 issued per manager, a port can hold at most 8 transactions per direction, so 16 accepted is not reachable; coverage bins stop at 4–7 others outstanding. The 4-per-manager limit is checked (`a_issue_limit`). |
-| D10 | Starvation bound: §11 specifies round-robin arbitration per manager. A request from an otherwise idle port must not be passed by more than 2 × (6 − 1) = 10 requests of other ports (one round plus slack for requests already granted). Exact round-robin order is not modeled. |
+| D10 | Starvation bound: §11 specifies round-robin arbitration per manager. A request from a port with nothing else outstanding in that direction must not be passed, from its VALID to its acceptance at the manager, by more than 2 × (6 − 1) = 10 requests of other ports (one round plus slack for requests already granted). The condition excludes waits caused by the port's own ID threads. Exact round-robin order is not modeled. The largest value seen on the correct RTL is 6. |
 | D11 | Throughput (§12.5) is measured and reported (`FAB_PERF` lines), not checked against a threshold: the MAS gives the ceiling (data width × clock) but no required efficiency. |
 
 ## Known gaps
