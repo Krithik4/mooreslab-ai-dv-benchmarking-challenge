@@ -64,11 +64,11 @@ project rules.
   caught; merged coverage 100% on all 7 covergroups at d32 and d64. New defect
   DMA-BUG-006 (round-robin pointer rotates by one). Package to be rebuilt after
   commit and submitted by the user.
-- **Fabric second iteration (2026-12-05):** regression 36/36 (12 tests × 3
+- **Fabric second iteration (2026-12-05):** regression 39/39 (13 tests × 3
   seeds); merged coverage 100% on 10 of 12 covergroups (holes: the FAB-BUG-002
-  shapes); 5/5 known-bug reproductions fail as expected; mutants M1–M5 caught,
-  M6–M13 not yet run (run stopped by the host for low memory). New defects FAB-BUG-004 (interleaved read data duplicated to another
-  port) and FAB-BUG-005 (five writes issued to a manager). Package to be built
+  shapes); 5/5 known-bug reproductions fail as expected; 13/13 mutants caught.
+  New defects FAB-BUG-004 (interleaved read data duplicated to another port) and
+  FAB-BUG-005 (five reads or writes issued to a manager). Package to be rebuilt
   after commit and submitted by the user.
 - Next: resubmit the second iterations (user), then read the new scorecards.
 
