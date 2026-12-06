@@ -91,9 +91,10 @@ project rules.
   SRX-BUG-001 failure; merged coverage 100% (418/418 bins, 0 illegal hits, 14/14
   cover properties); 9/9 mutants caught; SRX-BUG-001 fix check 3/3.
 - **Arbiter third iteration (2026-12-06):** every round-2 card finding addressed
-  (`arbiter/docs/README.md`, progress). Regression 132/132 over 6 builds; merged
-  coverage 100% on every build with 0 stale-run key clashes; 10/10 mutants caught;
-  `badcw` and `badn` rejected.
+  (`arbiter/docs/README.md`, progress). Regression 154/154 over 7 builds (new
+  `n128pw6`); merged coverage 100% on every build with 0 stale-run key clashes;
+  10/10 mutants caught; `badcw` and `badn` rejected. Plan tables also exported to
+  CSV (`make plan-csv`, arbiter and serial).
 - **Coverage merge fix (2026-12-06, arbiter and serial):** `.dat` files left from an
   older build were merged and overwrote live bins (found as false holes on the
   arbiter). `regress.sh` now deletes old `.dat` files, and `cov_merge.py` sums

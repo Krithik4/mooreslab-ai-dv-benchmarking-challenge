@@ -20,6 +20,7 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make run TEST=wrr_random_test SEED=7 [CFG=default] [TRACE=1]` | one test; log in `build/<cfg>/<test>_s<seed>.log`, coverage in `build/<cfg>/<test>_s<seed>.dat`, VCD in `build/<cfg>/wave.vcd` |
 | `make regress [CFGS=...] [TESTS=...] [DTESTS=...] [SEEDS="1 7 42"]` | every config × random test × seed, plus every directed test once (seed 1); deletes the config's old `.dat` files first; nonzero exit on any failure |
 | `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, key clashes (bins from a stale build), illegal-bin hits and cover properties |
+| `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables (`scripts/plan_csv.py --check` reports a stale copy) |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
@@ -40,6 +41,7 @@ Configurations (MAS §15, D9):
 | `n128` | 128 | 4 | 8 | §19 upper bound |
 | `pw2` | 8 | 2 | 3 | narrowest legal credit width |
 | `pw6` | 16 | 6 | 7 | wide weights (0..63), narrowest legal credit width |
+| `n128pw6` | 128 | 6 | 7 | largest N with the widest weights |
 | `badcw` | 8 | 4 | 4 | illegal on purpose, `cfg-check` only |
 | `badn` | 12 | 4 | 8 | illegal on purpose (N not a power of 2), `cfg-check` only |
 
@@ -57,7 +59,7 @@ checked there:
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS/FAIL line per config × test × seed, with the scoreboard summary |
-| `results/runs.txt` | from each of the 132 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 154 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, key clashes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
 | `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` and `badn` builds rejected |
@@ -65,7 +67,7 @@ checked there:
 
 | Check | Result |
 | --- | --- |
-| Regression (6 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **132 runs, 0 failed**; 504,234 cycles compared by the scoreboard, 0 mismatches |
+| Regression (7 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **154 runs, 0 failed**; 996,251 cycles compared by the scoreboard, 0 mismatches |
 | Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001); the frame assertions also fire |
 | Illegal configurations | `badcw` fails with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`; `badn` stops at time 0 with `WRR_CFG ... N=12 is not a power of 2` |
@@ -75,12 +77,13 @@ Functional coverage merged over the 22 runs of each configuration (`make cov-sum
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
-| n4 | 71/71 | 41/41 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
-| n64 | 71/71 | 101/101 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
-| n128 | 71/71 | 165/165 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
-| pw2 | 71/71 | 45/45 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
-| pw6 | 71/71 | 53/53 | 22/22 | 6/6 | 0 | 0 of 4 | 12/12 |
+| default | 71/71 | 69/69 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| n4 | 71/71 | 41/41 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| n64 | 71/71 | 101/101 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| n128 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| pw2 | 71/71 | 45/45 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| pw6 | 71/71 | 53/53 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| n128pw6 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
 
 Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
 a single requestor (all configs; new segment in `wrr_ack_stall_test`), and an update
@@ -90,7 +93,7 @@ Assertion antecedents reached (`WRR_SVA_COVER`, default config, `wrr_random_test
 seeds 1 / 7 / 42): refill_with_req 7 / 12 / 8, stall 1139 / 962 / 993,
 consume 2352 / 2583 / 2625, ack_without_grant 17 / 25 / 27, pointer_wrap 222 / 240 / 259.
 The reset antecedents are reached in `wrr_reset_test` (seed 1: reset_with_req 10,
-reset_with_ack 6, reset_with_upt 7).
+reset_with_ack 9, reset_with_upt 7).
 
 Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own `+bug` path):
 
@@ -231,4 +234,8 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
   - Driver: a defined idle cycle when no item is pending (no update, `ack` low), counted.
   - Tests: directed tests run once per build; every test prints its requirement list.
   - `cfg-check`: new `badn` build (N = 12).
+  - New legal build `n128pw6` (N = 128 with 6-bit weights): both size extremes at once.
+  - `cg_reset` crosses: traffic × programmed weights, and ack during reset with and without requests pending (new reset case in `wrr_reset_test`).
+  - `a_state_frozen_without_ack` failure message prints the expected pointer and the granted requestor's credit before and after.
+  - Machine-readable plan: the requirements and test tables are exported to CSV (`make plan-csv`).
   - Coverage merge integrity: see `testplan.md`, coverage closure.

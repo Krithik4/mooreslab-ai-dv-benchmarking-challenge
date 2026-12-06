@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in arbiter/tb)
-# generated: 2026-12-06 19:11 UTC
+# generated: 2026-12-06 20:32 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 36820df plus uncommitted changes in arbiter/tb
+# source:    git 04cf103 plus uncommitted changes in arbiter/tb
 
 DETECTED M1_scan_from_zero: fixed-priority scan from index 0 instead of the round-robin pointer (ARB-REQ-003)
          XFAIL wrr_random_test            seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M1_scan_from_zero/obj/wrr_random_test_s1.log
@@ -10,8 +10,8 @@ DETECTED M1_scan_from_zero: fixed-priority scan from index 0 instead of the roun
       UVM_ERROR src/wrr_scoreboard.svh(47) @ 235000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=23 rst=0 req=480600a0 ack=1 gnt_w=00000020 gnt_id=5 upt=1 id=15 prio=15 | expected gnt_w=00020000 gnt_id=17 (ptr=15 credit[exp]=4)
 DETECTED M2_consume_without_ack: credits and pointer advance on every grant, ack ignored (ARB-REQ-005/006)
          XFAIL wrr_ack_stall_test         seed=1    rc=1, signature a_state_frozen_without_ack found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M2_consume_without_ack/obj/wrr_ack_stall_test_s1.log
-      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: pointer 0 -> 2 or credits changed without ack
-      UVM_ERROR @ 65000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: pointer 3 -> 6 or credits changed without ack
+      UVM_ERROR @ 45000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: state changed without ack: pointer 0 -> 2 (expected 0), granted id 1 credit 1 -> 0 (expected 1)
+      UVM_ERROR @ 65000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_state_frozen_without_ack: state changed without ack: pointer 3 -> 6 (expected 3), granted id 5 credit 1 -> 0 (expected 1)
 DETECTED M4_gnt_id_off_by_one: encoded grant id disagrees with the one-hot grant (ARB-REQ-001)
          XFAIL wrr_smoke_test             seed=1    rc=1, signature a_gnt_id_match found (expected)  log=~/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M4_gnt_id_off_by_one/obj/wrr_smoke_test_s1.log
       UVM_ERROR @ 35000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.a_gnt_id_match: gnt_w=00000001 gnt_id=1

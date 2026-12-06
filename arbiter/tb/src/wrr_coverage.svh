@@ -243,6 +243,12 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins default_weights    = {0};
       bins programmed_weights = {1};
     }
+    // ARB-REQ-012: coincident conditions. Reset with and without traffic, each
+    // while default and while programmed weights are held, so the clearing of
+    // weights is seen both with requests pending and on an idle bus.
+    x_reset_traffic_prog : cross cp_reset_with_traffic, cp_reset_programmed;
+    // ARB-REQ-012: an ack during reset with and without requests pending.
+    x_reset_traffic_ack : cross cp_reset_with_traffic, cp_reset_with_ack;
   endgroup
 
   function new(string name, uvm_component parent);

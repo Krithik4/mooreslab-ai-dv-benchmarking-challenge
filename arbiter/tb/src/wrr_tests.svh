@@ -211,7 +211,8 @@ class wrr_reset_test extends wrr_base_test;
       t.start(env.agent.sqr);
       rs.cycles     = 1 + k;
       rs.req_during = (k % 2 == 1) ? '1 : '0;
-      rs.ack_during = (k % 2 == 1) ? ACK_ALWAYS : ACK_NEVER;
+      // Segment 2: ack with no request pending (x_reset_traffic_ack.idle).
+      rs.ack_during = (k % 2 == 1 || k == 2) ? ACK_ALWAYS : ACK_NEVER;
       rs.upt_during = (k >= 2);
       rs.upt_id     = (k == 2) ? N - 1 : 0;
       rs.start(env.agent.sqr);

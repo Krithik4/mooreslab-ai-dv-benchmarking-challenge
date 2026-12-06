@@ -128,8 +128,10 @@ module wrr_sva #(
   // ARB-REQ-006 frame condition: a stalled cycle changes no credit and not the pointer.
   a_state_frozen_without_ack: assert property (@(posedge clk)
       (!rst && gnt_w != '0 && !ack) |-> ##1 (rst || ($stable(pointer_r) && $stable(credit_vec))))
-    else sva_fail($sformatf("%m: pointer %0d -> %0d or credits changed without ack",
-                            $past(pointer_r), $sampled(pointer_r)));
+    else sva_fail($sformatf("%m: state changed without ack: pointer %0d -> %0d (expected %0d), granted id %0d credit %0d -> %0d (expected %0d)",
+                            $past(pointer_r), $sampled(pointer_r), $past(pointer_r), $past(gnt_id),
+                            credit_at($past(credit_vec), $past(gnt_id)), credit_at($sampled(credit_vec), $past(gnt_id)),
+                            credit_at($past(credit_vec), $past(gnt_id))));
 
   // ARB-REQ-004/005 (MAS §6.2, §6.3): a consumed grant takes one credit from
   // the winner and moves the pointer just past it.
