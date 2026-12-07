@@ -29,7 +29,8 @@ for t in $tests; do
   w=""; used=0
   case " $waived_tests " in *" $t "*) w=+waive_SRX_BUG_001 ;; esac
   tseeds=$seeds
-  case " $once_tests " in *" $t "*) tseeds=${seeds%% *} ;; esac
+  # first seed only (the list may be space- or newline-separated)
+  case " $once_tests " in *" $t "*) read -r tseeds _ <<< "$(echo $seeds)" ;; esac
   for s in $tseeds; do
     runs=$((runs + 1))
     scripts/run_test.sh "$bdir" "$t" "$s" pass $w || fails=$((fails + 1))
