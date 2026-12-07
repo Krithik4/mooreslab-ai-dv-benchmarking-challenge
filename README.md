@@ -98,10 +98,38 @@ project rules.
 - **Coverage merge fix (2026-12-06, arbiter and serial):** `.dat` files left from an
   older build were merged and overwrote live bins (found as false holes on the
   arbiter). `regress.sh` now deletes old `.dat` files, and `cov_merge.py` sums
-  counts and reports key clashes. Bridge, DMA and fabric use the same script and
-  have not been rechecked yet.
-- Next: resubmit serial and arbiter (user) when their entry slots reopen; then
-  recheck the bridge, DMA and fabric coverage merges.
+  counts and reports key clashes. Bridge, DMA and fabric (rechecked 2026-12-06):
+  their `regress.sh` already deleted old `.dat` files; the hardened `cov_merge.py`
+  is now in all five, and re-merging their committed regressions gave the same bin
+  counts with 0 key clashes.
+- **Bridge third iteration (2026-12-06):** every round-2 card finding addressed
+  (`axi_apb_bridge/docs/README.md`, progress). The register map is now modelled at
+  DATA_W = 64 too, which found BRG-BUG-004 (registers in lanes 4–7 unreachable).
+  Regression 78/78 at d32 and d64; merged coverage 100% on both except d64
+  `cg_errrec` (unreachable through BUG-004, stated in the plan); 16 illegal bins,
+  0 hit; 20/20 cover properties; 5/5 known-bug reproductions; 17/17 mutants caught.
+- **DMA third iteration (2026-12-06):** round-2 card findings addressed
+  (`dma/docs/README.md`, progress). New defect DMA-BUG-007 (WVALID withheld until
+  AWREADY), confirmed by a deadlock against a legal memory that waits for WVALID.
+  Regression 90/90 at d32 and d64 (now with a 1 MB transfer); merged coverage 100%
+  of all 8 covergroups on both; cover properties 11/12 (the 12th is unreachable
+  through DMA-BUG-007); 7/7 known-bug reproductions; 16/16 mutants caught.
+- **DMA fourth iteration and bridge SVA bind (2026-12-06):** remaining round-2
+  findings. DMA: white-box FIFO assertions bound to `dma_fifo` (DMA-BUG-005 now
+  reported where the beat is dropped), `ch_irq` pulse assertion, `cg_axi_time` and
+  burst coverage sampled from raw monitor events, peak-outstanding × result,
+  `dma_fifo_fill_test`, decision D14. Regression 96/96; 9 covergroups at 100% on
+  both widths; covers 14/15; 7/7 reproductions; 16/16 mutants. Bridge: `brg_sva`
+  bound to the DUT; all evidence rerun with unchanged results (78/78, 17/17).
+- **Fabric third iteration, first part (2026-12-06):** new assertions (B ID, EXOKAY
+  on reads, 4 KB and WRAP alignment), arbitration near-bound/over-bound bins,
+  fairness at every manager, mutant M14. Regression 39/39; coverage unchanged except
+  `cg_arb` 24/24 (the 9 FAB-BUG-002 shape holes remain, as before); 5/5 known-bug
+  reproductions; 14/14 mutants caught.
+- Next: resubmit serial, arbiter, bridge and DMA (user); fabric round-2 card items
+  still open: write-strobe shape coverage (the card's Critical finding), mixed
+  per-beat read responses, one ID outstanding to two managers, the FAB-BUG-003
+  waiver's breadth, per-beat response coverage.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 

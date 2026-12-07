@@ -1,8 +1,9 @@
 # Checker efficacy: mutants of a copy of the RTL
-# command:   make --no-print-directory checkers   (run in axi_fabric/tb)
-# generated: 2026-12-06 04:37 UTC
-# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c4e68fd plus uncommitted changes in axi_fabric/tb
+# command:   python3 -I scripts/mutate.py <names>   (run in axi_fabric/tb; the same as make checkers,
+#            run in 7 parts, in order M1..M14; each part's own CHECKERS total omitted)
+# generated: 2026-12-07 02:28 UTC
+# simulator: 
+# source:    git cb7baed plus uncommitted changes in axi_fabric/tb
 
 DETECTED M1_window_shrunk: manager 1 decodes only half its window (FAB-REQ-001)
          XFAIL fab_routing_test           seed=1    rc=1, signature never reached its manager found (expected)  log=build/mut/M1_window_shrunk/obj/fab_routing_test_s1.log
@@ -51,11 +52,14 @@ DETECTED M11_exokay_lost: EXOKAY on B returned as OKAY (FAB-REQ-006, FAB-REQ-012
 DETECTED M12_write_arbiter_fixed_priority: write-address arbitration per manager is fixed priority, not round-robin (FAB-REQ-013)
          XFAIL fab_fairness_test          seed=1    rc=1, signature round-robin bound found (expected)  log=build/mut/M12_write_arbiter_fixed_priority/obj/fab_fairness_test_s1.log
       UVM_ERROR src/fab_scoreboard.svh(81) @ 3725000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[2] WR id=0 addr=0800008000: 120 requests of other ports reached M[0] first (round-robin bound 10, §11) | M[0] WR id=20 addr=0800008000 len=0 size=6 burst=1 lock=0 cache=2 prot=3 qos=c beats=0
-      UVM_ERROR src/fab_scoreboard.svh(81) @ 3745000: uvm_test_top.env.sb [FAB_SB_MISMATCH] manager request for S[3] WR id=0 addr=0c00008000: 121 requests of other ports reached M[0] first (round-robin bound 10, §11) | M[0] WR id=30 addr=0c00008000 len=0 size=6 burst=1 lock=0 cache=2 prot=7 qos=9 beats=0
 DETECTED M13_aw_register_not_reset: manager-side AW register keeps AWVALID through reset (FAB-REQ-009)
          XFAIL fab_reset_test             seed=1    rc=1, signature a_reset_quiet found (expected)  log=build/mut/M13_aw_register_not_reset/obj/fab_reset_test_s1.log
       UVM_ERROR @ 35375000: reporter [FAB_SVA] M[2] a_reset_quiet: VALID asserted during reset (aw=1 w=0 ar=0 b=0 r=0)
       UVM_ERROR @ 35375000: reporter [FAB_SVA] M[1] a_reset_quiet: VALID asserted during reset (aw=1 w=0 ar=0 b=0 r=0)
-CHECKERS: 13/13 mutants detected by the intended checker
+DETECTED M14_read_okay_as_exokay: OKAY read responses returned as EXOKAY to non-exclusive reads (FAB-REQ-006, A7.2)
+         XFAIL fab_smoke_test             seed=1    rc=1, signature a_r_exokay found (expected)  log=build/mut/M14_read_okay_as_exokay/obj/fab_smoke_test_s1.log
+      UVM_ERROR @ 295000: reporter [FAB_SVA] S[0] a_r_exokay: EXOKAY on R id=a for a read that was not exclusive
+      UVM_ERROR @ 425000: reporter [FAB_SVA] S[0] a_r_exokay: EXOKAY on R id=2 for a read that was not exclusive
+CHECKERS: 14/14 mutants detected by the intended checker
 
 # exit status: 0
