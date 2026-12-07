@@ -191,6 +191,12 @@ class dma_coverage extends uvm_component;
     cp_kind : coverpoint {s_dma, s_masked, s_any} {
       bins local_and_global = {3'b111}; bins local_only = {3'b001}; bins global_only = {3'b100};
       illegal_bins masked_without_global = {3'b011};
+      // dma_irq from one channel (IRQ_ENABLE=0, masked in) and a masked-out
+      // ch_irq from another in the same cycle: legal under D10, but it needs
+      // two completions in one cycle, and the single transfer engine finishes
+      // one transfer at a time (only a zero-length start lining up with an
+      // engine completion could do it). Not targeted; classified, not counted.
+      ignore_bins two_channels_same_cycle = {3'b101};
     }
   endgroup
 

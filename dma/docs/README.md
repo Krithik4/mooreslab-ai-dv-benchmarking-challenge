@@ -16,7 +16,7 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=dma_random_test SEED=7 [CFG=d32\|d64] [WAIVERS=...]` | one test; log in `build/<cfg>/<test>_s<seed>.log` |
-| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 16 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
+| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 17 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
 | `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
 | `make checkers` | 16 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
@@ -205,3 +205,6 @@ All are recorded with their decisions in `testplan.md` (D1–D14). The main ones
   - Counts corrected: 16 regression tests; decisions D1–D14.
   - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.
   - Test plan, known gaps: AxLOCK/AxCACHE/AxPROT/AxQOS are not applicable (the DMA's AXI interface has none of them).
+  - New `dma_fairness_test` (DMA-REQ-004, long run): all 8 channels re-request through `ch_sync_i` as soon as they complete, 12 transfers each; every request must see at most N_CH − 1 = 7 other completions before its own (2 × (N_CH − 1) is starvation). Locally (d32, seeds 1 and 7, with and without waiver 006): 96 requests, `max_others=7`, `over_rr=0`. It does not expose DMA-BUG-006: with every channel always pending, both pointer rules serve the same order (`dma_arb_test` shows the bug).
+  - `cg_irq`: the coincident case (dma_irq from one channel, masked-out ch_irq from another in the same cycle) is classified as an ignore bin with its reason; the single engine finishes one transfer at a time, so it is not targeted.
+  - `make regress` totals line fixed (`sort` without `-t`, which failed on the CI runner).

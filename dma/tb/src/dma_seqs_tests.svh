@@ -555,6 +555,78 @@ class dma_arb_seq extends dma_base_seq;
   endtask
 endclass
 
+// Long-run fairness (DMA-REQ-004; MAS §6.3, §12.2, §14): every channel
+// re-requests through ch_sync_i as soon as its previous transfer completes,
+// for `rounds` transfers each, so all channels contend for the whole run.
+// For each request the sequence counts the completions of other channels
+// between the request (sync pulse) and the channel's own completion. Round
+// robin with rotation on accept bounds this by N_CH - 1 (the transfer in
+// progress plus the channels after it in rotation order). Over 2 x (N_CH - 1)
+// is starvation, an error in every case. Between the two bounds the order is
+// not round robin: an error, or a counted warning under +waive_DMA_BUG_006
+// (rotate-by-one pointer, docs/bugs.md).
+class dma_fair_seq extends dma_base_seq;
+  `uvm_object_utils(dma_fair_seq)
+  int unsigned rounds = 12;
+  int unsigned max_others, n_requests, n_over_rr;
+  function new(string name = "dma_fair_seq");
+    super.new(name);
+  endfunction
+  function int unsigned others_done(int ch);
+    int unsigned s = 0;
+    for (int o = 0; o < N_CH; o++) if (o != ch) s += mon.irq_cnt[o];
+    return s;
+  endfunction
+  task one_channel(int c);
+    for (int r = 0; r < rounds; r++) begin
+      int unsigned n_at_req, waited;
+      program_ch(c, area(c, 0) + 32'h4000 + 32'(r) * 32'h100, area(c, 1) + 32'h4000 + 32'(r) * 32'h100,
+                 32'($urandom_range(4, 8) * BYTES), 1, 1, 1, 0);
+      n_at_req = others_done(c);
+      arm(c);
+      sdrv.pulse_mask(N_CH'(1) << c);
+      wait_done(c);
+      waited = others_done(c) - n_at_req;
+      n_requests++;
+      if (waited > max_others) max_others = waited;
+      if (waited > 2 * (N_CH - 1))
+        `uvm_error("DMA_SB_MISMATCH", $sformatf("ch %0d starved: %0d other transfers completed between its request and its completion (bound %0d)",
+                   c, waited, 2 * (N_CH - 1)))
+      else if (waited > N_CH - 1) begin
+        n_over_rr++;
+        if (dma_waived(6))
+          `uvm_warning("DMA_WAIVED_BUG_006", $sformatf("ch %0d: %0d other transfers completed first (round robin allows %0d)", c, waited, N_CH - 1))
+        else
+          `uvm_error("DMA_SB_MISMATCH", $sformatf("ch %0d: %0d other transfers completed first; round robin allows %0d (DMA-BUG-006)", c, waited, N_CH - 1))
+      end
+    end
+    wr(ch_reg(c, R_CTRL), 32'h0);   // sync off again
+  endtask
+  task body();
+    max_others = 0; n_requests = 0; n_over_rr = 0;
+    for (int c = 0; c < N_CH; c++) begin
+      automatic int cc = c;
+      fork one_channel(cc); join_none
+    end
+    wait fork;
+    `uvm_info("DMA_FAIR", $sformatf("requests=%0d max_others=%0d (round-robin bound %0d, starvation bound %0d) over_rr=%0d",
+              n_requests, max_others, N_CH - 1, 2 * (N_CH - 1), n_over_rr), UVM_NONE)
+    if (n_requests != rounds * N_CH)
+      `uvm_error("DMA_SB_NOCHECK", $sformatf("only %0d of %0d requests completed", n_requests, rounds * N_CH))
+  endtask
+endclass
+
+class dma_fairness_test extends dma_base_test;
+  `uvm_component_utils(dma_fairness_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    dma_fair_seq s = dma_fair_seq::type_id::create("s");
+    void'(seq(s));
+    cfg.min_transfers = s.rounds * N_CH;
+    s.start(env.apb.sqr);
+  endtask
+endclass
+
 class dma_arb_test extends dma_base_test;
   `uvm_component_utils(dma_arb_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction

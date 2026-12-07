@@ -18,7 +18,7 @@
 | `tb/src/dma_sva.sv` | AXI4 manager-side protocol, burst shape, WLAST/beat count (W may come before, with or after its AW), W-before-AWREADY dependency, single descriptor, `ch_irq` one-cycle pulse, liveness and reset-idle assertions. Each property has an Intent/Failure/Cover comment. Failures are UVM errors; `+define+DMA_SVA_STANDALONE` makes them plain `$error` for use without UVM |
 | `tb/src/dma_fifo_sva.sv` | White-box checks bound (`bind dma_fifo`, in `tb_top.sv`; the RTL is not edited) to the engine's data FIFO: no write while full (a dropped beat), no read while empty, count within the depth; covers for the FIFO full and a same-cycle push and pop; counters on the `DMA_FIFO_COVER` line |
 | `tb/src/dma_coverage.svh` | 9 covergroups (below). `cg_burst` and `cg_axi_time` are sampled directly from the monitor's events (`mon_imp`); the others when the scoreboard has attributed an event to a transfer or register |
-| `tb/src/dma_seqs_tests.svh` | Register-programming sequences and 20 tests (16 in the regression, 7 known-bug reproductions; `dma_block_test`, `dma_zero_len_test` and `dma_arb_test` are in both) |
+| `tb/src/dma_seqs_tests.svh` | Register-programming sequences and 21 tests (17 in the regression, 7 known-bug reproductions; `dma_block_test`, `dma_zero_len_test` and `dma_arb_test` are in both) |
 
 ## Requirements and traceability
 
@@ -27,7 +27,7 @@
 | DMA-REQ-001 | Programming: SRC, DST, LEN, then CTRL (enable, mode, IRQ, sync) with START write-one | §11.2, §11.4, XML | SB start capture | `cg_xfer.cp_how`, `cg_reg` | all |
 | DMA-REQ-002 | A start latches length, source and destination; rewriting them while the transfer runs does not change it. Block mode uses LENGTH_BYTES; packet mode moves one bus word | §6.1, §7.1, XML | SB (`start`, write stream, burst addresses) | `cp_mode`, `cp_len`, `x_how_mode` | block, packet, busy_latch, max_len, random |
 | DMA-REQ-003 | External start on `ch_sync_i` only with SYNC_ENABLE. SYNC_LATCH bit 0 write-one also starts. SYNC_LATCH reads 1 while an external start waits for its grant, 0 when none is latched | §5.3, §11.2, XML | SB (start model, SYNC_LATCH read rule D4) | `cp_how` (`ext`, `sync_reg`) | sync, arb, random |
-| DMA-REQ-004 | Round-robin arbitration: among pending channels, the first after the last granted one is served next ("rotation on accept"); every started channel completes | §6.3, §12.2, §14 | SB service-order check (first AR of each descriptor against the model's grant order); end-of-test drain | `cg_arb` (contenders, wrap), `cp_ch` | arb (**fails: DMA-BUG-006**), random, multi_channel |
+| DMA-REQ-004 | Round-robin arbitration: among pending channels, the first after the last granted one is served next ("rotation on accept"); every started channel completes | §6.3, §12.2, §14 | SB service-order check (first AR of each descriptor against the model's grant order); end-of-test drain | `cg_arb` (contenders, wrap), `cp_ch` | arb (**fails: DMA-BUG-006**), random, multi_channel, fairness (long run, bounded wait) |
 | DMA-REQ-005 | One descriptor executes at a time; bursts carry ID = channel | addendum §23.3, §26 | `a_one_descriptor_rd/wr`; SB (every burst, R and B must belong to the executing descriptor) | `cg_burst.cp_outst`, `cg_axi_time` (address gap, read/write overlap) | all |
 | DMA-REQ-006 | INCR bursts of full bus width, at most MAX_BURST_BEATS beats, never crossing 4 KB | §5.1, §6.4, §15, §17.2 | `a_ar_shape`, `a_aw_shape`; SB | `cg_burst` (`max`, `ends_at_page`; illegal `over_max`, `crosses_page`) | block (directed starts 3–5 words before a page end), random |
 | DMA-REQ-007 | AXI handshakes: VALID held and payload stable until READY; WLAST exactly on the last beat; no W beat beyond the announced bursts; B only after its burst's W beats; BREADY when able; owed W beats not stalled | AXI4 rules, §5.1, addendum §24.1 | `a_ar_hold`, `a_aw_hold`, `a_w_hold`, `a_wlast`, `a_w_conserved`, `a_bready_live`, `a_w_live`; SB (WLAST, B after W) | `cg_burst.cp_wait`, `c_*` covers | stress, random |
@@ -66,6 +66,7 @@
 | `dma_error_test` | D | P1 | 009, 011 | 16 errors: read/write × SLVERR/DECERR × first/later burst; each followed by a good transfer on the same channel; 30% polled. Then on channels 1 and 6: a good transfer and a failing one, both awaited by interrupt, then one STATUS read (DONE and ERROR both set). Then on channels 2 and 5: a one-word transfer whose only read beat fails (an error with one burst in flight). Then on channels 0, 3, 6: a DECERR transfer with IRQ_ENABLE=0 and mask 0, revealed by the next descriptor | 44 transfers; STATUS = DONE\|ERROR after the pair |
 | `dma_irq_test` | D/R | P1 | 011, 012, 015 | All IRQ_ENABLE × mask combinations per channel (polled through STATUS or IRQ_STATUS when IRQ_ENABLE=0); completion revealed only by the next descriptor; 6 rounds of random masks and IRQ_ENABLE | 48 transfers; every completion path seen |
 | `dma_arb_test` | D | P1 | 003, 004 | 12 rounds: a reference channel runs alone, then 2–8 channels start in one cycle through `ch_sync_i` | 36 transfers in round-robin order (**fails without its waiver: DMA-BUG-006**) |
+| `dma_fairness_test` | R | P1 | 004 | All 8 channels re-request through `ch_sync_i` as soon as their previous transfer completes, 12 transfers each (4–8 words), so every channel contends for the whole run | 96 transfers; for every request at most N_CH − 1 = 7 other completions between its sync pulse and its own completion (round robin with rotation on accept); over 2 × (N_CH − 1) = 14 is starvation, always an error; between the bounds an error, or a counted `DMA_WAIVED_BUG_006` warning under the waiver (`DMA_FAIR` line: `max_others=`, `over_rr=`) |
 | `dma_reset_test` | D | P1 | 010, 014 | 10 resets: 0–3, 5–40 and 40–400 cycles after channels start, or during APB reads; read-back after each; then a transfer on every channel | 8 transfers after the resets |
 | `dma_stress_test` | R | P1 | 007, 008 | 5 rounds; READY 40%, R gaps 50%, B delay ≤ 12, WREADY before AW | ≥ 5 transfers |
 | `dma_random_test` | R | P1 | 001–004, 008, 009, 012, 015 | 8 rounds: random mode, any byte length within the FIFO, start method (CTRL, SYNC_LATCH, `ch_sync_i`), IRQ_ENABLE, mask, error on a random beat, memory timing | all started transfers complete |
@@ -100,7 +101,7 @@ All covergroups are sampled at observed events. Bins are edges the specification
 | `cg_reg_val` | each APB access to these registers | LENGTH_BYTES value written (0, in range, 1 MB, above 1 MB, all ones); CTRL written with reserved bits clear/set; STATUS read idle, DONE, ERROR, DONE and ERROR; IRQ_STATUS read with none, one, several pending | — |
 | `cg_start_req` | each START write | ENABLE × method (CTRL, SYNC_LATCH) | — |
 | `cg_arb` | each grant | contenders (1, 2, 3–4, 5–8) × wrap-around; winner channel | — |
-| `cg_irq` | each IRQ pulse cycle | ch_irq masked in with dma_irq; ch_irq only; dma_irq only | masked ch_irq without dma_irq |
+| `cg_irq` | each IRQ pulse cycle | ch_irq masked in with dma_irq; ch_irq only; dma_irq only; ignored: dma_irq with only a masked-out ch_irq (two completions in one cycle: legal under D10, but the single engine finishes one transfer at a time, so not targeted) | masked ch_irq without dma_irq |
 | `cg_reset` | each reset | idle, queued, between bursts, reading, writing | — |
 
 Assertion antecedents and covers (`c_*`, counted on the `DMA_SVA_COVER` line):
@@ -149,7 +150,7 @@ Assertion antecedents and covers (`c_*`, counted on the `DMA_SVA_COVER` line):
 ## Known gaps
 
 - Not applicable: AxLOCK, AxCACHE, AxPROT and AxQOS. The DMA's AXI interface (`ref/rtl/axi4_if.sv`) has none of these signals, so nothing is tapped or asserted for them; burst type and size, which it does drive, are asserted (`a_aw_shape`, `a_ar_shape`: INCR, full bus width) and covered.
-- Fairness is checked as service order under contention, not as long-run bandwidth share. Sustained re-requests need restarts before completion (D7).
+- Long-run fairness is checked as a bounded wait (`dma_fairness_test`: every channel re-requests right after it completes), not as a bandwidth-share measurement. Re-requesting before completion (D7) is not exercised.
 - Re-start while busy (D7) and unaligned addresses (D8) are not exercised.
 - Two-state simulation.
 - Destination placement is rarely compared on multi-burst transfers while DMA-BUG-001 is present (see D9); the write stream is.

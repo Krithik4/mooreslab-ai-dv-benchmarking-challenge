@@ -40,7 +40,7 @@ CFGS    ?= d32 d64
 WAIVERS ?= +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006 +waive_DMA_BUG_007
 TESTS   ?= dma_smoke_test dma_reg_test dma_block_test dma_packet_test dma_multi_channel_test \
            dma_sync_test dma_error_test dma_irq_test dma_arb_test dma_reset_test dma_stress_test \
-           dma_random_test dma_zero_len_test dma_busy_latch_test dma_max_len_test dma_fifo_fill_test
+           dma_random_test dma_zero_len_test dma_busy_latch_test dma_max_len_test dma_fifo_fill_test            dma_fairness_test
 
 .PHONY: evidence build run regress known-bug checkers cov-summary clean
 
