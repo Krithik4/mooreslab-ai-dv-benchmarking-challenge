@@ -489,6 +489,7 @@ class dma_scoreboard extends uvm_scoreboard;
     else begin done_sticky[c] = 1; n_done++; end
     pending_irq[c] = 1;
     last_done[c] = x;
+    extra_done_seen[c] = 0;       // a new transfer: its own DMA-BUG-003 extra DONE is still to come
     n_seen[seen]++;
     if (cov != null) cov.sample_end(x, is_err, seen, irq_en_eff[c], mask_eff[c], cyc - x.t_start);
   endfunction

@@ -510,14 +510,88 @@ class dma_irq_seq extends dma_base_seq;
   endtask
 endclass
 
+// Two completions in one cycle (cg_irq coincident_two_channels; D10, §8.1):
+// channel A (IRQ_ENABLE=0, masked in) runs a 4-beat transfer, so its
+// completion shows only on dma_irq. Channel B (IRQ_ENABLE=1, masked out,
+// SYNC_ENABLE) is programmed with LENGTH_BYTES=0; a zero-length start is
+// reported as a configuration error when it is accepted (§6.1), which the
+// descriptor queue does while the engine is still busy with A. B's ch_sync_i
+// pulse is swept over offsets from A's last W beat, so in some rounds B's
+// ch_irq and A's dma_irq fall in the same cycle. The scoreboard checks both
+// completions as usual. (The RTL then also completes B's zero-length
+// descriptor: DMA-BUG-003, counted under its waiver.)
+class dma_irq_coincide_seq extends dma_base_seq;
+  `uvm_object_utils(dma_irq_coincide_seq)
+  int unsigned rounds = 24;
+  int unsigned hits;
+  dma_axi_mem  mem;                 // responder, for fixed timing during this phase
+  function new(string name = "dma_irq_coincide_seq");
+    super.new(name);
+  endfunction
+  task body();
+    int a = 1, b = 2;
+    int unsigned s_ready = mem.ready_pct, s_gap = mem.r_gap_pct, s_bd = mem.b_delay_max;
+    hits = 0;
+    // Fixed responder timing for this phase, so A's completion lands a known
+    // number of cycles after its last W beat and the offset sweep covers it.
+    mem.ready_pct = 100; mem.r_gap_pct = 0; mem.b_delay_max = 0;
+    wr(R_IRQ_MASK, 32'(1) << a);
+    for (int r = 0; r < rounds; r++) begin
+      int unsigned n = 0;
+      bit stop = 0;
+      longint t_dma = -1;
+      int t_ch[$];
+      // Read-to-clear (XML): drop DONE/ERROR left by earlier phases, so the
+      // STATUS poll for A waits for this round's completion.
+      rd_(ch_reg(a, R_STATUS)); rd_(ch_reg(b, R_STATUS)); rd_(R_IRQ_STATUS);
+      program_ch(b, area(b, 0) + 32'h6000, area(b, 1) + 32'h6000, 32'h0, 1, 1, 1, 0);
+      program_ch(a, area(a, 0) + 32'h6000, area(a, 1) + 32'h6000, 32'(4 * BYTES), 1, 0);
+      fork
+        // Watch for the coincident cycle until this round is over.
+        begin
+          while (!stop) begin
+            @(tap.mon_cb);
+            if (tap.mon_cb.dma_irq && tap.mon_cb.ch_irq[b] && !tap.mon_cb.ch_irq[a]) hits++;
+            if (tap.mon_cb.dma_irq && t_dma < 0) t_dma = mon.cycle;
+            if (tap.mon_cb.ch_irq[b]) t_ch.push_back(int'(mon.cycle));
+          end
+        end
+        begin
+          while (!(tap.mon_cb.wvalid && tap.mon_cb.wready && tap.mon_cb.wlast) && n < 2000) begin
+            @(tap.mon_cb); n++;
+          end
+          cycles(4 + r % 12);
+          arm(b);
+          sdrv.pulse_mask(N_CH'(1) << b);
+          wait_done(a);
+          wait_done(b);
+          cycles(40);                           // let B's extra (DMA-BUG-003) pulse drain
+          wr(ch_reg(b, R_CTRL), 32'h0);
+          stop = 1;
+        end
+      join
+      `uvm_info("DMA_COINCIDE", $sformatf("round %0d offset %0d: dma_irq at cycle %0d, ch_irq[%0d] at %p", r, 4 + r % 12, t_dma, b, t_ch), UVM_MEDIUM)
+    end
+    mem.ready_pct = s_ready; mem.r_gap_pct = s_gap; mem.b_delay_max = s_bd;
+    `uvm_info("DMA_COINCIDE", $sformatf("coincident dma_irq (ch %0d) + ch_irq (ch %0d) cycles=%0d over %0d rounds",
+              a, b, hits, rounds), UVM_NONE)
+    if (hits == 0)
+      `uvm_error("DMA_SB_NOCHECK", "two completions never fell in the same cycle (offset sweep missed)")
+  endtask
+endclass
+
 class dma_irq_test extends dma_base_test;
   `uvm_component_utils(dma_irq_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   task body();
     dma_irq_seq s = dma_irq_seq::type_id::create("s");
+    dma_irq_coincide_seq c = dma_irq_coincide_seq::type_id::create("c");
     void'(seq(s));
-    cfg.min_transfers = 4 * N_CH + 2 * N_CH;
+    void'(seq(c));
+    c.mem = env.mem;
+    cfg.min_transfers = 4 * N_CH + 2 * N_CH + 2 * c.rounds;
     s.start(env.apb.sqr);
+    c.start(env.apb.sqr);
   endtask
 endclass
 
