@@ -39,9 +39,11 @@ Configurations (MAS §15, D9):
 | --- | --- | --- | --- | --- |
 | `default` | 32 | 4 | 8 | supplied parameters |
 | `n4` | 4 | 4 | 8 | smallest useful N, fast wrap |
+| `n2` | 2 | 4 | 8 | smallest legal N |
 | `n64` | 64 | 4 | 8 | §12.4 "efficient up to 64" |
 | `n128` | 128 | 4 | 8 | §19 upper bound |
-| `pw2` | 8 | 2 | 3 | narrowest legal credit width |
+| `pw1` | 8 | 1 | 2 | narrowest legal weights (0/1) and credit width |
+| `pw2` | 8 | 2 | 3 | narrowest weights with a middle value |
 | `pw6` | 16 | 6 | 7 | wide weights (0..63), narrowest legal credit width |
 | `n128pw6` | 128 | 6 | 7 | largest N with the widest weights |
 | `badcw` | 8 | 4 | 4 | illegal on purpose, `cfg-check` only |
@@ -61,7 +63,7 @@ checked there:
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS/FAIL line per config × test × seed, with the scoreboard summary |
-| `results/runs.txt` | from each of the 154 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 198 passing regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, key clashes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
 | `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` and `badn` builds rejected |
@@ -71,25 +73,35 @@ checked there:
 
 | Check | Result |
 | --- | --- |
-| Regression (7 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **154 runs, 0 failed**; 996,251 cycles compared by the scoreboard, 0 mismatches |
+| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**; 1,075,503 cycles compared by the scoreboard, 0 mismatches |
+| Tracked expected failures (FD-2, FD-3) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio) and `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer): both XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
 | Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
-| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (3, 31, 63, 127, 7, 15, 127 grants to others for n4, default, n64, n128, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 48 / 283 / 554 / 1155 / 27 / 507 / 4219 against bounds 51 / 527 / 1071 / 2159 / 35 / 975 / 8255 |
+| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 283 / 554 / 1155 / 17 / 27 / 507 / 4219 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255 |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
 | Illegal configurations | `badcw` fails with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`; `badn` stops at time 0 with `WRR_CFG ... N=12 is not a power of 2` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
 Functional coverage merged over the 22 runs of each configuration (`make cov-summary`):
 
-| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Key clashes | Illegal bins hit | Cover properties |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| n4 | 71/71 | 41/41 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| n64 | 71/71 | 101/101 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| n128 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| pw2 | 71/71 | 45/45 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| pw6 | 71/71 | 53/53 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
-| n128pw6 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| default | 71/71 | 69/69 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 22/22 | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 15/15 |
+| n4 | 71/71 | 41/41 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| n64 | 71/71 | 101/101 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| n128 | 71/71 | 165/165 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| pw2 | 71/71 | 45/45 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| pw6 | 71/71 | 53/53 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| n128pw6 | 71/71 | 165/165 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| sweep (default, 30 runs) | 71/71 | 69/69 | 22/22 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+
+n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
+[1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
+cross bins built on them. `cov_merge.py` computes each range from the build's
+parameters, lists every such bin in `coverage.txt` with its range, and would report a
+hit on one as an error. No other bin is excluded.
 
 Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
 a single requestor (all configs; new segment in `wrr_ack_stall_test`), and an update
@@ -233,6 +245,8 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
 
 ## Progress
 
+Each entry is a dated record of that iteration: counts quoted in it (for example the number of traceability links) describe the run of that day and are not updated. The current numbers are in Results above.
+
 - **2026-12-06, third iteration** (round-2 scorecard, 92.4%):
   - Test plan: formal deviations FD-1..3 for the spec conflicts (D1, D2, D5); a table of the §12 performance figures, each checked or excluded with the reason; Spec § / Coverage / Last regression columns in the test table; the requirements table is the exact inverse of each test's `reqs()`; ARB-REQ-014/015 marked documentation only.
   - Assertions: `a_reset_values` takes the state as sampled arguments; failure messages print the expected values (`$past` of packed copies).
@@ -255,3 +269,10 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
   - Seed policy: `make sweep` runs the random tests on five fresh date-derived seeds in every evidence run (`seed_sweep.txt`); the gating seeds stay 1, 7, 42.
   - `make known-bug` prints the scoreboard summary and the frame-assertion failure counts; bugs.md excerpts re-quoted from the current log format.
   - Test plan: stale script name and the "draw nothing from the seed" wording corrected; plan check and sweep captured in `docs/results/`.
+- **2026-12-07 (later):** fifth iteration, from the round-3 scorecard (94.8%).
+  - Assertions: the tautological `a_pointer_range`/`a_prio_id_range` removed (the power-of-2 check covers ARB-REQ-014/015); messages print sampled values; `c_grant` and per-index `c_consume_id` covers; `c_pointer_wrap` needs a real wrap; the bind is in its own file (`wrr_sva_bind.sv`).
+  - FD-2 and FD-3: the alternative readings are built into the model (`+wrr_alt_fd2`, `+wrr_alt_fd3`) and run in every regression as tracked expected failures.
+  - Coverage: `cg_fair` (grants to others between a requestor's grants) and `cg_progress` (illegal: requests with no grant in two consecutive cycles).
+  - Two more legal builds at the parameter minimums: `n2` (N = 2) and `pw1` (PRIORITY_W = 1). The model self-test's first example now adapts to N < 4. Bins whose range is empty there are listed as n/a by `cov_merge.py`, computed from the build's parameters.
+  - Scoreboard mismatch message names the no-grant case; plan CSV gains priority, requirement IDs and pass criteria.
+  - Evidence: 198 runs on 9 builds, 100% coverage on every build, 15/15 cover properties, 10/10 mutants.

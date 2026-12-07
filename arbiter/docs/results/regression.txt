@@ -1,23 +1,23 @@
 # Regression
 # command:   make --no-print-directory regress   (run in arbiter/tb)
-# generated: 2026-12-07 06:43 UTC
+# generated: 2026-12-07 17:22 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 2dce588 plus uncommitted changes in arbiter/tb
+# source:    git 24e66ae plus uncommitted changes in arbiter/tb
 
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/default -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/default/compile.log 2>&1 \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/default -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/default/compile.log 2>&1 \
   || (grep -E '%Error' build/default/compile.log | head -30; exit 1)
-built build/default: 72 warnings in build/default/compile.log
+built build/default: 77 warnings in build/default/compile.log
 [default] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
 [default] PASS  wrr_smoke_test             seed=1      0s  checked=132 grants=129 consumed=125 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=72.5% cg_temporal=18.2% cg_reset=25.0%
 [default] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=40.6% cg_temporal=40.9% cg_reset=41.7%
 [default] PASS  wrr_refill_update_test     seed=1      0s  checked=536 grants=523 consumed=519 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=85.5% cg_temporal=18.2% cg_reset=41.7%
 [default] PASS  wrr_weights_test           seed=1      3s  checked=9988 grants=9672 consumed=9668 refills=316 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.6% cg_temporal=18.2% cg_reset=25.0%
 [default] PASS  wrr_weights_test           seed=7      2s  checked=9988 grants=9687 consumed=9683 refills=301 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.6% cg_temporal=18.2% cg_reset=25.0%
-[default] PASS  wrr_weights_test           seed=42     3s  checked=9988 grants=9684 consumed=9680 refills=304 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.6% cg_temporal=18.2% cg_reset=25.0%
-[default] PASS  wrr_ack_stall_test         seed=1      0s  checked=2504 grants=2411 consumed=354 refills=93 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=97.1% cg_temporal=95.5% cg_reset=25.0%
+[default] PASS  wrr_weights_test           seed=42     2s  checked=9988 grants=9684 consumed=9680 refills=304 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.6% cg_temporal=18.2% cg_reset=25.0%
+[default] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2411 consumed=354 refills=93 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=97.1% cg_temporal=95.5% cg_reset=25.0%
 [default] PASS  wrr_ack_stall_test         seed=7      1s  checked=2504 grants=2382 consumed=323 refills=122 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=95.7% cg_temporal=95.5% cg_reset=25.0%
-[default] PASS  wrr_ack_stall_test         seed=42     1s  checked=2504 grants=2354 consumed=342 refills=150 resets=3 mismatches=0  cg_cycle=88.7% cg_grant=94.2% cg_temporal=95.5% cg_reset=25.0%
+[default] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=2354 consumed=342 refills=150 resets=3 mismatches=0  cg_cycle=88.7% cg_grant=94.2% cg_temporal=95.5% cg_reset=25.0%
 [default] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=2065 consumed=1555 refills=939 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.7% cg_temporal=63.6% cg_reset=25.0%
 [default] PASS  wrr_prio_update_test       seed=7      1s  checked=3004 grants=2167 consumed=1628 refills=837 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.7% cg_temporal=63.6% cg_reset=25.0%
 [default] PASS  wrr_prio_update_test       seed=42     1s  checked=3004 grants=2086 consumed=1594 refills=918 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.7% cg_temporal=63.6% cg_reset=25.0%
@@ -27,13 +27,10 @@ built build/default: 72 warnings in build/default/compile.log
 [default] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=974 consumed=773 refills=48 resets=17 mismatches=0  cg_cycle=81.7% cg_grant=95.7% cg_temporal=59.1% cg_reset=100.0%
 [default] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=956 consumed=764 refills=66 resets=17 mismatches=0  cg_cycle=83.1% cg_grant=98.6% cg_temporal=59.1% cg_reset=100.0%
 [default] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=970 consumed=770 refills=52 resets=17 mismatches=0  cg_cycle=78.9% cg_grant=97.1% cg_temporal=54.5% cg_reset=100.0%
-[default] PASS  wrr_random_test            seed=1      2s  checked=4004 grants=3491 consumed=2352 refills=513 resets=3 mismatches=0  cg_cycle=97.2% cg_grant=97.1% cg_temporal=81.8% cg_reset=25.0%
-[default] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=3545 consumed=2583 refills=459 resets=3 mismatches=0  cg_cycle=95.8% cg_grant=98.6% cg_temporal=81.8% cg_reset=25.0%
+[default] PASS  wrr_random_test            seed=1      1s  checked=4004 grants=3491 consumed=2352 refills=513 resets=3 mismatches=0  cg_cycle=97.2% cg_grant=97.1% cg_temporal=81.8% cg_reset=25.0%
+[default] PASS  wrr_random_test            seed=7      2s  checked=4004 grants=3545 consumed=2583 refills=459 resets=3 mismatches=0  cg_cycle=95.8% cg_grant=98.6% cg_temporal=81.8% cg_reset=25.0%
 [default] PASS  wrr_random_test            seed=42     2s  checked=4004 grants=3618 consumed=2625 refills=386 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=97.1% cg_temporal=81.8% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=4  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/n4 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/n4/compile.log 2>&1 \
-  || (grep -E '%Error' build/n4/compile.log | head -30; exit 1)
-built build/n4: 72 warnings in build/n4/compile.log
+make[1]: Nothing to be done for 'build'.
 [n4     ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
 [n4     ] PASS  wrr_smoke_test             seed=1      0s  checked=20 grants=17 consumed=13 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=53.7% cg_temporal=13.6% cg_reset=25.0%
 [n4     ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=70.7% cg_temporal=40.9% cg_reset=41.7%
@@ -41,151 +38,191 @@ built build/n4: 72 warnings in build/n4/compile.log
 [n4     ] PASS  wrr_weights_test           seed=1      0s  checked=1252 grants=1136 consumed=1132 refills=116 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=100.0% cg_temporal=18.2% cg_reset=25.0%
 [n4     ] PASS  wrr_weights_test           seed=7      0s  checked=1252 grants=1141 consumed=1137 refills=111 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.6% cg_temporal=18.2% cg_reset=25.0%
 [n4     ] PASS  wrr_weights_test           seed=42     0s  checked=1252 grants=1145 consumed=1141 refills=107 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.6% cg_temporal=18.2% cg_reset=25.0%
-[n4     ] PASS  wrr_ack_stall_test         seed=1      0s  checked=2504 grants=2247 consumed=359 refills=257 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
+[n4     ] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2247 consumed=359 refills=257 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
 [n4     ] PASS  wrr_ack_stall_test         seed=7      0s  checked=2504 grants=2207 consumed=319 refills=297 resets=3 mismatches=0  cg_cycle=95.8% cg_grant=97.6% cg_temporal=95.5% cg_reset=25.0%
-[n4     ] PASS  wrr_ack_stall_test         seed=42     1s  checked=2504 grants=2242 consumed=364 refills=262 resets=3 mismatches=0  cg_cycle=95.8% cg_grant=97.6% cg_temporal=95.5% cg_reset=25.0%
-[n4     ] PASS  wrr_prio_update_test       seed=1      0s  checked=3004 grants=1902 consumed=1437 refills=1102 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=97.6% cg_temporal=63.6% cg_reset=25.0%
-[n4     ] PASS  wrr_prio_update_test       seed=7      1s  checked=3004 grants=1889 consumed=1444 refills=1115 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
-[n4     ] PASS  wrr_prio_update_test       seed=42     0s  checked=3004 grants=1912 consumed=1398 refills=1092 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
+[n4     ] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=2242 consumed=364 refills=262 resets=3 mismatches=0  cg_cycle=95.8% cg_grant=97.6% cg_temporal=95.5% cg_reset=25.0%
+[n4     ] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=1902 consumed=1437 refills=1102 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=97.6% cg_temporal=63.6% cg_reset=25.0%
+[n4     ] PASS  wrr_prio_update_test       seed=7      0s  checked=3004 grants=1889 consumed=1444 refills=1115 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
+[n4     ] PASS  wrr_prio_update_test       seed=42     1s  checked=3004 grants=1912 consumed=1398 refills=1092 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
 [n4     ] PASS  wrr_req_churn_test         seed=1      0s  checked=2004 grants=1062 consumed=693 refills=942 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=100.0% cg_temporal=72.7% cg_reset=25.0%
-[n4     ] PASS  wrr_req_churn_test         seed=7      1s  checked=2004 grants=1053 consumed=665 refills=951 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=100.0% cg_temporal=72.7% cg_reset=25.0%
-[n4     ] PASS  wrr_req_churn_test         seed=42     0s  checked=2004 grants=1060 consumed=706 refills=944 resets=3 mismatches=0  cg_cycle=88.7% cg_grant=95.1% cg_temporal=72.7% cg_reset=25.0%
+[n4     ] PASS  wrr_req_churn_test         seed=7      0s  checked=2004 grants=1053 consumed=665 refills=951 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=100.0% cg_temporal=72.7% cg_reset=25.0%
+[n4     ] PASS  wrr_req_churn_test         seed=42     1s  checked=2004 grants=1060 consumed=706 refills=944 resets=3 mismatches=0  cg_cycle=88.7% cg_grant=95.1% cg_temporal=72.7% cg_reset=25.0%
 [n4     ] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=828 consumed=661 refills=194 resets=17 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=68.2% cg_reset=100.0%
 [n4     ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=854 consumed=687 refills=168 resets=17 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=77.3% cg_reset=100.0%
-[n4     ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=830 consumed=647 refills=192 resets=17 mismatches=0  cg_cycle=94.4% cg_grant=97.6% cg_temporal=63.6% cg_reset=100.0%
+[n4     ] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=830 consumed=647 refills=192 resets=17 mismatches=0  cg_cycle=94.4% cg_grant=97.6% cg_temporal=63.6% cg_reset=100.0%
 [n4     ] PASS  wrr_random_test            seed=1      1s  checked=4004 grants=2908 consumed=2003 refills=1096 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=81.8% cg_reset=25.0%
 [n4     ] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=3018 consumed=2157 refills=986 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=90.9% cg_reset=25.0%
 [n4     ] PASS  wrr_random_test            seed=42     1s  checked=4004 grants=3081 consumed=2160 refills=923 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=97.6% cg_temporal=90.9% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=64 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/n64 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/n64/compile.log 2>&1 \
-  || (grep -E '%Error' build/n64/compile.log | head -30; exit 1)
-built build/n64: 72 warnings in build/n64/compile.log
-[n64    ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
-[n64    ] PASS  wrr_smoke_test             seed=1      1s  checked=260 grants=257 consumed=253 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=81.2% cg_temporal=18.2% cg_reset=25.0%
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=2  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/n2 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/n2/compile.log 2>&1 \
+  || (grep -E '%Error' build/n2/compile.log | head -30; exit 1)
+built build/n2: 81 warnings in build/n2/compile.log
+[n2     ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
+[n2     ] PASS  wrr_smoke_test             seed=1      0s  checked=12 grants=9 consumed=6 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=41.0% cg_temporal=9.1% cg_reset=25.0%
+[n2     ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=148 consumed=137 refills=23 resets=13 mismatches=0  cg_cycle=50.7% cg_grant=64.1% cg_temporal=45.5% cg_reset=41.7%
+[n2     ] PASS  wrr_refill_update_test     seed=1      0s  checked=176 grants=153 consumed=149 refills=23 resets=11 mismatches=0  cg_cycle=40.8% cg_grant=64.1% cg_temporal=13.6% cg_reset=41.7%
+[n2     ] PASS  wrr_weights_test           seed=1      0s  checked=628 grants=529 consumed=525 refills=99 resets=3 mismatches=0  cg_cycle=47.9% cg_grant=82.1% cg_temporal=18.2% cg_reset=25.0%
+[n2     ] PASS  wrr_weights_test           seed=7      0s  checked=628 grants=538 consumed=534 refills=90 resets=3 mismatches=0  cg_cycle=47.9% cg_grant=79.5% cg_temporal=13.6% cg_reset=25.0%
+[n2     ] PASS  wrr_weights_test           seed=42     0s  checked=628 grants=526 consumed=522 refills=102 resets=3 mismatches=0  cg_cycle=47.9% cg_grant=82.1% cg_temporal=18.2% cg_reset=25.0%
+[n2     ] PASS  wrr_ack_stall_test         seed=1      0s  checked=2504 grants=1965 consumed=304 refills=539 resets=3 mismatches=0  cg_cycle=87.3% cg_grant=82.1% cg_temporal=95.5% cg_reset=25.0%
+[n2     ] PASS  wrr_ack_stall_test         seed=7      1s  checked=2504 grants=1944 consumed=278 refills=560 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=95.5% cg_reset=25.0%
+[n2     ] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=1941 consumed=311 refills=563 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=95.5% cg_reset=25.0%
+[n2     ] PASS  wrr_prio_update_test       seed=1      0s  checked=3004 grants=1454 consumed=1097 refills=1550 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=72.7% cg_reset=25.0%
+[n2     ] PASS  wrr_prio_update_test       seed=7      0s  checked=3004 grants=1469 consumed=1082 refills=1535 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=63.6% cg_reset=25.0%
+[n2     ] PASS  wrr_prio_update_test       seed=42     0s  checked=3004 grants=1540 consumed=1135 refills=1464 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=72.7% cg_reset=25.0%
+[n2     ] PASS  wrr_req_churn_test         seed=1      0s  checked=2004 grants=1002 consumed=644 refills=1002 resets=3 mismatches=0  cg_cycle=88.7% cg_grant=84.6% cg_temporal=72.7% cg_reset=25.0%
+[n2     ] PASS  wrr_req_churn_test         seed=7      0s  checked=2004 grants=989 consumed=656 refills=1015 resets=3 mismatches=0  cg_cycle=90.1% cg_grant=84.6% cg_temporal=77.3% cg_reset=25.0%
+[n2     ] PASS  wrr_req_churn_test         seed=42     0s  checked=2004 grants=979 consumed=635 refills=1025 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=84.6% cg_temporal=77.3% cg_reset=25.0%
+[n2     ] PASS  wrr_reset_test             seed=1      1s  checked=1022 grants=702 consumed=551 refills=320 resets=17 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=68.2% cg_reset=100.0%
+[n2     ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=675 consumed=532 refills=347 resets=17 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=77.3% cg_reset=100.0%
+[n2     ] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=682 consumed=540 refills=340 resets=17 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=63.6% cg_reset=100.0%
+[n2     ] PASS  wrr_random_test            seed=1      1s  checked=4004 grants=2469 consumed=1774 refills=1535 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=81.8% cg_reset=25.0%
+[n2     ] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=2430 consumed=1691 refills=1574 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=84.6% cg_temporal=81.8% cg_reset=25.0%
+[n2     ] PASS  wrr_random_test            seed=42     0s  checked=4004 grants=2452 consumed=1703 refills=1552 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=82.1% cg_temporal=81.8% cg_reset=25.0%
+make[1]: Nothing to be done for 'build'.
+[n64    ] PASS  wrr_model_selftest         seed=1      1s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
+[n64    ] PASS  wrr_smoke_test             seed=1      0s  checked=260 grants=257 consumed=253 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=81.2% cg_temporal=18.2% cg_reset=25.0%
 [n64    ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=27.7% cg_temporal=40.9% cg_reset=41.7%
-[n64    ] PASS  wrr_refill_update_test     seed=1      1s  checked=920 grants=907 consumed=903 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=90.1% cg_temporal=18.2% cg_reset=41.7%
-[n64    ] PASS  wrr_weights_test           seed=1     15s  checked=19972 grants=19466 consumed=19462 refills=506 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
-[n64    ] PASS  wrr_weights_test           seed=7      7s  checked=19972 grants=19469 consumed=19465 refills=503 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
-[n64    ] PASS  wrr_weights_test           seed=42     8s  checked=19972 grants=19464 consumed=19460 refills=508 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
-[n64    ] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2390 consumed=383 refills=114 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.0% cg_temporal=95.5% cg_reset=25.0%
-[n64    ] PASS  wrr_ack_stall_test         seed=7      2s  checked=2504 grants=2400 consumed=324 refills=104 resets=3 mismatches=0  cg_cycle=74.6% cg_grant=96.0% cg_temporal=95.5% cg_reset=25.0%
+[n64    ] PASS  wrr_refill_update_test     seed=1      0s  checked=920 grants=907 consumed=903 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=90.1% cg_temporal=18.2% cg_reset=41.7%
+[n64    ] PASS  wrr_weights_test           seed=1      7s  checked=19972 grants=19466 consumed=19462 refills=506 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
+[n64    ] PASS  wrr_weights_test           seed=7      6s  checked=19972 grants=19469 consumed=19465 refills=503 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
+[n64    ] PASS  wrr_weights_test           seed=42     7s  checked=19972 grants=19464 consumed=19460 refills=508 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.0% cg_temporal=18.2% cg_reset=25.0%
+[n64    ] PASS  wrr_ack_stall_test         seed=1      2s  checked=2504 grants=2390 consumed=383 refills=114 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.0% cg_temporal=95.5% cg_reset=25.0%
+[n64    ] PASS  wrr_ack_stall_test         seed=7      1s  checked=2504 grants=2400 consumed=324 refills=104 resets=3 mismatches=0  cg_cycle=74.6% cg_grant=96.0% cg_temporal=95.5% cg_reset=25.0%
 [n64    ] PASS  wrr_ack_stall_test         seed=42     1s  checked=2504 grants=2387 consumed=380 refills=117 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=98.0% cg_temporal=95.5% cg_reset=25.0%
-[n64    ] PASS  wrr_prio_update_test       seed=1      2s  checked=3004 grants=2073 consumed=1522 refills=931 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.0% cg_temporal=63.6% cg_reset=25.0%
+[n64    ] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=2073 consumed=1522 refills=931 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.0% cg_temporal=63.6% cg_reset=25.0%
 [n64    ] PASS  wrr_prio_update_test       seed=7      2s  checked=3004 grants=2083 consumed=1552 refills=921 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=97.0% cg_temporal=63.6% cg_reset=25.0%
 [n64    ] PASS  wrr_prio_update_test       seed=42     2s  checked=3004 grants=2232 consumed=1666 refills=772 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=97.0% cg_temporal=63.6% cg_reset=25.0%
-[n64    ] PASS  wrr_req_churn_test         seed=1      2s  checked=2004 grants=1750 consumed=1118 refills=254 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=95.0% cg_temporal=72.7% cg_reset=25.0%
+[n64    ] PASS  wrr_req_churn_test         seed=1      1s  checked=2004 grants=1750 consumed=1118 refills=254 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=95.0% cg_temporal=72.7% cg_reset=25.0%
 [n64    ] PASS  wrr_req_churn_test         seed=7      1s  checked=2004 grants=1718 consumed=1107 refills=286 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=95.0% cg_temporal=77.3% cg_reset=25.0%
-[n64    ] PASS  wrr_req_churn_test         seed=42     1s  checked=2004 grants=1717 consumed=1107 refills=287 resets=3 mismatches=0  cg_cycle=83.1% cg_grant=97.0% cg_temporal=72.7% cg_reset=25.0%
+[n64    ] PASS  wrr_req_churn_test         seed=42     2s  checked=2004 grants=1717 consumed=1107 refills=287 resets=3 mismatches=0  cg_cycle=83.1% cg_grant=97.0% cg_temporal=72.7% cg_reset=25.0%
 [n64    ] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=950 consumed=772 refills=72 resets=17 mismatches=0  cg_cycle=71.8% cg_grant=94.1% cg_temporal=68.2% cg_reset=100.0%
-[n64    ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=966 consumed=780 refills=56 resets=17 mismatches=0  cg_cycle=74.6% cg_grant=96.0% cg_temporal=59.1% cg_reset=100.0%
-[n64    ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=976 consumed=773 refills=46 resets=17 mismatches=0  cg_cycle=74.6% cg_grant=98.0% cg_temporal=68.2% cg_reset=100.0%
+[n64    ] PASS  wrr_reset_test             seed=7      1s  checked=1022 grants=966 consumed=780 refills=56 resets=17 mismatches=0  cg_cycle=74.6% cg_grant=96.0% cg_temporal=59.1% cg_reset=100.0%
+[n64    ] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=976 consumed=773 refills=46 resets=17 mismatches=0  cg_cycle=74.6% cg_grant=98.0% cg_temporal=68.2% cg_reset=100.0%
 [n64    ] PASS  wrr_random_test            seed=1      2s  checked=4004 grants=3562 consumed=2431 refills=442 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=98.0% cg_temporal=72.7% cg_reset=25.0%
-[n64    ] PASS  wrr_random_test            seed=7      3s  checked=4004 grants=3486 consumed=2561 refills=518 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=98.0% cg_temporal=81.8% cg_reset=25.0%
+[n64    ] PASS  wrr_random_test            seed=7      2s  checked=4004 grants=3486 consumed=2561 refills=518 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=98.0% cg_temporal=81.8% cg_reset=25.0%
 [n64    ] PASS  wrr_random_test            seed=42     2s  checked=4004 grants=3628 consumed=2600 refills=376 resets=3 mismatches=0  cg_cycle=73.2% cg_grant=99.0% cg_temporal=72.7% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=128 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/n128 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/n128/compile.log 2>&1 \
-  || (grep -E '%Error' build/n128/compile.log | head -30; exit 1)
-built build/n128: 72 warnings in build/n128/compile.log
+make[1]: Nothing to be done for 'build'.
 [n128   ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
 [n128   ] PASS  wrr_smoke_test             seed=1      0s  checked=516 grants=513 consumed=509 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=88.5% cg_temporal=18.2% cg_reset=25.0%
 [n128   ] PASS  wrr_spec_scenario_test     seed=1      1s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=17.0% cg_temporal=40.9% cg_reset=41.7%
 [n128   ] PASS  wrr_refill_update_test     seed=1      1s  checked=1688 grants=1675 consumed=1671 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=93.9% cg_temporal=18.2% cg_reset=41.7%
-[n128   ] PASS  wrr_weights_test           seed=1     25s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128   ] PASS  wrr_weights_test           seed=7     25s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128   ] PASS  wrr_weights_test           seed=42    27s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128   ] PASS  wrr_ack_stall_test         seed=1      4s  checked=2504 grants=2330 consumed=342 refills=174 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=93.3% cg_temporal=95.5% cg_reset=25.0%
-[n128   ] PASS  wrr_ack_stall_test         seed=7      4s  checked=2504 grants=2340 consumed=339 refills=164 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=90.3% cg_temporal=95.5% cg_reset=25.0%
-[n128   ] PASS  wrr_ack_stall_test         seed=42     4s  checked=2504 grants=2320 consumed=366 refills=184 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=93.9% cg_temporal=95.5% cg_reset=25.0%
-[n128   ] PASS  wrr_prio_update_test       seed=1      6s  checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
-[n128   ] PASS  wrr_prio_update_test       seed=7      6s  checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=97.6% cg_temporal=54.5% cg_reset=25.0%
-[n128   ] PASS  wrr_prio_update_test       seed=42     7s  checked=3004 grants=2081 consumed=1549 refills=923 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
-[n128   ] PASS  wrr_req_churn_test         seed=1      3s  checked=2004 grants=1924 consumed=1253 refills=80 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
-[n128   ] PASS  wrr_req_churn_test         seed=7      3s  checked=2004 grants=1918 consumed=1238 refills=86 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
-[n128   ] PASS  wrr_req_churn_test         seed=42     4s  checked=2004 grants=1922 consumed=1228 refills=82 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
+[n128   ] PASS  wrr_weights_test           seed=1     19s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128   ] PASS  wrr_weights_test           seed=7     21s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128   ] PASS  wrr_weights_test           seed=42    21s  checked=39940 grants=39044 consumed=39040 refills=896 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128   ] PASS  wrr_ack_stall_test         seed=1      2s  checked=2504 grants=2330 consumed=342 refills=174 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=93.3% cg_temporal=95.5% cg_reset=25.0%
+[n128   ] PASS  wrr_ack_stall_test         seed=7      3s  checked=2504 grants=2340 consumed=339 refills=164 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=90.3% cg_temporal=95.5% cg_reset=25.0%
+[n128   ] PASS  wrr_ack_stall_test         seed=42     2s  checked=2504 grants=2320 consumed=366 refills=184 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=93.9% cg_temporal=95.5% cg_reset=25.0%
+[n128   ] PASS  wrr_prio_update_test       seed=1      3s  checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
+[n128   ] PASS  wrr_prio_update_test       seed=7      3s  checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=97.6% cg_temporal=54.5% cg_reset=25.0%
+[n128   ] PASS  wrr_prio_update_test       seed=42     4s  checked=3004 grants=2081 consumed=1549 refills=923 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
+[n128   ] PASS  wrr_req_churn_test         seed=1      1s  checked=2004 grants=1924 consumed=1253 refills=80 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
+[n128   ] PASS  wrr_req_churn_test         seed=7      2s  checked=2004 grants=1918 consumed=1238 refills=86 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
+[n128   ] PASS  wrr_req_churn_test         seed=42     2s  checked=2004 grants=1922 consumed=1228 refills=82 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
 [n128   ] PASS  wrr_reset_test             seed=1      1s  checked=1022 grants=956 consumed=777 refills=66 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=96.4% cg_temporal=59.1% cg_reset=100.0%
-[n128   ] PASS  wrr_reset_test             seed=7      1s  checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=97.6% cg_temporal=63.6% cg_reset=100.0%
+[n128   ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=97.6% cg_temporal=63.6% cg_reset=100.0%
 [n128   ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=999 consumed=784 refills=23 resets=17 mismatches=0  cg_cycle=67.6% cg_grant=96.4% cg_temporal=68.2% cg_reset=100.0%
-[n128   ] PASS  wrr_random_test            seed=1      5s  checked=4004 grants=3518 consumed=2357 refills=486 resets=3 mismatches=0  cg_cycle=74.6% cg_grant=97.6% cg_temporal=63.6% cg_reset=25.0%
-[n128   ] PASS  wrr_random_test            seed=7      6s  checked=4004 grants=3563 consumed=2609 refills=441 resets=3 mismatches=0  cg_cycle=70.4% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
+[n128   ] PASS  wrr_random_test            seed=1      3s  checked=4004 grants=3518 consumed=2357 refills=486 resets=3 mismatches=0  cg_cycle=74.6% cg_grant=97.6% cg_temporal=63.6% cg_reset=25.0%
+[n128   ] PASS  wrr_random_test            seed=7      3s  checked=4004 grants=3563 consumed=2609 refills=441 resets=3 mismatches=0  cg_cycle=70.4% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
 [n128   ] PASS  wrr_random_test            seed=42     4s  checked=4004 grants=3558 consumed=2558 refills=446 resets=3 mismatches=0  cg_cycle=71.8% cg_grant=97.0% cg_temporal=63.6% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=8  +define+WRR_PRIORITY_W=2 +define+WRR_CREDIT_W=3 -Mdir build/pw2 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/pw2/compile.log 2>&1 \
-  || (grep -E '%Error' build/pw2/compile.log | head -30; exit 1)
-built build/pw2: 72 warnings in build/pw2/compile.log
+make[1]: Nothing to be done for 'build'.
+[pw1    ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
+[pw1    ] PASS  wrr_smoke_test             seed=1      0s  checked=36 grants=33 consumed=29 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=57.8% cg_temporal=13.6% cg_reset=25.0%
+[pw1    ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=135 consumed=124 refills=36 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=62.2% cg_temporal=40.9% cg_reset=41.7%
+[pw1    ] PASS  wrr_refill_update_test     seed=1      0s  checked=122 grants=109 consumed=105 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=80.0% cg_temporal=13.6% cg_reset=41.7%
+[pw1    ] PASS  wrr_weights_test           seed=1      0s  checked=484 grants=395 consumed=391 refills=89 resets=3 mismatches=0  cg_cycle=45.1% cg_grant=82.2% cg_temporal=13.6% cg_reset=25.0%
+[pw1    ] PASS  wrr_weights_test           seed=7      0s  checked=484 grants=395 consumed=391 refills=89 resets=3 mismatches=0  cg_cycle=45.1% cg_grant=82.2% cg_temporal=13.6% cg_reset=25.0%
+[pw1    ] PASS  wrr_weights_test           seed=42     0s  checked=484 grants=387 consumed=383 refills=97 resets=3 mismatches=0  cg_cycle=45.1% cg_grant=82.2% cg_temporal=13.6% cg_reset=25.0%
+[pw1    ] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2313 consumed=376 refills=191 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=82.2% cg_temporal=95.5% cg_reset=25.0%
+[pw1    ] PASS  wrr_ack_stall_test         seed=7      0s  checked=2504 grants=2344 consumed=357 refills=160 resets=3 mismatches=0  cg_cycle=81.7% cg_grant=82.2% cg_temporal=95.5% cg_reset=25.0%
+[pw1    ] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=2304 consumed=376 refills=200 resets=3 mismatches=0  cg_cycle=81.7% cg_grant=82.2% cg_temporal=95.5% cg_reset=25.0%
+[pw1    ] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=1991 consumed=1441 refills=1013 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=77.3% cg_reset=25.0%
+[pw1    ] PASS  wrr_prio_update_test       seed=7      0s  checked=3004 grants=2058 consumed=1565 refills=946 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=68.2% cg_reset=25.0%
+[pw1    ] PASS  wrr_prio_update_test       seed=42     1s  checked=3004 grants=2100 consumed=1590 refills=904 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=72.7% cg_reset=25.0%
+[pw1    ] PASS  wrr_req_churn_test         seed=1      0s  checked=2004 grants=1095 consumed=697 refills=909 resets=3 mismatches=0  cg_cycle=83.1% cg_grant=82.2% cg_temporal=72.7% cg_reset=25.0%
+[pw1    ] PASS  wrr_req_churn_test         seed=7      1s  checked=2004 grants=1098 consumed=703 refills=906 resets=3 mismatches=0  cg_cycle=78.9% cg_grant=82.2% cg_temporal=77.3% cg_reset=25.0%
+[pw1    ] PASS  wrr_req_churn_test         seed=42     0s  checked=2004 grants=1109 consumed=700 refills=895 resets=3 mismatches=0  cg_cycle=78.9% cg_grant=82.2% cg_temporal=72.7% cg_reset=25.0%
+[pw1    ] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=866 consumed=706 refills=156 resets=17 mismatches=0  cg_cycle=83.1% cg_grant=82.2% cg_temporal=68.2% cg_reset=100.0%
+[pw1    ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=889 consumed=701 refills=133 resets=17 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=72.7% cg_reset=100.0%
+[pw1    ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=884 consumed=690 refills=138 resets=17 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=68.2% cg_reset=100.0%
+[pw1    ] PASS  wrr_random_test            seed=1      1s  checked=4004 grants=3126 consumed=2105 refills=878 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=86.4% cg_reset=25.0%
+[pw1    ] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=3092 consumed=2197 refills=912 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=86.4% cg_reset=25.0%
+[pw1    ] PASS  wrr_random_test            seed=42     1s  checked=4004 grants=3256 consumed=2270 refills=748 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=82.2% cg_temporal=86.4% cg_reset=25.0%
+make[1]: Nothing to be done for 'build'.
 [pw2    ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
 [pw2    ] PASS  wrr_smoke_test             seed=1      0s  checked=36 grants=33 consumed=29 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=57.8% cg_temporal=13.6% cg_reset=25.0%
 [pw2    ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=145 consumed=134 refills=26 resets=13 mismatches=0  cg_cycle=52.1% cg_grant=73.3% cg_temporal=40.9% cg_reset=41.7%
 [pw2    ] PASS  wrr_refill_update_test     seed=1      0s  checked=140 grants=127 consumed=123 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=80.0% cg_temporal=13.6% cg_reset=41.7%
-[pw2    ] PASS  wrr_weights_test           seed=1      0s  checked=772 grants=673 consumed=669 refills=99 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.8% cg_temporal=18.2% cg_reset=25.0%
-[pw2    ] PASS  wrr_weights_test           seed=7      1s  checked=772 grants=673 consumed=669 refills=99 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.8% cg_temporal=18.2% cg_reset=25.0%
+[pw2    ] PASS  wrr_weights_test           seed=1      1s  checked=772 grants=673 consumed=669 refills=99 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.8% cg_temporal=18.2% cg_reset=25.0%
+[pw2    ] PASS  wrr_weights_test           seed=7      0s  checked=772 grants=673 consumed=669 refills=99 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=97.8% cg_temporal=18.2% cg_reset=25.0%
 [pw2    ] PASS  wrr_weights_test           seed=42     0s  checked=772 grants=667 consumed=663 refills=105 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=100.0% cg_temporal=18.2% cg_reset=25.0%
-[pw2    ] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2340 consumed=382 refills=164 resets=3 mismatches=0  cg_cycle=90.1% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
+[pw2    ] PASS  wrr_ack_stall_test         seed=1      0s  checked=2504 grants=2340 consumed=382 refills=164 resets=3 mismatches=0  cg_cycle=90.1% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
 [pw2    ] PASS  wrr_ack_stall_test         seed=7      1s  checked=2504 grants=2356 consumed=357 refills=148 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=97.8% cg_temporal=95.5% cg_reset=25.0%
-[pw2    ] PASS  wrr_ack_stall_test         seed=42     1s  checked=2504 grants=2337 consumed=381 refills=167 resets=3 mismatches=0  cg_cycle=94.4% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
+[pw2    ] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=2337 consumed=381 refills=167 resets=3 mismatches=0  cg_cycle=94.4% cg_grant=100.0% cg_temporal=95.5% cg_reset=25.0%
 [pw2    ] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=2041 consumed=1482 refills=963 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=97.8% cg_temporal=72.7% cg_reset=25.0%
-[pw2    ] PASS  wrr_prio_update_test       seed=7      1s  checked=3004 grants=2119 consumed=1609 refills=885 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
+[pw2    ] PASS  wrr_prio_update_test       seed=7      0s  checked=3004 grants=2119 consumed=1609 refills=885 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
 [pw2    ] PASS  wrr_prio_update_test       seed=42     1s  checked=3004 grants=2155 consumed=1628 refills=849 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=72.7% cg_reset=25.0%
-[pw2    ] PASS  wrr_req_churn_test         seed=1      1s  checked=2004 grants=1115 consumed=716 refills=889 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=95.6% cg_temporal=72.7% cg_reset=25.0%
-[pw2    ] PASS  wrr_req_churn_test         seed=7      1s  checked=2004 grants=1121 consumed=722 refills=883 resets=3 mismatches=0  cg_cycle=90.1% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
+[pw2    ] PASS  wrr_req_churn_test         seed=1      0s  checked=2004 grants=1115 consumed=716 refills=889 resets=3 mismatches=0  cg_cycle=91.5% cg_grant=95.6% cg_temporal=72.7% cg_reset=25.0%
+[pw2    ] PASS  wrr_req_churn_test         seed=7      0s  checked=2004 grants=1121 consumed=722 refills=883 resets=3 mismatches=0  cg_cycle=90.1% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
 [pw2    ] PASS  wrr_req_churn_test         seed=42     1s  checked=2004 grants=1124 consumed=709 refills=880 resets=3 mismatches=0  cg_cycle=94.4% cg_grant=100.0% cg_temporal=72.7% cg_reset=25.0%
 [pw2    ] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=898 consumed=727 refills=124 resets=17 mismatches=0  cg_cycle=97.2% cg_grant=97.8% cg_temporal=72.7% cg_reset=100.0%
 [pw2    ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=917 consumed=722 refills=105 resets=17 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=68.2% cg_reset=100.0%
-[pw2    ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=911 consumed=712 refills=111 resets=17 mismatches=0  cg_cycle=98.6% cg_grant=100.0% cg_temporal=72.7% cg_reset=100.0%
+[pw2    ] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=911 consumed=712 refills=111 resets=17 mismatches=0  cg_cycle=98.6% cg_grant=100.0% cg_temporal=72.7% cg_reset=100.0%
 [pw2    ] PASS  wrr_random_test            seed=1      2s  checked=4004 grants=3204 consumed=2148 refills=800 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=86.4% cg_reset=25.0%
 [pw2    ] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=3194 consumed=2280 refills=810 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=86.4% cg_reset=25.0%
-[pw2    ] PASS  wrr_random_test            seed=42     2s  checked=4004 grants=3339 consumed=2331 refills=665 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=16 +define+WRR_PRIORITY_W=6 +define+WRR_CREDIT_W=7 -Mdir build/pw6 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/pw6/compile.log 2>&1 \
-  || (grep -E '%Error' build/pw6/compile.log | head -30; exit 1)
-built build/pw6: 72 warnings in build/pw6/compile.log
+[pw2    ] PASS  wrr_random_test            seed=42     1s  checked=4004 grants=3339 consumed=2331 refills=665 resets=3 mismatches=0  cg_cycle=100.0% cg_grant=100.0% cg_temporal=77.3% cg_reset=25.0%
+make[1]: Nothing to be done for 'build'.
 [pw6    ] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
 [pw6    ] PASS  wrr_smoke_test             seed=1      0s  checked=68 grants=65 consumed=61 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=64.2% cg_temporal=18.2% cg_reset=25.0%
 [pw6    ] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=52.8% cg_temporal=40.9% cg_reset=41.7%
-[pw6    ] PASS  wrr_refill_update_test     seed=1      0s  checked=776 grants=756 consumed=752 refills=20 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=81.1% cg_temporal=18.2% cg_reset=41.7%
-[pw6    ] PASS  wrr_weights_test           seed=1      5s  checked=18820 grants=18448 consumed=18444 refills=372 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.1% cg_temporal=18.2% cg_reset=25.0%
+[pw6    ] PASS  wrr_refill_update_test     seed=1      1s  checked=776 grants=756 consumed=752 refills=20 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=81.1% cg_temporal=18.2% cg_reset=41.7%
+[pw6    ] PASS  wrr_weights_test           seed=1      3s  checked=18820 grants=18448 consumed=18444 refills=372 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.1% cg_temporal=18.2% cg_reset=25.0%
 [pw6    ] PASS  wrr_weights_test           seed=7      4s  checked=18820 grants=18450 consumed=18446 refills=370 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.1% cg_temporal=18.2% cg_reset=25.0%
-[pw6    ] PASS  wrr_weights_test           seed=42     5s  checked=18820 grants=18461 consumed=18457 refills=359 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.1% cg_temporal=18.2% cg_reset=25.0%
-[pw6    ] PASS  wrr_ack_stall_test         seed=1      1s  checked=2504 grants=2393 consumed=372 refills=111 resets=3 mismatches=0  cg_cycle=87.3% cg_grant=92.5% cg_temporal=95.5% cg_reset=25.0%
-[pw6    ] PASS  wrr_ack_stall_test         seed=7      0s  checked=2504 grants=2421 consumed=352 refills=83 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=98.1% cg_temporal=95.5% cg_reset=25.0%
-[pw6    ] PASS  wrr_ack_stall_test         seed=42     1s  checked=2504 grants=2397 consumed=360 refills=107 resets=3 mismatches=0  cg_cycle=78.9% cg_grant=98.1% cg_temporal=95.5% cg_reset=25.0%
+[pw6    ] PASS  wrr_weights_test           seed=42     4s  checked=18820 grants=18461 consumed=18457 refills=359 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.1% cg_temporal=18.2% cg_reset=25.0%
+[pw6    ] PASS  wrr_ack_stall_test         seed=1      0s  checked=2504 grants=2393 consumed=372 refills=111 resets=3 mismatches=0  cg_cycle=87.3% cg_grant=92.5% cg_temporal=95.5% cg_reset=25.0%
+[pw6    ] PASS  wrr_ack_stall_test         seed=7      1s  checked=2504 grants=2421 consumed=352 refills=83 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=98.1% cg_temporal=95.5% cg_reset=25.0%
+[pw6    ] PASS  wrr_ack_stall_test         seed=42     0s  checked=2504 grants=2397 consumed=360 refills=107 resets=3 mismatches=0  cg_cycle=78.9% cg_grant=98.1% cg_temporal=95.5% cg_reset=25.0%
 [pw6    ] PASS  wrr_prio_update_test       seed=1      1s  checked=3004 grants=2018 consumed=1511 refills=986 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=96.2% cg_temporal=63.6% cg_reset=25.0%
-[pw6    ] PASS  wrr_prio_update_test       seed=7      1s  checked=3004 grants=2115 consumed=1597 refills=889 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=96.2% cg_temporal=63.6% cg_reset=25.0%
+[pw6    ] PASS  wrr_prio_update_test       seed=7      0s  checked=3004 grants=2115 consumed=1597 refills=889 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=96.2% cg_temporal=63.6% cg_reset=25.0%
 [pw6    ] PASS  wrr_prio_update_test       seed=42     1s  checked=3004 grants=2162 consumed=1656 refills=842 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=96.2% cg_temporal=59.1% cg_reset=25.0%
 [pw6    ] PASS  wrr_req_churn_test         seed=1      1s  checked=2004 grants=1272 consumed=825 refills=732 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=94.3% cg_temporal=72.7% cg_reset=25.0%
-[pw6    ] PASS  wrr_req_churn_test         seed=7      1s  checked=2004 grants=1270 consumed=822 refills=734 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=94.3% cg_temporal=72.7% cg_reset=25.0%
-[pw6    ] PASS  wrr_req_churn_test         seed=42     1s  checked=2004 grants=1292 consumed=821 refills=712 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=94.3% cg_temporal=86.4% cg_reset=25.0%
-[pw6    ] PASS  wrr_reset_test             seed=1      0s  checked=1022 grants=951 consumed=755 refills=71 resets=17 mismatches=0  cg_cycle=84.5% cg_grant=96.2% cg_temporal=59.1% cg_reset=100.0%
+[pw6    ] PASS  wrr_req_churn_test         seed=7      0s  checked=2004 grants=1270 consumed=822 refills=734 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=94.3% cg_temporal=72.7% cg_reset=25.0%
+[pw6    ] PASS  wrr_req_churn_test         seed=42     0s  checked=2004 grants=1292 consumed=821 refills=712 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=94.3% cg_temporal=86.4% cg_reset=25.0%
+[pw6    ] PASS  wrr_reset_test             seed=1      1s  checked=1022 grants=951 consumed=755 refills=71 resets=17 mismatches=0  cg_cycle=84.5% cg_grant=96.2% cg_temporal=59.1% cg_reset=100.0%
 [pw6    ] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=959 consumed=761 refills=63 resets=17 mismatches=0  cg_cycle=83.1% cg_grant=94.3% cg_temporal=59.1% cg_reset=100.0%
-[pw6    ] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=958 consumed=780 refills=64 resets=17 mismatches=0  cg_cycle=87.3% cg_grant=96.2% cg_temporal=63.6% cg_reset=100.0%
+[pw6    ] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=958 consumed=780 refills=64 resets=17 mismatches=0  cg_cycle=87.3% cg_grant=96.2% cg_temporal=63.6% cg_reset=100.0%
 [pw6    ] PASS  wrr_random_test            seed=1      1s  checked=4004 grants=3326 consumed=2228 refills=678 resets=3 mismatches=0  cg_cycle=98.6% cg_grant=96.2% cg_temporal=77.3% cg_reset=25.0%
-[pw6    ] PASS  wrr_random_test            seed=7      2s  checked=4004 grants=3347 consumed=2431 refills=657 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=96.2% cg_temporal=77.3% cg_reset=25.0%
+[pw6    ] PASS  wrr_random_test            seed=7      1s  checked=4004 grants=3347 consumed=2431 refills=657 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=96.2% cg_temporal=77.3% cg_reset=25.0%
 [pw6    ] PASS  wrr_random_test            seed=42     1s  checked=4004 grants=3522 consumed=2523 refills=482 resets=3 mismatches=0  cg_cycle=93.0% cg_grant=96.2% cg_temporal=72.7% cg_reset=25.0%
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=128 +define+WRR_PRIORITY_W=6 +define+WRR_CREDIT_W=7 -Mdir build/n128pw6 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/n128pw6/compile.log 2>&1 \
-  || (grep -E '%Error' build/n128pw6/compile.log | head -30; exit 1)
-built build/n128pw6: 72 warnings in build/n128pw6/compile.log
+make[1]: Nothing to be done for 'build'.
 [n128pw6] PASS  wrr_model_selftest         seed=1      0s  checked=0 grants=0 consumed=0 refills=0 resets=7 mismatches=0  cg_cycle=0.0% cg_grant=0.0% cg_temporal=0.0% cg_reset=25.0%
-[n128pw6] PASS  wrr_smoke_test             seed=1      1s  checked=516 grants=513 consumed=509 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=88.5% cg_temporal=18.2% cg_reset=25.0%
-[n128pw6] PASS  wrr_spec_scenario_test     seed=1      0s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=17.0% cg_temporal=40.9% cg_reset=41.7%
-[n128pw6] PASS  wrr_refill_update_test     seed=1      3s  checked=2120 grants=2107 consumed=2103 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=93.9% cg_temporal=18.2% cg_reset=41.7%
-[n128pw6] PASS  wrr_weights_test           seed=1    132s  checked=150532 grants=149409 consumed=149405 refills=1123 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128pw6] PASS  wrr_weights_test           seed=7    117s  checked=150532 grants=149412 consumed=149408 refills=1120 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128pw6] PASS  wrr_weights_test           seed=42   128s  checked=150532 grants=149407 consumed=149403 refills=1125 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
-[n128pw6] PASS  wrr_ack_stall_test         seed=1      6s  checked=2504 grants=2330 consumed=342 refills=174 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=93.3% cg_temporal=95.5% cg_reset=25.0%
-[n128pw6] PASS  wrr_ack_stall_test         seed=7      5s  checked=2504 grants=2340 consumed=339 refills=164 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=90.3% cg_temporal=95.5% cg_reset=25.0%
-[n128pw6] PASS  wrr_ack_stall_test         seed=42     5s  checked=2504 grants=2320 consumed=366 refills=184 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=93.9% cg_temporal=95.5% cg_reset=25.0%
-[n128pw6] PASS  wrr_prio_update_test       seed=1      7s  checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
-[n128pw6] PASS  wrr_prio_update_test       seed=7      5s  checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=97.6% cg_temporal=54.5% cg_reset=25.0%
+[n128pw6] PASS  wrr_smoke_test             seed=1      0s  checked=516 grants=513 consumed=509 refills=3 resets=3 mismatches=0  cg_cycle=21.1% cg_grant=88.5% cg_temporal=18.2% cg_reset=25.0%
+[n128pw6] PASS  wrr_spec_scenario_test     seed=1      1s  checked=171 grants=150 consumed=140 refills=21 resets=13 mismatches=0  cg_cycle=46.5% cg_grant=17.0% cg_temporal=40.9% cg_reset=41.7%
+[n128pw6] PASS  wrr_refill_update_test     seed=1      2s  checked=2120 grants=2107 consumed=2103 refills=13 resets=11 mismatches=0  cg_cycle=42.3% cg_grant=93.9% cg_temporal=18.2% cg_reset=41.7%
+[n128pw6] PASS  wrr_weights_test           seed=1     91s  checked=150532 grants=149409 consumed=149405 refills=1123 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128pw6] PASS  wrr_weights_test           seed=7     93s  checked=150532 grants=149412 consumed=149408 refills=1120 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128pw6] PASS  wrr_weights_test           seed=42    93s  checked=150532 grants=149407 consumed=149403 refills=1125 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=99.4% cg_temporal=18.2% cg_reset=25.0%
+[n128pw6] PASS  wrr_ack_stall_test         seed=1      2s  checked=2504 grants=2330 consumed=342 refills=174 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=93.3% cg_temporal=95.5% cg_reset=25.0%
+[n128pw6] PASS  wrr_ack_stall_test         seed=7      2s  checked=2504 grants=2340 consumed=339 refills=164 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=90.3% cg_temporal=95.5% cg_reset=25.0%
+[n128pw6] PASS  wrr_ack_stall_test         seed=42     2s  checked=2504 grants=2320 consumed=366 refills=184 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=93.9% cg_temporal=95.5% cg_reset=25.0%
+[n128pw6] PASS  wrr_prio_update_test       seed=1      3s  checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
+[n128pw6] PASS  wrr_prio_update_test       seed=7      4s  checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=97.6% cg_temporal=54.5% cg_reset=25.0%
 [n128pw6] PASS  wrr_prio_update_test       seed=42     3s  checked=3004 grants=2081 consumed=1549 refills=923 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=98.2% cg_temporal=63.6% cg_reset=25.0%
 [n128pw6] PASS  wrr_req_churn_test         seed=1      2s  checked=2004 grants=1925 consumed=1254 refills=79 resets=3 mismatches=0  cg_cycle=80.3% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
 [n128pw6] PASS  wrr_req_churn_test         seed=7      2s  checked=2004 grants=1919 consumed=1239 refills=85 resets=3 mismatches=0  cg_cycle=71.8% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
-[n128pw6] PASS  wrr_req_churn_test         seed=42     2s  checked=2004 grants=1923 consumed=1229 refills=81 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
+[n128pw6] PASS  wrr_req_churn_test         seed=42     1s  checked=2004 grants=1923 consumed=1229 refills=81 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=96.4% cg_temporal=72.7% cg_reset=25.0%
 [n128pw6] PASS  wrr_reset_test             seed=1      1s  checked=1022 grants=956 consumed=777 refills=66 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=96.4% cg_temporal=59.1% cg_reset=100.0%
-[n128pw6] PASS  wrr_reset_test             seed=7      1s  checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=97.0% cg_temporal=63.6% cg_reset=100.0%
-[n128pw6] PASS  wrr_reset_test             seed=42     0s  checked=1022 grants=999 consumed=784 refills=23 resets=17 mismatches=0  cg_cycle=67.6% cg_grant=96.4% cg_temporal=68.2% cg_reset=100.0%
+[n128pw6] PASS  wrr_reset_test             seed=7      0s  checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0  cg_cycle=66.2% cg_grant=97.0% cg_temporal=63.6% cg_reset=100.0%
+[n128pw6] PASS  wrr_reset_test             seed=42     1s  checked=1022 grants=999 consumed=784 refills=23 resets=17 mismatches=0  cg_cycle=67.6% cg_grant=96.4% cg_temporal=68.2% cg_reset=100.0%
 [n128pw6] PASS  wrr_random_test            seed=1      3s  checked=4004 grants=3518 consumed=2357 refills=486 resets=3 mismatches=0  cg_cycle=74.6% cg_grant=97.6% cg_temporal=63.6% cg_reset=25.0%
 [n128pw6] PASS  wrr_random_test            seed=7      3s  checked=4004 grants=3563 consumed=2609 refills=441 resets=3 mismatches=0  cg_cycle=71.8% cg_grant=97.6% cg_temporal=72.7% cg_reset=25.0%
 [n128pw6] PASS  wrr_random_test            seed=42     4s  checked=4004 grants=3558 consumed=2558 refills=446 resets=3 mismatches=0  cg_cycle=73.2% cg_grant=97.0% cg_temporal=63.6% cg_reset=25.0%
-REGRESSION: 154 runs, 0 failed
+[default] XFAIL wrr_weights_test           seed=1001 rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_weights_test_s1001.log
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 355000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=35 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=11 prio=0 | expected gnt_w=00000000 gnt_id=- (no grant, not compared) (ptr=0 no eligible requestor: refill)
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 365000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=36 rst=0 req=ffffffff ack=1 gnt_w=00000002 gnt_id=1 upt=0 id=9 prio=10 | expected gnt_w=00000000 gnt_id=- (no grant, not compared) (ptr=0 no eligible requestor: refill)
+[default] XFAIL wrr_random_test            seed=1002 rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_random_test_s1002.log
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 215000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=21 rst=0 req=ffffffff ack=1 gnt_w=00004000 gnt_id=14 upt=0 id=7 prio=0 | expected gnt_w=00008000 gnt_id=15 (ptr=15 credit[exp]=1)
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 225000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=22 rst=0 req=e7348a81 ack=1 gnt_w=00008000 gnt_id=15 upt=0 id=14 prio=0 | expected gnt_w=00040000 gnt_id=18 (ptr=16 credit[exp]=1)
+REGRESSION: 200 runs (2 tracked expected failures: FD-2 and FD-3 alternative readings), 0 not as expected
 
 # exit status: 0

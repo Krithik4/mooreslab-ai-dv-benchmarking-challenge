@@ -251,8 +251,39 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     x_reset_traffic_ack : cross cp_reset_with_traffic, cp_reset_with_ack;
   endgroup
 
+  // ARB-REQ-019 (MAS §4.1, §14.2): how many grants to others a requestor
+  // waited through before its own grant (counted from the pins; a grant to it,
+  // even stalled, ends the wait). Bins against the bound: none; fewer than one
+  // full pass of the others; exactly N-1, the longest wait a requestor with
+  // credit can see (a_wait_eligible); more, which needs a refill inside the
+  // wait (the requestor had used its credit; bounded by a_wait_total).
+  covergroup cg_fair with function sample(int unsigned s_others);
+    cp_wait_grants : coverpoint s_others {
+      bins none        = {0};
+      bins within_pass = {[1:N-2]};
+      bins full_pass   = {N-1};
+      bins over_refill = {[N:$]};
+    }
+  endgroup
+
+  // ARB-REQ-008 (MAS §6.2, §9.2): a cycle with requests but no grant refills
+  // every credit, so the next cycle with requests must grant. Two such cycles
+  // in a row (no reset between) are illegal. Sampled every non-reset cycle
+  // from the pins.
+  covergroup cg_progress with function sample(bit s_second_refill);
+    cp_progress : coverpoint s_second_refill {
+      bins progressed = {0};
+      illegal_bins no_grant_after_refill = {1};
+    }
+  endgroup
+  int unsigned others[N];       // grants to others since requestor i started waiting
+  bit          prev_refill;     // previous cycle: requests, no grant
+  int unsigned n_fair, n_progress;
+
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    cg_fair     = new();
+    cg_progress = new();
     cg_cycle    = new();
     cg_grant    = new();
     cg_temporal = new();
@@ -280,6 +311,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       shadow_ptr = 0;
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
       foreach (wait_len[i]) wait_len[i] = 0;
+      foreach (others[i]) others[i] = 0;
+      prev_refill = 0;
       last_consumed_id = -1;
       run_len = 0;
       stall_len = 0;
@@ -299,6 +332,16 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
                     granted && !t.gnt_w[t.gnt_id],
                     used[t.prio_id] > 0 && used[t.prio_id] < quota[t.prio_id]);
     n_cycle++;
+    cg_progress.sample(prev_refill && !granted && t.req != '0);
+    n_progress++;
+    prev_refill = !granted && t.req != '0;
+    if (granted) begin
+      cg_fair.sample(others[t.gnt_id]);
+      n_fair++;
+    end
+    for (int i = 0; i < N; i++)
+      if (!t.req[i] || (granted && int'(t.gnt_id) == i)) others[i] = 0;
+      else if (granted && t.ack) others[i]++;
 
     // Stall runs: sampled when the run ends.
     // The run continues while the same requestor stays granted without ack.
@@ -367,6 +410,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     `uvm_info("WRR_COV", $sformatf("FCOV cg_grant samples=%0d pct=%0.1f", n_grant, c_grant), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV cg_temporal samples=%0d pct=%0.1f", n_temporal, c_temporal), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV cg_reset samples=%0d pct=%0.1f", n_reset, c_reset), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV cg_fair samples=%0d pct=%0.1f", n_fair, cg_fair.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV cg_progress samples=%0d pct=%0.1f", n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("cg_cycle=%0.1f%% cg_grant=%0.1f%% cg_temporal=%0.1f%% cg_reset=%0.1f%%",
               c_cycle, c_grant, c_temporal, c_reset), UVM_NONE)
   endfunction

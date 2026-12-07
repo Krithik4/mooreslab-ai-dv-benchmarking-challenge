@@ -176,7 +176,7 @@ module wrr_sva #(
   endproperty
   a_consume: assert property (p_consume)
     else sva_fail($sformatf("%m: after consuming id %0d: credit=%0d pointer_r=%0d, expected credit=%0d pointer_r=%0d",
-                            $past(gnt_id), credit_r[$past(gnt_id)], $sampled(pointer_r),
+                            $past(gnt_id), credit_at($sampled(credit_vec), $past(gnt_id)), $sampled(pointer_r),
                             credit_at($past(credit_vec), $past(gnt_id)) - 1'b1, (32'($past(gnt_id)) + 1) % N));
 
   for (genvar i = 0; i < N; i++) begin : g_state
@@ -186,6 +186,7 @@ module wrr_sva #(
       @(posedge clk) (!rst && gnt_w != '0 && ack && gnt_id != ID_BITS'(i), c = credit_r[i])
         |-> ##1 (rst || credit_r[i] == c);
     endproperty
+    c_consume_id: cover property (@(posedge clk) !rst && gnt_w[i] && ack);
     a_consume_frame: assert property (p_consume_frame)
       else sva_fail($sformatf("%m: credit[%0d] changed %0d -> %0d while id %0d was consumed",
                               i, credit_at($past(credit_vec), i), $sampled(credit_r[i]), $past(gnt_id)));
@@ -230,10 +231,10 @@ module wrr_sva #(
   for (genvar i = 0; i < N; i++) begin : g_wait
     a_wait_eligible: assert property (@(posedge clk) !rst |-> wait_elig[i] <= N - 1)
       else sva_fail($sformatf("%m: requestor %0d had credit and waited while %0d grants to others were consumed (bound %0d)",
-                              i, wait_elig[i], N - 1));
+                              i, $sampled(wait_elig[i]), N - 1));
     a_wait_total: assert property (@(posedge clk) !rst |-> wait_total[i] <= WAIT_BOUND)
       else sva_fail($sformatf("%m: requestor %0d waited while %0d grants to others were consumed (bound %0d)",
-                              i, wait_total[i], WAIT_BOUND));
+                              i, $sampled(wait_total[i]), WAIT_BOUND));
   end
   c_wait_eligible_long: cover property (@(posedge clk) !rst && max_elig_now >= N / 2);
 
@@ -249,16 +250,12 @@ module wrr_sva #(
     @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 (rst || prio_reg[id] == v);
   endproperty
   a_prio_write: assert property (p_prio_write)
-    else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, expected the written %0d", $past(prio_id), prio_reg[$past(prio_id)], $past(prio)));
+    else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, expected the written %0d", $past(prio_id), prio_at($sampled(prio_vec), $past(prio_id)), $past(prio)));
 
-  // ARB-REQ-014/015 (MAS §16.1). DOCUMENTATION ONLY: kept because the spec
-  // lists them, but they cannot fail for a power-of-2 N (every ID_BITS-wide
-  // value is < N; the initial check above enforces the power of 2). They are
-  // not counted as checkers in the test plan, and no mutant targets them.
-  a_pointer_range: assert property (@(posedge clk) !rst |-> 32'(pointer_r) < N)
-    else sva_fail($sformatf("%m: pointer_r=%0d", $sampled(pointer_r)));
-  a_prio_id_range: assert property (@(posedge clk) !rst && prio_upt |-> 32'(prio_id) < N)
-    else sva_fail($sformatf("%m: prio_id=%0d", $sampled(prio_id)));
+  // ARB-REQ-014/015 (MAS §16.1 "pointer_r < N", "prio_id < N"): no property.
+  // For a power-of-2 N every ID_BITS-wide value is < N, so such assertions
+  // could never fail; the initial power-of-2 check above (ARB-REQ-017) is
+  // what enforces both.
 
   // ARB-REQ-012 (MAS §10.3): state after a reset edge, whatever ack/prio_upt did.
   // The state is passed in as arguments, so the property samples it in the
@@ -300,7 +297,8 @@ module wrr_sva #(
   c_upt_with_ack:      cover property (@(posedge clk) !rst && prio_upt && ack && gnt_w != '0);
   c_upt_in_refill:     cover property (@(posedge clk) !rst && prio_upt && gnt_w == '0);
   c_ack_without_grant: cover property (@(posedge clk) !rst && ack && gnt_w == '0);
-  c_pointer_wrap:      cover property (@(posedge clk) !rst && pointer_r < $past(pointer_r));
+  c_pointer_wrap:      cover property (@(posedge clk) !rst ##1 (!rst && pointer_r < $past(pointer_r)));
+  c_grant:             cover property (@(posedge clk) !rst && gnt_w != '0);
   c_reset_with_req:    cover property (@(posedge clk) rst && req != '0);
   c_reset_with_ack:    cover property (@(posedge clk) rst && ack);
   c_reset_with_upt:    cover property (@(posedge clk) rst && prio_upt);
@@ -311,6 +309,7 @@ module wrr_sva #(
   logic [ID_BITS-1:0] pointer_q;
   logic [N-1:0]       req_q;
   logic               stall_q;
+  logic               rst_q = 1'b1;
   always @(posedge clk) begin
     if (rst) begin
       if (req != '0) n_reset_with_req <= n_reset_with_req + 1;
@@ -325,11 +324,12 @@ module wrr_sva #(
       if (prio_upt && ack && gnt_w != '0) n_upt_with_ack      <= n_upt_with_ack + 1;
       if (prio_upt && gnt_w == '0)        n_upt_in_refill     <= n_upt_in_refill + 1;
       if (ack && gnt_w == '0)             n_ack_without_grant <= n_ack_without_grant + 1;
-      if (pointer_r < pointer_q)          n_pointer_wrap      <= n_pointer_wrap + 1;
+      if (!rst_q && pointer_r < pointer_q) n_pointer_wrap     <= n_pointer_wrap + 1;
       if (gnt_w != '0)                    n_grant             <= n_grant + 1;
       else                                n_no_grant          <= n_no_grant + 1;
     end
     pointer_q <= pointer_r;
+    rst_q     <= rst;
     req_q     <= req;
     stall_q   <= !rst && gnt_w != '0 && !ack;
   end

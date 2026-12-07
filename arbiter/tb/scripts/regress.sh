@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/.."
 cfgs=$1; tests=$2; seeds=$3; dtests=${4:-}
-fails=0; runs=0
+fails=0; runs=0; xfail=0
 for cfg in $cfgs; do
   make --no-print-directory build CFG="$cfg" || { echo "BUILD FAILED: $cfg"; fails=$((fails + 1)); continue; }
   # Coverage of this regression only: a .dat left from an earlier run (another
@@ -25,5 +25,19 @@ for cfg in $cfgs; do
     done
   done
 done
-echo "REGRESSION: $runs runs, $fails failed"
+# Spec-owner questions FD-2 and FD-3 (testplan): the model's alternative
+# readings must keep failing against this RTL, which follows §6.2/§6.3. They
+# run on the first build only, on their own seeds, and their coverage files
+# are removed so they never enter the merged coverage.
+first=${cfgs%% *}
+if [ -x "build/$first/Vtb_top" ]; then
+  for alt in "wrr_weights_test 1001 +wrr_alt_fd2" "wrr_random_test 1002 +wrr_alt_fd3"; do
+    set -- $alt
+    runs=$((runs + 1)); xfail=$((xfail + 1))
+    printf "[%-7s] " "$first"
+    scripts/run_test.sh "build/$first" "$1" "$2" fail:WRR_SB_MISMATCH "$3" || fails=$((fails + 1))
+    rm -f "build/$first/${1}_s${2}.dat"
+  done
+fi
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2 and FD-3 alternative readings), $fails not as expected"
 [ "$fails" -eq 0 ]

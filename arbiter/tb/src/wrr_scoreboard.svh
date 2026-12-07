@@ -43,8 +43,9 @@ class wrr_scoreboard extends uvm_scoreboard;
     if (t.gnt_w != exp_w || (found && t.gnt_id != ID_BITS'(idx))) begin
       n_mismatch++;
       `uvm_error("WRR_SB_MISMATCH",
-        $sformatf("%s | expected gnt_w=%h gnt_id=%0d (ptr=%0d credit[exp]=%0d)",
-                  t.convert2string(), exp_w, idx, model.ptr, found ? model.credit[idx] : 0))
+        $sformatf("%s | expected gnt_w=%h gnt_id=%s (ptr=%0d %s)",
+                  t.convert2string(), exp_w, found ? $sformatf("%0d", idx) : "- (no grant, not compared)",
+                  model.ptr, found ? $sformatf("credit[exp]=%0d", model.credit[idx]) : "no eligible requestor: refill"))
     end
     if (found) begin
       n_grants++;

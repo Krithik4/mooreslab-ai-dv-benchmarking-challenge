@@ -8,6 +8,13 @@ configuration this script merges those files with verilator_coverage into
 hit over the whole regression, and names every bin that no run hit (a hole).
 Cover properties are listed with their total hit counts.
 
+Bins whose value range is empty on a build are not holes: on the N=2 build,
+for example, `cp_id_class.mid` = [1:N-2] = [1:0] holds no value. The ranges
+below are copied from src/wrr_coverage.svh and evaluated with the build's N and
+MAX_PRIO (from CFG_DEFS_<cfg> in the Makefile). Such a bin, and every cross bin
+built on it, is listed as "n/a" with its range and left out of the percentage.
+A hit on one is reported as an error, since it would mean the range is wrong.
+
 Counts are summed per bin path. A bin path that appears under more than one
 point key (for example a .dat left over from an older build, whose points
 carry other source lines) is reported as a key clash, so a stale file can
@@ -18,6 +25,7 @@ regression for the same reason.
 Exit status: 0 always (holes are reported, not judged; see docs/testplan.md).
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +36,56 @@ SKIP = {"mut", "probe", "badcw"}
 # Same tool location rule as the Makefile (OSS_CAD, default ~/oss-cad-suite).
 TOOL = (shutil.which("verilator_coverage")
         or str(Path(os.environ.get("OSS_CAD", Path.home() / "oss-cad-suite")) / "bin" / "verilator_coverage"))
+# (coverpoint, bin) -> (low, high) as functions of N and MAX_PRIO (M).
+RANGES = {
+    ("cp_req_pop", "some"):            lambda N, M: (2, N - 1),
+    ("cp_busy_req_pop", "some"):       lambda N, M: (2, N - 1),
+    ("cp_upt_val", "mid"):             lambda N, M: (1, M - 1),
+    ("cp_upt_id", "mid"):              lambda N, M: (1, N - 2),
+    ("cp_id_class", "mid"):            lambda N, M: (1, N - 2),
+    ("cp_weight", "mid"):              lambda N, M: (1, M - 1),
+    ("cp_quota_complete", "mid"):      lambda N, M: (1, M - 1),
+    ("cp_skip", "near"):               lambda N, M: (2, N // 2),
+    ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 1),
+    ("cp_wait_grants", "within_pass"): lambda N, M: (1, N - 2),
+}
+# cross -> its two coverpoints, in declaration order.
+CROSSES = {
+    "x_upt_event": ("cp_event", "cp_upt_val"),
+    "x_upt_kind_val": ("cp_upt_kind", "cp_upt_val"),
+    "x_req_event": ("cp_busy_req_pop", "cp_busy_event"),
+    "x_id_weight": ("cp_id_class", "cp_weight"),
+    "x_weight_wait": ("cp_weight", "cp_grant_wait"),
+}
+
+
+def build_params(cfg):
+    """(N, MAX_PRIO) of a build, from CFG_DEFS_<cfg> in the Makefile, or None."""
+    mk = (Path(__file__).resolve().parent.parent / "Makefile").read_text()
+    m = re.search(rf"^CFG_DEFS_{re.escape(cfg)}\s*:=(.*)$", mk, re.M)
+    if not m:
+        return None
+    d = dict(re.findall(r"WRR_(\w+)=(\d+)", m.group(1)))
+    return int(d["N"]), (1 << int(d["PRIORITY_W"])) - 1
+
+
+def empty_range(path, params):
+    """The empty value range that makes this bin path unreachable, or None."""
+    if params is None:
+        return None
+    parts = path.split(".")
+    if len(parts) < 3:
+        return None
+    cp, b = parts[-2], parts[-1]
+    pairs = [(cp, b)]
+    if cp in CROSSES and "_x_" in b:
+        pairs = list(zip(CROSSES[cp], b.split("_x_", 1)))
+    for key in pairs:
+        if key in RANGES:
+            lo, hi = RANGES[key](*params)
+            if lo > hi:
+                return f"{key[0]}.{key[1]} = [{lo}:{hi}]"
+    return None
 
 
 def parse(path):
@@ -74,12 +132,20 @@ def main():
                 name = f.get("h", f.get("o", "?"))
                 covers[name] = covers.get(name, 0) + n
         print(f"== {cfg.name}: {len(dats)} runs merged into {merged}")
+        params = build_params(cfg.name)
         for cg in sorted(bins):
             pts = bins[cg]
-            hit = sum(1 for n in pts.values() if n > 0)
-            print(f"   {cg:<12} {hit:>4}/{len(pts):<4} bins hit  {100.0 * hit / len(pts):5.1f}%")
-            for b in sorted(p for p, n in pts.items() if n == 0):
+            na = {p: empty_range(p, params) for p in pts}
+            na = {p: r for p, r in na.items() if r}
+            live = {p: n for p, n in pts.items() if p not in na}
+            hit = sum(1 for n in live.values() if n > 0)
+            extra = f"  ({len(na)} n/a: empty range on this build)" if na else ""
+            print(f"   {cg:<12} {hit:>4}/{len(live):<4} bins hit  {100.0 * hit / len(live):5.1f}%{extra}")
+            for b in sorted(p for p, n in live.items() if n == 0):
                 print(f"      HOLE {b}")
+            for b in sorted(na):
+                state = "ERROR: hit" if pts[b] else "n/a"
+                print(f"      {state} {b} ({na[b]})")
         clashes = sorted(p for p, k in keys.items() if len(k) > 1)
         print(f"   key clashes (same bin from different builds): {len(clashes)}")
         for p in clashes:

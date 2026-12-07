@@ -303,10 +303,14 @@ class wrr_model_selftest extends wrr_base_test;
 
   task body();
     wrr_ref_model m = wrr_ref_model::type_id::create("m");
-    bit [N-1:0] r4 = 'hF, r01 = 'h3, r1 = 'h2;
-    // Ex1: weights 0, credits 1: 0,1,2,3, refill, 0,1,2,3, refill.
+    localparam int K = (N < 4) ? N : 4;    // requestors used by ex1
+    bit [N-1:0] r4 = N'((1 << K) - 1), r01 = 'h3, r1 = 'h2;
+    int ex1[] = new[2 * (K + 1)];
+    // Ex1: K requestors (4, or N if fewer), weights 0, credits 1:
+    // 0..K-1, refill, 0..K-1, refill.
+    foreach (ex1[k]) ex1[k] = (k % (K + 1) == K) ? -1 : k % (K + 1);
     m.reset();
-    expect_seq("ex1", m, r4, 1, '{0, 1, 2, 3, -1, 0, 1, 2, 3, -1});
+    expect_seq("ex1", m, r4, 1, ex1);
     // Ex2: weight #0 = 2, #1 = 0 -> per round #0 gets 3 grants, #1 gets 1.
     // The refill leaves the pointer at 1 (D5), so round 2 starts with #1.
     m.reset();

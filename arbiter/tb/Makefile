@@ -2,7 +2,7 @@
 #
 #   make build    [CFG=default]                    compile one configuration
 #   make run      TEST=wrr_smoke_test [SEED=1] [CFG=default] [TRACE=1]
-#   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n64 n128 pw2 pw6 n128pw6"]
+#   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6"]
 #   make known-bug                                 expected-defect reproduction
 #   make cfg-check                                 illegal CREDIT_W and N must be rejected
 #   make cov-summary                               coverage merged over all runs, per config, with holes
@@ -33,6 +33,8 @@ RTL_VF    := ../ref/rtl/rtl.vf
 CFG       ?= default
 CFG_DEFS_default := +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 CFG_DEFS_n4      := +define+WRR_N=4  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+CFG_DEFS_n2      := +define+WRR_N=2  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+CFG_DEFS_pw1     := +define+WRR_N=8  +define+WRR_PRIORITY_W=1 +define+WRR_CREDIT_W=2
 CFG_DEFS_n64     := +define+WRR_N=64 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 CFG_DEFS_n128    := +define+WRR_N=128 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 # Narrowest legal widths: weights 0..3, refill up to 4 in a 3-bit counter.
@@ -46,7 +48,7 @@ CFG_DEFS_badcw   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT
 # Illegal on purpose: N=12 is not a power of 2 (MAS §15). Only used by cfg-check.
 CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
 
-TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv
+TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
 
 # DECLFILENAME off: probe/top files hold several units by design.
@@ -60,7 +62,7 @@ TBFLAGS := $(VFLAGS) rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale
 TEST    ?= wrr_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
-CFGS    ?= default n4 n64 n128 pw2 pw6 n128pw6
+CFGS    ?= default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6
 # The regression excludes the expected-defect test (see make known-bug).
 # Directed tests draw nothing from the seed (identical results on every seed),
 # so they run once per configuration (seed 1); the others run on every seed.

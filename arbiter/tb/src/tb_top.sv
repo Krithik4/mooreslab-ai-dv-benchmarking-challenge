@@ -24,9 +24,7 @@ module tb_top;
     .prio_upt(vif.prio_upt)
   );
 
-  bind weighted_round_robin wrr_sva #(
-    .N(N), .PRIORITY_W(PRIORITY_W), .ID_BITS(ID_BITS), .CREDIT_W(CREDIT_W)
-  ) u_wrr_sva (.*);
+  // The checker is bound by src/wrr_sva_bind.sv (shipped with wrr_sva.sv).
 
   initial begin
     if ($test$plusargs("trace")) begin

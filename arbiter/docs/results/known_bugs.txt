@@ -1,13 +1,13 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in arbiter/tb)
-# generated: 2026-12-07 06:43 UTC
+# generated: 2026-12-07 17:22 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 2dce588 plus uncommitted changes in arbiter/tb
+# source:    git 24e66ae plus uncommitted changes in arbiter/tb
 
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_reset_glitch_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(47) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
-      UVM_ERROR src/wrr_scoreboard.svh(47) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(48) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
       scoreboard: checked=138 grants=105 consumed=98 refills=33 resets=3 mismatches=101
       a_prio_frame failures: 32
       a_consume_frame failures: 31
