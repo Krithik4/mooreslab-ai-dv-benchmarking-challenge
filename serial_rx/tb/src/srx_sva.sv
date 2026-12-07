@@ -136,17 +136,31 @@ module srx_sva #(
     else sva_fail($sformatf("%m: out_byte=%02h, received %02h", $sampled(out_byte), $sampled(tb_shreg)));
 
   // a_out_byte_hold. SRX-REQ-003, D2/FD-4 (MAS §7.1 "out_byte latched when
-  // STOP bit is verified"; §4.2 shift register): outside START and DATA
-  // nothing is shifted, so under either D2 reading out_byte keeps its value
-  // across a non-reset edge taken in IDLE, PARITY, STOP or WAIT_STOP. (START
-  // may clear it and DATA shifts it; the scoreboard checks those cycles.)
+  // STOP bit is verified"; §4.2 shift register). Both D2 readings agree that
+  // out_byte cannot change on a non-reset edge taken in IDLE, PARITY or
+  // WAIT_STOP, or in STOP when the frame is not verified (stop bit 0 or bad
+  // parity): nothing is shifted and nothing is latched there. (START may
+  // clear it and DATA shifts it; the scoreboard checks those cycles. The
+  // verified-STOP edge, where §7.1 latches, is a_out_byte_stop.)
   // Fails if: out_byte changes while idle between frames, during the parity
-  // or stop bit, or while waiting for the line after an error.
-  // Cover: c_out_byte_hold (IDLE with a delivered byte present).
+  // bit, at a rejected stop bit, or while waiting for the line after an error.
+  // Cover: c_out_byte_hold.
   a_out_byte_hold: assert property (@(posedge clk)
-      !reset && state inside {IDLE, PARITY, STOP, WAIT_STOP} |=> $stable(out_byte))
-    else sva_fail($sformatf("%m: out_byte changed from %02h to %02h in state %0d (no bit shifted)",
+      !reset && (state inside {IDLE, PARITY, WAIT_STOP} || (state == STOP && !(in && tb_par))) |=> $stable(out_byte))
+    else sva_fail($sformatf("%m: out_byte changed from %02h to %02h in state %0d (no bit shifted or latched)",
                             $past(out_byte), $sampled(out_byte), $past(state)));
+
+  // a_out_byte_stop. SRX-REQ-003, D2/FD-4: at the edge that verifies a frame
+  // (STOP, stop bit 1, parity good), §7.1 latches the received byte into
+  // out_byte and §4.2 leaves the shift register, which already holds it,
+  // unchanged. Either way out_byte afterwards is its old value or the
+  // received byte (tracker tb_shreg); nothing else is allowed.
+  // Fails if: the verified stop bit puts any other value on out_byte.
+  // Cover: c_stop_valid (counted as stop_valid).
+  a_out_byte_stop: assert property (@(posedge clk)
+      !reset && state == STOP && in && tb_par |=> $stable(out_byte) || out_byte == $past(tb_shreg))
+    else sva_fail($sformatf("%m: out_byte %02h -> %02h at the verified stop bit, received %02h",
+                            $past(out_byte), $sampled(out_byte), $past(tb_shreg)));
 
   // a_latency. SRX-REQ-012 (MAS §5.4, §9.2, §12.2 under D1/D9): done comes
   // exactly LATENCY cycles after the start bit was sampled in IDLE, for every
@@ -310,7 +324,7 @@ module srx_sva #(
   c_reset_frame:   cover property (@(posedge clk) reset && state != IDLE);
   c_state_checked: cover property (@(posedge clk) seen_reset);
   c_done_period_min: cover property (@(posedge clk) done && since_done == FRAME_CYCLES);
-  c_out_byte_hold: cover property (@(posedge clk) !reset && state inside {IDLE, PARITY, STOP, WAIT_STOP});
+  c_out_byte_hold: cover property (@(posedge clk) !reset && (state inside {IDLE, PARITY, WAIT_STOP} || (state == STOP && !(in && tb_par))));
 
   int unsigned n_done, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
@@ -336,7 +350,7 @@ module srx_sva #(
       if (state == STOP && in && !tb_par)       n_bad_parity    <= n_bad_parity + 1;
       if (state == WAIT_STOP && in)             n_wait_exit     <= n_wait_exit + 1;
       if (state == WAIT_STOP && !in)            n_wait_hold     <= n_wait_hold + 1;
-      if (state inside {IDLE, PARITY, STOP, WAIT_STOP}) n_out_byte_hold <= n_out_byte_hold + 1;
+      if (state inside {IDLE, PARITY, WAIT_STOP} || (state == STOP && !(in && tb_par))) n_out_byte_hold <= n_out_byte_hold + 1;
     end
   end
   // One literal format string: this tool mangles a concatenated one.

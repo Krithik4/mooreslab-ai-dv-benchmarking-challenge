@@ -63,6 +63,13 @@ class srx_scoreboard extends uvm_scoreboard;
   longint unsigned n_bug001_windows, n_waived_bug001, n_bug001_spec, n_bug001_undecided;
   longint unsigned n_out_byte_moves;
   longint unsigned n_ob_checked, n_ob_held, n_ob_shreg;   // out_byte between dones (D2)
+  // After a rejected frame (STOP with stop bit 0 or bad parity) the shift
+  // register holds that frame's 8 bits; §8.3/§13.3 "discarded" means not
+  // delivered, and the MAS says nothing clears the register. Until the next
+  // start bit, out_byte must be the delivered byte (§7.1) or those 8 bits.
+  bit              rej_valid;
+  bit [7:0]        rej_shreg;
+  longint unsigned n_ob_rejected;
 
   // Bits of out_byte the shift-register reading defines: the top fbits.
   function bit shreg_match(srx_ref_model m, bit [7:0] ob);
@@ -135,20 +142,29 @@ class srx_scoreboard extends uvm_scoreboard;
       // LSB first during DATA, §7.1). Under the shift-register reading only
       // the bits shifted in the current frame are defined: the MAS does not
       // say whether the register is cleared at a start bit or at reset, so
-      // the top fbits bits are compared and the rest are free; after a
-      // rejected frame ("data is discarded", §8.3) nothing is defined until
+      // the top fbits bits are compared and the rest are free. After a
+      // rejected frame ("data is discarded", §8.3: not delivered) the
+      // register still holds that frame's 8 bits until the next start bit,
+      // so out_byte must be the delivered byte or those bits (rej_shreg);
+      // after a reset with no byte delivered yet nothing is defined until
       // the next frame shifts. Either reading
       // is accepted by default; any other value is an error. Checked whenever
-      // at least one bit of the current frame was shifted (fbits > 0). Under
+      // at least one bit of the current frame was shifted (fbits > 0), and in
+      // the rejected-frame window once a byte was delivered. Under
       // the SRX-BUG-001 waiver the RTL-path model is accepted too.
       if (!t.done && !t.reset) begin
         bit sr_ok   = shreg_match(model, t.out_byte);
         bit held_ok = have_byte && t.out_byte == delivered;
+        // Rejected-frame window (model in WAIT_STOP or IDLE, nothing shifted
+        // since): the rejected frame's register is the shift-register value.
+        bit rej_win = rej_valid && model.fbits == 0 && model.state inside {S_WAIT_STOP, S_IDLE};
         // Undecided SRX-BUG-001 window: either path's prediction is accepted
         // (the RTL path may define no bits yet, like the spec path after reset).
         if (alt_active && shreg_match(alt, t.out_byte)) sr_ok = 1;
-        if (model.fbits != 0) begin
+        if (rej_win && t.out_byte == rej_shreg) sr_ok = 1;
+        if (model.fbits != 0 || (rej_win && have_byte)) begin
           n_ob_checked++;
+          if (rej_win) n_ob_rejected++;
           if (held_ok) n_ob_held++;
           else if (sr_ok) n_ob_shreg++;
           else begin
@@ -198,7 +214,12 @@ class srx_scoreboard extends uvm_scoreboard;
     end
     // 3) Advance the models with the inputs the DUT samples at this edge.
     if (!t.reset && model.state == S_IDLE && !t.in) start_cycle = t.cycle;
-    model.step(t.reset, t.in);
+    begin
+      bit was_stop = !t.reset && model.state == S_STOP;
+      model.step(t.reset, t.in);
+      if (t.reset || model.state inside {S_START, S_DATA}) rej_valid = 0;
+      if (was_stop && model.state == S_WAIT_STOP) begin rej_valid = 1; rej_shreg = model.shreg; end
+    end
     if (alt_active) begin
       if (alt_window && !t.reset && !t.in && alt.state == S_WAIT_STOP) alt.state = S_IDLE;
       alt.step(t.reset, t.in);
@@ -242,8 +263,8 @@ class srx_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d out_byte_moves=%0d out_byte_checked=%0d (held=%0d shreg=%0d) done_period_min=%0d mismatches=%0d",
+    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d out_byte_moves=%0d out_byte_checked=%0d (held=%0d shreg=%0d rejected_window=%0d) done_period_min=%0d mismatches=%0d",
               n_checked, n_done, n_resets, n_bad_parity_stops, n_bug001_windows, n_waived_bug001,
-              n_bug001_spec, n_bug001_undecided, n_out_byte_moves, n_ob_checked, n_ob_held, n_ob_shreg, n_done_period_min, n_mismatch), UVM_NONE)
+              n_bug001_spec, n_bug001_undecided, n_out_byte_moves, n_ob_checked, n_ob_held, n_ob_shreg, n_ob_rejected, n_done_period_min, n_mismatch), UVM_NONE)
   endfunction
 endclass

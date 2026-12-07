@@ -12,6 +12,8 @@
 # every assertion antecedent must have been hit somewhere in the regression
 # (a total of 0 fails it; sva_waived_bug001 is a defect count, not a cover,
 # and is reported only).
+# Purely directed tests (ONCE_TESTS) draw nothing from the seed: their logs
+# are identical on every seed, so they run on the first seed only.
 # Exit status: 0 only if every run behaved as expected and no counter is 0.
 #   regress.sh "<tests>" "<seeds>" [build dir]
 set -u
@@ -19,13 +21,16 @@ cd "$(dirname "$0")/.."
 tests=$1; seeds=$2; bdir=${3:-build/default}
 fails=0; runs=0; logs=()
 waived_tests=${WAIVED_TESTS:-"srx_spec_example_test srx_spec_as_drawn_test srx_parity_error_test srx_stop_error_test srx_reset_test srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test"}
+once_tests=${ONCE_TESTS:-"srx_model_selftest srx_invalid_b2b_test srx_line_break_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test"}
 # Coverage of this regression only: a .dat left from an earlier run (another
 # test list or an older build) must not be merged by cov-summary.
 rm -f "$bdir"/*_s*.dat
 for t in $tests; do
   w=""; used=0
   case " $waived_tests " in *" $t "*) w=+waive_SRX_BUG_001 ;; esac
-  for s in $seeds; do
+  tseeds=$seeds
+  case " $once_tests " in *" $t "*) tseeds=${seeds%% *} ;; esac
+  for s in $tseeds; do
     runs=$((runs + 1))
     scripts/run_test.sh "$bdir" "$t" "$s" pass $w || fails=$((fails + 1))
     logs+=("$bdir/${t}_s${s}.log")
@@ -68,6 +73,20 @@ zero=$(cat "${logs[@]}" 2>/dev/null | grep -oE 'SRX_SVA_COVER .*' | awk '
         print line > "/dev/stderr"; print z }')
 if [ "${zero:-1}" -ne 0 ]; then
   echo "SVA_COVER: $zero assertion-antecedent counter(s) never hit in the regression"; fails=$((fails + 1))
+fi
+# Waiver gate over the whole regression (D7): every waived use must be
+# explained by a defect signature seen on the line. Scoreboard: waived cycles
+# <= SRX-BUG-001 windows (a bad-parity stop followed at once by a 0).
+# Assertions: waived a_stop_bad_parity <= bad-parity frames with a good stop
+# bit. Any excess fails the regression.
+read -r w_sb win w_sva bp < <(cat "${logs[@]}" 2>/dev/null | grep -E '\[SRX_SB\] checked=|^SRX_SVA_COVER ' | awk '
+  { for (i = 1; i <= NF; i++) { split($i, kv, "=")
+      if (kv[1] == "waived_bug001") a += kv[2]; else if (kv[1] == "bug001_windows") b += kv[2]
+      else if (kv[1] == "sva_waived_bug001") c += kv[2]; else if (kv[1] == "bad_parity") d += kv[2] } }
+  END { print a + 0, b + 0, c + 0, d + 0 }')
+echo "WAIVER_TOTAL scoreboard waived_bug001=$w_sb of bug001_windows=$win; assertions sva_waived_bug001=$w_sva of bad_parity=$bp"
+if [ "$w_sb" -gt "$win" ] || [ "$w_sva" -gt "$bp" ]; then
+  echo "WAIVER GATE: more waived uses than defect signatures"; fails=$((fails + 1))
 fi
 echo "REGRESSION: $runs runs (3 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency), $fails not as expected"
 [ "$fails" -eq 0 ]

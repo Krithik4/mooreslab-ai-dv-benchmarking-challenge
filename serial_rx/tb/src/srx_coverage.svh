@@ -131,7 +131,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
 
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_outcome_e s_out, srx_outcome_e s_prev,
                                            int unsigned s_gap, bit s_start_slot, srx_done_check_e s_done,
-                                           bit [7:0] s_out_byte, bit s_done_known, srx_outcome_e s_after);
+                                           bit s_done_known, srx_outcome_e s_after);
     // SRX-REQ-003: every byte value received in a valid frame. Bins: all
     // 256 values, so every bit position is seen 0 and 1 in every pattern.
     // Not vacuous: sampled only for frames the line made valid (iff), so a
@@ -421,7 +421,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
       bit valid = (last_outcome == OUT_VALID);
       srx_done_check_e d = valid ? (t.done ? D_VALID_DONE : D_VALID_NO_DONE)
                                  : (t.done ? D_INVALID_DONE : D_INVALID_NO_DONE);
-      cg_frame.sample(frame_data, last_outcome, prev_outcome, gap_before, start_slot, d, t.out_byte,
+      cg_frame.sample(frame_data, last_outcome, prev_outcome, gap_before, start_slot, d,
                       pending_sample, last_after_hazard);
       n_frame++;
       if (pending_sample && d == D_VALID_DONE) begin
