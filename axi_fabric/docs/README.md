@@ -183,3 +183,4 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - Test plan: rows for the known-bug reproductions `fab_decerr_test`, `fab_narrow_burst_test`, `fab_r_interleave_test`.
   - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.
   - `FAB_RECOVERY` line: the waiver note is built as a plain string (it printed padded with spaces when the waiver was off).
+  - Evidence headers: `evidence.sh` ignores file-mode bits when it reports whether the source matched the commit. The CI step `chmod +x scripts/*.sh` had made every CI result say "plus uncommitted changes", although the files were exactly the commit.

@@ -38,7 +38,7 @@ hdr() {
   echo "# command:   $2   (run in $design/tb)"
   echo "# generated: $(date -u '+%Y-%m-%d %H:%M UTC')"
   echo "# simulator: $(verilator --version 2>/dev/null | head -1)"
-  if git diff --quiet HEAD -- . 2>/dev/null; then
+  if git -c core.fileMode=false diff --quiet HEAD -- . 2>/dev/null; then
     echo "# source:    git $rev, $design/tb unmodified"
   else
     echo "# source:    git $rev plus uncommitted changes in $design/tb"

@@ -123,3 +123,4 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - `brg_sva` builds without UVM under `+define+BRG_SVA_STANDALONE` ($error/$warning); its header describes the bind, not the old tap.
   - Evidence headers name the simulator again (`evidence.sh` puts the OSS CAD Suite on PATH); stale arbiter references removed from the Makefile and `run_test.sh`.
   - `make regress` ends with `WAIVED_TOTAL`, the per-defect sum of every `waived0NN=` counter (scoreboard and assertions) over the regression, so each waiver's use is visible in one line.
+  - Evidence headers: `evidence.sh` ignores file-mode bits when it reports whether the source matched the commit. The CI step `chmod +x scripts/*.sh` had made every CI result say "plus uncommitted changes", although the files were exactly the commit.

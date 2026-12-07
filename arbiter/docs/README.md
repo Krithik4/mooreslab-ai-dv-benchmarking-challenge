@@ -288,3 +288,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
 - **2026-12-07 (round 5):** from the round-5 scorecard (95.2%).
   - Scoreboard: the first 10 mismatches are reported in full; later ones are counted, and one more `WRR_SB_MISMATCH` error gives their number and the first divergent cycle (`wrr_reset_glitch_test`: 10 printed, "91 further mismatches not printed (first divergence: cyc=40 ...)", `mismatches=101` unchanged).
   - The entry now includes the supplied MAS and RTL unchanged under `ref/`, so every citation can be checked (see Supplied inputs).
+  - Evidence headers: `evidence.sh` ignores file-mode bits when it reports whether the source matched the commit. The CI step `chmod +x scripts/*.sh` had made every CI result say "plus uncommitted changes", although the files were exactly the commit.
