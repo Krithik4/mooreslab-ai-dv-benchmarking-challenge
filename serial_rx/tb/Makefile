@@ -8,6 +8,7 @@
 #   make cov-summary                               coverage merged over all runs, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
+#   make sweep    [SWEEP_N=5] [SWEEP_SEEDS=...]    all tests on fresh seeds derived from the date
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
 
@@ -41,7 +42,7 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
            srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug cov-summary checkers clean
+.PHONY: plan-csv evidence build run regress known-bug cov-summary checkers sweep clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -63,7 +64,14 @@ regress: build
 # lost (MAS §6). Must fail with the scoreboard and the FSM assertion.
 known-bug: build
 	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
-	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log && echo "      a_stop_bad_parity also fired"
+	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log \
+	  && echo "      a_stop_bad_parity also fired (required)" \
+	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
+
+# Seed sweep beyond the fixed gating seeds (scripts/sweep.sh has the policy).
+SWEEP_N ?= 5
+sweep: build
+	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
 cov-summary:
 	@python3 -I scripts/cov_merge.py $(BUILD)
