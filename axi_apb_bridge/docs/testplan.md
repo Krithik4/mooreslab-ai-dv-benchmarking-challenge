@@ -6,7 +6,7 @@
 - the APB protocol (IHI 0024D);
 - the AXI4-Lite handshake rules.
 
-**DUT:** `ref/rtl/axi2apb_bridge.sv`, `bridge_ctrl_blk.sv`, `axi4lite_if.sv`, `apb3_if.sv`; top `axi2apb_bridge`. Parameters: ADDR_WIDTH = 32; DATA_WIDTH = 32 (`d32`) or 64 (`d64`).
+**DUT:** `ref/rtl/axi2apb_bridge.sv`, `bridge_ctrl_blk.sv`, `axi4lite_if.sv`, `apb3_if.sv`; top `axi2apb_bridge`. Parameters: ADDR_WIDTH = 32; DATA_WIDTH = 32 (`d32`) or 64 (`d64`). Every test runs at both widths.
 
 **Environment:** `tb/` (SystemVerilog UVM on Verilator 5.053).
 
@@ -16,109 +16,147 @@
 | --- | --- |
 | `brg_params_pkg.sv` | Configuration constants (below) |
 | `brg_tap_if.sv`, `brg_rst_if.sv` | Passive tap with a `#1step` clocking block on both buses; reset control |
-| `brg_axi_agent.svh` | AXI4-Lite master driver and passive monitor (rebuilds AXI transactions from the tap) |
-| `brg_apb_agent.svh` | APB completer (memory, wait states, PSLVERR, hang, PSLVERR/PRDATA noise during waits, directed plans) and passive monitor (completed and aborted transfers) |
-| `brg_model.svh` | Reference model of the control block and error record (§9), the address map, and alignment (§5) |
-| `brg_scoreboard.svh` | Per-transaction checks: APB operations, PWDATA/merge, timeout prediction, response, RDATA, write-first ordering, error record |
-| `brg_sva.sv` | AXI/APB protocol, bridge-contract and reset assertions, antecedent covers and counters |
-| `brg_coverage.svh` | Functional coverage (below) |
-| `brg_seqs.svh`, `brg_env_tests.svh` | Sequences, environment, tests |
+| `brg_axi_agent.svh` | AXI4-Lite master driver and passive monitor. The monitor rebuilds each AXI transaction from the tap: request stall, latency, how far a write had got when a read was presented (race kind), READY-before-VALID per response; at the end of the test it reports any accepted request left without a response |
+| `brg_apb_agent.svh` | APB completer (shared memory `brg_apb_mem`, wait states, PSLVERR, hang, PSLVERR/PRDATA noise during waits, directed plans; idles its outputs while PRESETn is low) and passive monitor (completed and aborted transfers, wait cycles, noise, gap since the previous transfer) |
+| `brg_model.svh` | Reference model of the control block and error record (§9), the address map, alignment (§5) and the 64-bit register lane placement (FD-2) |
+| `brg_scoreboard.svh` | Per-transaction checks: APB operations, PADDR, PWDATA/merge, timeout prediction, response, RDATA (also on PSLVERR reads), write-first ordering, register model |
+| `brg_sva.sv` | AXI/APB protocol, bridge-contract and reset assertions, antecedent covers and counters. Bound to every `axi2apb_bridge` instance (`bind` in `tb_top.sv`, connected through the DUT's own `axi4_lite`/`apb3` interface ports; the RTL is not edited), so messages name `tb_top.dut.u_sva` |
+| `brg_coverage.svh` | Functional coverage (below) of the monitors' items: AXI transactions relayed by the scoreboard after checking (`checked_ap`), so only transactions found correct are sampled; APB transfers and resets directly from the monitors |
+| `brg_seqs.svh`, `brg_env_tests.svh` | Sequences, environment, tests, the constrained-random knob class `brg_round_knobs` |
 
 ## Interface and constants
 
-| Port group | Signals | Role in the environment |
-| --- | --- | --- |
-| Clock/reset | ACLK = PCLK (10 ns), ARESETn = PRESETn (active low) | `brg_rst_if`: synchronous release; assertion at 1 ns or 4 ns after an edge |
-| AXI4-Lite completer | AW, W, B, AR, R channels | Driven by `brg_axi_driver`; observed by `brg_axi_monitor` and `brg_sva` |
-| APB3 requester | PADDR, PSEL, PENABLE, PWRITE, PWDATA, PRDATA, PREADY, PSLVERR | Answered by `brg_apb_responder`; observed by `brg_apb_monitor` and `brg_sva` |
+Ports (from `axi4lite_if.sv` and `apb3_if.sv`; the RTL has no AWPROT/ARPROT, PPROT or PSTRB):
+
+| Port | Width | Dir. (DUT) | Role in the environment |
+| --- | --- | --- | --- |
+| ACLK = PCLK | 1 | in | 10 ns clock (`tb_top`) |
+| ARESETn = PRESETn | 1 | in | `brg_rst_if`: asserted 1 ns or 4 ns after an edge (asynchronous check), released synchronously |
+| AWADDR, AWVALID / AWREADY | 32, 1 / 1 | in / out | AXI driver (AW thread); monitor; `a_one_aw`, `a_write_first` |
+| WDATA, WSTRB, WVALID / WREADY | DATA_W, DATA_W/8, 1 / 1 | in / out | AXI driver (W thread, independent delay); monitor; `a_one_w` |
+| BRESP, BVALID / BREADY | 2, 1 / 1 | out / in | Driver's B collector (READY policy per response); `a_bvalid_hold`, `a_no_exokay_b`, `a_b_after_aw_and_w` |
+| ARADDR, ARVALID / ARREADY | 32, 1 / 1 | in / out | AXI driver (AR thread, independent delay, may race a write); `a_one_ar` |
+| RDATA, RRESP, RVALID / RREADY | DATA_W, 2, 1 / 1 | out / in | Driver's R collector; `a_rvalid_hold`, `a_no_exokay_r`, `a_r_after_ar` |
+| PADDR, PSEL, PENABLE, PWRITE, PWDATA | 32, 1, 1, 1, DATA_W | out | APB monitor; `a_paddr`, `a_setup_*`, `a_wait_stable`, `a_access_*` |
+| PRDATA, PREADY, PSLVERR | DATA_W, 1, 1 | in | APB completer (`brg_apb_responder`) |
 
 | Constant | Value | Source |
 | --- | --- | --- |
 | Control-block window | 0x0000_0000–0x0000_0FFF | §9.1 |
 | APB window | 0x0000_1000–0xFFFF_FFFF | §9.1 |
-| ID | 0xA2B3_0001 | §9.2 |
-| Register offsets | ID 0x000, CTRL 0x004, TIMEOUT 0x008, STATUS 0x00C, ERR_ADDR 0x010, ERR_INFO 0x014; the rest is reserved (RAZ/WI) | §9.2–§9.6, XML |
-| Reset values | CTRL = 0x1 (ENABLE = 1, TO_EN = 0), TIMEOUT = 0x1000, error record 0 | §9.3–§9.6 |
 | Responses | OKAY 00, SLVERR 10, DECERR 11; EXOKAY 01 is never used | §8.1, AXI4-Lite |
 | Error codes (STATUS.LAST_ERR_CODE) | 01 PSLVERR, 10 DECERR, 11 TIMEOUT | §9.5 |
 
+Registers (§9.2–§9.6 and the XML; every unlisted bit and offset is reserved: reads 0, writes ignored):
+
+| Offset | Register | Bits | Field | Access | Reset |
+| --- | --- | --- | --- | --- | --- |
+| 0x000 | ID | [31:0] | ID | RO | 0xA2B3_0001 |
+| 0x004 | CTRL | [0] | ENABLE | RW | 1 |
+| | | [1] | TO_EN | RW | 0 |
+| 0x008 | TIMEOUT | [15:0] | TO_CYCLES | RW | 0x1000 |
+| 0x00C | STATUS | [0] | BUSY | RO | 0 (reads 1 over AXI, FD-1) |
+| | | [1] | LAST_ERR_VALID | RO | 0 |
+| | | [3:2] | LAST_ERR_CODE | RO | 0 |
+| 0x010 | ERR_ADDR | [31:0] | address of the last errored transaction | RO | 0 |
+| 0x014 | ERR_INFO | [0] | IS_WRITE | RO | 0 |
+| | | [1] | APB_PSLVERR | RO | 0 |
+| | | [2] | DECODE_ERR | RO | 0 |
+| | | [3] | TIMEOUT | RO | 0 |
+
+At DATA_W = 64 each 8-byte beat carries two registers (FD-2): 0x000 = {CTRL, ID}, 0x008 = {STATUS, TIMEOUT}, 0x010 = {ERR_INFO, ERR_ADDR} (upper word in lanes 4–7).
+
 ## Requirements and traceability
 
-| ID | Requirement | Source | Checked by | Coverage | Tests |
-| --- | --- | --- | --- | --- | --- |
-| BRG-REQ-001 | AXI responses hold VALID and payload until READY; never EXOKAY | §11, AXI | `a_bvalid_hold`, `a_rvalid_hold`, `a_no_exokay_b/r` | `cg_order.cp_backpressure`, `cp_ready_early`, `cg_txn.cp_resp` (illegal EXOKAY) | order, all |
-| BRG-REQ-002 | One outstanding transaction: no channel accepted twice before its response; no response without its request; bounded progress | §2, §7.2, §7.3, §11 | `a_one_aw/w/ar`, `a_no_write_during_read`, `a_b_after_aw_and_w`, `a_r_after_ar`, `a_write_starts`, `a_read_starts`, `a_apb_done_responds`, `a_no_apb_while_responding` | `c_aw_done`, `c_w_done`, `c_write_waiting`, `c_read_waiting` | all (the driver issues the next request before the previous response) |
-| BRG-REQ-003 | Write-first: a read is not accepted while a write is captured or presented | §7.3, §8.2, Fig. 3a | `a_write_first`; SB (`during_write`) | `cg_order.cp_race`, `c_ar_with_write` | write_first (**fails: BRG-BUG-002**), random |
-| BRG-REQ-004 | APB: SETUP then ACCESS; no ACCESS without SETUP; controls stable through ACCESS and wait states; PENABLE drops after the transfer | §6, §7.3, IHI0024 | `a_setup_to_access`, `a_access_after_setup`, `a_setup_stable`, `a_wait_stable`, `a_access_ends`, `a_penable_needs_psel` | `cg_apb`, `c_apb_*` | all |
-| BRG-REQ-005 | Full-strobe write: one APB write. Partial strobe (incl. zero): APB read, merge, APB write | §5.1, §6.1 | SB (op list, PWDATA, merge from observed PRDATA) | `cp_strb`, `cg_lane`, `x_strb_out`, `cg_leg` | partial_write, random |
-| BRG-REQ-006 | PADDR = AXI address with the low log2(DATA_W/8) bits cleared; control-block offsets likewise | §5 | `a_paddr`; SB | `cp_unaligned`, `cg_csr.x_dir_unaligned` | unaligned, unaligned_csr (**fail: BRG-BUG-001**), csr, random |
-| BRG-REQ-007 | PSLVERR → SLVERR; on the RMW read leg the write is not performed; PSLVERR/PRDATA during wait states are ignored | §2, §5.1, §8.1, IHI0024 | SB | `cp_out.slverr`, `cg_leg`, `cg_apb.cp_end` | error, apb_error, apb_rw, random |
-| BRG-REQ-008 | CTRL.ENABLE = 0: APB-window access → DECERR without APB; the control block stays reachable | §8.1, §9.3 | SB | `cp_out.decerr` | error, reset_csr, random |
-| BRG-REQ-009 | TO_EN = 1: the bridge waits TIMEOUT cycles for PREADY, then aborts with SLVERR (each RMW leg separately); TO_EN = 0: no timeout | §8.1, §9.3, §9.4, Table 7.4 | SB (`check_timing`: predicted vs observed abort and cycle); `a_abort_is_slverr` | `cg_timeout` (below/at/over the limit × TIMEOUT 0, <16, 0x1000, 0xFFFF, other), `cg_leg` | timeout, timeout_max, random |
-| BRG-REQ-010 | Read data returned from PRDATA on OKAY reads | §6.2 | SB | `cp_kind` | all |
-| BRG-REQ-011 | Control block: reset values; CTRL/TIMEOUT RW with byte strobes; RO and reserved RAZ/WI; always OKAY | §9.2–§9.6, XML | SB (register model) | `cg_csr` | csr, reset_csr, error, timeout |
-| BRG-REQ-012 | AW and W accepted in either order or together | §4.2, §7.3, §8.2 | SB, `a_one_aw/w` | `cg_order.cp_aw_w` | order, random |
-| BRG-REQ-013 | During reset AWREADY/WREADY/ARREADY, VALIDs, PSEL and PENABLE are 0; the reset asserts asynchronously | §4.1, §8.2 | `a_reset_ready_low`, `a_reset_first_edge`, `a_reset_async` (1 ns after the fall), `a_reset_held` | `cg_reset`, `c_reset_*` | reset_outputs (**fails: BRG-BUG-003**), reset, reset_phase |
-| BRG-REQ-014 | Error record: STATUS.LAST_ERR_VALID/CODE, ERR_ADDR, ERR_INFO flags after PSLVERR/DECERR/TIMEOUT; cleared by reset | §9.5, §9.6 | SB (register reads) | `cg_errrec` (sampled from the DUT's read data; illegal: code 00 with VALID, no or several causes) | error, timeout, reset_csr |
-| BRG-REQ-015 | A reset in any phase of a transaction returns to a clean IDLE; later traffic works; CSRs return to reset values | §4.1, §8.2 | SB, all assertions | `cg_reset.cp_phase` (7 phases) | reset_phase, reset, reset_csr |
+Pri: 1 = core data path and programmer-visible contract (every regression run exercises it); 2 = error, configuration and reset behavior. The Tests column lists the tests whose stimulus targets the requirement; the always-on assertions check 001, 002, 004 and 013 in every test.
+
+| ID | Pri | Requirement | Source | Checked by | Coverage | Tests |
+| --- | --- | --- | --- | --- | --- | --- |
+| BRG-REQ-001 | 1 | AXI responses hold VALID and payload until READY; never EXOKAY | §11, AXI | `a_bvalid_hold`, `a_rvalid_hold`, `a_no_exokay_b/r` | `cg_order.cp_backpressure`, `cp_ready_early`, `cg_txn.cp_resp` (illegal EXOKAY) | smoke, apb_rw, order, random |
+| BRG-REQ-002 | 1 | One outstanding transaction: no channel accepted twice before its response; no response without its request; bounded progress; every accepted request answered | §2, §7.2, §7.3, §11 | `a_one_aw/w/ar`, `a_no_write_during_read`, `a_b_after_aw_and_w`, `a_r_after_ar`, `a_write_starts`, `a_read_starts`, `a_apb_done_responds`, `a_no_apb_while_responding`; SB (`during_read`); monitor end-of-test check | `cg_timing` (request stall, latency × kind), `c_aw_done`, `c_w_done`, `c_write_waiting`, `c_read_waiting` | order, random, write_first (**fails: BRG-BUG-002**) |
+| BRG-REQ-003 | 2 | Write-first: a read is not accepted while a write is captured or presented | §7.3, §8.2, Fig. 3a | `a_write_first`; SB (`during_write`) | `cg_order.cp_race` (write alone, AR same cycle, AR after half the write, AR after the write was captured), `c_ar_with_write` | random, write_first (**fails: BRG-BUG-002**) |
+| BRG-REQ-004 | 1 | APB: SETUP then ACCESS; no ACCESS without SETUP; controls stable through ACCESS and wait states; PENABLE drops after the transfer | §6, §7.3, IHI0024 | `a_setup_to_access`, `a_access_after_setup`, `a_setup_stable`, `a_wait_stable`, `a_access_ends`, `a_penable_needs_psel`; `cg_apb_fsm` illegal transitions | `cg_apb`, `cg_apb_fsm`, `c_apb_*` | smoke, apb_rw, random |
+| BRG-REQ-005 | 1 | Full-strobe write: one APB write. Partial strobe (incl. zero): APB read, merge, APB write | §5.1, §6.1 | SB (op list, PWDATA, merge from observed PRDATA); `a_paddr` (RMW read leg only for a partial strobe) | `cg_txn.cp_strb`, `x_strb_out`, `cg_lane`, `cg_leg` | partial_write, apb_error, random |
+| BRG-REQ-006 | 1 | PADDR = AXI address with the low log2(DATA_W/8) bits cleared; control-block offsets likewise | §5 | `a_paddr`; SB | `cg_txn.x_kind_unaligned`, `cg_csr.x_dir_unaligned` | smoke, csr, apb_rw, random, unaligned (**fails: BRG-BUG-001**), unaligned_csr (**fails: BRG-BUG-001**) |
+| BRG-REQ-007 | 1 | PSLVERR → SLVERR; on the RMW read leg the write leg is not performed | §2, §5.1, §8.1 | SB | `cg_txn.cp_out`, `cg_leg`, `cg_apb.cp_end` | error, apb_error, random |
+| BRG-REQ-008 | 2 | CTRL.ENABLE = 0: APB-window access → DECERR without an APB transfer; the control block stays reachable | §8.1, §9.3 | SB | `cg_txn.cp_out.decerr`, `cp_region_out` | error, reset_csr, random, csr_lanes (**fails: BRG-BUG-004**) |
+| BRG-REQ-009 | 1 | TO_EN = 1: the bridge tolerates TIMEOUT wait cycles, then aborts with SLVERR (each RMW leg separately); TO_EN = 0: no timeout | §8.1, §9.3, §9.4, Table 7.4 | SB (`check_timing`: predicted vs observed abort and cycle); `a_abort_when_armed` (abort only with TO_EN = 1 after exactly TIMEOUT + 1 waits), `a_abort_is_slverr` | `cg_timeout`, `cg_leg`, `cg_txn.cp_timeout_en` (illegal: timeout with TO_EN = 0) | timeout, timeout_max, random |
+| BRG-REQ-010 | 1 | Read data returned from PRDATA, captured with PREADY, on OKAY and PSLVERR reads | §6.2, D1 | SB | `cg_txn.x_kind_out` | smoke, apb_rw, error, random |
+| BRG-REQ-011 | 1 | Control block: reset values; CTRL/TIMEOUT RW with byte strobes; RO and reserved RAZ/WI; always OKAY; 64-bit lane placement | §5, §5.2, §9.2–§9.6, XML, FD-1, FD-2 | SB (register model, spec beat) | `cg_csr` | csr, reset_csr, random, unaligned_csr (**fails: BRG-BUG-001**), csr_lanes (**fails: BRG-BUG-004**) |
+| BRG-REQ-012 | 2 | AW and W accepted in either order or together | §4.2, §7.3, §8.2 | SB, `a_one_aw/w` | `cg_order.cp_aw_w`, `x_race_aw_w` | apb_rw, order, random |
+| BRG-REQ-013 | 1 | During reset AWREADY/WREADY/ARREADY, VALIDs, PSEL and PENABLE are 0; the reset asserts asynchronously | §4.1, §8.2 | `a_reset_ready_low`, `a_reset_first_edge`, `a_reset_async` (1 ns after the fall), `a_reset_held` | `cg_reset`, `c_reset_*` | reset, reset_phase, reset_csr, reset_outputs (**fails: BRG-BUG-003**) |
+| BRG-REQ-014 | 2 | Error record: STATUS.LAST_ERR_VALID/CODE, ERR_ADDR, ERR_INFO flags after PSLVERR/DECERR/TIMEOUT; cleared by reset | §9.5, §9.6 | SB (register reads) | `cg_errrec` (from the DUT's read data; illegal: code 00 with VALID, no or several causes) | error, timeout, reset_csr, random |
+| BRG-REQ-015 | 2 | A reset in any phase of a transaction returns to a clean IDLE; later traffic works; registers return to reset values | §4.1, §8.2 | SB, all assertions | `cg_reset.cp_phase` (8 phases) | reset, reset_phase |
+| BRG-REQ-016 | 2 | PSLVERR and PRDATA during wait states (PREADY = 0) are ignored; only the values with PREADY = 1 count | §6.2, IHI0024 | SB | `cg_apb.cp_noise`, `x_noise_end` | apb_rw, error, apb_error, random |
 
 ## Tests
 
-Each test prints its requirement list at start. The run fails if the scoreboard checked fewer AXI transactions than the test requires; that minimum is printed as `issued=… min_checked=…`. "All" means every transaction issued, because each one must complete and be checked.
+Each test prints its requirement list at start (`reqs()`; `make plan-csv` checks that it, this table and the requirement table agree). The run fails if the scoreboard checked fewer AXI transactions than the test requires; that minimum is printed as `issued=… min_checked=…`. "All" means every transaction issued, because each one must complete and be checked.
 
-| Test | Type | Stimulus | Main checkers | REQs | Min checked | DATA_W | Pass criterion |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `brg_smoke_test` | smoke | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 007 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_csr_test` | directed | Every register: reset values, every strobe class, RO/reserved writes, unaligned offsets | SB register model | 011 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_apb_rw_test` | constrained random | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 007, 012 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_partial_write_test` | directed + random | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge | 005 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_error_test` | directed, negative | PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record | SB, register model | 008, 010, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_apb_error_test` | constrained random, negative | 200 accesses with 30% PSLVERR and noisy waits | SB | 008 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_timeout_test` | directed, negative | TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero and other strobes timing out; TIMEOUT 0; TO_EN 0 | SB `check_timing`, `a_abort_is_slverr` | 009, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_timeout_max_test` | directed boundary | TIMEOUT 0xFFFF at 65535 and 65536 waits | SB `check_timing` | 009 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_order_test` | directed + random | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold` | 001, 002, 012 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_reset_test` | random reset | 6 × (40 random accesses with a reset at a random point) | SB, SVA | 013, 015 | half (cut transactions are not checked) | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_reset_phase_test` | directed reset | A reset in each of 7 phases (idle, AW only, captured, SETUP, wait, ACCESS, BVALID waiting), each followed by a read | SB, reset SVA | 013, 015 | 7 | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_reset_csr_test` | directed reset | Program CTRL/TIMEOUT, set an error, reset, read all registers | SB register model | 011, 013, 014 | all | 32 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_random_test` | constrained random | 5 rounds; each randomizes CTRL/TIMEOUT and the APB and traffic knobs (printed) | all | 001–012, 014 | all | 32, 64 | no UVM_ERROR/FATAL; min checked met; no unanswered APB transfer |
-| `brg_unaligned_test` | known bug | Unaligned APB-window addresses | `a_paddr`, SB | 006 | — | known-bug | fails with `a_paddr` (BRG-BUG-001) |
-| `brg_unaligned_csr_test` | known bug | Unaligned register offsets | SB | 006, 011 | — | known-bug | fails with `BRG_SB_MISMATCH` (BRG-BUG-001) |
-| `brg_write_first_test` | known bug | AW+W+AR together; AR with W late | `a_write_first` | 002, 003 | — | known-bug | fails with `a_write_first` (BRG-BUG-002) |
-| `brg_reset_outputs_test` | known bug | Asynchronous reset during a read | reset SVA | 013 | — | known-bug | fails with `a_reset_ready_low` (BRG-BUG-003) |
+| Test | Type | Stimulus | Main checkers | Requirements | Min checked | Pass criterion |
+| --- | --- | --- | --- | --- | --- | --- |
+| `brg_smoke_test` | smoke | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 010 | all | regression criterion |
+| `brg_csr_test` | directed | Every register in the spec lane placement: reset values, every strobe class, RO/reserved writes, unaligned offsets | SB register model | 006, 011 | all | regression criterion |
+| `brg_apb_rw_test` | constrained random | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 010, 012, 016 | all | regression criterion |
+| `brg_partial_write_test` | directed + random | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge | 005 | all | regression criterion |
+| `brg_error_test` | directed, negative | PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record | SB, register model | 007, 008, 010, 014, 016 | all | regression criterion |
+| `brg_apb_error_test` | constrained random, negative | 200 full and partial accesses with 30% PSLVERR and noisy waits | SB | 005, 007, 016 | all | regression criterion |
+| `brg_timeout_test` | directed, negative | TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero, low-half, high-half and other strobes timing out; an abort after noisy wait states; TIMEOUT 0; TO_EN 0 | SB `check_timing`, `a_abort_when_armed`, `a_abort_is_slverr` | 009, 014 | all | regression criterion |
+| `brg_timeout_max_test` | directed boundary | TIMEOUT 0xFFFF at 65535 and 65536 waits | SB `check_timing` | 009 | all | regression criterion |
+| `brg_order_test` | directed + random | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold` | 001, 002, 012 | all | regression criterion |
+| `brg_reset_test` | random reset | 6 rounds: program CTRL/TIMEOUT (enabled, timeout armed, disabled, disabled + armed, 2 random), then 40 random accesses with a reset at a random point | SB, SVA | 013, 015 | half (cut transactions are not checked) | regression criterion |
+| `brg_reset_phase_test` | directed reset | A reset in each of 8 phases (idle, AW only, write captured, SETUP, wait, ACCESS, BVALID waiting, read captured), each followed by a read | SB, reset SVA | 013, 015 | 8 | regression criterion |
+| `brg_reset_csr_test` | directed reset | Program CTRL/TIMEOUT, set an error, check DECERR while disabled, reset, read all registers | SB register model | 008, 011, 013, 014 | all | regression criterion |
+| `brg_random_test` | constrained random | 6 rounds; each solves `brg_round_knobs` (APB and traffic knobs, CTRL.ENABLE/TO_EN, TIMEOUT class: 1–12, 13–60, 0x1000, 0xFFFF, 0) and programs CTRL/TIMEOUT; knobs printed | all | 001–012, 014, 016 | all | regression criterion |
+| `brg_unaligned_test` | known bug | Unaligned APB-window addresses | `a_paddr`, SB | 006 | — | fails with `a_paddr` (BRG-BUG-001) |
+| `brg_unaligned_csr_test` | known bug | Unaligned register offsets | SB | 006, 011 | — | fails with `BRG_SB_MISMATCH` (BRG-BUG-001) |
+| `brg_write_first_test` | known bug | AW+W+AR together; AR with W late | `a_write_first` | 002, 003 | — | fails with `a_write_first` (BRG-BUG-002) |
+| `brg_reset_outputs_test` | known bug | Asynchronous reset during a read | reset SVA | 013 | — | fails with `a_reset_ready_low` (BRG-BUG-003) |
+| `brg_csr_lanes_test` | known bug (d64) | Read {CTRL, ID}; write CTRL = 0 in lanes 4–7; read back; APB-window read; read {STATUS, TIMEOUT} | SB register model | 008, 011 | — | fails with `BRG_SB_MISMATCH` at DATA_W = 64 (BRG-BUG-004); passes at 32 |
 
-Pass criterion for every regression test: the run ends with no `UVM_ERROR` or `UVM_FATAL` (scoreboard, SVA and end-of-test checks all report through UVM), the scoreboard checked at least the minimum above, and no APB transfer is left without an AXI response. A waived known-bug symptom is a counted `UVM_WARNING`, never a silent pass. A known-bug test passes only if it fails with its bug's signature (`make known-bug`).
+Regression criterion: the run ends with no `UVM_ERROR` or `UVM_FATAL` (scoreboard, monitors, SVA, illegal coverage bins and end-of-test checks all report through UVM), the scoreboard checked at least the minimum above, no accepted AXI request is left without a response, and no APB transfer is left without an AXI response. A waived known-bug symptom is a counted `UVM_WARNING`, never a silent pass. A known-bug test passes only if it fails with its bug's signature (`make known-bug`).
 
-The regression runs every non-known-bug test with seeds 1, 7 and 42 for d32 and d64. In d64, the five control-block tests are reported as N/A and not run (D5). If one is run in a d64 build, it stops with `BRG_NA` instead of passing.
+The regression runs the 13 non-known-bug tests with seeds 1, 7 and 42 for d32 and d64 (78 runs), with all four waivers.
+
+**Waiver-free gate.** The waivers exist only because the supplied RTL has BRG-BUG-001..004; every test trips BRG-BUG-003 at its first reset. For a fixed RTL the gate is `make regress ALL_WAIVERS=` (no waivers): all 78 runs must pass, and each known-bug test must then pass instead of failing (run it with `scripts/run_test.sh build/<cfg> <test> 1 pass`). Until then, the waived counts in every run (`waived001=`..`waived004=` in `results/runs.txt`) show how often each symptom occurred, and each defect is reproduced without its waiver by `make known-bug`.
 
 ## Coverage plan and closure goals
 
-Coverage is merged over the regression (`make cov-summary`). The goal is 100% of the bins in every covergroup for d32, and 0 illegal-bin hits. For d64, the control-block covergroups (`cg_csr`, `cg_errrec`, `cg_timeout`), and the bins that need TO_EN = 1 or DECERR (timeouts, aborted APB transfers, `c_apb_abort`), are not expected to be hit, because they need the control block (D5). Every `cover property` must be hit at least once.
+Coverage is merged over the regression (`make cov-summary`), per configuration. A transaction is sampled only if the scoreboard found it correct, and the outcome (CSR, OKAY, SLVERR, DECERR, TIMEOUT) is classified from what was observed on the buses, not from the model. Illegal bins report an error and stop the run, so they are checkers as well.
+
+**Goals:** 100% of the bins of every covergroup at d32 and d64, 0 illegal-bin hits, every `cover property` hit at least once, with one exception: at d64, `cg_errrec` is not reachable, because STATUS and ERR_INFO sit in lanes 4–7 (FD-2), which this RTL does not decode (BRG-BUG-004). Those reads are waived and not sampled; the error record is closed at d32.
 
 | Covergroup | Sampled from | Content |
 | --- | --- | --- |
-| `cg_txn` | Each checked AXI transaction | kind × outcome, raw response (illegal EXOKAY), strobe class × APB outcome, waits × kind, TO_EN × outcome, alignment × kind, address region × kind |
-| `cg_lane` | Single-byte partial writes | Each byte lane |
-| `cg_order` | Each AXI transaction | AW/W order × racing read; back-pressure × kind; READY before VALID × kind |
-| `cg_csr` | Control-block accesses | Register × direction; CTRL/TIMEOUT × strobe class; direction × alignment |
+| `cg_txn` | Each checked AXI transaction | kind × outcome; raw response (illegal EXOKAY); strobe class (full, zero, one byte, low half, high half, other) × APB outcome; waits × kind; TO_EN × outcome (illegal: timeout with TO_EN = 0); alignment × kind; address region (registers, reserved, APB bottom/middle/top) × kind; region × outcome (illegal: a register access forwarded to APB, an APB-window access answered by the control block) |
+| `cg_lane` | Partial writes | Each byte lane as the only lane of a single-byte write; each lane enabled in a partial write |
+| `cg_order` | Each AXI transaction | AW/W order × race kind (write alone, AR in the same cycle, AR after AW or W only, AR after the write was captured; illegal: AR after AW or W only, with AW and W accepted in the same cycle, which is contradictory); back-pressure × kind; READY before VALID × kind |
+| `cg_timing` | Each AXI transaction | Request stall (cycles VALID waited for READY) × kind; latency from acceptance to response × kind |
+| `cg_csr` | Control-block accesses (each register in the beat; a zero-strobe write counts for both) | Register × direction; CTRL/TIMEOUT × strobe class; direction × alignment |
 | `cg_timeout` | Each APB transfer with TO_EN = 1 | Waits below / at / over the limit × TIMEOUT value class (<16, 0x1000, 0xFFFF, other) × kind; TIMEOUT = 0 separately (at the limit or aborted; "below" is illegal) |
 | `cg_leg` | Partial writes | Which leg ended it: both OK, read SLVERR, read timeout, write SLVERR, write timeout |
-| `cg_errrec` | The DUT's STATUS/ERR_INFO read data | Error code; cause × direction; illegal: code 00 with VALID, none or several causes |
-| `cg_apb` | Each APB transfer | Direction × waits; direction × end (ready / slverr / aborted; illegal aborted + slverr) |
-| `cg_reset` | Bus state at the edge before reset | idle, AW or W only, captured, SETUP, wait, ACCESS, response |
+| `cg_errrec` | The DUT's STATUS/ERR_INFO read data | VALID clear and set; cleared by reset; error code; cause × direction; illegal: code 00 with VALID, no or several causes |
+| `cg_apb` | Each APB transfer | Direction × waits; direction × end (ready / slverr / aborted; illegal aborted + slverr); noise in wait states × end; idle gap since the previous transfer per direction (writes: 0 = RMW write leg, 1–4, 5+; reads: 1–4, 5+, illegal 0) |
+| `cg_apb_fsm` | Every clock edge | APB phase transition (idle, SETUP, wait, last ACCESS cycle): 9 legal transitions; illegal IDLE→ACCESS, SETUP→IDLE, SETUP→SETUP, ACCESS→ACCESS without SETUP, wait→SETUP |
+| `cg_reset` | Bus state at the edge before reset | idle, AW or W only, write captured, read captured, SETUP, wait, ACCESS, response |
 
 ## Ambiguities and decisions
 
+FD-n are formal deviations: places where we chose one reading of the spec and the checks follow it. D-n are other decisions.
+
 | ID | Question | Decision and reason |
 | --- | --- | --- |
-| D1 | RDATA on SLVERR/DECERR reads. MAS §8.1 defines RRESP for each error case but not RDATA; §6.2 returns captured PRDATA, and a DECERR or timed-out read has no PRDATA to capture. | Not compared (unspecified). |
+| FD-1 | STATUS.BUSY when STATUS is read over AXI. §9.5 defines BUSY = 1 while a transaction is in progress, and does not exempt the read of STATUS itself. | The read of STATUS is a transaction in progress, so BUSY reads 1 (§9.5, §2). The scoreboard compares it; mutant M13 (BUSY tied to 0) is caught. |
+| FD-2 | Register byte lanes at DATA_W = 64. §9.2 gives 32-bit registers at word offsets; §5 says the low log2(DATA_W/8) address bits are ignored (AxADDR[2:0] at 64 bits); §5.2 says lane 0 holds the lowest byte address. | An access addresses the 8-byte word at the aligned address, and the register at offset +4 is in lanes 4–7: 0x000 = {CTRL, ID}, 0x008 = {STATUS, TIMEOUT}, 0x010 = {ERR_INFO, ERR_ADDR}. The model reads and writes whole beats (`beat_read`, `beat_write`). The RTL decodes the exact offset in lanes 0–3 (BRG-BUG-004). Tests whose subject is not the register map program CTRL/TIMEOUT with `csr_program`: at 64 bits, a write of the register's own offset with the value in both words and every strobe set. By FD-2 the other word is ID or STATUS (read-only), and the RTL writes the same value, so both readings agree and no waiver is involved. |
+| D1 | RDATA on SLVERR/DECERR reads. §8.1 defines RRESP for each error case but not RDATA; §6.2 says PRDATA is captured when PREADY = 1. | PSLVERR reads: RDATA must be the PRDATA captured with PREADY (§6.2), and is compared (mutant M12). DECERR and timed-out reads have no PRDATA to capture: RDATA is not compared. |
 | D2 | All-zero WSTRB | Treated as partial (§5.1 "one or more WSTRB bits deasserted"): read, then write back unchanged. |
 | D3 | Exact timeout point ("timeout counter reaches TO_CYCLES") | TIMEOUT wait cycles are tolerated, and the bridge aborts on the next one. An aborted transfer shows TO_CYCLES+1 low-PREADY cycles; a completed one at most TO_CYCLES. TO_CYCLES = 0 aborts on the first wait cycle. The counter restarts for the RMW write leg (§9.3 TO_EN "covering both APB_ACCESS and APB_RD_ACCESS"). |
-| D4 | STATUS.BUSY when STATUS is read over AXI (the read is itself a transaction). MAS §9.5 defines BUSY as a transaction in progress and does not say whether the read of STATUS counts. | Not compared. |
-| D5 | Control block with DATA_W = 64. MAS §10 allows a 64-bit data path; the §9.2–§9.6 registers are 32 bits wide at word offsets, and neither §5 nor §9 says which byte lanes of a 64-bit beat carry offsets 0x004/0x00C/0x014. | Control-block, error-record and timeout tests run at DATA_W = 32 and are N/A at 64. A control-block access in a d64 build is reported as an error by the scoreboard, not silently skipped. |
 | D6 | ERR_ADDR content | The AXI address as issued (§9.2 "address of last errored transaction"). |
-| D7 | Known-defect waivers | `+waive_BRG_BUG_00n` turns only the exact symptom of that defect into a counted warning (`BRG_WAIVED_BRG_BUG_00n`); other failures of the same check stay errors. The counts are printed in `BRG_SVA_COVER` (`waived00n=`) and the scoreboard summary. The regression uses all three waivers, because every test's initial reset trips BRG-BUG-003 and the driver's overlapping requests trip BRG-BUG-002. Each bug reproduction runs without its own waiver. |
+| D7 | Known-defect waivers | `+waive_BRG_BUG_00n` turns only the exact symptom of that defect into a counted warning (`BRG_WAIVED_BRG_BUG_00n`); other failures of the same check stay errors. The counts are printed in `BRG_SVA_COVER` and the scoreboard summary. For BRG-BUG-001 and -004 (register decode), the scoreboard computes both the spec result and the RTL's exact-offset, lanes-0–3 result; only a difference that matches the RTL result exactly is waived (attributed to 001 for an unaligned offset, else 004), and the model then follows the RTL, so later checks stay exact. The regression uses all four waivers, because every test's initial reset trips BRG-BUG-003 and the driver's overlapping requests trip BRG-BUG-002. Each bug reproduction runs without its own waiver. |
 | D8 | AMBAaxi.pdf is AXI v1.0 (ARM IHI 0022B, 2004) and predates AXI4-Lite, while MAS §2 and §4.2 specify an AXI4-Lite slave. | AXI4-Lite handshake rules are taken as the AXI4 rules (VALID held until READY, payload stable), which v1.0 already states (chapter 3, handshake process and channel dependencies). |
-| D9 | Which captured transaction an APB transfer belongs to while BRG-BUG-002 lets two be captured | `a_paddr` requires PADDR to be the aligned address of a captured transaction that may use that transfer: the write for an APB write, and the read or the write (RMW read leg) for an APB read. The scoreboard pairs each transfer with its transaction exactly. |
+| D9 | Which captured transaction an APB transfer belongs to while BRG-BUG-002 lets two be captured | `a_paddr` requires PADDR to be the aligned address of a captured transaction that may use that transfer: the write for an APB write; the read, or the write's RMW read leg when its WSTRB is partial, for an APB read. The scoreboard pairs each transfer with its transaction exactly. |
+
+D4 (STATUS.BUSY) and D5 (64-bit control block, previously N/A at d64) were replaced by FD-1 and FD-2.
 
 ## Stimulus, timing and completion
 
@@ -127,7 +165,8 @@ Coverage is merged over the regression (`make cov-summary`). The goal is 100% of
   - B and R are taken by background collectors with a per-transaction READY policy: READY after VALID with a delay, or READY raised before VALID.
   - The next request is presented while up to 2 responses are pending, so the single-outstanding gating is exercised in every test.
   - Every wait ends when ARESETn falls, whether or not a clock edge follows.
-- **APB completer:** it draws 0..wait_max waits, long waits (5–40), PSLVERR, hangs, and noise (PSLVERR = 1 and random PRDATA during wait states) from knobs, or follows directed per-transfer plans.
+- **APB completer:** it draws 0..wait_max waits, long waits (5–40), PSLVERR, hangs, and noise (PSLVERR = 1 and random PRDATA during wait states) from knobs, or follows directed per-transfer plans. Its memory is a shared `brg_apb_mem` object from the configuration database.
+- **Constrained random:** `brg_random_test` solves `brg_round_knobs` with `randomize()` each round (constraints on every knob and on TIMEOUT per class). This Verilator version ignores `dist` weights, so the ENABLE/TO_EN mix (3:1) is drawn explicitly.
 - **Addresses and strobes:** addresses cover the bottom and top of the APB window, random addresses, and re-used addresses, so reads see earlier writes. Strobes are full, zero, single byte, half bus, and random.
 - **Seeds:** `+verilator+seed+N` (1, 7, 42 in the regression).
 - **End of test:** the test waits for every issued response. Any UVM_ERROR/UVM_FATAL (scoreboard, monitors, assertions, illegal coverage bins) or fewer checked transactions than required fails the run with a nonzero exit. A 20 ms timeout guards against hangs.
@@ -135,5 +174,5 @@ Coverage is merged over the regression (`make cov-summary`). The goal is 100% of
 ## Known gaps
 
 - Two-state simulation (no X checks).
-- The 64-bit control-block lane mapping (D5).
+- At DATA_W = 64 the error record cannot be read back through this RTL (BRG-BUG-004), so `cg_errrec` closes at 32 only.
 - While BRG-BUG-002 is waived, the progress assertions (`a_write_starts`, `a_read_starts`) start their timers only once the bridge is free of other transactions.

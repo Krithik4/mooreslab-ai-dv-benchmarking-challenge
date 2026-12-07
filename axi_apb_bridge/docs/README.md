@@ -1,10 +1,11 @@
 # AXI4-Lite to APB3 Bridge
 
-Status (2026-12-05): second iteration complete. Three RTL bugs are reproduced (`bugs.md`).
+Status (2026-12-06): third iteration complete. Four RTL bugs are reproduced (`bugs.md`).
 
 Documents:
-- `testplan.md`: requirements BRG-REQ-001..015, interface and constants, per-test table, coverage plan and closure goals, and decisions D1–D9.
-- `bugs.md`: BRG-BUG-001..003.
+- `testplan.md`: requirements BRG-REQ-001..016 with priorities, ports, register fields, per-test table, waiver-free gate, coverage plan and closure goals, formal deviations FD-1/FD-2 and decisions.
+- `testplan_requirements.csv`, `testplan_tests.csv`: the plan's two traceability tables as CSV (`make plan-csv`).
+- `bugs.md`: BRG-BUG-001..004.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run
@@ -14,52 +15,39 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=brg_random_test SEED=7 [CFG=d32\|d64] [WAIVE=1] [TRACE=1]` | One test; log in `build/<cfg>/<test>_s<seed>.log` |
-| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 13 tests × configs × seeds with the three waivers; the 5 control-block tests are reported as N/A at d64 (testplan D5); nonzero exit on any failure |
+| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"] [ALL_WAIVERS=]` | 13 tests × configs × seeds with the four waivers (`ALL_WAIVERS=` runs without them: the gate for a fixed RTL); nonzero exit on any failure |
 | `make cov-summary` | Merges the per-run coverage files of the last regression per config (`build/<cfg>/merged_cov.dat`); prints per-covergroup bins, holes, illegal-bin hits and cover-property hits |
-| `make known-bug` | BRG-BUG-001..003 reproductions (4 tests); each must fail with its own check |
+| `make known-bug` | BRG-BUG-001..004 reproductions (5 tests; BRG-BUG-004 at d64); each must fail with its own check |
+| `make plan-csv` | writes the CSV copies of the plan tables; fails if the requirement table, the test table and the tests' `reqs()` disagree |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. `python3 scripts/mutate.py <names>` runs a subset |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 **Configurations:**
 - `d32`: DATA_W = 32, the default.
-- `d64`: DATA_W = 64. The control block is exercised at 32 only (testplan D5).
+- `d64`: DATA_W = 64. Every test runs, the register accesses in the spec's lane placement (testplan FD-2).
 
-`WAIVE=1` adds the three waivers. Each waiver applies only to its defect's exact symptom and is counted (testplan D7). Without them, every test fails on BRG-BUG-003 during its initial reset. That is the defect, not a testbench problem.
+`WAIVE=1` adds the four waivers. Each waiver applies only to its defect's exact symptom and is counted (testplan D7). Without them, every test fails on BRG-BUG-003 during its initial reset. That is the defect, not a testbench problem.
 
-## Results (2026-12-05)
+## Results (2026-12-06)
 
-All results come from one `make evidence` run on the final code (JOBS=4). Its captured output is in `docs/results/`, and every number below can be checked there:
+All results come from the final code, captured by `scripts/evidence.sh` (the steps of `make evidence`; the mutant step was run in five parts). Its captured output is in `docs/results/`, and every number below can be checked there:
 
 | File | Content |
 | --- | --- |
-| `results/regression.txt` | `make regress`: one PASS line per config × test × seed with the scoreboard summary; the N/A pairs |
-| `results/runs.txt` | from each of the 63 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `BRG_SVA_COVER` counters, final UVM error/warning counts |
+| `results/regression.txt` | `make regress`: one PASS line per config × test × seed with the scoreboard summary |
+| `results/runs.txt` | from each of the 78 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `BRG_SVA_COVER` counters, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, every hole, illegal bins, cover properties |
-| `results/known_bugs.txt` | `make known-bug`: the four reproductions and their first errors |
-| `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
+| `results/known_bugs.txt` | `make known-bug`: the five reproductions and their first errors |
+| `results/checkers.txt` | `make checkers` (`scripts/mutate.py`, run here in five parts, as its header says): each mutant, the error that caught it, and the other checkers that fired |
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (d32: 13 tests, d64: 8 tests; seeds 1, 7, 42; waivers on) | **63 runs, 0 failed**; 5 test/config pairs N/A (d64 control block). 12,545 AXI transactions and 13,454 APB transfers (115 timeout aborts) checked, 0 mismatches |
-| Known defects | `make known-bug` | All 4 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low` |
-| Checker efficacy | `make checkers` | **11/11 mutants caught by their intended checker** |
-| Merged coverage, d32 (39 runs) | `make cov-summary` | All 9 covergroups at 100%: `cg_txn` 85/85, `cg_order` 28/28, `cg_csr` 43/43, `cg_timeout` 29/29, `cg_errrec` 14/14, `cg_apb` 23/23, `cg_leg` 5/5, `cg_lane` 4/4, `cg_reset` 7/7. 7 illegal bins, 0 hit. Cover properties **20/20 hit** |
-| Merged coverage, d64 (24 runs) | `make cov-summary` | `cg_order`, `cg_lane` (8/8) and `cg_reset` at 100%, `cg_apb` 20/23, `cg_txn` 59/85, `cg_leg` 3/5. `cg_csr`, `cg_errrec` and `cg_timeout` are 0% by design: they need the control block, which is N/A at d64 (D5). Cover properties 19/20; `c_apb_abort` needs TO_EN = 1. 0 illegal bins hit |
-
-Assertion antecedents (`BRG_SVA_COVER`, `brg_random_test` seed 1, d32):
-
-| Event | Count |
-| --- | --- |
-| B handshakes | 213 |
-| R handshakes | 421 |
-| B back-pressure | 262 |
-| R back-pressure | 502 |
-| Write captured and waiting | 207 |
-| Read captured and waiting | 449 |
-| APB SETUP | 645 |
-| APB wait states | 943 |
-| APB aborts | 16 |
-| AR presented during a write | 898 |
+| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,700 AXI transactions and 14,224 APB transfers (261 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 363, -002 2,507, -004 417 (d64 only) (scoreboard counts) |
+| Known defects | `make known-bug` | All 5 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low`, `BRG_SB_MISMATCH` (64-bit register lanes, d64) |
+| Checker efficacy | `make checkers` | **17/17 mutants caught by their intended checker**; the scoreboard also fired on 14 of them |
+| Merged coverage, d32 (39 runs) | `make cov-summary` | All 11 covergroups at 100%: `cg_txn` 101/101, `cg_order` 35/35, `cg_timing` 26/26, `cg_csr` 43/43, `cg_timeout` 29/29, `cg_errrec` 17/17, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 8/8. 16 illegal bins, 0 hit. Cover properties **20/20**. 0 key clashes |
+| Merged coverage, d64 (39 runs) | `make cov-summary` | 10 of 11 covergroups at 100% (`cg_lane` 16/16). `cg_errrec` 0/17: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 16 illegal bins, 0 hit. Cover properties 20/20 |
+| Plan traceability | `make plan-csv` | Requirement table, test table and each test's `reqs()` agree in both directions (57 links); CSV copies written |
 
 | Mutant | Fault | Test | Caught by |
 | --- | --- | --- | --- |
@@ -74,6 +62,12 @@ Assertion antecedents (`BRG_SVA_COVER`, `brg_random_test` seed 1, d32):
 | M9 | Read enters ACCESS without a SETUP cycle | smoke | `a_access_after_setup` |
 | M10 | Read timeout answered with EXOKAY | timeout | `a_no_exokay_r` |
 | M11 | BVALID dropped before BREADY | order | `a_bvalid_hold` |
+| M12 | PSLVERR read returns 0 instead of the captured PRDATA | error | `BRG_SB_MISMATCH` (RDATA) |
+| M13 | STATUS.BUSY reads 0 during the STATUS read | csr | `BRG_SB_MISMATCH` |
+| M14 | Transfer abandoned with CTRL.TO_EN = 0 | timeout | `a_abort_when_armed` |
+| M15 | Full-strobe write performs a read-modify-write | smoke | `a_paddr` |
+| M16 | DATA_W = 64 RMW merges only lanes 0–3 (d64 build) | partial_write | `RMW PWDATA` |
+| M17 | RMW write leg enters ACCESS without SETUP | partial_write | `cg_apb_fsm` illegal transition bin |
 
 ## Supplied inputs (expected in `../ref/`, not included)
 
@@ -108,3 +102,16 @@ License: the archive has no license file. The ARM PDFs carry ARM proprietary not
   - **New tests:** apb_error, timeout_max, reset_phase, reset_csr, unaligned_csr. Per-test requirement lists and minimum checked transactions. d64 N/A tests are reported, not passed.
   - **Mutants M8–M11** added.
   - **Decision D9:** how `a_paddr` chooses the expected address while BRG-BUG-002 lets two transactions be captured.
+- **2026-12-06: coverage merge hardened.** On the arbiter, `.dat` files left from an older
+  build were merged and overwrote live bins. Here `regress.sh` already deleted old `.dat`
+  files; `cov_merge.py` now also sums counts per bin and reports bins that arrive under
+  different source keys (key clashes). Re-merging the committed regression gave the same
+  bin counts as before and 0 clashes in every configuration (`results/coverage.txt`).
+- **2026-12-06: third iteration, from the round-2 scorecard.**
+  - **Register map at DATA_W = 64:** the spec's lane placement (FD-2) is modelled, so every test runs at both widths (previously the control-block tests were N/A at d64). The RTL decodes only the exact offset in lanes 0–3: new defect BRG-BUG-004, with a counted waiver and the d64 reproduction `brg_csr_lanes_test`.
+  - **Checks:** STATUS.BUSY compared (FD-1); RDATA compared on PSLVERR reads (D1); PWDATA compared on aborted transfers; new `a_abort_when_armed` (abort only with TO_EN = 1, after exactly TIMEOUT + 1 waits); `a_paddr` allows an RMW read leg only for a partial strobe; the AXI monitor reports accepted requests left unanswered.
+  - **Coverage:** samples only transactions the scoreboard checked, relayed through its `checked_ap` (an analysis port calls subscribers in name order, so subscribing to the monitor directly let coverage see a transaction before the scoreboard had judged it); outcomes classified from the buses; new `cg_timing` and `cg_apb_fsm` (illegal APB transitions); race kinds, strobe halves, noise, gaps, per-register CSR sampling, error record cleared by reset, read-captured reset phase.
+  - **Tests:** constrained-random knob class `brg_round_knobs`; `brg_reset_test` programs CTRL/TIMEOUT each round; new timeout cases (half strobes, abort after noisy waits).
+  - **Plan:** BRG-REQ-016 (PSLVERR/PRDATA noise ignored); priorities; per-port and register-field tables; waiver-free gate; requirement/test tables exported and cross-checked (`make plan-csv`).
+  - **Mutants M12–M17** added.
+- **2026-12-06: assertions bound to the DUT.** `brg_sva` is now attached with `bind axi2apb_bridge` (in `tb_top.sv`), connected through the DUT's own interface ports instead of the testbench tap, so it checks every bridge instance; messages now name `tb_top.dut.u_sva`. All evidence was rerun on this code: 78/78 runs with the same totals, the same coverage, 20/20 covers, 5/5 reproductions, 17/17 mutants (scoreboard also fired on 14/17).
