@@ -74,8 +74,8 @@ MUTANTS = {
 FIX = ("F1_bug001_fixed",
        "if (in == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle",
        "if (in == 1'b1 && odd_parity == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle")
-FIX_RUNS = [("srx_invalid_b2b_test", ["+waive_SRX_BUG_001"], True),
-            ("srx_random_test", ["+waive_SRX_BUG_001"], True),
+FIX_RUNS = [("srx_invalid_b2b_test", ["+waive_SRX_BUG_001", "+srx_rtl_fixed"], True),
+            ("srx_random_test", ["+waive_SRX_BUG_001", "+srx_rtl_fixed"], True),
             ("srx_parity_b2b_test", [], False)]
 
 

@@ -28,6 +28,16 @@
 //     the outputs could not tell them apart (bug001_undecided=).
 //   - neither matches: SRX_SB_MISMATCH against the spec model.
 // Without the plusarg the spec model alone is used and any divergence fails.
+// +srx_rtl_fixed (used by the fix check on the corrected RTL): any waived
+// cycle is an error (SRX_SB_WAIVER), so the waiver provably goes unused once
+// the RTL follows MAS §6.
+//
+// Latency (FD-2, FD-5): the §6 FSM gives done 12 cycles after the start bit
+// (a_latency). MAS §5.4, §9.2, §12.1 and §12.2 state 10. With
+// +srx_strict_latency the spec-literal 10 is enforced: every done whose
+// frame's start bit was not exactly 10 cycles earlier is an SRX_SB_LATENCY
+// error. The regression runs it as a tracked expected failure, so the
+// spec-literal reading stays visible until the spec owner rules.
 class srx_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(srx_scoreboard)
 
@@ -43,6 +53,9 @@ class srx_scoreboard extends uvm_scoreboard;
 
   bit [7:0]     rx_bytes[$];     // every byte received (done cycles), in order
   bit           strict_out_byte; // +srx_strict_out_byte: out_byte must hold between dones (§7.1)
+  bit           strict_latency;  // +srx_strict_latency: done exactly 10 cycles after the start bit (§5.4)
+  bit           rtl_fixed;       // +srx_rtl_fixed: a waived cycle is an error
+  longint unsigned start_cycle;  // cycle of the current frame's start bit (spec model)
   bit [7:0]     last_byte;       // byte delivered with the last done
   bit           have_byte;
 
@@ -64,6 +77,8 @@ class srx_scoreboard extends uvm_scoreboard;
     alt   = srx_ref_model::type_id::create("alt");
     waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
     strict_out_byte = $test$plusargs("srx_strict_out_byte");
+    strict_latency  = $test$plusargs("srx_strict_latency");
+    rtl_fixed       = $test$plusargs("srx_rtl_fixed");
     if (waive_bug001)
       `uvm_warning("SRX_WAIVER", "known-defect waiver SRX-BUG-001 active at the compare (docs/bugs.md)")
   endfunction
@@ -106,6 +121,10 @@ class srx_scoreboard extends uvm_scoreboard;
       end
       if (t.done) begin
         if (n_done != 0 && t.cycle - last_done_cycle == 12) n_done_period_min++;
+        if (strict_latency && t.cycle - start_cycle != 10)
+          `uvm_error("SRX_SB_LATENCY",
+            $sformatf("%s | done %0d cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10 (+srx_strict_latency, FD-2)",
+                      t.convert2string(), t.cycle - start_cycle))
         last_done_cycle = t.cycle;
         n_done++;
         rx_bytes.push_back(t.out_byte);
@@ -132,6 +151,7 @@ class srx_scoreboard extends uvm_scoreboard;
       end
     end
     // 3) Advance the models with the inputs the DUT samples at this edge.
+    if (!t.reset && model.state == S_IDLE && !t.in) start_cycle = t.cycle;
     model.step(t.reset, t.in);
     if (alt_active) begin
       if (alt_window && !t.reset && !t.in && alt.state == S_WAIT_STOP) alt.state = S_IDLE;
@@ -164,6 +184,9 @@ class srx_scoreboard extends uvm_scoreboard;
       alt_active = 0;
     end
     // Waiver budget: a waived cycle needs a signature seen on the line.
+    if (rtl_fixed && n_waived_bug001 != 0)
+      `uvm_error("SRX_SB_WAIVER", $sformatf("waived_bug001=%0d on an RTL declared fixed (+srx_rtl_fixed): the waiver hid a divergence",
+                                            n_waived_bug001))
     if (n_waived_bug001 > n_bug001_windows)
       `uvm_error("SRX_SB_WAIVER", $sformatf("waived_bug001=%0d exceeds the %0d SRX-BUG-001 signatures seen",
                                             n_waived_bug001, n_bug001_windows))

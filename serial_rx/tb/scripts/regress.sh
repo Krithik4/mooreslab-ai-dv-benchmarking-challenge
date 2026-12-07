@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Regression: every test x seed must pass, with the SRX-BUG-001 waiver on
-# (applied at the scoreboard compare and counted, docs/testplan.md D7). The
+# Regression: every test x seed must pass. Tests whose stimulus contains
+# bad-parity frames run with the SRX-BUG-001 waiver (applied at the compare
+# and counted, docs/testplan.md D7): on this RTL every such frame takes the
+# defective STOP -> IDLE transition. The other tests run without it, fully
+# strict. A test on the waiver list must use the waiver on at least one seed
+# (otherwise it belongs off the list), so the list cannot silently grow. The
 # unwaived reproduction runs too, as a tracked expected failure: it must fail
 # with SRX_SB_MISMATCH and with the assertion a_stop_bad_parity while the RTL
 # keeps the defect.
@@ -14,15 +18,22 @@ set -u
 cd "$(dirname "$0")/.."
 tests=$1; seeds=$2; bdir=${3:-build/default}
 fails=0; runs=0; logs=()
+waived_tests=${WAIVED_TESTS:-"srx_spec_example_test srx_spec_as_drawn_test srx_parity_error_test srx_stop_error_test srx_reset_test srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test"}
 # Coverage of this regression only: a .dat left from an earlier run (another
 # test list or an older build) must not be merged by cov-summary.
 rm -f "$bdir"/*_s*.dat
 for t in $tests; do
+  w=""; used=0
+  case " $waived_tests " in *" $t "*) w=+waive_SRX_BUG_001 ;; esac
   for s in $seeds; do
     runs=$((runs + 1))
-    scripts/run_test.sh "$bdir" "$t" "$s" pass +waive_SRX_BUG_001 || fails=$((fails + 1))
+    scripts/run_test.sh "$bdir" "$t" "$s" pass $w || fails=$((fails + 1))
     logs+=("$bdir/${t}_s${s}.log")
+    grep -qE 'sva_waived_bug001=[1-9]|waived_bug001=[1-9]' "$bdir/${t}_s${s}.log" && used=1
   done
+  if [ -n "$w" ] && [ "$used" -eq 0 ]; then
+    echo "WAIVER UNUSED $t: on the waiver list but no seed needed it (run it unwaived)"; fails=$((fails + 1))
+  fi
 done
 runs=$((runs + 1))
 if scripts/run_test.sh "$bdir" srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH; then
@@ -40,6 +51,10 @@ fi
 runs=$((runs + 1))
 # (seed 1001: its own log, separate from the passing smoke runs)
 scripts/run_test.sh "$bdir" srx_smoke_test 1001 fail:SRX_SB_OUT_BYTE +srx_strict_out_byte || fails=$((fails + 1))
+# FD-2/FD-5 characterization: the spec-literal 10-cycle latency. This RTL
+# follows the §6 FSM (12 cycles), so the strict check must keep failing.
+runs=$((runs + 1))
+scripts/run_test.sh "$bdir" srx_smoke_test 1002 fail:SRX_SB_LATENCY +srx_strict_latency || fails=$((fails + 1))
 # Sum the assertion-antecedent counters over the regression.
 # Every passing run must have printed its counter line (checker bound).
 ncov=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_SVA_COVER ')
@@ -54,5 +69,5 @@ zero=$(cat "${logs[@]}" 2>/dev/null | grep -oE 'SRX_SVA_COVER .*' | awk '
 if [ "${zero:-1}" -ne 0 ]; then
   echo "SVA_COVER: $zero assertion-antecedent counter(s) never hit in the regression"; fails=$((fails + 1))
 fi
-echo "REGRESSION: $runs runs (2 expected failures: SRX-BUG-001, FD-4 strict out_byte), $fails not as expected"
+echo "REGRESSION: $runs runs (3 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency), $fails not as expected"
 [ "$fails" -eq 0 ]

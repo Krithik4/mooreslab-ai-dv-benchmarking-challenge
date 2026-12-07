@@ -2,7 +2,7 @@
 #
 #   make build                                    compile
 #   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests, known-defect waiver on, plus the
+#   make regress  [SEEDS="1 7 42"]                 all tests (waiver only where bad-parity frames occur), plus the
 #                                                  unwaived SRX-BUG-001 run as a tracked expected failure
 #   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
 #   make cov-summary                               coverage merged over all runs, with holes

@@ -46,7 +46,35 @@ def tables(text):
 
 
 def cells(line):
-    return [c.strip().replace("`", "") for c in line.strip().strip("|").split("|")]
+    """Cells as plain text: Markdown code and bold markers are dropped."""
+    return [c.strip().replace("`", "").replace("**", "") for c in line.strip().strip("|").split("|")]
+
+
+def enrich_tests(req_hdr, req_rows, test_hdr, test_rows):
+    """The test table plus three self-contained columns: the highest priority
+    of the requirements the test covers, their full IDs, and the pass
+    criterion (the common pass rule plus the row's own minimums)."""
+    col = test_hdr.index("Requirements" if "Requirements" in test_hdr else "REQs")
+    mins = next((i for i, h in enumerate(test_hdr) if h.startswith("Min")), None)
+    prefix = req_rows[0][0].rsplit("-", 1)[0]
+    pri = {r[0].rsplit("-", 1)[1]: r[1] for r in req_rows}
+    rows = []
+    for r in test_rows:
+        if r[col].startswith("model"):
+            ids, p = [], "P1"
+            crit = "exit 0, TEST PASSED, every hand-worked case gives its expected values"
+        else:
+            ids = sorted(req_ids(r[col]))
+            p = min((pri[i] for i in ids if i in pri), default="")
+            crit = ("exit 0, TEST PASSED, 0 UVM_ERROR and 0 UVM_FATAL, 0 scoreboard mismatches, "
+                    "every assertion passes")
+            neg = next((c for c in r if c.startswith("must fail")), None)
+            if neg:
+                crit = f"expected failure: {neg}"
+            elif mins is not None and r[mins] not in ("", "—"):
+                crit += f"; {test_hdr[mins].lower()}: {r[mins]}"
+        rows.append(r + [p, "; ".join(f"{prefix}-{i}" for i in ids) or "none (model check)", crit])
+    return test_hdr + ["Priority", "Requirement IDs", "Pass criteria"], rows
 
 
 def render(hdr, rows):
@@ -108,8 +136,9 @@ def main():
             want["testplan_requirements.csv"] = render(hdr, rows)
             parsed["req"] = (hdr, rows)
         elif hdr[0] == "Test" and "Requirements" in hdr or hdr[0] == "Test" and "REQs" in hdr:
-            want["testplan_tests.csv"] = render(hdr, rows)
             parsed["test"] = (hdr, rows)
+    if "req" in parsed and "test" in parsed:
+        want["testplan_tests.csv"] = render(*enrich_tests(*parsed["req"], *parsed["test"]))
     if len(want) != 2:
         sys.exit(f"plan_csv: expected a requirements and a test table in {plan}, found {sorted(want)}")
     # Both tables state the requirement <-> test mapping; they must agree in

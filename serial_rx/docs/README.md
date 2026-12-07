@@ -16,7 +16,7 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=srx_random_test SEED=7 [WAIVE=1] [TRACE=1]` | One test; log in `build/default/<test>_s<seed>.log` |
-| `make regress [SEEDS="1 7 42"]` | All tests × seeds with the SRX-BUG-001 waiver, then `srx_parity_b2b_test` without it as a tracked expected failure; nonzero exit if anything is not as expected |
+| `make regress [SEEDS="1 7 42"]` | All tests × seeds (the SRX-BUG-001 waiver only for the 9 tests with bad-parity frames; the other 4 run fully strict), then three tracked expected failures: `srx_parity_b2b_test` without the waiver, strict `out_byte` (FD-4) and strict 10-cycle latency (FD-2/FD-5); nonzero exit if anything is not as expected |
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
 | `make plan-csv` | Regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
 | `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` |
@@ -37,7 +37,7 @@ All results come from one `make evidence` run on the final code. Its captured ou
 
 | File | Content |
 | --- | --- |
-| `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary, and the tracked expected failure |
+| `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary, and the three tracked expected failures |
 | `results/runs.txt` | from each of the 39 regression logs: the test's requirement list and seed, scoreboard summary, target-event checks (`SRX_TEST_EVENTS`), per-covergroup `FCOV` lines, `SRX_SVA_COVER` counters, the `SRX_D1` line, driver idle cycles, final UVM error/warning counts |
 | `results/plan_check.txt` | `make plan-csv`: the requirement table, the test table and the tests' `reqs()` agree (51 links) |
 | `results/seed_sweep.txt` | `make sweep`: the 13 tests on five fresh seeds, with the seeds used |
@@ -47,18 +47,18 @@ All results come from one `make evidence` run on the final code. Its captured ou
 
 | Check | Result |
 | --- | --- |
-| Regression (13 tests × seeds 1, 7, 42, waiver on) | **39 runs passed**, each with its minimum frames and target events; 75,663 cycles compared, 3,391 frames received, 0 mismatches |
+| Regression (13 tests × seeds 1, 7, 42; waiver only on the 9 tests with bad-parity frames) | **39 runs passed**, each with its minimum frames and target events; 75,663 cycles compared, 3,391 frames received, 0 mismatches |
 | Assertion antecedents over the regression | every counter non-zero (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
-| Seed sweep (13 tests × 5 fresh seeds) | **65 runs passed** (seeds in `seed_sweep.txt`), plus the two tracked expected failures |
-| Tracked expected failures | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44, and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4: the §7.1 reading, run in every regression) |
+| Seed sweep (13 tests × 5 fresh seeds) | **65 runs passed** (seeds in `seed_sweep.txt`), plus the three tracked expected failures |
+| Tracked expected failures | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44, and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4: the §7.1 reading, run in every regression). `srx_smoke_test` seed 1002 with `+srx_strict_latency`: XFAIL, `SRX_SB_LATENCY` "done 12 cycles after the start bit" (FD-2/FD-5: the spec-literal 10 cycles) |
 | Known defect (`make known-bug`) | Fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires (required) |
 | Latency (`a_latency`, 12 cycles, D9) | Held on every frame: `latency_ok` equals the assertion's done count in all 39 runs (3,391 frames, the same count as the scoreboard's) |
 | Throughput (`a_done_spacing`, 12 cycles, D10) | No two done pulses closer than 12 cycles; back-to-back frames reached exactly 12 in 1,269 cases (`done_period_min`), 199 per seed in `srx_back_to_back_test` |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | Received `a5 a5 b1` for the labels `4b 62 / 4b` on every seed (checked, not only logged); DUT and §6 model agree on every cycle |
 | `out_byte` between done pulses (D2, FD-4) | Characterized: it moved away from the last delivered byte in 36,987 cycles over the regression (the RTL's `out_byte` is the shift register; the clear at a reset is not counted). Not an error under D2; an error with `+srx_strict_out_byte`, shown by the tracked run above |
 | Checker efficacy | **9/9 mutants detected by the intended checker**; the scoreboard also fired on **9/9** |
-| SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver |
-| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 636/636, `cg_wait` 17/17, `cg_reset` 84/84, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged). The seed sweep's 65 runs, merged separately, also reach 100% |
+| SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver. The fix runs add `+srx_rtl_fixed`, so any waived cycle would be an `SRX_SB_WAIVER` error |
+| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 380/380, `cg_out` 264/264, `cg_wait` 19/19, `cg_reset` 84/84, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged). The seed sweep's 65 runs, merged separately, also reach 100% |
 | Illegal bins | 2 defined (`cg_cycle`), 0 hit |
 | Cover properties | **16/16 hit** |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
@@ -116,6 +116,14 @@ conflicts are formal deviations FD-1..6, open for the specification owner. Other
 
 ## Progress and decisions
 
+Each entry is a dated record of that iteration: counts quoted in it describe the run of that day and are not updated. The current numbers are in Results above.
+
+- **2026-12-07 (later):** from the second scorecard (95.5).
+  - Waiver scoped: only the 9 tests with bad-parity frames get `+waive_SRX_BUG_001`; a listed test that never uses it fails (`WAIVER UNUSED`). In this run all 9 used it on every seed: the `a_stop_bad_parity` waiver (`sva_waived_bug001` ≥ 1) in all 9, the scoreboard waiver (`waived_bug001`) in `invalid_b2b`, `noise` and `random`.
+  - Third tracked expected failure: `+srx_strict_latency` checks the spec-literal 10-cycle latency (FD-2/FD-5) and must fail with `SRX_SB_LATENCY`.
+  - Fix check is strict: `+srx_rtl_fixed` turns any waived cycle into an error.
+  - Coverage: `cg_cycle` also sampled during reset; delivered bytes moved to `cg_out` (256 values + 8 single-bit bytes); `cg_wait` crosses every length with all three causes (no unreachable exclusion); 42 runs, 100% on all 6 covergroups, 16/16 cover properties, 9/9 mutants.
+  - Plan CSV: priority, requirement IDs and pass criteria per test.
 - **2026-12-04:**
   - First environment: 10 tests, 7 mutants, per-run coverage.
   - Rated 79.9%.
