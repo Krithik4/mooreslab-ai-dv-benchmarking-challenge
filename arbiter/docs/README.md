@@ -276,3 +276,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Two more legal builds at the parameter minimums: `n2` (N = 2) and `pw1` (PRIORITY_W = 1). The model self-test's first example now adapts to N < 4. Bins whose range is empty there are listed as n/a by `cov_merge.py`, computed from the build's parameters.
   - Scoreboard mismatch message names the no-grant case; plan CSV gains priority, requirement IDs and pass criteria.
   - Evidence: 198 runs on 9 builds, 100% coverage on every build, 15/15 cover properties, 10/10 mutants.
+- **2026-12-07 (F12):** the coverage no longer copies the refill rule. The round-quota shadow is replaced by an observed upper bound (largest weight written before or during the round + 1), which makes no D4 choice; refill, selection and pointer rules now exist only in the reference model.

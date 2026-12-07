@@ -180,9 +180,14 @@ the RTL (or uses its `+bug` path) and requires each to be caught by its intended
 
 ## Coverage closure
 
-The coverage bookkeeping (weights, round quota, scan pointer) is rebuilt from the
-pins by MAS §6 rules, independent of the reference model; its illegal bins are a
-second check next to the scoreboard. Every coverpoint has a comment giving its
+The coverage does not re-implement the arbitration rules: credit refill, selection
+and pointer movement exist only in the reference model, so the coverage cannot
+share a mistake with it. It keeps observations only: the weights last written on
+`prio_upt`, the last consumed winner (the skip reference), and per requestor an
+upper bound on its round quota, the largest weight written before or during the
+round + 1 (1 after reset, §10.3). The bound holds under every reading of when a
+write takes effect (D4), so `cp_quota_overrun` fires only on a grant count no
+reading allows. Its illegal bins are a second check next to the scoreboard. Every coverpoint has a comment giving its
 requirement or intent.
 
 Every build is compiled with `--coverage-user`, so each run writes its covergroup
@@ -201,7 +206,7 @@ the covergroup was not exercised in that run, whatever the percentage.
 | Covergroup | Content | Goal (merged, each legal build) | Main contributing tests |
 | --- | --- | --- | --- |
 | `cg_cycle` | event × request population, update value × event, update kind × value (`x_upt_kind_val`: an update to the granted requestor or to another one, during ack, stall, idle and refill, with each value class), update id, update in the middle of a quota, ack without grant; illegal: multi-grant, grant to an idle requestor, `gnt_id` not naming the `gnt_w` bit | 100% of bins, 0 illegal hits | `wrr_random_test`, `wrr_req_churn_test`, `wrr_prio_update_test` |
-| `cg_grant` | every id served, id class × weight class, wrap, complete quota per weight class, scan skip distance (0, 1, up to N/2, more), weight × wait before the grant; illegal: more grants in a round than the credits loaded at its refill | 100%, 0 illegal hits | `wrr_weights_test`, `wrr_random_test` |
+| `cg_grant` | every id served, id class × weight class, wrap, complete quota per weight class, scan skip distance (0, 1, up to N/2, more), weight × wait before the grant; illegal: more grants in a round than the largest weight written for that requestor before or during the round + 1 | 100%, 0 illegal hits | `wrr_weights_test`, `wrr_random_test` |
 | `cg_temporal` | stall-run length × competing requestors; how a stall ends (ack, request withdrawn, preempted by a new requestor earlier in scan order, reset); request-to-grant wait | 100% | `wrr_ack_stall_test`, `wrr_random_test`, `wrr_reset_test` |
 | `cg_reset` | reset with/without traffic, with ack, with update, with programmed/default weights; crosses `x_reset_traffic_prog` (traffic × weights) and `x_reset_traffic_ack` (ack with and without requests pending) | 100% | `wrr_reset_test` |
 | `cg_fair` | per grant: grants to others since this requestor's previous grant (none, within one pass 1..N-2, a full pass N-1, more than N-1 only across a refill), ARB-REQ-019 | 100% | `wrr_weights_test`, `wrr_random_test` |

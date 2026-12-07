@@ -3,11 +3,15 @@
 // the weights is rebuilt from observed prio_upt/reset inputs, so weight bins
 // need no DUT state.
 //
-// The pin-level shadows below (weights, round quota, scan pointer) are
-// rebuilt from MAS §6 rules applied to observed inputs and grants. They are
-// coverage bookkeeping, independent of the reference model; where a shadow
-// gives an impossible value (quota overrun, gnt_id disagreeing with gnt_w),
-// an illegal bin stops the run, as a second check next to the scoreboard.
+// The coverage does not re-implement the arbitration rules (credit refill,
+// selection, pointer movement): those live only in the reference model, so
+// the two cannot share a mistake. What it keeps is observation: the weights
+// last written on prio_upt, the last consumed winner, and per requestor an
+// upper bound on its round quota taken from observed writes (the largest
+// weight written before or during the round, + 1). The bound holds under
+// every reading of when a write takes effect (D4), so the overrun illegal bin
+// fires only on a grant count no reading allows; it and the gnt_id/gnt_w
+// bin are a second check next to the scoreboard.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..010
@@ -31,9 +35,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned stall_len;          // length of the current run of stalled cycles
   int unsigned stall_pop;          // request population when the stall run started
   int unsigned wait_len[N];        // cycles requestor i has requested since its last consumed grant
-  int unsigned quota[N];           // credits loaded at the last refill (1 after reset; MAS §6.2, §10.3)
+  int unsigned quota[N];           // observed upper bound on i's grants in this round: 1 after reset
+                                   // (§10.3), then the largest weight written before or during the round + 1
   int unsigned used[N];            // grants consumed by i since then
-  int unsigned shadow_ptr;         // scan start: 0 after reset, winner + 1 after a consumed grant (§6.3)
+  int unsigned shadow_ptr;         // one past the last consumed winner (0 after reset): the skip reference
   int unsigned stall_id;           // requestor held by the current stall run
   longint unsigned n_cycle, n_grant, n_temporal, n_reset;
 
@@ -381,16 +386,21 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       else if (!t.req[i]) wait_len[i] = 0;
     // A refill starts a new round: a run of grants cannot continue across it.
     if (!granted && t.req != '0) run_len = 0;
-    // Every cycle without a grant (idle or no eligible requestor) reloads
-    // every credit with weight + 1, using a weight written in the same cycle
-    // (MAS §6.2, D4).
+    // A cycle without a grant starts a new round (observed: nobody can be
+    // granted). The bound for the round is the stored weight + 1, or a weight
+    // written in this same cycle + 1 if larger: no choice is made about which
+    // one the refill uses (D4 is the model's decision, not the coverage's).
     if (!granted) begin
       for (int i = 0; i < N; i++) begin
-        quota[i] = ((t.prio_upt && int'(t.prio_id) == i) ? 32'(t.prio) : shadow_prio[i]) + 1;
+        int unsigned w = shadow_prio[i];
+        if (t.prio_upt && int'(t.prio_id) == i && 32'(t.prio) > w) w = 32'(t.prio);
+        quota[i] = w + 1;
         used[i]  = 0;
       end
     end
     if (t.prio_upt) begin
+      // A write during the round can only raise the bound.
+      if (32'(t.prio) + 1 > quota[t.prio_id]) quota[t.prio_id] = 32'(t.prio) + 1;
       shadow_prio[t.prio_id] = 32'(t.prio);
       // The running requestor's quota changed: its run no longer measures one quota.
       if (int'(t.prio_id) == last_consumed_id) run_len = 0;
