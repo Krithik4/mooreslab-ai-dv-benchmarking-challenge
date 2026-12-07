@@ -1,29 +1,28 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in dma/tb)
-# generated: 2026-12-06 04:03 UTC
-# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c4e68fd plus uncommitted changes in dma/tb
+# generated: 2026-12-07 03:35 UTC
+# simulator: 
+# source:    git cb7baed plus uncommitted changes in dma/tb
 
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +incdir+../ref/rtl/ +define+DMA_DATA_W=32 -Mdir build/d32 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/dma_params_pkg.sv src/dma_tap_if.sv src/dma_ctl_if.sv -F ../ref/rtl/rtl.vf src/dma_pkg.sv src/dma_sva.sv src/tb_top.sv > build/d32/compile.log 2>&1 \
-  || (grep -E '%Error' build/d32/compile.log | head -30; exit 1)
-built build/d32: 0 warnings in build/d32/compile.log
+make[1]: Nothing to be done for 'build'.
 XFAIL dma_block_test             seed=1    rc=1, signature DMA-BUG-001 found (expected)  log=build/d32/dma_block_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 595000: uvm_test_top.env.sb [DMA_SB_MISMATCH] AW address 1003098c, expected 10030990 (ch 1): destination pointer not advanced for bursts without a response yet (DMA-BUG-001)
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 965000: uvm_test_top.env.sb [DMA_SB_MISMATCH] AW address 10050a5c, expected 10050a60 (ch 2): destination pointer not advanced for bursts without a response yet (DMA-BUG-001)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 595000: uvm_test_top.env.sb [DMA_SB_MISMATCH] AW address 1003098c, expected 10030990 (ch 1): destination pointer not advanced for bursts without a response yet (DMA-BUG-001)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 965000: uvm_test_top.env.sb [DMA_SB_MISMATCH] AW address 10050a5c, expected 10050a60 (ch 2): destination pointer not advanced for bursts without a response yet (DMA-BUG-001)
 XFAIL dma_partial_tail_test      seed=1    rc=1, signature DMA-BUG-002 found (expected)  log=build/d32/dma_partial_tail_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: W strobe on byte 6 of a 6-byte transfer (final partial beat written in full) (DMA-BUG-002)
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 675000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 1: W strobe on byte 13 of a 13-byte transfer (final partial beat written in full) (DMA-BUG-002)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: W strobe on byte 6 of a 6-byte transfer (final partial beat written in full) (DMA-BUG-002)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 675000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 1: W strobe on byte 13 of a 13-byte transfer (final partial beat written in full) (DMA-BUG-002)
 XFAIL dma_zero_len_test          seed=1    rc=1, signature DMA-BUG-003 found (expected)  log=build/d32/dma_zero_len_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: a second completion (SEEN_CH_IRQ) for one zero-length start: DONE after the configuration error (DMA-BUG-003)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: a second completion (SEEN_CH_IRQ) for one zero-length start: DONE after the configuration error (DMA-BUG-003)
 XFAIL dma_reset_glitch_test      seed=1    rc=1, signature DMA_SB_MISMATCH found (expected)  log=build/d32/dma_reset_glitch_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 125000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 008 = 00000000, expected 12345678
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 145000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read f04 = 00000000, expected 000000ff
-XFAIL dma_large_test             seed=1    rc=1, signature bytes were written and acknowledged found (expected)  log=build/d32/dma_large_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 18415000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 1 completed (SEEN_CH_IRQ) after 4008 of 4096 bytes were written and acknowledged (§6.4)
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 64705000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 3 completed (SEEN_CH_IRQ) after 7988 of 8256 bytes were written and acknowledged (§6.4)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 125000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 008 = 00000000, expected 12345678
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 145000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read f04 = 00000000, expected 000000ff
+XFAIL dma_large_test             seed=1    rc=1, signature a_fifo_no_overflow found (expected)  log=build/d32/dma_large_test_s1.log
+      UVM_ERROR @ 12785000: reporter [DMA_FIFO_SVA] tb_top.dut.u_eng.u_fifo.u_fifo_sva.a_fifo_no_overflow: write into a full FIFO (count=64 of 64): the beat is dropped
+      UVM_ERROR @ 12915000: reporter [DMA_FIFO_SVA] tb_top.dut.u_eng.u_fifo.u_fifo_sva.a_fifo_no_overflow: write into a full FIFO (count=64 of 64): the beat is dropped
 XFAIL dma_arb_test               seed=1    rc=1, signature DMA-BUG-006 found (expected)  log=build/d32/dma_arb_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 1205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 1 2 3 (rotate-by-one pointer order instead) (DMA-BUG-006)
-      UVM_ERROR src/dma_scoreboard.svh(134) @ 1495000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 2 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 2 3 (rotate-by-one pointer order instead) (DMA-BUG-006)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 1205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 1 2 3 (rotate-by-one pointer order instead) (DMA-BUG-006)
+      UVM_ERROR src/dma_scoreboard.svh(141) @ 1495000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 2 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 2 3 (rotate-by-one pointer order instead) (DMA-BUG-006)
+XFAIL dma_aw_w_dep_test          seed=1    rc=1, signature a_w_not_after_awready found (expected)  log=build/d32/dma_aw_w_dep_test_s1.log
+      UVM_ERROR @ 385000: reporter [DMA_SVA] a_w_not_after_awready: AWVALID has waited 16 cycles for AWREADY (AWADDR=10010f0c) with WVALID low: write data withheld until the address is accepted
 
 # exit status: 0

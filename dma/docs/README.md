@@ -1,12 +1,12 @@
 # Multi-Channel DMA Controller
 
-Status (2026-12-05): second iteration complete at DATA_W = 32 and 64. Six RTL defects
-are reproduced (`bugs.md`), including DMA-BUG-006, found in this iteration.
+Status (2026-12-06): third iteration complete at DATA_W = 32 and 64. Seven RTL defects
+are reproduced (`bugs.md`), including DMA-BUG-007, found in this iteration.
 
 Documents:
-- `testplan.md`: requirements DMA-REQ-001..016 with their checks, coverage and tests;
-  the coverage plan and goals; decisions D1–D13.
-- `bugs.md`: DMA-BUG-001..006, and items checked but not reported.
+- `testplan.md`: requirements DMA-REQ-001..017 with their checks, coverage and tests;
+  the coverage plan and goals; decisions D1–D14.
+- `bugs.md`: DMA-BUG-001..007, and items checked but not reported.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run
@@ -16,63 +16,70 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=dma_random_test SEED=7 [CFG=d32\|d64] [WAIVERS=...]` | one test; log in `build/<cfg>/<test>_s<seed>.log` |
-| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 13 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
+| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 15 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
 | `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
-| `make checkers` | 14 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make checkers` | 16 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
 A run passes only if the exit code is 0 and the log contains "TEST PASSED".
 
-`WAIVERS` defaults to `+waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006`
+`WAIVERS` defaults to `+waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006 +waive_DMA_BUG_007`
 (testplan D9). Each waiver matches only the exact symptom of its defect and turns it into
 a counted warning (`waived00n=` in the summary line). Any other failure of the same check
 stays an error. Regression transfers stay within the 64-beat data FIFO because longer
-ones lose data (DMA-BUG-005); `dma_large_test` covers that case.
+ones lose data (DMA-BUG-005); `dma_large_test` covers that case. The one exception is
+`dma_max_len_test` (one 1 MB transfer), run against a memory without back-pressure, which
+DMA-BUG-005 needs.
 
-## Results (2026-12-05)
+## Results (2026-12-06)
 
-All results come from one `make evidence` run on the final code (JOBS=4). Its captured
-output is in `docs/results/`, and every number below can be checked there:
+All results come from the final code, captured by `scripts/evidence.sh` (the steps of
+`make evidence`; the mutant step was run in five parts, as the header of
+`results/checkers.txt` says). Every number below can be checked in `docs/results/`:
 
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS line per config × test × seed with the scoreboard summary |
-| `results/runs.txt` | from each of the 78 regression logs: scoreboard summary (including completion paths and waived counts), coverage line, `DMA_SVA_COVER` counters, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 96 regression logs: scoreboard summary (completion paths, destination bytes compared and excluded, re-anchors, waived counts), coverage line, `DMA_SVA_COVER` and `DMA_FIFO_COVER` counters, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, illegal bins, cover properties |
-| `results/known_bugs.txt` | `make known-bug`: the six reproductions and their first errors |
+| `results/known_bugs.txt` | `make known-bug`: the seven reproductions and their first errors |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (13 tests × d32/d64 × seeds 1, 7, 42, waivers on) | **78 runs, 0 failed** |
-| Functional coverage | `make cov-summary` | **100% of the bins of all 7 covergroups in both configurations**; 4 illegal bins defined, 0 hit |
-| Assertion covers | `make cov-summary` | **10/10 hit** in both configurations |
-| Known defects | `make known-bug` | all 6 reproductions fail with the expected signature (below) |
-| Checker efficacy | `make checkers` | **14/14 mutants detected by the intended checker** |
+| Regression | `make regress` (16 tests × d32/d64 × seeds 1, 7, 42, waivers on) | **96 runs, 0 failed** |
+| Functional coverage | `make cov-summary` | **100% of the bins of all 9 covergroups in both configurations** (`cg_xfer` 104/104, `cg_burst` 38/38, `cg_axi_time` 19/19, `cg_reg` 59/59, `cg_reg_val` 14/14, `cg_arb` 22/22, `cg_start_req` 8/8, `cg_reset` 5/5, `cg_irq` 3/3); 9 illegal bins defined, 0 hit; 0 key clashes |
+| Assertion covers | `make cov-summary` | **14/15 hit** in both configurations (`dma_sva` 12/13, `dma_fifo_sva` 2/2). The one never hit, `c_w_before_aw` (a W beat before its AW), is unreachable on this RTL: that is DMA-BUG-007 |
+| Known defects | `make known-bug` | all 7 reproductions fail with the expected signature (below) |
+| Checker efficacy | `make checkers` | **16/16 mutants detected by the intended checker** |
 
-Checked over the 78 regression runs:
-- **Transfers:** 1,934 transfers checked end to end (1,820 DONE, 114 ERROR), out of 2,116 started; the other 182 were dropped by a reset.
-- **Register reads:** 26,248 APB reads compared with the register model.
-- **Arbitration:** 250 grants with two or more contenders.
+Checked over the 96 regression runs:
+- **Transfers:** 2,038 transfers checked end to end (1,883 DONE, 155 ERROR), out of 2,220 started; the other 182 were dropped by a reset. One of them is a 1 MB transfer per run of `dma_max_len_test`.
+- **Data:** the write stream of every completed transfer is compared byte by byte with the source. Destination placement: 829 bytes compared, 6,536,098 excluded under the DMA-BUG-001 waiver (only the bytes of misaddressed bursts are excluded, but that defect misaddresses almost every burst after the first, so multi-burst destinations are almost entirely excluded; testplan D9).
+- **Register reads:** 26,497 APB reads compared with the register model.
+- **Data FIFO** (`DMA_FIFO_COVER`, bound white-box checks): 0 overflow/underflow; full for 902 cycles (all in `dma_fifo_fill_test`), peak occupancy 64 of 64.
+- **Model re-anchors** (D13, logged as `DMA_SB_REANCHOR`): 84.
+- **Arbitration:** 362 grants with two or more contenders.
 - **Completion paths:**
 
   | How the completion was seen | Count |
   | --- | --- |
-  | `ch_irq` | 1,538 |
+  | `ch_irq` | 1,624 |
   | `dma_irq` | 158 |
-  | next descriptor | 138 |
-  | STATUS poll | 58 |
+  | next descriptor | 153 |
+  | STATUS poll | 61 |
   | IRQ_STATUS poll | 42 |
 
 - **Waived symptoms:**
 
   | Defect | Count |
   | --- | --- |
-  | DMA-BUG-001 | 7,833 |
+  | DMA-BUG-001 | 81,828 (about 74,000 from the six 1 MB transfers) |
   | DMA-BUG-002 | 174 |
   | DMA-BUG-003 | 6 |
-  | DMA-BUG-006 | 110 |
+  | DMA-BUG-006 | 152 |
+  | DMA-BUG-007 | 0 (the regression memory raises AWREADY independently of WVALID) |
 
   Unwaived mismatches: 0.
 
@@ -82,19 +89,20 @@ Checked over the 78 regression runs:
 | `dma_partial_tail_test` | DMA-BUG-002: `W strobe on byte 6 of a 6-byte transfer (final partial beat written in full)` |
 | `dma_zero_len_test` | DMA-BUG-003: `a second completion (SEEN_CH_IRQ) for one zero-length start: DONE after the configuration error` |
 | `dma_reset_glitch_test` | `DMA_SB_MISMATCH` (DMA-BUG-004, asynchronous reset) |
-| `dma_large_test` | DMA-BUG-005: `completed ... after 4008 of 4096 bytes were written and acknowledged` |
+| `dma_large_test` | DMA-BUG-005: `a_fifo_no_overflow: write into a full FIFO (count=64 of 64): the beat is dropped` (89 times), then `ch 1 completed ... after 4008 of 4096 bytes were written and acknowledged` |
 | `dma_arb_test` | DMA-BUG-006: `service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 0 1 2 3` |
+| `dma_aw_w_dep_test` | DMA-BUG-007: `a_w_not_after_awready: AWVALID has waited 16 cycles for AWREADY (AWADDR=10010f0c) with WVALID low`, then `ch 0: no completion within 200000 cycles` |
 
 Assertion antecedents (`DMA_SVA_COVER`, `dma_random_test` seed 1):
 
 | Antecedent | d32 | d64 |
 | --- | --- | --- |
-| ar_stall | 60 | 58 |
-| aw_stall | 137 | 132 |
-| w_stall | 898 | 857 |
-| wlast | 188 | 193 |
-| ar_while_outstanding | 84 | 76 |
-| aw_while_outstanding | 212 | 214 |
+| ar_stall | 81 | 80 |
+| aw_stall | 149 | 156 |
+| w_stall | 908 | 855 |
+| wlast | 185 | 184 |
+| ar_while_outstanding | 94 | 90 |
+| aw_while_outstanding | 225 | 213 |
 
 Resets with bursts in flight are covered by `dma_reset_test`.
 
@@ -114,6 +122,8 @@ Resets with bursts in flight are covered by `dma_reset_test`.
 | M12 | START accepted with ENABLE=0 | reg | SYNC_LATCH read vs model (start latched) |
 | M13 | STATUS.BUSY never set | irq | BUSY check (D3) |
 | M14 | BREADY withheld | smoke | `a_bready_live` |
+| M15 | an error clears a DONE not yet read | error | STATUS read vs model (DONE and ERROR expected together) |
+| M16 | ERR_CODE nonzero out of reset | reg | STATUS read vs model (ERR_CODE 0 before any error, D5) |
 
 ## Progress log
 
@@ -139,6 +149,26 @@ Resets with bursts in flight are covered by `dma_reset_test`.
   - **New tests:** `dma_irq_test`, `dma_arb_test`, `dma_reset_test`; negative register accesses; error injection on any burst with recovery.
   - **New bug:** DMA-BUG-006.
   - **Mutants:** seven added. A first M11 (completion without the `wr_out_bursts` term) turned out to be equivalent, because completion also waits for the remaining length, which only reaches 0 on the last B. It was replaced by a zero-ERR_CODE mutant.
+- **2026-12-06: coverage merge hardened.** On the arbiter, `.dat` files left from an older
+  build were merged and overwrote live bins. Here `regress.sh` already deleted old `.dat`
+  files; `cov_merge.py` now also sums counts per bin and reports bins that arrive under
+  different source keys (key clashes). Re-merging the committed regression gave the same
+  bin counts as before and 0 clashes in every configuration (`results/coverage.txt`).
+- **2026-12-06: third iteration**, from the round-2 scorecard.
+  - **New bug, DMA-BUG-007:** WVALID is withheld until AWREADY (AXI §3.3). Found by reading the write FSM, confirmed with a legal memory that waits for WVALID before AWREADY: the transfer deadlocks. New requirement DMA-REQ-017, assertion `a_w_not_after_awready`, reproduction `dma_aw_w_dep_test`, waiver 007.
+  - **Assertions:** W beats are matched to AW bursts in either order (`a_wlast` on matching, `a_w_conserved` at the end); Intent/Failure/Cover comments on every property; usable without UVM (`DMA_SVA_STANDALONE`). Found and fixed on the way: variables declared with an initializer inside the static `always` block were initialized only once, which first hung the W matching loop.
+  - **Scoreboard:** under waiver 001 only the misaddressed bursts' bytes are excluded from the destination compare (counted); ERR_CODE must be 0 before a channel's first error; arbitration coverage from the observed service order. The per-byte exclusion is marked once per transfer, so the 1 MB check finishes.
+  - **Coverage:** `cg_reg_val` (LENGTH value classes, reserved CTRL bits, STATUS DONE/ERROR combinations, IRQ_STATUS pending counts); length bins split at the FIFO and at 1 MB; error outcome × position matrix with illegal bins; burst type and size with illegal bins.
+  - **Stimulus:** `dma_busy_latch_test` (registers rewritten while busy), `dma_max_len_test` (one 1 MB transfer); multi-channel rounds that start all channels with one `ch_sync_i` pulse; error test extended with DONE and ERROR set together and an error revealed by the next descriptor; sync driver merges concurrent pulses; APB driver re-checks reset before PENABLE.
+  - **Mutants M15, M16** added.
+- **2026-12-06: fourth iteration**, remaining round-2 findings (assertions, coverage, test plan).
+  - **White-box FIFO checks** (`dma_fifo_sva.sv`, bound to `dma_fifo` from `tb_top.sv`; RTL unchanged): no write while full, no read while empty, count within depth; covers for full and push+pop. DMA-BUG-005 is now reported at the FIFO, 89 dropped beats matching the 356 missing bytes the scoreboard reports. New `dma_fifo_fill_test` fills the FIFO to its depth (64) with no drop.
+  - **Assertion `a_ch_irq_pulse`:** each `ch_irq` bit is a one-cycle pulse (D10), with cover `c_ch_irq`.
+  - **Coverage:** `cg_burst` and the new `cg_axi_time` are sampled straight from monitor events with their own outstanding counters (address-handshake gap, read/write overlap, W stall, reads outstanding while writing); `cg_xfer` gains peak bursts in flight × result, and the latency bins are justified. A one-cycle address gap is unreachable on this engine (FSM passes through IDLE) and is an ignore bin with that reason.
+  - **Stimulus:** one-word read errors (error with a single burst in flight); unwritten memory now reads a pattern of the full address, so a destination never starts equal to its source.
+  - **Scoreboard:** every move of the round-robin reference (D13) is logged (`DMA_SB_REANCHOR`) and counted (`reanchored=`). A first version that failed a re-anchor without a preceding service-order report was wrong (the model's last grant also advances on zero-length and sync-path grants) and was removed before the evidence run.
+  - **Test plan:** D14 (packet mode with LENGTH_BYTES = 0), pass criteria for every P2 row, `min_transfers` on the known-bug tests, smoke subset, bin rationale.
+  - **Evidence:** 96/96 runs; 9 covergroups at 100% on both widths; 14/15 covers; 7/7 reproductions; 16/16 mutants rerun on the final code.
 
 ## Supplied inputs (expected in `../ref/`, not included)
 
