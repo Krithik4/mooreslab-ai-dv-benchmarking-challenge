@@ -48,6 +48,6 @@ This shows that the fix is correct, and that the waiver cannot hide a DUT that f
 
 **§17 waveforms vs the §6 FSM** (testplan D1, formal deviation FD-1). The MAS §17 waveforms show each frame's first data bit in the cycle right after a one-cycle start bit. The §6 FSM, and the RTL that follows it, ignore that cycle (state START).
 
-`srx_spec_as_drawn_test` drives both §17 examples exactly as drawn, with one high cycle between frames. The DUT matches the §6 reference model on every cycle. It receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every regression log records this. The testbench follows the §6 FSM.
+`srx_spec_as_drawn_test` drives both §17 examples exactly as drawn, with one high cycle between frames. The DUT matches the §6 reference model on every cycle. It receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every regression log records this, and the test fails (`SRX_D1_CHANGED`) if the bytes ever differ. The testbench follows the §6 FSM.
 
 **Latency** (testplan D9, formal deviation FD-2). §5.4, §9.2 and §12.2 give 10 cycles; §5.4 counts them as 1 + 8 + 1 + 1, which is 11. Under the §6 FSM, `done` comes 12 cycles after the start bit is sampled: START, 8 DATA, PARITY, STOP, then the registered `done`. `a_latency` checks 12 on every frame, and it holds in every run.

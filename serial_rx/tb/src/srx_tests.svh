@@ -213,13 +213,16 @@ class srx_reset_test extends srx_base_test;
   endfunction
   function string reqs(); return "009"; endfunction
   function int unsigned min_frames(); return 100; endfunction
+  int unsigned n_directed;   // reset releases from the directed part
   function void check_events();
     need("resets released (power-on reset excluded)", env.cov.n_reset, 60);
+    need("resets released by the random part (reset_pct)", env.cov.n_reset - n_directed, 5);
   endfunction
   task body();
     srx_reset_phase_seq p = srx_reset_phase_seq::type_id::create("p");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
     p.start(env.agent.sqr);
+    n_directed = env.cov.n_reset;
     s.n_frames = 100; s.reset_pct = 20; s.b2b_pct = 40; s.bad_parity_pct = 10; s.bad_stop_pct = 10;
     s.start(env.agent.sqr);
   endtask
@@ -295,6 +298,11 @@ class srx_random_test extends srx_base_test;
   endfunction
   function string reqs(); return "001-013"; endfunction
   function int unsigned min_frames(); return 150; endfunction
+  function void check_events();
+    need("bad-parity frames", env.sb.n_bad_parity_stops, 10);
+    need("completed WAIT_STOP exits", env.cov.n_wait, 10);
+    need("back-to-back done pairs", env.sb.n_done_period_min, 10);
+  endfunction
   task body();
     repeat (6) begin
       srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -313,6 +321,9 @@ class srx_parity_b2b_test extends srx_base_test;
     super.new(name, parent);
   endfunction
   function string reqs(); return "007"; endfunction
+  // MAS §6: the 0x11 frame is valid; on a fixed RTL the 0x4b frame is lost
+  // only if it starts in WAIT_STOP, so at least the first frame must arrive.
+  function int unsigned min_frames(); return 1; endfunction
   task body();
     srx_parity_b2b_seq s = srx_parity_b2b_seq::type_id::create("s");
     s.start(env.agent.sqr);

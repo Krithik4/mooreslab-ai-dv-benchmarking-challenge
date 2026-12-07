@@ -48,7 +48,11 @@ class srx_driver extends uvm_driver #(srx_bit_item);
 
   // Starvation counter: cycles the sequence did not supply an item (the
   // line idled high). Back-to-back stimulus relies on this staying low
-  // inside a sequence; reported so a timing change is visible.
+  // inside a sequence; reported so a timing change is visible. Expected
+  // value: 4 per run, the cycles of the test's final 50 ns drain (after the
+  // last item), so a larger count means a sequence stalled mid-stream.
+  // Idle cycles drive reset low: every sequence sends a multi-cycle reset as
+  // consecutive items, never across an idle cycle.
   function void report_phase(uvm_phase phase);
     `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d", n_idle_cycles), UVM_LOW)
   endfunction
@@ -59,10 +63,15 @@ class srx_monitor extends uvm_monitor;
   virtual srx_if vif;
   uvm_analysis_port #(srx_cycle_item) ap;
   longint unsigned n_cycles;
+  bit seen_reset;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
     ap = new("ap", this);
+  endfunction
+
+  function void report_phase(uvm_phase phase);
+    `uvm_info("SRX_MON", $sformatf("cycles_sampled=%0d", n_cycles), UVM_LOW)
   endfunction
 
   function void build_phase(uvm_phase phase);
@@ -83,6 +92,13 @@ class srx_monitor extends uvm_monitor;
       t.in       = vif.mon_cb.in;
       t.done     = vif.mon_cb.done;
       t.out_byte = vif.mon_cb.out_byte;
+      // 4-state simulators: an unknown output after reset is an error (the
+      // item fields are 2-state, so X would otherwise read as 0). Always 0
+      // under the 2-state Verilator flow (toolchain.md).
+      if (seen_reset && !vif.mon_cb.reset && $isunknown({vif.mon_cb.done, vif.mon_cb.out_byte}))
+        `uvm_error("SRX_MON_X", $sformatf("cyc=%0d unknown output: done=%b out_byte=%b",
+                                          t.cycle, vif.mon_cb.done, vif.mon_cb.out_byte))
+      if (vif.mon_cb.reset === 1'b1) seen_reset = 1;
       ap.write(t);
     end
   endtask
@@ -98,13 +114,21 @@ class srx_agent extends uvm_agent;
     super.new(name, parent);
   endfunction
 
+  // Active (default): sequencer, driver and monitor. Passive (uvm_config_db
+  // "is_active" = UVM_PASSIVE, e.g. when the receiver sits behind a real
+  // transmitter at system level): the monitor only, so the scoreboard and
+  // coverage still work on someone else's stimulus.
   function void build_phase(uvm_phase phase);
-    sqr = uvm_sequencer#(srx_bit_item)::type_id::create("sqr", this);
-    drv = srx_driver::type_id::create("drv", this);
+    super.build_phase(phase);
     mon = srx_monitor::type_id::create("mon", this);
+    if (get_is_active() == UVM_ACTIVE) begin
+      sqr = uvm_sequencer#(srx_bit_item)::type_id::create("sqr", this);
+      drv = srx_driver::type_id::create("drv", this);
+    end
   endfunction
 
   function void connect_phase(uvm_phase phase);
-    drv.seq_item_port.connect(sqr.seq_item_export);
+    if (get_is_active() == UVM_ACTIVE)
+      drv.seq_item_port.connect(sqr.seq_item_export);
   endfunction
 endclass

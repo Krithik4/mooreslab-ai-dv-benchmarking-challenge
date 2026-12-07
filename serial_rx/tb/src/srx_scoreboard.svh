@@ -145,6 +145,9 @@ class srx_scoreboard extends uvm_scoreboard;
     bug001_window = model.bad_parity_stop;
     n_bad_parity_stops += model.bad_parity_stop;
     if (t.reset) begin
+      // A reset ends the delivered byte's lifetime (the receiver restarts,
+      // §10.3), so the next out_byte value is not counted as a move.
+      have_byte = 0;
       n_resets++;
       checking = 1;
     end

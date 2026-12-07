@@ -34,7 +34,18 @@ if scripts/run_test.sh "$bdir" srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH; then
 else
   fails=$((fails + 1))
 fi
+# FD-4 characterization: under the MAS §7.1 reading (out_byte held between
+# done pulses) this RTL deviates; the strict check must keep failing while the
+# RTL shifts into out_byte. If it ever passes, FD-4 changed: investigate.
+runs=$((runs + 1))
+# (seed 1001: its own log, separate from the passing smoke runs)
+scripts/run_test.sh "$bdir" srx_smoke_test 1001 fail:SRX_SB_OUT_BYTE +srx_strict_out_byte || fails=$((fails + 1))
 # Sum the assertion-antecedent counters over the regression.
+# Every passing run must have printed its counter line (checker bound).
+ncov=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_SVA_COVER ')
+if [ "$ncov" -ne "${#logs[@]}" ]; then
+  echo "SVA_COVER: $ncov counter lines for ${#logs[@]} runs (assertion checker not bound in every run)"; fails=$((fails + 1))
+fi
 zero=$(cat "${logs[@]}" 2>/dev/null | grep -oE 'SRX_SVA_COVER .*' | awk '
   { for (i = 2; i <= NF; i++) { split($i, kv, "="); sum[kv[1]] += kv[2]; if (!(kv[1] in seen)) { seen[kv[1]] = 1; order[++n] = kv[1] } } }
   END { line = "SVA_COVER_TOTAL"; z = 0
@@ -43,5 +54,5 @@ zero=$(cat "${logs[@]}" 2>/dev/null | grep -oE 'SRX_SVA_COVER .*' | awk '
 if [ "${zero:-1}" -ne 0 ]; then
   echo "SVA_COVER: $zero assertion-antecedent counter(s) never hit in the regression"; fails=$((fails + 1))
 fi
-echo "REGRESSION: $runs runs (1 expected failure: SRX-BUG-001), $fails not as expected"
+echo "REGRESSION: $runs runs (2 expected failures: SRX-BUG-001, FD-4 strict out_byte), $fails not as expected"
 [ "$fails" -eq 0 ]
