@@ -1,0 +1,88 @@
+# Runs a design's evidence flow (tb/scripts/evidence.sh) on GitHub's runners
+# with the same toolchain as the local runs, and uploads docs/results and the
+# run logs as an artifact. Start it from the Actions tab (Run workflow), or
+# from a shell:  gh workflow run evidence.yml -f designs="serial_rx arbiter"
+name: evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      designs:
+        description: "Space-separated design folders"
+        default: "serial_rx arbiter"
+        required: true
+      steps:
+        description: "evidence.sh steps (empty = all: regress cov known-bug cfg-check plan sweep checkers)"
+        default: ""
+        required: false
+
+env:
+  # Same versions as the local runs (docs/results headers): oss-cad-suite
+  # 2026-09-14 (Verilator 5.053 devel v5.052-80-g0bad0faca) and the UVM
+  # package from the Verilator source tree at that commit.
+  OSS_CAD_DATE: "2026-09-14"
+  VERILATOR_REV: "0bad0fac"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          printf 'matrix=%s\n' "$(printf '%s\n' ${{ inputs.designs }} | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  evidence:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        design: ${{ fromJson(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache toolchain
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/oss-cad-suite
+            ~/tools/verilator-src/test_regress/t/uvm
+          key: tools-${{ env.OSS_CAD_DATE }}-${{ env.VERILATOR_REV }}
+
+      - name: Install oss-cad-suite and the UVM package
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          d=$(echo "$OSS_CAD_DATE" | tr -d -)
+          curl -fsSL "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${OSS_CAD_DATE}/oss-cad-suite-linux-x64-${d}.tgz" | tar -xz -C ~
+          git clone --filter=blob:none --no-checkout https://github.com/verilator/verilator.git ~/tools/verilator-src
+          cd ~/tools/verilator-src
+          git sparse-checkout set test_regress/t/uvm
+          git checkout "$VERILATOR_REV"
+
+      - name: Toolchain
+        run: |
+          ~/oss-cad-suite/bin/verilator --version
+          ls ~/tools/verilator-src/test_regress/t/uvm | head
+
+      - name: Evidence (${{ matrix.design }})
+        working-directory: ${{ matrix.design }}/tb
+        env:
+          JOBS: "4"
+        run: |
+          chmod +x scripts/*.sh
+          scripts/evidence.sh ${{ inputs.steps }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.design }}
+          path: |
+            ${{ matrix.design }}/docs/results
+            ${{ matrix.design }}/docs/testplan_*.csv
+            ${{ matrix.design }}/tb/build/**/*.log
+          if-no-files-found: warn
