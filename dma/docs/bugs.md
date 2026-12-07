@@ -77,7 +77,7 @@ check stays an error.
 | Test | `dma_aw_w_dep_test` without `+waive_DMA_BUG_007`. The memory model holds AWREADY low until it has seen WVALID (`aw_waits_for_w = 1`, legal per §3.3) and is otherwise ideal (READY 100%, WREADY before AW allowed); one 16-byte block transfer on channel 0. |
 | Expected | WVALID asserted with (or before) AWVALID; the memory then accepts both and the transfer completes with DONE. |
 | Actual | `a_w_not_after_awready: AWVALID has waited 16 cycles for AWREADY (AWADDR=10010f0c) with WVALID low` at 385 ns, then `ch 0: no completion within 200000 cycles` and `1 started transfers never completed`: AWVALID and the memory wait for each other forever. |
-| Effect | Hangs against any AXI subordinate (or interconnect) that waits for write data before accepting the address. With the testbench's default memory, which raises AWREADY independently, the transfer completes and only the dependency is visible (the regression waiver counts any 16-cycle AWREADY wait with WVALID low; 0 occurred in the regression). |
+| Effect | Hangs against any AXI subordinate (or interconnect) that waits for write data before accepting the address. With the testbench's default memory, which raises AWREADY independently, the transfer completes and only the dependency is visible (the regression waiver counts any 16-cycle AWREADY wait with WVALID low: 50 in the regression, all in `dma_fifo_fill_test`, whose memory holds AWREADY at 1%). |
 | Fix | Offer WVALID as soon as the burst's first beat is in the FIFO, independent of the AW handshake (track AW and W acceptance separately), or issue AW and W in the same state. |
 
 ## Checked and not reported

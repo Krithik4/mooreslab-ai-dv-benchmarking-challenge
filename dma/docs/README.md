@@ -79,7 +79,7 @@ Checked over the 96 regression runs:
   | DMA-BUG-002 | 174 |
   | DMA-BUG-003 | 6 |
   | DMA-BUG-006 | 152 |
-  | DMA-BUG-007 | 0 (the regression memory raises AWREADY independently of WVALID) |
+  | DMA-BUG-007 | 50, all in `dma_fifo_fill_test` (7/10/8 per seed in each configuration): that test holds AWREADY at 1% to fill the FIFO, so AWVALID waits 16 cycles with WVALID low, which is the defect's signature. The memory still raises AWREADY independently of WVALID, so the transfers complete |
 
   Unwaived mismatches: 0.
 
