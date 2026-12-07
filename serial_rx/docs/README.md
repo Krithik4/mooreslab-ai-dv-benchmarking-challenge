@@ -47,23 +47,23 @@ All results come from one `make evidence` run on the final code. Its captured ou
 
 | Check | Result |
 | --- | --- |
-| Regression (13 tests × seeds 1, 7, 42, waiver on) | **39 runs passed**, each with its minimum frames and target events; 75,015 cycles compared, 3,370 frames received, 0 mismatches |
+| Regression (13 tests × seeds 1, 7, 42, waiver on) | **39 runs passed**, each with its minimum frames and target events; 75,663 cycles compared, 3,391 frames received, 0 mismatches |
 | Assertion antecedents over the regression | every counter non-zero (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
 | Seed sweep (13 tests × 5 fresh seeds) | **65 runs passed** (seeds in `seed_sweep.txt`), plus the two tracked expected failures |
 | Tracked expected failures | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44, and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4: the §7.1 reading, run in every regression) |
 | Known defect (`make known-bug`) | Fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires (required) |
-| Latency (`a_latency`, 12 cycles, D9) | Held on every frame: `latency_ok` equals the assertion's done count in all 39 runs (3,370 frames, the same count as the scoreboard's) |
+| Latency (`a_latency`, 12 cycles, D9) | Held on every frame: `latency_ok` equals the assertion's done count in all 39 runs (3,391 frames, the same count as the scoreboard's) |
 | Throughput (`a_done_spacing`, 12 cycles, D10) | No two done pulses closer than 12 cycles; back-to-back frames reached exactly 12 in 1,269 cases (`done_period_min`), 199 per seed in `srx_back_to_back_test` |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | Received `a5 a5 b1` for the labels `4b 62 / 4b` on every seed (checked, not only logged); DUT and §6 model agree on every cycle |
-| `out_byte` between done pulses (D2, FD-4) | Characterized: it moved away from the last delivered byte in 36,858 cycles over the regression (the RTL's `out_byte` is the shift register; the clear at a reset is not counted). Not an error under D2; an error with `+srx_strict_out_byte`, shown by the tracked run above |
+| `out_byte` between done pulses (D2, FD-4) | Characterized: it moved away from the last delivered byte in 36,987 cycles over the regression (the RTL's `out_byte` is the shift register; the clear at a reset is not counted). Not an error under D2; an error with `+srx_strict_out_byte`, shown by the tracked run above |
 | Checker efficacy | **9/9 mutants detected by the intended checker**; the scoreboard also fired on **9/9** |
 | SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver |
-| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 618/618, `cg_wait` 17/17, `cg_reset` 62/62, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged) |
+| Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 636/636, `cg_wait` 17/17, `cg_reset` 84/84, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged). The seed sweep's 65 runs, merged separately, also reach 100% |
 | Illegal bins | 2 defined (`cg_cycle`), 0 hit |
 | Cover properties | **16/16 hit** |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
-Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=342, latency_ok=342, done_period_min=135, start=479, data_continue=3319, stop_valid=342, stop_missing=61, bad_parity=63, wait_exit=61, wait_hold=157, reset=53, reset_in_frame=14. In `srx_reset_test` seed 1, reset=202 (reset cycles) and reset_in_frame=62.
+Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=342, latency_ok=342, done_period_min=135, start=479, data_continue=3319, stop_valid=342, stop_missing=61, bad_parity=63, wait_exit=61, wait_hold=157, reset=53, reset_in_frame=14. In `srx_reset_test` seed 1, reset=218 (reset cycles) and reset_in_frame=69.
 
 SRX-BUG-001 signature windows in the scoreboard (D7), per seed 1 / 7 / 42:
 
@@ -147,4 +147,5 @@ conflicts are formal deviations FD-1..6, open for the specification owner. Other
   - Coverage: `cg_frame.cp_done` keeps no illegal bins (they repeated `cg_cycle` and the scoreboard, and stopped mutant runs before the scoreboard reported); `cp_out_byte` (bytes delivered); reset phase × length and line during reset; the stop-error hazard split into stop and both errors; the RTL-path shadow moved into a waiver-only helper class; every bin edge and cross explained.
   - Tests: target-event minimums (`SRX_TEST_EVENTS`), the D1 bytes checked (`SRX_D1_CHANGED`), tighter thresholds, missing requirement tags added; resets of 1, 2 and 4 cycles in every phase.
   - Regression: fails if any assertion antecedent total is 0, if any passing run lacks its assertion counter line (checker not bound), or if the known-bug run lacks `a_stop_bad_parity`; a second tracked run enforces the §7.1 `out_byte` reading and must fail (FD-4); `make sweep` on fresh seeds; plan check captured in `results/plan_check.txt`.
+  - Coverage: inside an SRX-BUG-001 blind window the framer now samples everything the line alone decides and skips only `done`-dependent bins, so all 24 designed hazards per `srx_invalid_b2b_test` run are counted (was 11; minimum raised to 24); gap bins tied to the 12-cycle frame (0, 1, 2–5, 6–11, 12+); new `cp_phase_during` (reset phase × line during reset, 22 reachable pairs) and `cp_hazard_outcome` (the frame after a stop error × its outcome); two reset cuts added to `srx_reset_test` to reach them.
   - Agent: passive mode (monitor only, `is_active`); the monitor reports unknown outputs after reset (`SRX_MON_X`, 4-state simulators) and its sampled-cycle count. Tests: `srx_random_test` and `srx_reset_test` gained target-event minimums; the scoreboard no longer counts the reset clear of `out_byte` as a move.

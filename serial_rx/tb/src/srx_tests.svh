@@ -243,7 +243,7 @@ class srx_invalid_b2b_test extends srx_base_test;
   function int unsigned min_frames(); return 8; endfunction
   function void check_events();
     need("SRX-BUG-001 signatures (start bit right after a bad-parity frame)", env.sb.n_bug001_windows, 8);
-    need("start bits right after an invalid frame", env.cov.n_hazard, 8);
+    need("start bits right after an invalid frame", env.cov.n_hazard, 24);
   endfunction
   task body();
     srx_invalid_b2b_seq s = srx_invalid_b2b_seq::type_id::create("s");

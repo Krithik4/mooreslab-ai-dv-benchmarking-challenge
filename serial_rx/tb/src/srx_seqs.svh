@@ -248,8 +248,10 @@ class srx_reset_phase_seq extends srx_base_seq;
   task body();
     // A: bit offsets (0 = start bit) into a frame whose stop bit is missing
     // for 3 cycles: IDLE (start bit), START, DATA (first, middle), PARITY,
-    // STOP with the line low, WAIT_STOP.
-    int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13};
+    // STOP with the line low, WAIT_STOP with the line still low (13), and
+    // WAIT_STOP as the line returns high (14: the reset's first cycle carries
+    // that high bit, so a reset in WAIT_STOP is also seen with a high line).
+    int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13, 14};
     // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
     int b_offsets[] = '{11, 12};
     // Each phase, each length, released twice: into an idle line (reset
@@ -269,6 +271,12 @@ class srx_reset_phase_seq extends srx_base_seq;
           frame(8'h5a ^ 8'(k));
         end
       end
+    // A reset followed by an idle line longer than a frame (14 cycles, the
+    // frame is 12) before the first frame: the first frame after reset at
+    // the longest gap class (cg_frame.x_prev_gap none x frame_gap).
+    cut(8'h3c, 0, 5, 2, 1'b1);
+    idle(14);
+    frame(8'h69);
     // 4-cycle resets in DATA with the line toggling during them: alternating,
     // then random.
     cut(8'h0f, 0, 5, 0, 1'b1);
