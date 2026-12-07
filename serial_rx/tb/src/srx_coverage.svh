@@ -4,8 +4,16 @@
 // framer that follows the MAS §6 FSM (it does not use the reference model or
 // any DUT signal). Frame validity is judged by the framer from the line
 // (parity over data + parity bit, stop bit); `done` is taken from the pins.
-// Each covergroup prints "FCOV <cg> samples=<n> pct=<p>" in report_phase, so
-// a covergroup that was never sampled is visible (samples=0).
+// Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
+//   cg_cycle   per cycle: done in/outside its slot (illegal bins)   SRX-REQ-004
+//   cg_frame   per frame: data, outcome, gaps, start slot, done     SRX-REQ-001..008, 010
+//   cg_out     per delivered byte: each out_byte bit at 0 and 1     SRX-REQ-003, 004
+//   cg_wait    per WAIT_STOP exit: length x cause                   SRX-REQ-006, 007, 011
+//   cg_reset   per reset: phase (data position, wait cause),        SRX-REQ-009
+//              length, line during and at release
+//   cg_hazard  a start bit right after an invalid frame             SRX-REQ-006, 007 (D6)
+// Each covergroup prints "FCOV <path>.<cg> samples=<n> pct=<p>" in
+// report_phase, so a covergroup that was never sampled is visible (samples=0).
 //
 // Coverage measures; the scoreboard and the assertions judge. The one
 // coverage-side check is cg_cycle.cp_done_slot (done outside its slot, or
@@ -100,6 +108,8 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   bit           pending_outcome;  // frame just ended: sample with next cycle's done
   // Reset bookkeeping.
   srx_phase_e   reset_phase;
+  int unsigned  reset_nbits;
+  srx_outcome_e reset_wcause = OUT_NONE;
   int unsigned  reset_len;
   bit           in_reset;
   bit           reset_saw0, reset_saw1;   // line values seen during this reset
@@ -222,16 +232,21 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   endgroup
 
   // SRX-REQ-003/004: the result side, kept apart from the stimulus-side
-  // cg_frame so its 256 value bins do not dilute cg_frame's percentage. Every
-  // byte value the DUT delivered on out_byte with done; bins: all 256, so
-  // each out_byte bit was seen at 0 and at 1 on a done cycle, plus the bit
-  // position classes (each single-bit byte), which locate a stuck or swapped
-  // output bit. Sampled only when done was observed for a valid frame,
-  // outside an SRX-BUG-001 blind window.
+  // cg_frame (whose cp_data already covers all 256 byte values sent). This
+  // group records only occurrence on the output pins: each out_byte bit seen
+  // at 0 and at 1 on a done cycle (a stuck output bit leaves a hole), plus
+  // the single-bit bytes, which locate a swapped output bit. Correctness of
+  // the byte is the scoreboard's and a_done_byte's job. Sampled only when
+  // done was observed for a valid frame, outside an SRX-BUG-001 blind window.
   covergroup cg_out with function sample(bit [7:0] s_out_byte);
-    cp_out_byte : coverpoint s_out_byte {
-      bins values[] = {[0:255]};
-    }
+    cp_bit0 : coverpoint s_out_byte[0] { bins zero = {0}; bins one = {1}; }
+    cp_bit1 : coverpoint s_out_byte[1] { bins zero = {0}; bins one = {1}; }
+    cp_bit2 : coverpoint s_out_byte[2] { bins zero = {0}; bins one = {1}; }
+    cp_bit3 : coverpoint s_out_byte[3] { bins zero = {0}; bins one = {1}; }
+    cp_bit4 : coverpoint s_out_byte[4] { bins zero = {0}; bins one = {1}; }
+    cp_bit5 : coverpoint s_out_byte[5] { bins zero = {0}; bins one = {1}; }
+    cp_bit6 : coverpoint s_out_byte[6] { bins zero = {0}; bins one = {1}; }
+    cp_bit7 : coverpoint s_out_byte[7] { bins zero = {0}; bins one = {1}; }
     cp_one_hot : coverpoint s_out_byte {
       bins bit0 = {8'h01}; bins bit1 = {8'h02}; bins bit2 = {8'h04}; bins bit3 = {8'h08};
       bins bit4 = {8'h10}; bins bit5 = {8'h20}; bins bit6 = {8'h40}; bins bit7 = {8'h80};
@@ -276,7 +291,8 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   // cycle after it. Sampled at reset release, so a reset is counted once,
   // with its length. The power-on reset is not sampled (no phase to hit).
   covergroup cg_reset with function sample(srx_phase_e s_phase, int unsigned s_len, bit s_line,
-                                           srx_reset_line_e s_during);
+                                           srx_reset_line_e s_during, int unsigned s_nbits,
+                                           srx_outcome_e s_wcause);
     cp_phase : coverpoint s_phase {
       bins idle      = {P_IDLE};
       bins done      = {P_DONE};
@@ -286,6 +302,20 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
       bins stop_high = {P_STOP_HIGH};
       bins stop_low  = {P_STOP_LOW};
       bins wait_stop = {P_WAIT};
+    }
+    // SRX-REQ-009: a reset in DATA at the first data bit, in the middle, and
+    // at the last one (the shift register empty, partly and fully loaded).
+    cp_data_pos : coverpoint s_nbits iff (s_phase == P_DATA) {
+      bins first = {0};
+      bins mid   = {[1:6]};
+      bins last  = {7};
+    }
+    // SRX-REQ-009 with 006/007: a reset in WAIT_STOP after each kind of
+    // invalid frame (parity error, stop error, both).
+    cp_wait_cause : coverpoint s_wcause iff (s_phase == P_WAIT) {
+      bins parity_err = {OUT_PARITY_ERR};
+      bins stop_err   = {OUT_STOP_ERR};
+      bins both_err   = {OUT_BOTH_ERR};
     }
     cp_len : coverpoint s_len {
       bins one   = {1};
@@ -412,6 +442,8 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
       end
       if (!in_reset) begin
         reset_phase = phase_of(t.in);
+        reset_nbits  = f_nbits;       // data bits already shifted (P_DATA)
+        reset_wcause = wait_cause;    // why the framer waits (P_WAIT)
         reset_len = 0;
         reset_saw0 = 0; reset_saw1 = 0;
       end
@@ -426,7 +458,8 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     if (in_reset) begin
       if (f_valid) begin
         cg_reset.sample(reset_phase, reset_len, t.in,
-                        (reset_saw0 && reset_saw1) ? RL_TOGGLED : reset_saw1 ? RL_STEADY_HIGH : RL_STEADY_LOW);
+                        (reset_saw0 && reset_saw1) ? RL_TOGGLED : reset_saw1 ? RL_STEADY_HIGH : RL_STEADY_LOW,
+                        reset_nbits, reset_wcause);
         n_reset++;
       end
       f_valid = 1;
@@ -523,20 +556,21 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
 
   function void report_phase(uvm_phase phase);
     real c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out;
+    string p = get_full_name();
     c_cycle  = cg_cycle.get_inst_coverage();
     c_frame  = cg_frame.get_inst_coverage();
     c_out    = cg_out.get_inst_coverage();
     c_wait   = cg_wait.get_inst_coverage();
     c_reset  = cg_reset.get_inst_coverage();
     c_hazard = cg_hazard.get_inst_coverage();
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_cycle samples=%0d pct=%0.1f", n_cycle, c_cycle), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_frame samples=%0d pct=%0.1f", n_frame, c_frame), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_out samples=%0d pct=%0.1f", n_out, c_out), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_wait samples=%0d pct=%0.1f", n_wait, c_wait), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_reset samples=%0d pct=%0.1f", n_reset, c_reset), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV cg_hazard samples=%0d pct=%0.1f", n_hazard, c_hazard), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, c_cycle), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_frame samples=%0d pct=%0.1f", p, n_frame, c_frame), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_out samples=%0d pct=%0.1f", p, n_out, c_out), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_wait samples=%0d pct=%0.1f", p, n_wait, c_wait), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_hazard samples=%0d pct=%0.1f", p, n_hazard, c_hazard), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("blind_windows=%0d (SRX-BUG-001 signature, waiver on)", n_blind), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_wait=%0.1f%% cg_reset=%0.1f%% cg_hazard=%0.1f%%",
-              c_frame, c_wait, c_reset, c_hazard), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_wait=%0.1f%% cg_reset=%0.1f%% cg_hazard=%0.1f%% cg_cycle=%0.1f%% cg_out=%0.1f%%",
+              c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out), UVM_NONE)
   endfunction
 endclass

@@ -162,7 +162,10 @@ class srx_scoreboard extends uvm_scoreboard;
         end
       end
       if (t.done) begin
-        delivered = t.out_byte;
+        // The predicted byte, not the DUT's: a wrong done byte is reported
+        // once above and cannot become the reference for the held check.
+        // (After a waived SRX-BUG-001 cycle the model holds the RTL-path state.)
+        delivered = model.exp_byte;
         if (n_done != 0 && t.cycle - last_done_cycle == 12) n_done_period_min++;
         if (strict_latency && t.cycle - start_cycle != 10)
           `uvm_error("SRX_SB_LATENCY",

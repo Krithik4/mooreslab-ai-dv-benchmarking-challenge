@@ -234,10 +234,11 @@ class srx_reset_phase_seq extends srx_base_seq;
   // `len` cycles. The first reset cycle carries the frame's own bit there
   // (so a reset in STOP sees the stop bit's value: STOP high or low); the
   // remaining cycles carry `line`.
-  task cut(bit [7:0] data, int unsigned stop_low, int unsigned offset, int unsigned len, bit line);
+  task cut(bit [7:0] data, int unsigned stop_low, int unsigned offset, int unsigned len, bit line,
+           bit bad_parity = 0);
     srx_frame f = srx_frame::type_id::create("f");
     bit q[$];
-    f.data = data; f.bad_parity = 0; f.stop_low = stop_low; f.start_slot = 0; f.idle_after = 2;
+    f.data = data; f.bad_parity = bad_parity; f.stop_low = stop_low; f.start_slot = 0; f.idle_after = 2;
     f.to_bits(q);
     for (int i = 0; i < offset; i++) send_bit(q[i]);
     if (len > 0) begin
@@ -251,7 +252,8 @@ class srx_reset_phase_seq extends srx_base_seq;
     // STOP with the line low, WAIT_STOP with the line still low (13), and
     // WAIT_STOP as the line returns high (14: the reset's first cycle carries
     // that high bit, so a reset in WAIT_STOP is also seen with a high line).
-    int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13, 14};
+    // DATA is cut at its first (2), a middle (6) and its last (9) data bit.
+    int a_offsets[] = '{0, 1, 2, 6, 9, 10, 11, 13, 14};
     // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
     int b_offsets[] = '{11, 12};
     // Each phase, each length, released twice: into an idle line (reset
@@ -271,6 +273,16 @@ class srx_reset_phase_seq extends srx_base_seq;
           frame(8'h5a ^ 8'(k));
         end
       end
+    // Resets in WAIT_STOP after the other two invalid-frame kinds
+    // (cg_reset.cp_wait_cause; the loop above covers the stop error): a
+    // parity error with a good stop bit (offset 12, the first line-high
+    // cycle after it) and a parity error with a missing stop bit (13).
+    cut(8'h3c, 0, 12, 2, 1'b1, 1'b1);
+    idle(2);
+    frame(8'hc3);
+    cut(8'h3c, 3, 13, 2, 1'b1, 1'b1);
+    idle(2);
+    frame(8'h96);
     // A reset followed by an idle line longer than a frame (14 cycles, the
     // frame is 12) before the first frame: the first frame after reset at
     // the longest gap class (cg_frame.x_prev_gap none x frame_gap).

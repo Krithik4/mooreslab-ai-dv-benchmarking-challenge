@@ -36,15 +36,35 @@ class srx_driver extends uvm_driver #(srx_bit_item);
         vif.drv_cb.reset <= 1'b0;
         vif.drv_cb.in    <= 1'b1;
         n_idle_cycles++;
+        // A sequence that stalls inside a frame gets a forced high bit in
+        // the middle of it, which silently changes the frame it meant to send.
+        if (fpos inside {[1:10]}) begin
+          n_mid_frame_fills++;
+          `uvm_warning("SRX_DRV_IDLE_FILL",
+            $sformatf("no item ready at bit %0d of a frame: the line was driven idle high (sequence stalled mid-frame)", fpos))
+        end
+        track(1'b0, 1'b1);
       end else begin
         vif.drv_cb.reset <= req.reset;
         vif.drv_cb.in    <= req.in;
+        track(req.reset, req.in);
         seq_item_port.item_done();
       end
     end
   endtask
 
   longint unsigned n_idle_cycles;   // cycles driven idle because no item was pending
+  longint unsigned n_mid_frame_fills;   // of those, inside a frame (warned)
+  // Position in the frame being driven: 0 between frames, 1 after the start
+  // bit, ... 10 after the parity bit, 11 at the stop bit (stays 11 while
+  // the stop bit is held low). Only used for the mid-frame warning.
+  int unsigned fpos;
+  function void track(bit rst, bit in);
+    if (rst)            fpos = 0;
+    else if (fpos == 0) fpos = in ? 0 : 1;
+    else if (fpos < 11) fpos++;
+    else                fpos = in ? 0 : 11;
+  endfunction
 
   // Starvation counter: cycles the sequence did not supply an item (the
   // line idled high). Back-to-back stimulus relies on this staying low
@@ -54,7 +74,7 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   // Idle cycles drive reset low: every sequence sends a multi-cycle reset as
   // consecutive items, never across an idle cycle.
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d", n_idle_cycles), UVM_LOW)
+    `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d mid_frame=%0d", n_idle_cycles, n_mid_frame_fills), UVM_LOW)
   endfunction
 endclass
 
@@ -117,7 +137,11 @@ class srx_agent extends uvm_agent;
   // Active (default): sequencer, driver and monitor. Passive (uvm_config_db
   // "is_active" = UVM_PASSIVE, e.g. when the receiver sits behind a real
   // transmitter at system level): the monitor only, so the scoreboard and
-  // coverage still work on someone else's stimulus.
+  // coverage still work on someone else's stimulus. In passive mode nothing
+  // here drives `in` or `reset`: an external driver must drive both from
+  // time 0 (and apply a reset first), or the scoreboard never starts
+  // checking (it waits for the first reset) and the run ends with too few
+  // checked frames.
   function void build_phase(uvm_phase phase);
     super.build_phase(phase);
     mon = srx_monitor::type_id::create("mon", this);
