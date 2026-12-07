@@ -87,7 +87,9 @@ class fab_init_driver extends uvm_driver #(fab_txn);
           w_cur = null; w_beat = 0;
         end
       end
-      if (w_cur == null && wq.size() && (wq[0].w_first || wq[0].drv_aw_done)) w_cur = wq[0];
+      // W starts with its AW (AWVALID driven), after the AW handshake, or
+      // before the AW for w_first bursts (A3.3.1: no W-to-AW dependency).
+      if (w_cur == null && wq.size() && (wq[0].w_first || wq[0].drv_aw_done || aw_cur == wq[0])) w_cur = wq[0];
       // A gap is decided only between beats (never while a beat waits for READY).
       w_gap = !holding && (w_cur != null) && fab_chance(w_cur.w_gap_pct);
       #1ns;
@@ -213,6 +215,7 @@ class fab_mem_responder extends uvm_component;
   fab_mem      mem;
   int unsigned ready_pct = 80, r_gap_pct = 15, b_delay_max = 3;
   int unsigned reorder_pct = 30, interleave_pct = 20;
+  int unsigned beat_err_pct = 0;     // per-beat random SLVERR/DECERR on non-exclusive accesses
   bit          early_w = 1;
   fab_rsp_req  wq[$], rq[$], bq[$];
   fab_rsp_req  r_cur, b_cur;
@@ -302,6 +305,7 @@ class fab_mem_responder extends uvm_component;
       logic [ADDR_W-1:0] a = fab_burst::beat_addr(q.addr, q.size, q.len, q.burst, q.beat);
       logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
       logic [1:0] r = mem.region_resp(a, q.size);
+      if (r == 2'b00 && !q.lock && fab_chance(beat_err_pct)) r = fab_chance(50) ? 2'b10 : 2'b11;   // not written
       q.resp = fab_worse(q.resp, r);
       if (r == 2'b00 && (!q.lock || q.excl_ok))
         for (int j = 0; j < MAX_SB; j++) if (s[j]) mem.m[base + j] = d[j*8 +: 8];
@@ -382,13 +386,16 @@ class fab_mem_responder extends uvm_component;
     logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
     logic [1:0] r = mem.region_resp(a, r_cur.size);
     logic [MAX_DW-1:0] d;
+    // Per-beat target error (beat_err_pct): a burst can mix OKAY and error
+    // beats (AXI A3.4.4 allows a different RRESP on every beat).
+    if (r == 2'b00 && !r_cur.lock && fab_chance(beat_err_pct)) r = fab_chance(50) ? 2'b10 : 2'b11;
     for (int j = 0; j < MAX_SB; j++) d[j*8 +: 8] = (r == 2'b00) ? mem.rd(base + j) : 8'h00;
     if (r == 2'b00 && r_cur.lock) r = 2'b01;
     vif.rid = r_cur.id; vif.rdata = d; vif.rresp = r; vif.rlast = (r_cur.beat == r_cur.len);
   endfunction
 
   task r_channel();
-    bit presenting = 0;
+    bit presenting = 0, fresh = 0;
     forever begin
       @(vif.mon_cb);
       if (vif.rst) begin presenting = 0; continue; end
@@ -407,16 +414,19 @@ class fab_mem_responder extends uvm_component;
           if (k >= 0 && rq[k] != prev) begin r_cur = rq[k]; n_interleaved++; end
         end
       end
+      fresh = 0;
       if (!presenting) begin
         if (r_cur == null) begin
           int k = pick(rq, 0);
           if (k >= 0) r_cur = rq[k];
         end
-        if (r_cur != null && !fab_chance(r_gap_pct)) presenting = 1;
+        if (r_cur != null && !fab_chance(r_gap_pct)) begin presenting = 1; fresh = 1; end
       end
       #1ns;
       if (vif.rst) begin presenting = 0; continue; end
-      if (presenting) present_r();
+      // The beat's payload is computed once, when it is first presented, and
+      // held unchanged until RREADY (A3.2.1), even if memory changes meanwhile.
+      if (presenting && fresh) present_r();
       vif.rvalid = presenting;
       if (!presenting) vif.rlast = 0;
     end
@@ -455,8 +465,13 @@ class fab_monitor extends uvm_monitor;
   logic [MAX_DW-1:0] early_d[$];
   logic [MAX_SB-1:0] early_s[$];
   bit                early_l[$];
+  longint unsigned   early_c[$];          // cycle of each early W beat
+  int unsigned       early_stall;         // W stall cycles before the AW of that data was seen
   fab_txn            r_open;              // read whose burst has started and not ended
   int unsigned       aw_wait, ar_wait;
+  longint unsigned   last_aw_cyc, last_ar_cyc;  // previous request handshakes (timing coverage)
+  bit                have_aw, have_ar;
+  logic [1:0]        prev_aw_burst, prev_ar_burst;
   int unsigned       aw_outst0, ar_outst0;   // outstanding when the waiting VALID rose
 
   function new(string name, uvm_component parent);
@@ -492,15 +507,32 @@ class fab_monitor extends uvm_monitor;
       t.prot = vif.mon_cb.awprot; t.qos = vif.mon_cb.awqos; t.req_wait = aw_wait;
       t.outst_at_req = wdata_q.size() + wresp_q.size();
       t.outst_at_valid = (aw_wait == 0) ? t.outst_at_req : aw_outst0;
-      foreach (wdata_q[i]) if (wdata_q[i].id == t.id) t.same_id_at_req++;
-      foreach (wresp_q[i]) if (wresp_q[i].id == t.id) t.same_id_at_req++;
+      foreach (wdata_q[i]) if (wdata_q[i].id == t.id) begin
+        t.same_id_at_req++;
+        if (win_of(wdata_q[i].addr) != win_of(t.addr)) t.same_id_other_win++;
+      end
+      foreach (wresp_q[i]) if (wresp_q[i].id == t.id) begin
+        t.same_id_at_req++;
+        if (win_of(wresp_q[i].addr) != win_of(t.addr)) t.same_id_other_win++;
+      end
+      t.other_outst = rd_q.size();
+      t.has_prev = have_aw; t.prev_burst = prev_aw_burst;
+      t.req_gap = have_aw ? int'(cyc - last_aw_cyc) : 0;
+      have_aw = 1; last_aw_cyc = cyc; prev_aw_burst = t.burst;
     end else begin
       t.id = vif.mon_cb.arid; t.addr = vif.mon_cb.araddr; t.len = vif.mon_cb.arlen; t.size = vif.mon_cb.arsize;
       t.burst = vif.mon_cb.arburst; t.lock = vif.mon_cb.arlock; t.cache = vif.mon_cb.arcache;
       t.prot = vif.mon_cb.arprot; t.qos = vif.mon_cb.arqos; t.req_wait = ar_wait;
       t.outst_at_req = rd_q.size();
       t.outst_at_valid = (ar_wait == 0) ? t.outst_at_req : ar_outst0;
-      foreach (rd_q[i]) if (rd_q[i].id == t.id) t.same_id_at_req++;
+      foreach (rd_q[i]) if (rd_q[i].id == t.id) begin
+        t.same_id_at_req++;
+        if (win_of(rd_q[i].addr) != win_of(t.addr)) t.same_id_other_win++;
+      end
+      t.other_outst = wdata_q.size() + wresp_q.size();
+      t.has_prev = have_ar; t.prev_burst = prev_ar_burst;
+      t.req_gap = have_ar ? int'(cyc - last_ar_cyc) : 0;
+      have_ar = 1; last_ar_cyc = cyc; prev_ar_burst = t.burst;
     end
     return t;
   endfunction
@@ -517,10 +549,10 @@ class fab_monitor extends uvm_monitor;
   function void drop_all();
     fab_txn all[$];
     all = {wdata_q, wresp_q, rd_q};
-    foreach (all[i]) begin all[i].dropped = 1; n_dropped++; drop_ap.write(all[i]); end
+    foreach (all[i]) begin all[i].dropped = 1; all[i].t_done = cyc; n_dropped++; drop_ap.write(all[i]); end
     wdata_q.delete(); wresp_q.delete(); rd_q.delete();
-    early_d.delete(); early_s.delete(); early_l.delete();
-    r_open = null; aw_wait = 0; ar_wait = 0;
+    early_d.delete(); early_s.delete(); early_l.delete(); early_c.delete(); early_stall = 0;
+    r_open = null; aw_wait = 0; ar_wait = 0; have_aw = 0; have_ar = 0;
   endfunction
 
   task run_phase(uvm_phase phase);
@@ -548,6 +580,7 @@ class fab_monitor extends uvm_monitor;
       if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
         fab_txn t = capture(1);
         if (wdata_q.size() == 0 && early_d.size() != 0) t.w_before_aw = 1;
+        if (wdata_q.size() == 0) begin t.data_stall += early_stall; early_stall = 0; end
         wdata_q.push_back(t);
         req_ap.write(t);
         aw_wait = 0;
@@ -558,9 +591,15 @@ class fab_monitor extends uvm_monitor;
       // Write data, attached in order to the oldest write still missing data.
       if (vif.mon_cb.wvalid && vif.mon_cb.wready) begin
         early_d.push_back(vif.mon_cb.wdata); early_s.push_back(vif.mon_cb.wstrb); early_l.push_back(vif.mon_cb.wlast);
+        early_c.push_back(cyc);
+      end else if (vif.mon_cb.wvalid) begin
+        if (wdata_q.size()) wdata_q[0].data_stall++; else early_stall++;
       end
       while (early_d.size() && wdata_q.size()) begin
         fab_txn t = wdata_q[0];
+        longint unsigned c = early_c.pop_front();
+        if (t.data.size() && c - t.last_beat_cyc > t.beat_gap_max) t.beat_gap_max = int'(c - t.last_beat_cyc);
+        t.last_beat_cyc = c;
         t.data.push_back(early_d.pop_front()); t.strb.push_back(early_s.pop_front());
         if (early_l.pop_front() != (t.data.size() == t.beats())) t.last_ok = 0;
         if (t.data.size() == t.beats()) begin
@@ -569,7 +608,12 @@ class fab_monitor extends uvm_monitor;
           else wresp_q.push_back(t);
         end
       end
-      // Write response.
+      // Write response; a B waiting for BREADY counts against its write.
+      if (vif.mon_cb.bvalid && !vif.mon_cb.bready) begin
+        bit found = 0;
+        foreach (wresp_q[i]) if (!found && wresp_q[i].id == vif.mon_cb.bid) begin wresp_q[i].resp_stall++; found = 1; end
+        foreach (wdata_q[i]) if (!found && wdata_q[i].id == vif.mon_cb.bid) begin wdata_q[i].resp_stall++; found = 1; end
+      end
       if (vif.mon_cb.bvalid && vif.mon_cb.bready) begin
         int k = -1;
         foreach (wresp_q[i]) if (wresp_q[i].id == vif.mon_cb.bid) begin k = i; break; end
@@ -599,7 +643,11 @@ class fab_monitor extends uvm_monitor;
         if (ar_wait == 0) ar_outst0 = rd_q.size();
         ar_wait++;
       end
-      // Read data.
+      // Read data; an R beat waiting for RREADY counts against its read.
+      if (vif.mon_cb.rvalid && !vif.mon_cb.rready) begin
+        bit found = 0;
+        foreach (rd_q[i]) if (!found && rd_q[i].id == vif.mon_cb.rid) begin rd_q[i].data_stall++; found = 1; end
+      end
       if (vif.mon_cb.rvalid && vif.mon_cb.rready) begin
         int k = -1;
         foreach (rd_q[i]) if (rd_q[i].id == vif.mon_cb.rid) begin k = i; break; end
@@ -607,6 +655,8 @@ class fab_monitor extends uvm_monitor;
         else begin
           fab_txn t = rd_q[k];
           if (r_open != null && r_open != t) begin r_open.interleaved = 1; t.interleaved = 1; end
+          if (t.data.size() && cyc - t.last_beat_cyc > t.beat_gap_max) t.beat_gap_max = int'(cyc - t.last_beat_cyc);
+          t.last_beat_cyc = cyc;
           t.data.push_back(vif.mon_cb.rdata); t.resp.push_back(vif.mon_cb.rresp);
           if (vif.mon_cb.rlast != (t.data.size() == t.beats())) t.last_ok = 0;
           if (vif.mon_cb.rlast || t.data.size() == t.beats()) begin

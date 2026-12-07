@@ -89,6 +89,7 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
   bit [2:0]    burst_mask   = 3'b111;   // {WRAP, INCR, FIXED} allowed
   int          only_mgr     = -1;    // >= 0: every mapped access goes there
   bit          spread_ids   = 0;     // ID i goes to manager i % 3 (both ID threads busy on different managers)
+  bit          id_any_mgr   = 0;     // each request picks its manager afresh, so one ID can be outstanding at two
   int unsigned dir_mode     = 0;     // 0: write then read back, 1: writes only, 2: reads only
   int unsigned stream_bytes = 0;     // > 0: INCR full-size bursts of this many bytes, after one 64-byte transfer
   longint unsigned bytes_w, bytes_r, cyc_w, cyc_r;   // throughput (stream mode)
@@ -176,8 +177,31 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
       logic [MAX_DW-1:0] d;
       for (int k = 0; k < MAX_DW / 32; k++) d[k*32 +: 32] = $urandom;
       t.data.push_back(d);
-      t.strb.push_back(fab_chance(70) ? ln : (ln & MAX_SB'({$urandom, $urandom})));
+      t.strb.push_back(strobe(ln));
     end
+  endfunction
+  // WSTRB for one beat whose valid lanes are ln (A3.4.3: only valid lanes may
+  // be set): all lanes 55%, none 5%, one lane 10%, a contiguous run 15%, a
+  // random (usually sparse) subset 15%.
+  function logic [MAX_SB-1:0] strobe(logic [MAX_SB-1:0] ln);
+    int lanes[$];
+    int pick = $urandom_range(0, 99);
+    for (int j = 0; j < MAX_SB; j++) if (ln[j]) lanes.push_back(j);
+    if (pick < 55 || lanes.size() == 0) return ln;
+    if (pick < 60) return '0;
+    if (pick < 70) begin
+      logic [MAX_SB-1:0] s = '0;
+      s[lanes[$urandom_range(0, lanes.size() - 1)]] = 1'b1;
+      return s;
+    end
+    if (pick < 85) begin
+      int a = $urandom_range(0, lanes.size() - 1), b = $urandom_range(0, lanes.size() - 1);
+      logic [MAX_SB-1:0] s = '0;
+      if (a > b) begin int x = a; a = b; b = x; end
+      for (int j = a; j <= b; j++) s[lanes[j]] = 1'b1;
+      return s;
+    end
+    return ln & MAX_SB'({$urandom, $urandom});          // MAX_SB = 64 lanes
   endfunction
   // Exclusive access (A7.2.4): INCR, 1..16 beats, total a power of two up
   // to 128 bytes, aligned to the total; non-modifiable.
@@ -254,7 +278,7 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
       for (int b = 0; b < batch; b++) begin
         int id = $urandom_range(0, id_pool - 1);
         logic [ADDR_W-1:0] page;
-        if (win_of_id[id] == -2) win_of_id[id] = fab_chance(up) ? -1 : spread_ids ? id % M_COUNT :
+        if (win_of_id[id] == -2 || id_any_mgr) win_of_id[id] = fab_chance(up) ? -1 : spread_ids ? id % M_COUNT :
                                                  (only_mgr >= 0 ? only_mgr : $urandom_range(0, M_COUNT - 1));
         page = fresh_page(win_of_id[id], id);
         if (win_of_id[id] >= 0 && fab_chance(excl_pct)) begin
@@ -462,7 +486,10 @@ class fab_burst_test extends fab_base_test;
 endclass
 
 // Target SLVERR and DECERR pages in every window (passed through, §8.4) plus
-// unmapped traffic (fabric DECERR, §6).
+// unmapped traffic (fabric DECERR, §6). Every target also answers 8% of
+// beats with a random SLVERR/DECERR, so bursts mix OKAY and error beats on
+// the wide and the adapted ports (per-beat RRESP passed through; BRESP the
+// target's).
 class fab_error_test extends fab_base_test;
   `uvm_component_utils(fab_error_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
@@ -476,6 +503,7 @@ class fab_error_test extends fab_base_test;
       env.mem.add_err(a, a + 4096, 2'b10);
       env.mem.add_err(b, b + 4096, 2'b11);
     end
+    for (int m = 0; m < M_COUNT; m++) env.rsp[m].beat_err_pct = 8;
     run_ports('1, 30, 16, 3'b111, 15);
   endtask
 endclass
@@ -505,6 +533,27 @@ class fab_ordering_test extends fab_base_test;
     cfg.min_txns = 400;
     for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].reorder_pct = 70; env.rsp[m].interleave_pct = 50; end
     run_ports('1, 40, 16, 3'b111, 0);
+  endtask
+endclass
+
+// Same ID to two managers (§10, A5.3; testplan D7): each port uses two IDs
+// and picks the manager afresh for every request, so one ID is outstanding at
+// two managers at once; the targets reorder and delay their responses. The
+// fabric must return each ID's responses in request order: the monitor
+// matches every response to the oldest outstanding request of its ID, and the
+// scoreboard compares it with that request's own target response and data.
+class fab_same_id_test extends fab_base_test;
+  `uvm_component_utils(fab_same_id_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  function void configure(fab_port_seq s);
+    s.max_outst = 8; s.id_pool = 2; s.id_any_mgr = 1; s.max_delay = 0; s.unmapped_pct = 0;
+  endfunction
+  task body();
+    cfg.min_txns = 400;
+    for (int m = 0; m < M_COUNT; m++) begin
+      env.rsp[m].reorder_pct = 70; env.rsp[m].b_delay_max = 4 + 8 * m; env.rsp[m].r_gap_pct = 10 + 15 * m;
+    end
+    run_ports('1, 40, 8, 3'b111, 0);
   endtask
 endclass
 
@@ -624,7 +673,8 @@ class fab_perf_test extends fab_base_test;
     for (int p = 0; p < S_COUNT; p++) begin
       fab_port_seq q = new_seq(p);
       int dwb = S_DW[p] / 8;
-      q.n = 16; q.stream_bytes = 4096; q.max_outst = 16; q.id_pool = 2; q.only_mgr = flow_mgr[p];
+      q.n = $urandom_range(12, 20); q.stream_bytes = 4096; q.max_outst = 16; q.id_pool = $urandom_range(1, 2);
+      q.only_mgr = flow_mgr[p];
       q.start(env.sqr[p]);
       `uvm_info("FAB_PERF", $sformatf("S[%0d] alone -> M[%0d]: writes %0d B in %0d cycles (%0.1f%% of %0d B/cycle), reads %0d B in %0d cycles (%0.1f%%)",
                 p, flow_mgr[p], q.bytes_w, q.cyc_w, 100.0 * q.bytes_w / (q.cyc_w * dwb), dwb,
@@ -633,12 +683,13 @@ class fab_perf_test extends fab_base_test;
     // The six reference flows at once.
     for (int p = 0; p < S_COUNT; p++) begin
       s[p] = new_seq(p);
-      s[p].n = 24; s[p].stream_bytes = flow_bytes[p]; s[p].max_outst = 8; s[p].id_pool = 2;
+      s[p].n = $urandom_range(20, 28); s[p].stream_bytes = flow_bytes[p]; s[p].max_outst = 8; s[p].id_pool = $urandom_range(1, 2);
       s[p].only_mgr = flow_mgr[p]; s[p].dir_mode = flow_dir[p];
     end
     for (int p = 0; p < S_COUNT; p++) begin
       automatic int pp = p;
-      fork s[pp].start(env.sqr[pp]); join_none
+      int unsigned skew = $urandom_range(0, 16);   // seed-dependent start offsets
+      fork begin repeat (skew) @(posedge cfg.s_vif[0].clk); s[pp].start(env.sqr[pp]); end join_none
     end
     wait fork;
     for (int p = 0; p < S_COUNT; p++) begin
@@ -697,6 +748,7 @@ class fab_random_test extends fab_base_test;
         env.rsp[m].ready_pct = $urandom_range(30, 100); env.rsp[m].r_gap_pct = $urandom_range(0, 40);
         env.rsp[m].b_delay_max = $urandom_range(0, 8); env.rsp[m].reorder_pct = $urandom_range(0, 80);
         env.rsp[m].interleave_pct = $urandom_range(0, 60); env.rsp[m].early_w = fab_chance(50);
+        env.rsp[m].beat_err_pct = fab_chance(50) ? 0 : $urandom_range(1, 6);
       end
       for (int p = 0; p < S_COUNT; p++) env.drv[p].ready_pct = $urandom_range(30, 100);
       run_ports(6'($urandom_range(1, 63)), 25, $urandom_range(1, 64), 3'b111, round == 2 ? $urandom_range(0, 15) : 0);

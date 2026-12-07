@@ -7,9 +7,11 @@ is built, the listed test is run with the known-defect waivers on (as in the
 regression), and the run must exit nonzero with the listed signature in its
 log. Exit status: number of mutants not detected.
 """
+import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
@@ -114,39 +116,48 @@ def run(cmd):
     return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
 
 
+def one(name, jobs):
+    """Build and run one mutant; return (detected, report text)."""
+    fname, orig, mut, test, sig, what = MUTANTS[name]
+    rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
+    if rtl_copy.exists():
+        shutil.rmtree(rtl_copy)
+    rtl_copy.mkdir(parents=True)
+    for f in RTL.iterdir():
+        if f.suffix in (".v", ".sv", ".vf"):
+            shutil.copy2(f, rtl_copy / f.name)
+    src = rtl_copy / fname
+    text = src.read_text()
+    if text.count(orig) != 1:
+        return False, f"BROKEN   {name}: edit applies {text.count(orig)} times (need 1)"
+    src.write_text(text.replace(orig, mut))
+    b = run(["make", "--no-print-directory", "build", f"JOBS={jobs}",
+             f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
+    if b.returncode != 0:
+        return False, f"BROKEN   {name}: mutant does not build\n{b.stdout[-800:]}{b.stderr[-800:]}"
+    r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", f"fail:{sig}", *WAIVERS])
+    ok = r.returncode == 0
+    return ok, f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}"
+
+
 def main():
-    missed = 0
+    # Mutants are independent (own RTL copy, build and log directory), so they
+    # run MUT_JOBS at a time (default 2), each build with its
+    # share of the cores. Reports print in the fixed M1..Mn order.
     only = sys.argv[1:]          # optional mutant names to run
-    total = 0
-    for name, (fname, orig, mut, test, sig, what) in MUTANTS.items():
-        if only and name not in only:
-            continue
-        total += 1
-        rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
-        if rtl_copy.exists():
-            shutil.rmtree(rtl_copy)
-        rtl_copy.mkdir(parents=True)
-        for f in RTL.iterdir():
-            if f.suffix in (".v", ".sv", ".vf"):
-                shutil.copy2(f, rtl_copy / f.name)
-        src = rtl_copy / fname
-        text = src.read_text()
-        if text.count(orig) != 1:
-            print(f"BROKEN   {name}: edit applies {text.count(orig)} times (need 1)")
-            missed += 1
-            continue
-        src.write_text(text.replace(orig, mut))
-        b = run(["make", "--no-print-directory", "build",
-                 f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
-        if b.returncode != 0:
-            print(f"BROKEN   {name}: mutant does not build\n{b.stdout[-800:]}{b.stderr[-800:]}")
-            missed += 1
-            continue
-        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", f"fail:{sig}", *WAIVERS])
-        ok = r.returncode == 0
-        print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
+    names = [n for n in MUTANTS if not only or n in only]
+    cores = os.cpu_count() or 4
+    par = max(1, int(os.environ.get("MUT_JOBS", 2)))
+    # 2 builds x 3 compile jobs = 6 compiles at once: 16 at once (4 x 4)
+    # exhausted the WSL instance (15 GB) and disconnected it.
+    jobs = max(1, int(os.environ.get("MUT_BUILD_JOBS", 3)))
+    with ThreadPoolExecutor(max_workers=par) as ex:
+        results = list(ex.map(lambda n: one(n, jobs), names))
+    missed = 0
+    for ok, report in results:
+        print(report)
         missed += not ok
-    print(f"CHECKERS: {total - missed}/{total} mutants detected by the intended checker")
+    print(f"CHECKERS: {len(names) - missed}/{len(names)} mutants detected by the intended checker")
     sys.exit(missed)
 
 

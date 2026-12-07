@@ -19,7 +19,13 @@ UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
-JOBS      ?= 4
+# Build speed: all cores, and a compiler cache when one is installed (a mutant
+# rebuild then recompiles only the C++ of the modules that changed). Verilator's
+# generated makefile prefixes every compile with $(OBJCACHE). Set OBJCACHE= to
+# build without it; results do not depend on it.
+JOBS      ?= 6
+CCACHE    ?= $(firstword $(wildcard $(HOME)/tools/ccache/bin/ccache) $(shell command -v ccache 2>/dev/null))
+export OBJCACHE ?= $(CCACHE)
 RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 
@@ -37,7 +43,7 @@ SEEDS   ?= 1 7 42
 EXTRA   ?=
 # Known-defect waivers for regression (docs/bugs.md); reproductions run without them.
 WAIVERS ?= +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_BUG_004 +waive_FAB_BUG_005
-TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_ordering_test \
+TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_ordering_test fab_same_id_test \
            fab_outstanding_test fab_exclusive_test fab_reset_test fab_perf_test fab_fairness_test fab_random_test fab_recovery_test
 
 .PHONY: evidence build run regress known-bug checkers cov-summary clean
