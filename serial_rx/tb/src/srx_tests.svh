@@ -1,7 +1,10 @@
 // Tests. Each run ends with a completion check: any UVM_ERROR/UVM_FATAL
-// (scoreboard, assertions, illegal coverage bin) or fewer valid frames than
-// the test's minimum makes the run exit nonzero. Every test prints the
-// requirements it targets (reqs()); docs/testplan.md has the per-test table.
+// (scoreboard, assertions, illegal coverage bin), fewer valid frames than
+// the test's minimum, or fewer of the test's target events than its
+// check_events() requires makes the run exit nonzero. A test whose error or
+// reset knob stopped working therefore fails, even if its good frames pass.
+// Every test prints the requirements it targets (reqs());
+// docs/testplan.md has the per-test table.
 
 class srx_base_test extends uvm_test;
   `uvm_component_utils(srx_base_test)
@@ -49,6 +52,21 @@ class srx_base_test extends uvm_test;
   virtual task body();
   endtask
 
+  // Target-event minimums (SRX_TEST_EVENTS): each test states how many of the
+  // events it exists for must have happened, from the scoreboard's and the
+  // coverage collector's counters.
+  virtual function void check_events();
+  endfunction
+  function void need(string what, longint unsigned got, longint unsigned min);
+    if (got < min)
+      `uvm_error("SRX_TEST_EVENTS", $sformatf("%s: %0d seen, test needs >= %0d", what, got, min))
+    else
+      `uvm_info("SRX_TEST_EVENTS", $sformatf("%s: %0d (>= %0d)", what, got, min), UVM_NONE)
+  endfunction
+  function void check_phase(uvm_phase phase);
+    check_events();
+  endfunction
+
   function void report_phase(uvm_phase phase);
     uvm_report_server rs = uvm_report_server::get_server();
     int n = rs.get_severity_count(UVM_ERROR) + rs.get_severity_count(UVM_FATAL);
@@ -78,8 +96,11 @@ class srx_spec_example_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "002,003,004,005,008"; endfunction
+  function string reqs(); return "002,003,004,005,007,008"; endfunction
   function int unsigned min_frames(); return 3; endfunction
+  function void check_events();
+    need("bad-parity frames", env.sb.n_bad_parity_stops, 1);
+  endfunction
   task body();
     srx_spec_example_seq s = srx_spec_example_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -90,13 +111,15 @@ endclass
 // START slot). Passes when the DUT matches the MAS §6 reference model on
 // every cycle (scoreboard, assertions). It also reports the bytes received
 // against the bytes the waveforms label (0x4b 0x62, then 0x4b): they differ,
-// which is the D1 spec inconsistency, evidenced in every regression.
+// which is the D1 spec inconsistency, evidenced in every regression. The
+// received bytes are checked against the characterized result (a5 a5 b1),
+// so a change in that characterization fails the test (SRX_D1_CHANGED).
 class srx_spec_as_drawn_test extends srx_base_test;
   `uvm_component_utils(srx_spec_as_drawn_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001,002,012"; endfunction
+  function string reqs(); return "001,002,005,012"; endfunction
   // Under the §6 FSM the four drawn frames give three valid receptions.
   function int unsigned min_frames(); return 3; endfunction
   task body();
@@ -105,6 +128,8 @@ class srx_spec_as_drawn_test extends srx_base_test;
     s.start(env.agent.sqr);
     foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
     `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM:%s", got), UVM_NONE)
+    if (got != " a5 a5 b1")
+      `uvm_error("SRX_D1_CHANGED", $sformatf("received%s, characterized as a5 a5 b1 (testplan FD-1)", got))
   endtask
 endclass
 
@@ -131,6 +156,9 @@ class srx_parity_error_test extends srx_base_test;
   endfunction
   function string reqs(); return "003,005,006,007"; endfunction
   function int unsigned min_frames(); return 30; endfunction
+  function void check_events();
+    need("bad-parity frames", env.sb.n_bad_parity_stops, 60);
+  endfunction
   task body();
     srx_corner_seq c = srx_corner_seq::type_id::create("c");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -148,6 +176,9 @@ class srx_stop_error_test extends srx_base_test;
   endfunction
   function string reqs(); return "006,011"; endfunction
   function int unsigned min_frames(); return 30; endfunction
+  function void check_events();
+    need("completed WAIT_STOP exits", env.cov.n_wait, 40);
+  endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
     s.n_frames = 150; s.bad_stop_pct = 50; s.bad_parity_pct = 15;
@@ -161,8 +192,11 @@ class srx_back_to_back_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "008"; endfunction
+  function string reqs(); return "008,013"; endfunction
   function int unsigned min_frames(); return 200; endfunction
+  function void check_events();
+    need("done pulses exactly one frame (12 cycles) apart", env.sb.n_done_period_min, 150);
+  endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
     s.n_frames = 200; s.b2b_pct = 100;
@@ -178,7 +212,10 @@ class srx_reset_test extends srx_base_test;
     super.new(name, parent);
   endfunction
   function string reqs(); return "009"; endfunction
-  function int unsigned min_frames(); return 40; endfunction
+  function int unsigned min_frames(); return 100; endfunction
+  function void check_events();
+    need("resets released (power-on reset excluded)", env.cov.n_reset, 60);
+  endfunction
   task body();
     srx_reset_phase_seq p = srx_reset_phase_seq::type_id::create("p");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -201,6 +238,10 @@ class srx_invalid_b2b_test extends srx_base_test;
   // start right after a bad-parity frame are lost per spec (received only
   // by the defective RTL), so they do not count toward the minimum.
   function int unsigned min_frames(); return 8; endfunction
+  function void check_events();
+    need("SRX-BUG-001 signatures (start bit right after a bad-parity frame)", env.sb.n_bug001_windows, 8);
+    need("start bits right after an invalid frame", env.cov.n_hazard, 8);
+  endfunction
   task body();
     srx_invalid_b2b_seq s = srx_invalid_b2b_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -215,6 +256,9 @@ class srx_line_break_test extends srx_base_test;
   endfunction
   function string reqs(); return "006,007,011"; endfunction
   function int unsigned min_frames(); return 5; endfunction
+  function void check_events();
+    need("completed WAIT_STOP exits", env.cov.n_wait, 3);
+  endfunction
   task body();
     srx_line_break_seq s = srx_line_break_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -228,7 +272,11 @@ class srx_noise_test extends srx_base_test;
     super.new(name, parent);
   endfunction
   function string reqs(); return "001,006,011"; endfunction
-  function int unsigned min_frames(); return 15; endfunction
+  // The 20 frames after the noise are all valid; the noise adds more.
+  function int unsigned min_frames(); return 20; endfunction
+  function void check_events();
+    need("completed WAIT_STOP exits", env.cov.n_wait, 10);
+  endfunction
   task body();
     srx_noise_seq n = srx_noise_seq::type_id::create("n");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -245,7 +293,7 @@ class srx_random_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001-012"; endfunction
+  function string reqs(); return "001-013"; endfunction
   function int unsigned min_frames(); return 150; endfunction
   task body();
     repeat (6) begin

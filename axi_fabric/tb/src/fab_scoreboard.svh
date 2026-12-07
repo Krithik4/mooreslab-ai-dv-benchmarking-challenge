@@ -53,10 +53,11 @@ class fab_scoreboard extends uvm_scoreboard;
   longint unsigned glog_cyc[M_COUNT][2][$];   // manager request acceptances: cycle, source port
   int              glog_src[M_COUNT][2][$];
   longint unsigned n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_slverr, n_tdecerr,
-                   n_exokay, n_excl_fail, n_dropped, n_starve_checked, n_mismatch, n_undef_skipped;
+                   n_exokay, n_excl_fail, n_dropped, n_starve_checked, n_mismatch, n_undef_skipped, n_orphan_dropped;
   int unsigned     max_others;
   longint unsigned n_waived[1:4];
   bit waive[1:4];
+  bit signoff;          // +fab_signoff: any waived symptom fails the run (for use once the RTL is fixed)
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -69,6 +70,7 @@ class fab_scoreboard extends uvm_scoreboard;
   function void build_phase(uvm_phase phase);
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     for (int b = 1; b <= 4; b++) waive[b] = fab_waived(b);
+    signoff = $test$plusargs("fab_signoff");
   endfunction
 
   // Unwritten bytes: the memory's initial pattern (stimulus, not DUT behavior).
@@ -242,7 +244,20 @@ class fab_scoreboard extends uvm_scoreboard;
       int src = int'(t.id[S_ID_W +: 3]);
       if (src < S_COUNT && mgr_out[src][t.is_write] != 0) mgr_out[src][t.is_write]--;
       if (src < S_COUNT && out_by[t.port][t.is_write][t.id[3:0]][src] != 0) out_by[t.port][t.is_write][t.id[3:0]][src]--;
-      foreach (orphan[i]) if (orphan[i] == t) begin orphan.delete(i); break; end
+      // The fabric forwards a request to its manager as soon as it decodes
+      // it, and raises AWREADY/ARREADY to the initiator only after the
+      // manager (and for writes the W path) has taken it
+      // (axi_crossbar_addr.v STATE_IDLE / STATE_DECODE; AXI lets a
+      // destination act on VALID before READY). A reset in between leaves a
+      // manager request whose subordinate handshake never happened: counted
+      // and logged here (orphan_dropped=), not silently deleted.
+      foreach (orphan[i]) if (orphan[i] == t) begin
+        n_orphan_dropped++;
+        `uvm_info("FAB_SB_ORPHAN", $sformatf("reset dropped a manager request %0d cycles before its subordinate handshake | %s",
+                                             t.t_done - t.t_req, t.convert2string()), UVM_LOW)
+        orphan.delete(i);
+        break;
+      end
     end else begin
       foreach (unlinked[t.port][t.is_write][i]) if (unlinked[t.port][t.is_write][i] == t) begin
         unlinked[t.port][t.is_write].delete(i); break;
@@ -291,6 +306,12 @@ class fab_scoreboard extends uvm_scoreboard;
     if (win >= 0 && t.resp[0] == 2'b11) n_tdecerr++;
     if (t.resp[0] == 2'b01) n_exokay++;
     if (win < 0) return;
+    // Framing of the fabric's own write at the manager port (A3.4.1, A3.3.1):
+    // exactly AWLEN + 1 W beats, WLAST on the last only, B after the last W.
+    if (m.strb.size() != m.beats())
+      fail($sformatf("manager-side write has %0d W beats, AWLEN + 1 = %0d", m.strb.size(), m.beats()), m);
+    if (!m.last_ok) fail("manager-side WLAST not on the final W beat", m);
+    if (m.b_early >= 0) fail($sformatf("manager-side B after %0d of %0d W beats", m.b_early, m.beats()), m);
     // Bytes written at the manager port = bytes the initiator wrote (§9).
     begin
       logic [7:0] mmap [logic [ADDR_W-1:0]];
@@ -340,7 +361,11 @@ class fab_scoreboard extends uvm_scoreboard;
       if (win < 0) exp = 2'b11;
       else begin
         int k = merged ? int'((line(a) - line(m.addr)) / MAX_SB) : i;
-        exp = (k < m.resp.size()) ? m.resp[k] : 2'bxx;
+        if (k >= m.resp.size()) begin
+          fail($sformatf("beat %0d maps to target beat %0d, but the target returned only %0d beats", i, k, m.resp.size()), t);
+          break;
+        end
+        exp = m.resp[k];
       end
       if (t.resp[i] != exp) begin
         fail($sformatf("RRESP %0d on beat %0d, expected %0d (%s)", t.resp[i], i, exp, win < 0 ? "unmapped, §6" : "target's RRESP, §8.4"), t);
@@ -371,13 +396,15 @@ class fab_scoreboard extends uvm_scoreboard;
     // Ports stuck by the waived FAB-BUG-003 (recovery test) keep their request.
     for (int p = 0; p < S_COUNT; p++) for (int d = 0; d < 2; d++) if (!cfg.stuck[p]) left += unlinked[p][d].size();
     if (left != 0) `uvm_error("FAB_SB_MISMATCH", $sformatf("%0d mapped requests never reached their manager", left))
+    if (signoff) for (int b = 1; b <= 4; b++) if (n_waived[b] != 0)
+      `uvm_error("FAB_SB_SIGNOFF", $sformatf("+fab_signoff: %0d FAB-BUG-%03d symptoms were waived", n_waived[b], b))
     if (n_txn < 64'(cfg.min_txns))
       `uvm_error("FAB_SB_NOCHECK", $sformatf("only %0d transactions checked, need >= %0d", n_txn, cfg.min_txns))
   endfunction
   function void report_phase(uvm_phase phase);
-    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
+    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d orphan_dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
               n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_tdecerr, n_slverr, n_exokay,
-              n_excl_fail, n_dropped, n_undef_skipped, n_starve_checked, max_others, n_waived[1], n_waived[2],
+              n_excl_fail, n_dropped, n_orphan_dropped, n_undef_skipped, n_starve_checked, max_others, n_waived[1], n_waived[2],
               n_waived[3], n_mismatch), UVM_NONE)
   endfunction
 endclass

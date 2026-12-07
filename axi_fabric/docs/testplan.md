@@ -54,7 +54,11 @@ error, and so is a mapped request that never reaches its manager.
 - Read data: every beat's valid byte lanes (A3.4.3, at the port's width) equal the
   reference memory.
 - Framing: LAST on exactly the last beat, beat count, B after the last W (A3.3.1),
-  returned ID equal to the issued 4-bit ID (§10).
+  returned ID equal to the issued 4-bit ID (§10). The same framing is checked on
+  the fabric's own write at the manager port: AWLEN + 1 W beats, WLAST on the last
+  only, B after it.
+- A merged read beat that maps to a target beat the target never returned is an
+  error (no fallback value is compared).
 
 **Reference memory:** one byte-addressed memory behind all three managers (the
 windows are disjoint). It is updated with the bytes the target performed: an OKAY
@@ -67,7 +71,12 @@ function of their address.
 in order to the oldest write still missing data. B and R go to the oldest outstanding
 request with the same ID. A reset drops every outstanding transaction (reported to the
 scoreboard). A response after it with no outstanding match is an error: an orphaned
-response (§12.3).
+response (§12.3). A manager request whose subordinate handshake a reset prevented
+is counted and logged (`orphan_dropped=`, D12).
+
+**Sign-off mode:** `+fab_signoff` makes every waived symptom an error, in the
+scoreboard (`FAB_SB_SIGNOFF`) and the SVA, so a regression on fixed RTL can be
+run with the waiver switches still on and prove that nothing was waived.
 
 **End of test:** no transaction outstanding on any port, no request left unaccepted,
 and every mapped request linked. At least `min_txns` transactions must be checked.
@@ -93,6 +102,16 @@ Cover counters (`FAB_SVA_COVER` line per port): handshakes, stalls on every chan
 W before AW, R interleaving, EXOKAY, DECERR, outstanding ≥ 4, maximum depth, reset
 cycles, resets with traffic outstanding.
 
+Every property in `fab_port_sva.sv` has an Intent / Failure / Cover comment (rule
+and source, what fires it, which counter or cover property shows its antecedent
+ran). Each instance registers itself; `tb_top` stops the run at 1 ns unless
+exactly 6 + 3 instances are attached. The FAB-BUG-003 waiver applies to a
+subordinate channel only while its last completion was a DECERR: a later
+completion with any other response ends the window, so a stall on a port that
+has recovered is an error. (An AW/AR handshake does not end it: on ports 2–4 the
+width converter accepts the request before the crossbar's address stage, which is
+the part that hangs.)
+
 ## Requirements
 
 | ID | Requirement | Source | Checks | Coverage | Tests |
@@ -100,14 +119,14 @@ cycles, resets with traffic outstanding.
 | FAB-REQ-001 | Each address reaches the manager whose window holds it; full 6 × 3 connectivity; window edges | §6, §12.2 | SB link (window); `a_aw_window`, `a_ar_window` | `cg_route.x_matrix`, `x_edge` | routing, error, random |
 | FAB-REQ-002 | Unmapped addresses complete with DECERR on B / every R beat, never hang, and later traffic is unaffected | §6, §12.3 | SB response; `a_b_after_w`; liveness SVA; recovery sequence | `cg_resp` fabric_decerr, `cp_dst.unmapped` | routing, error, decerr, recovery (**FAB-BUG-001, FAB-BUG-003**) |
 | FAB-REQ-003 | Read data byte-exact on every port, all burst types (INCR 1–256, WRAP 2/4/8/16, FIXED 1–16), all legal sizes, aligned and unaligned starts | §8.2, §9, A3.4 | SB read data | `cg_shape_*`, `cg_convert` | burst, random, narrow_burst (**FAB-BUG-002**) |
-| FAB-REQ-004 | Write data byte-exact at the target, WSTRB steering on ports 2/3/4, partial strobes | §9 | SB write byte map (manager side) | `cg_convert.cp_strb` | burst, concurrency, random |
+| FAB-REQ-004 | Write data byte-exact at the target, WSTRB steering on ports 2/3/4, partial strobes | §9 | SB write byte map (manager side); SB manager-side W framing | `cg_convert.cp_strb`, `cg_wstrb`, `cg_wlanes` | burst, concurrency, random |
 | FAB-REQ-005 | ID management: manager ID = zero-extended {port, ID}; responses return the original 4-bit ID to the issuing port only | §10 | SB link; `a_id_extend`; `a_r_id`; `a_b_id`; monitor (response with no outstanding match) | `cg_id` | concurrency, ordering, r_interleave (**FAB-BUG-004**) |
-| FAB-REQ-006 | Target responses (OKAY, SLVERR, DECERR, EXOKAY) passed through unchanged on B and every R beat | §8.4 | SB response pass-through | `cg_resp` | error, exclusive |
+| FAB-REQ-006 | Target responses (OKAY, SLVERR, DECERR, EXOKAY) passed through unchanged on B and every R beat | §8.4 | SB response pass-through, per beat | `cg_resp`, `cg_resp_mix` | error, exclusive, random |
 | FAB-REQ-007 | Handshake: VALID held with stable payload until READY on every channel of every port | §8.1, A3.2 | `a_*_hold` | `FAB_SVA_COVER` stall counters | all |
 | FAB-REQ-008 | Burst length, size and byte count preserved, or merged only where §9 allows; no 4 KB crossing | §9, A3.4.1 | SB link shape; SB beat count; `a_w_beats`; `a_aw_legal`/`a_ar_legal` (4 KB, WRAP alignment) | `cg_convert.x_port_path` | burst, random |
-| FAB-REQ-009 | Reset: no VALID during reset; a mid-transaction reset leaves no orphaned response and new traffic runs cleanly on every port | §5.4, §12.3 | `a_reset_quiet`; monitor (orphaned response); SB end-of-test checks | `cg_reset` | reset |
-| FAB-REQ-010 | Same-ID transactions to the same manager complete in order; different IDs may complete out of order and interleave | §8.3, A5.3 | monitor matches each response to the oldest outstanding request with that ID; a reorder shows as a data/response mismatch; `a_rlast`, `a_r_id` | `cg_conc.cp_ooo`, `cp_ilv` | ordering, concurrency, r_interleave |
-| FAB-REQ-011 | AxPROT, AxQOS, AxLOCK, AxCACHE forwarded unmodified | §2, Appendix A | SB link attributes | `cg_attr` | all |
+| FAB-REQ-009 | Reset: no VALID during reset; a mid-transaction reset leaves no orphaned response and new traffic runs cleanly on every port | §5.4, §12.3 | `a_reset_quiet`; monitor (orphaned response); SB end-of-test checks; manager requests dropped before their handshake counted (D12) | `cg_reset` | reset |
+| FAB-REQ-010 | Same-ID transactions complete in order; different IDs may complete out of order and interleave | §8.3, A5.3 | monitor matches each response to the oldest outstanding request with that ID; a reorder shows as a data/response mismatch; `a_rlast`, `a_r_id` | `cg_conc.cp_ooo`, `cp_ilv`, `cg_id.cp_other_win`, `cg_time` | ordering, same_id, concurrency, r_interleave |
+| FAB-REQ-011 | AxPROT, AxQOS, AxLOCK, AxCACHE forwarded unmodified | §2, Appendix A | SB link attributes | `cg_attr` (incl. all 10 AxCACHE types) | all |
 | FAB-REQ-012 | Exclusive accesses: AxLOCK reaches the target; EXOKAY / failed-exclusive OKAY passed through | §2, §8.4, A7.2 | SB link (lock) and response; `a_exokay`, `a_r_exokay`; reference memory follows the target | `cg_attr.x_lock_dir`, `cg_resp` exokay | exclusive, random |
 | FAB-REQ-013 | Round-robin arbitration per manager: no source starves | §11, §12.2 | SB starvation bound (2 × (S_COUNT − 1) = 10 other requests ahead) | `cg_arb` (`cp_others` incl. `near_bound`, illegal `over_bound`; per-manager cross of the one-round bins) | fairness (every manager), concurrency, perf, all |
 | FAB-REQ-014 | Outstanding limits: ports 2/3/4 one write and one read at the managers; at most 4 issued per manager | §8.3 | SB link (adapted ports); `a_issue_limit` | `cg_conc.cp_outst_*` | outstanding (**FAB-BUG-005**) |
@@ -138,6 +157,14 @@ line per covergroup, so a covergroup that was never sampled is visible.
 | `cg_mgr` | manager × direction × burst type; exclusive per manager | §6 |
 | `cg_arb` | other ports' requests that reached the manager first: 0, 1–2, 3–5 (one round) per manager; 6–10 (near the bound) over all managers; illegal above 10; flows 3–5 contending on M1 | §11, §12.2 |
 | `cg_reset` | reset with nothing / reads / writes / both outstanding | §12.3 |
+| `cg_attr.cp_cache` | each of the 10 AXI4 AxCACHE memory types × R/W; the 6 reserved encodings are illegal | A4.4 Table A4-5 |
+| `cg_shape_*.cp_wrap_align` | WRAP start aligned (illegal: unaligned) | A3.4.1 |
+| `cg_wstrb` | per W beat, on every subordinate and manager port: WSTRB none / single byte / one contiguous partial run / sparse / full, relative to the beat's valid lanes; illegal: a strobe outside them | A3.4.3, §9 |
+| `cg_wlanes` | each 4-byte lane group of every port (16 on 512-bit, 8 on 256-bit, 4 on 128-bit) written at least once | §9 |
+| `cg_resp_mix` | mapped reads: all OKAY / mixed / all error per burst × wide/adapted × manager; first error on the first, a middle or the last beat | §8.4, A3.4.4 |
+| `cg_time` | per transaction: request gap (minimum 4 / 5–8 / ≥ 9; 1–3 cannot occur, D13) × R/W; largest beat gap; data and B stall; other direction outstanding × R/W; burst-type transition (prev × cur) × R/W; length class × request wait and × completion overhead | §8.3, §12.3 |
+| `cg_id.cp_other_win` | same ID from one port outstanding at two managers × R/W | §10, A5.3 |
+| `cg_mgr.cp_size/cp_len` | each manager × size and × length class (as issued by the fabric) | §6, §9 |
 
 Cover properties: every `cover property` in `fab_port_sva.sv` on all 9 ports.
 
@@ -148,24 +175,32 @@ monitor, SVA, end-of-test checks) and at least `min_txns` checked transactions.
 
 | Test | Type | Stimulus | Extra pass criterion (min_txns) | Coverage targets | Requirements |
 | --- | --- | --- | --- | --- | --- |
-| `fab_smoke_test` | directed | each port in turn, short INCR, one at a time, mapped only | 60 | `cg_route` (mapped), `cg_attr` | 001, 003, 007 |
+| `fab_smoke_test` | directed, **smoke** (first test to run after any change) | each port in turn, short INCR, one at a time, mapped only | 60 | `cg_route` (mapped), `cg_attr` | 001, 003, 007 |
 | `fab_routing_test` | directed-random | each port in turn, all burst types, all windows, unmapped 20%, window-edge pages 30% | 300 | `cg_route` incl. `x_edge` | 001, 002 |
 | `fab_burst_test` | directed-random | each port in turn, all burst types, INCR up to 256 beats, all sizes | 300 | `cg_shape_*`, `cg_convert` | 003, 004, 008 |
-| `fab_error_test` | directed-random | all ports; SLVERR pages at the top and DECERR pages at the bottom of every window; unmapped accesses | 300 | `cg_resp` | 002, 006 |
+| `fab_error_test` | directed-random | all ports; SLVERR pages at the top and DECERR pages at the bottom of every window; unmapped accesses; every target also answers 8% of beats with a random SLVERR/DECERR, so bursts mix OKAY and error beats | 300 | `cg_resp`, `cg_resp_mix` | 002, 006 |
 | `fab_concurrency_test` | random stress | all six ports at once, IDs 0–3 on every port, up to 6 per batch, heavy back-pressure on both sides | 400 | `cg_id`, `cg_arb`, `cg_conc` | 005, 010, 013 |
+| `fab_same_id_test` | random stress | every port with 2 IDs picks the manager afresh per request, so one ID is outstanding at two managers; targets reorder (70%) with different B delays and R gaps | 400 | `cg_id.cp_other_win` | 005, 010 |
 | `fab_ordering_test` | random stress | all ports to one manager, two IDs per port, up to 16 outstanding; the target reorders (70%) and interleaves (50%) across IDs | 400 | `cg_conc.cp_ooo`, `cp_ilv`, `cg_id.cp_same_port` | 005, 010 |
 | `fab_outstanding_test` | directed stress | all ports with 16 IDs and a slow target; then each port alone with its two ID threads on two managers, writes then reads only | 300 | `cg_conc.cp_outst_*` | 014 |
 | `fab_exclusive_test` | directed-random | exclusive read/write pairs (A7.2.4 shapes), exclusive writes without a reservation, normal writes to reserved bytes | 300 | `cg_attr.x_lock_dir`, `cg_resp` exokay | 011, 012 |
 | `fab_reset_test` | directed-random | five resets (1 cycle, then 2–6) at random points of full traffic with a slow target; one while every manager has an AW and an AR waiting (targets not ready); one with reads only outstanding; one idle; then traffic on every port | 200; no orphaned response | `cg_reset` | 009 |
-| `fab_perf_test` | performance | each port alone with back-to-back 4 KB INCR bursts (write then read throughput), then the six §7 flows at once | 200; throughput reported | `cg_arb.cp_flow345` | 013, 015 |
+| `fab_perf_test` | performance | each port alone with back-to-back 4 KB INCR bursts (write then read throughput), then the six §7 flows at once; burst counts, ID pool and start skew are drawn from the seed | 200; throughput reported | `cg_arb.cp_flow345` | 013, 015 |
 | `fab_fairness_test` | directed stress | for each manager in turn: ports 0–4 keep it saturated with back-to-back 64-byte bursts (writes, then reads); port 5 issues single requests to it, one at a time | 900; port 5 never passed by more than 10 | `cg_arb` | 013 |
-| `fab_random_test` | constrained random | three rounds: random port subsets, batch size, ID pool, W-before-AW, exclusive share, burst limits, READY/gap/B-delay/reorder/interleave settings (unmapped only in the last round) | 100 | all | all |
+| `fab_random_test` | constrained random | three rounds: random port subsets, batch size, ID pool, W-before-AW, exclusive share, burst limits, READY/gap/B-delay/reorder/interleave settings, per-beat target errors 0–6% on half the targets (unmapped only in the last round) | 100 | all | all |
 | `fab_recovery_test` | directed | per port: unmapped write and read, each followed by a mapped access on the same channel (FAB-BUG-003; in regression with the waiver) | the mapped access completes | `cg_resp` fabric_decerr | 002 |
 
 Every sequence issues requests in batches without waiting for earlier ones (IDs from
 a pool, so an ID can be outstanding several times), reads back each region after its
 write completed (D2), and randomizes AxPROT, AxQOS and AxCACHE (non-modifiable for
-WRAP/FIXED on ports 2/3/4, D1).
+WRAP/FIXED on ports 2/3/4, D1). Write strobes per beat: 55% all valid lanes, 5% none,
+10% one lane, 15% one contiguous run, 15% a random subset (A3.4.3 allows any).
+
+Method: constrained-random traffic with an address-based reference model checks
+every transaction end to end, so directed tests are used only where a condition
+needs a precise setup (recovery after DECERR, a reset with requests waiting, the
+starvation victim, exclusive pairs, the known-bug reproductions). Assertions check
+the per-cycle protocol rules that the transaction-level model cannot see.
 
 Known-defect reproductions (`make known-bug`, the defect's waiver off): `fab_decerr_test`
 (FAB-BUG-001), `fab_narrow_burst_test` (FAB-BUG-002), `fab_recovery_test` (FAB-BUG-003),
@@ -181,11 +216,14 @@ Known-defect reproductions (`make known-bug`, the defect's waiver off): `fab_dec
 | D4 | Exclusive accesses: §2 leaves exclusive semantics to the targets. The responder implements an A7.2 monitor (one reservation per ID, set by an exclusive read, cleared by an overlapping write). The fabric is only required to forward AxLOCK and pass EXOKAY/OKAY back. |
 | D5 | Waivers (regression only): `+waive_FAB_BUG_001` turns only the early-B check for DECERR writes into a counted warning. `+waive_FAB_BUG_002` limits FIXED/WRAP on ports 2/3/4 to shapes the defect does not affect (single-beat FIXED, WRAP of at least 64 bytes) and waives the data check only for the exact defect signature. `+waive_FAB_BUG_003` moves each port's unmapped accesses to the end of its stream and classifies a port stuck after a DECERR. `+waive_FAB_BUG_004` lets the target interleave R beats only among reads of the same source port. `+waive_FAB_BUG_005` turns only the issue-limit check into a counted warning. Every other check stays active. |
 | D6 | Mid-transaction reset (§5.4, §12.3): every agent abandons its outstanding transactions; any response for one of them afterwards is an orphan and an error. Bytes of abandoned writes are undefined until written again. |
-| D7 | Same ID to different managers: AXI4 requires responses with the same ID in issue order, but §8.3 says only that same-ID transactions to the same manager complete in order and that "different managers may complete out of order". Within a batch the sequences send each ID to one manager. Read-backs of the previous batch can use the same ID toward another manager at the same time. The monitor matches each response to the oldest outstanding request with that ID (the AXI4 rule); the crossbar's ID threads keep that order, and no mismatch arose. Same ID from several ports at one manager is covered (`cg_id`). |
+| D7 | Same ID to different managers: AXI4 requires responses with the same ID in issue order, but §8.3 says only that same-ID transactions to the same manager complete in order and that "different managers may complete out of order". Most sequences send each ID to one manager within a batch; `fab_same_id_test` sends one ID to several managers at once (`cg_id.cp_other_win`). The monitor matches each response to the oldest outstanding request with that ID (the AXI4 rule); the crossbar's ID threads keep that order, and no mismatch arose. Same ID from several ports at one manager is covered (`cg_id`). |
 | D8 | Burst merging on ports 2/3/4 (§9) is allowed, not required. The check accepts both forms, and `cg_convert` records which one the fabric used. |
 | D9 | §8.3 depths are "crossbar defaults". With 2 ID threads per port and 4 issued per manager, a port can hold at most 8 transactions per direction, so 16 accepted is not reachable; coverage bins stop at 4–7 others outstanding. The 4-per-manager limit is checked (`a_issue_limit`). |
 | D10 | Starvation bound: §11 specifies round-robin arbitration per manager. A request from a port with nothing else outstanding in that direction must not be passed, from its VALID to its acceptance at the manager, by more than 2 × (6 − 1) = 10 requests of other ports (one round plus slack for requests already granted). The condition excludes waits caused by the port's own ID threads. Exact round-robin order is not modeled. The largest value seen on the correct RTL is 6. |
 | D11 | Throughput (§12.5) is measured and reported (`FAB_PERF` lines), not checked against a threshold: the MAS gives the ceiling (data width × clock) but no required efficiency. |
+| D12 | A manager request can be issued before its subordinate handshake: the address stage forwards a decoded request and raises AWREADY/ARREADY only after the manager (and the W path) took it (AXI lets a destination act on VALID before READY). A reset in that window leaves a manager request with no subordinate request. It is counted and logged (`orphan_dropped=`), not an error. Seen in `fab_reset_test` (1–3 per seed). |
+| D13 | Request spacing: a subordinate port accepts at most one request per direction every 4 cycles (the address stage passes IDLE → DECODE → READY → IDLE). The MAS states no request rate; AXI allows back-to-back requests. `cg_time.cp_gap` therefore ignores gaps of 1–3 cycles, and its first bin is the 4-cycle minimum. Measured: no subordinate request gap below 4 over a regression log. |
+| D14 | MAS §9 WRAP/FIXED characterization: the MAS says a modifiable WRAP/FIXED burst on an adapted port is mis-packed. Every such burst is issued non-modifiable (D1), so that limitation is never driven; the non-modifiable WRAP/FIXED shapes that still fail are FAB-BUG-002, driven by `fab_narrow_burst_test`. |
 
 ## Known gaps
 

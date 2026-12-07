@@ -1,6 +1,11 @@
 // Scoreboard: every cycle, done must equal the model's prediction, and on a
 // done cycle out_byte must equal the received byte (SRX-REQ-002..011).
-// out_byte is not compared outside done cycles (D2: unspecified there).
+// out_byte outside done cycles (D2, FD-4): the MAS draws it as don't-care
+// there (§17 hatching, §5.2 "after successful reception"), but §7.1 says it is
+// "latched when STOP bit is verified". The scoreboard counts every cycle in
+// which out_byte moves away from the last byte delivered with done
+// (out_byte_moves=, reported in every run). With +srx_strict_out_byte the
+// §7.1 reading is enforced: each such move is an SRX_SB_OUT_BYTE error.
 //
 // Known-defect handling (SRX-BUG-001, docs/bugs.md, decision D7). The model
 // is the spec FSM and is never altered by the waiver. The defect's signature
@@ -37,9 +42,15 @@ class srx_scoreboard extends uvm_scoreboard;
   bit           alt_window;      // the same, on the alt model's path
 
   bit [7:0]     rx_bytes[$];     // every byte received (done cycles), in order
+  bit           strict_out_byte; // +srx_strict_out_byte: out_byte must hold between dones (§7.1)
+  bit [7:0]     last_byte;       // byte delivered with the last done
+  bit           have_byte;
 
   longint unsigned n_checked, n_done, n_mismatch, n_resets, n_bad_parity_stops;
   longint unsigned n_bug001_windows, n_waived_bug001, n_bug001_spec, n_bug001_undecided;
+  longint unsigned n_out_byte_moves;
+  longint unsigned n_done_period_min;   // done exactly 12 cycles after the previous one
+  longint unsigned last_done_cycle;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -52,6 +63,7 @@ class srx_scoreboard extends uvm_scoreboard;
     model = srx_ref_model::type_id::create("model");
     alt   = srx_ref_model::type_id::create("alt");
     waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
+    strict_out_byte = $test$plusargs("srx_strict_out_byte");
     if (waive_bug001)
       `uvm_warning("SRX_WAIVER", "known-defect waiver SRX-BUG-001 active at the compare (docs/bugs.md)")
   endfunction
@@ -73,6 +85,7 @@ class srx_scoreboard extends uvm_scoreboard;
             $sformatf("%s | DUT accepted the start bit right after a bad-parity frame (MAS §6 holds WAIT_STOP): SRX-BUG-001, waived",
                       t.convert2string()))
           model.copy_state(alt);
+          bug001_window = alt_window;   // the window flag of the path now followed
           alt_active = 0;
           spec_ok = 1;
         end else if (spec_ok && !alt_ok) begin
@@ -92,8 +105,20 @@ class srx_scoreboard extends uvm_scoreboard;
                     t.convert2string(), model.exp_done, model.exp_byte, model.state.name()))
       end
       if (t.done) begin
+        if (n_done != 0 && t.cycle - last_done_cycle == 12) n_done_period_min++;
+        last_done_cycle = t.cycle;
         n_done++;
         rx_bytes.push_back(t.out_byte);
+        last_byte = t.out_byte;
+        have_byte = 1;
+      end else if (have_byte && !t.reset && t.out_byte != last_byte) begin
+        // D2/FD-4 characterization: out_byte left the delivered byte.
+        n_out_byte_moves++;
+        if (strict_out_byte)
+          `uvm_error("SRX_SB_OUT_BYTE",
+            $sformatf("%s | out_byte left %02h, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)",
+                      t.convert2string(), last_byte))
+        last_byte = t.out_byte;
       end
     end
     // 2) SRX-BUG-001 signature, before the models take this bit.
@@ -135,14 +160,18 @@ class srx_scoreboard extends uvm_scoreboard;
       n_bug001_undecided++;
       alt_active = 0;
     end
+    // Waiver budget: a waived cycle needs a signature seen on the line.
+    if (n_waived_bug001 > n_bug001_windows)
+      `uvm_error("SRX_SB_WAIVER", $sformatf("waived_bug001=%0d exceeds the %0d SRX-BUG-001 signatures seen",
+                                            n_waived_bug001, n_bug001_windows))
     if (n_done < 64'(cfg.min_done_frames))
       `uvm_error("SRX_SB_NOCHECK",
         $sformatf("only %0d frames received, need >= %0d", n_done, cfg.min_done_frames))
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d mismatches=%0d",
+    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d out_byte_moves=%0d done_period_min=%0d mismatches=%0d",
               n_checked, n_done, n_resets, n_bad_parity_stops, n_bug001_windows, n_waived_bug001,
-              n_bug001_spec, n_bug001_undecided, n_mismatch), UVM_NONE)
+              n_bug001_spec, n_bug001_undecided, n_out_byte_moves, n_done_period_min, n_mismatch), UVM_NONE)
   endfunction
 endclass

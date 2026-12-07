@@ -10,13 +10,18 @@
 // and an elaboration-time check stops the run if the two encodings differ,
 // so the assertions can never silently decode the wrong state.
 //
-// Reset style: no `disable iff`. Every property samples `!reset` in its
+// Reset style: no `disable iff`. Every FSM property samples `!reset` in its
 // antecedent; reset is synchronous (MAS §10.2), so a transition decided at an
-// edge with reset low is never undone by a reset at the next edge. Reset
-// behavior has its own assertion (a_reset).
+// edge with reset low is never undone by a reset at the next edge. The
+// output properties (done, byte, latency, spacing) also hold in a cycle whose
+// reset input is high: done there was produced by the previous edge, so it is
+// checked like any other (the scoreboard compares it too). Reset behavior has
+// its own assertion (a_reset).
 //
 // Failures are reported as UVM_ERROR (id SRX_SVA) with the assertion path
 // (%m) and the sampled operands, so the end-of-test check fails the run.
+// Compiled with +define+SRX_SVA_STANDALONE the checker needs no UVM: failures
+// become $error and the waived signature a $warning (same text).
 // Multi-term consequents avoid "|=> (a || b)", which this tool never fails
 // (toolchain.md rule 6); conjunctions are safe.
 //
@@ -51,8 +56,25 @@ module srx_sva #(
   initial waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
 
   function automatic void sva_fail(string msg);
+`ifdef SRX_SVA_STANDALONE
+    $error("SRX_SVA %s", msg);
+`else
     uvm_pkg::uvm_report_error("SRX_SVA", msg, uvm_pkg::UVM_NONE);
+`endif
   endfunction
+  function automatic void sva_waived(string msg);
+`ifdef SRX_SVA_STANDALONE
+    $warning("SRX_WAIVED_BUG_001 %s", msg);
+`else
+    uvm_pkg::uvm_report_warning("SRX_WAIVED_BUG_001", msg, uvm_pkg::UVM_NONE);
+`endif
+  endfunction
+
+  // seen_reset: the first reset edge has happened. Before it the RTL state
+  // register is uninitialized (X on a 4-state simulator), so the
+  // state-encoding check waits for it.
+  bit seen_reset;
+  always_ff @(posedge clk) if (reset) seen_reset <= 1'b1;
 
   // ------------------------------------------------ independent trackers
   // Built from `in` only, framed by the DUT state (whose sequence is itself
@@ -92,7 +114,7 @@ module srx_sva #(
   // a_done_one_cycle. SRX-REQ-004 (MAS §5.4): done is a single-cycle pulse.
   // Fails if: done stays high in the cycle after a done cycle.
   // Cover: c_done.
-  a_done_one_cycle: assert property (@(posedge clk) !reset && done |=> !done)
+  a_done_one_cycle: assert property (@(posedge clk) done |=> !done)
     else sva_fail($sformatf("%m: done high for two cycles (out_byte=%02h)", $sampled(out_byte)));
 
   // a_done_after_valid_stop. SRX-REQ-004/005/006/007 (MAS §5.4, §6, §8.3):
@@ -101,7 +123,7 @@ module srx_sva #(
   // Fails if: done rises after an invalid frame, or outside the post-stop cycle.
   // Cover: c_done, c_stop_valid.
   a_done_after_valid_stop: assert property (@(posedge clk)
-      !reset && done |-> $past(!reset && state == STOP && in && tb_par))
+      done |-> $past(!reset && state == STOP && in && tb_par))
     else sva_fail($sformatf("%m: done without a valid frame (previous state=%0d in=%0b tracked parity=%0b)",
                             $past(state), $past(in), $past(tb_par)));
 
@@ -110,7 +132,7 @@ module srx_sva #(
   // Fails if: out_byte differs from the tracker's byte in a done cycle
   // (wrong bit order, a lost or extra bit).
   // Cover: c_done.
-  a_done_byte: assert property (@(posedge clk) !reset && done |-> out_byte == tb_shreg)
+  a_done_byte: assert property (@(posedge clk) done |-> out_byte == tb_shreg)
     else sva_fail($sformatf("%m: out_byte=%02h, received %02h", $sampled(out_byte), $sampled(tb_shreg)));
 
   // a_latency. SRX-REQ-012 (MAS §5.4, §9.2, §12.2 under D1/D9): done comes
@@ -118,9 +140,25 @@ module srx_sva #(
   // frame (fixed latency).
   // Fails if: a frame takes more or fewer cycles from start bit to done.
   // Cover: c_done (every done is measured; counted as latency_ok).
-  a_latency: assert property (@(posedge clk) !reset && done |-> start_hist[LATENCY-1])
+  a_latency: assert property (@(posedge clk) done |-> start_hist[LATENCY-1])
     else sva_fail($sformatf("%m: done without a start bit %0d cycles earlier (start-bit history, newest first: %b)",
                             LATENCY, $sampled(start_hist)));
+
+  // a_done_spacing. SRX-REQ-013 (MAS §12.1 throughput, under FD-5): one
+  // frame occupies FRAME_CYCLES = 12 line cycles under the §6 FSM (start bit,
+  // START slot, 8 data, parity, stop), so two done pulses are never closer
+  // than 12 cycles, and back-to-back frames reach exactly 12 (counted as
+  // done_period_min=; the regression requires it to be non-zero).
+  // Fails if: a done follows the previous one by fewer than 12 cycles (a
+  // frame accepted without all its bits, or a duplicated done).
+  // Cover: c_done_period_min.
+  localparam int FRAME_CYCLES = 12;
+  int unsigned since_done = 32'hFFFF;   // cycles since the last done (saturating)
+  always_ff @(posedge clk)
+    since_done <= done ? 1 : (since_done == 32'hFFFF ? since_done : since_done + 1);
+  a_done_spacing: assert property (@(posedge clk) done |-> since_done >= FRAME_CYCLES)
+    else sva_fail($sformatf("%m: done %0d cycles after the previous done (a frame is %0d cycles)",
+                            $sampled(since_done), FRAME_CYCLES));
 
   // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
   // agrees with the tracker when the frame is judged.
@@ -133,10 +171,12 @@ module srx_sva #(
 
   // -------------------------------------------- FSM diagram, MAS §6
   // a_state_legal. MAS §6.1: only the six listed states are ever entered.
-  // Fails if: the state register holds an unused encoding (6 or 7).
-  // Cover: every c_* below (one per legal state).
-  a_state_legal: assert property (@(posedge clk) state <= WAIT_STOP)
-    else sva_fail($sformatf("%m: state=%0d", $sampled(state)));
+  // Checked from the first reset edge on (seen_reset), also during reset.
+  // Fails if: the state register holds an unused encoding (6 or 7), or an
+  // unknown value, once the receiver has been reset.
+  // Cover: c_state_checked, plus every c_* below (one per legal state).
+  a_state_legal: assert property (@(posedge clk) seen_reset |-> !$isunknown(state) && state <= WAIT_STOP)
+    else sva_fail($sformatf("%m: state=%0d after the first reset", $sampled(state)));
 
   // a_idle_to_start. SRX-REQ-001 (MAS §4.4, §6): a low line in IDLE is a start bit.
   // Fails if: a start bit is missed.
@@ -207,9 +247,7 @@ module srx_sva #(
     else begin
       if (waive_bug001 && $sampled(state) == IDLE && !$sampled(done)) begin
         n_waived_bug001++;
-        uvm_pkg::uvm_report_warning("SRX_WAIVED_BUG_001",
-          $sformatf("%m: bad-parity frame went to IDLE, not WAIT_STOP (SRX-BUG-001 signature, waived)"),
-          uvm_pkg::UVM_NONE);
+        sva_waived($sformatf("%m: bad-parity frame went to IDLE, not WAIT_STOP (SRX-BUG-001 signature, waived)"));
       end else
         sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, not WAIT_STOP%s",
                            $sampled(state), $sampled(done),
@@ -241,7 +279,7 @@ module srx_sva #(
   // vacuously unnoticed. Cover action blocks are not executed by this tool
   // (toolchain.md rule 7); the same conditions are counted by clocked
   // counters and printed in the SRX_SVA_COVER line of every passing run.
-  c_done:          cover property (@(posedge clk) !reset && done);
+  c_done:          cover property (@(posedge clk) done);
   c_idle_start:    cover property (@(posedge clk) !reset && state == IDLE && !in);
   c_idle_hold:     cover property (@(posedge clk) !reset && state == IDLE && in);
   c_start_state:   cover property (@(posedge clk) !reset && state == START);
@@ -255,17 +293,22 @@ module srx_sva #(
   c_wait_hold:     cover property (@(posedge clk) !reset && state == WAIT_STOP && !in);
   c_reset:         cover property (@(posedge clk) reset);
   c_reset_frame:   cover property (@(posedge clk) reset && state != IDLE);
+  c_state_checked: cover property (@(posedge clk) seen_reset);
+  c_done_period_min: cover property (@(posedge clk) done && since_done == FRAME_CYCLES);
 
   int unsigned n_done, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
-               n_reset_in_frame, n_latency_ok;
+               n_reset_in_frame, n_latency_ok, n_done_period_min, n_state_checked;
   always @(posedge clk) begin
+    // Output counters: every done, also one visible in a reset cycle.
+    if (done)                                 n_done          <= n_done + 1;
+    if (done && start_hist[LATENCY-1])        n_latency_ok    <= n_latency_ok + 1;
+    if (done && since_done == FRAME_CYCLES)   n_done_period_min <= n_done_period_min + 1;
+    if (seen_reset)                           n_state_checked <= n_state_checked + 1;
     if (reset) begin
       n_reset <= n_reset + 1;
       if (state != IDLE) n_reset_in_frame <= n_reset_in_frame + 1;
     end else begin
-      if (done)                                 n_done          <= n_done + 1;
-      if (done && start_hist[LATENCY-1])        n_latency_ok    <= n_latency_ok + 1;
       if (state == IDLE && !in)                 n_idle_start    <= n_idle_start + 1;
       if (state == IDLE && in)                  n_idle_hold     <= n_idle_hold + 1;
       if (state == START)                       n_start         <= n_start + 1;
@@ -280,8 +323,8 @@ module srx_sva #(
     end
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d waived_bug001=%0d",
-                 n_done, n_latency_ok, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
+  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d done_period_min=%0d state_checked=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d sva_waived_bug001=%0d",
+                 n_done, n_latency_ok, n_done_period_min, n_state_checked, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                  n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
                  n_reset_in_frame, n_waived_bug001);
 endmodule

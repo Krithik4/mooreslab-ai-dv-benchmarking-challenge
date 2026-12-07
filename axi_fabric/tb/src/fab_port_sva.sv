@@ -8,13 +8,25 @@
 // Failures are UVM_ERRORs (id FAB_SVA) carrying the port and the sampled
 // operands. Two exact defect symptoms are downgraded to counted warnings when
 // their waiver is on (docs/bugs.md): a DECERR B before the last W
-// (FAB-BUG-001), and a subordinate port that stops accepting requests after
-// a DECERR on that channel (FAB-BUG-003), and a fifth request outstanding
-// at a manager (FAB-BUG-005). Every other failure stays an error.
+// (FAB-BUG-001); a subordinate port whose channel stalls after a DECERR
+// completed on it (FAB-BUG-003; the waiver lapses as soon as that channel
+// completes another transaction with a non-DECERR response); and a fifth request
+// outstanding at a manager (FAB-BUG-005). Every other failure stays an
+// error, and with +fab_signoff a waived symptom is an error too.
+//
+// Each property below has an Intent (rule and source), Failure (what fires
+// it) and Cover (the counter or cover property that shows its antecedent was
+// exercised) comment. Every instance registers itself (fab_sva_count), and
+// tb_top checks that one is attached to each of the 6 + 3 ports.
 //
 // Bookkeeping uses clocked counters and queues (Verilator: no [->n], cover
 // action blocks do not run); antecedents are counted and printed at the end
 // (FAB_SVA_COVER).
+// Instances attached so far (checked by tb_top against S_COUNT + M_COUNT).
+class fab_sva_count;
+  static int n;
+endclass
+
 module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi_if p);
   import fab_params_pkg::*;
   localparam int NID   = IS_MGR ? 128 : 16;             // IDs in use: 7-bit on managers, 4-bit on subordinates
@@ -26,10 +38,11 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   localparam int M_ISSUE_MAX = 4;                       // per manager and direction (MAS §8.3)
 
   string side = $sformatf("%s[%0d]", IS_MGR ? "M" : "S", PORT);
-  bit waive1, waive3, waive5;
+  bit waive1, waive3, waive5, signoff;
   initial begin
     waive1 = $test$plusargs("waive_FAB_BUG_001"); waive3 = $test$plusargs("waive_FAB_BUG_003");
-    waive5 = $test$plusargs("waive_FAB_BUG_005");
+    waive5 = $test$plusargs("waive_FAB_BUG_005"); signoff = $test$plusargs("fab_signoff");
+    fab_sva_count::n++;
   end
   int unsigned n_err, n_waived1, n_waived3, n_waived5;
   // Reports. In the UVM testbench a failure is a UVM_ERROR (id FAB_SVA),
@@ -44,7 +57,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
 `endif
   endfunction
   function automatic void sva_known(int bug, string msg);
-    if ((bug == 1 && waive1) || (bug == 3 && waive3) || (bug == 5 && waive5)) begin
+    if (!signoff && ((bug == 1 && waive1) || (bug == 3 && waive3) || (bug == 5 && waive5))) begin
       if (bug == 1) n_waived1++; else if (bug == 3) n_waived3++; else n_waived5++;
 `ifdef FAB_SVA_STANDALONE
       $warning("FAB_WAIVED_BUG_%03d %s %s", bug, side, msg);
@@ -73,8 +86,12 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   wire fab_req_side = IS_MGR;                           // fabric drives AW/W/AR here
 
   // ------------------------------------------------------------ handshakes
-  // A3.2.1: once VALID is high it stays high, with every payload field
-  // stable, until the handshake. Failure: a payload change or VALID drop.
+  // a_aw_hold / a_w_hold / a_ar_hold / a_b_hold / a_r_hold. Intent (A3.2.1):
+  // once VALID is high it stays high, with every payload field stable, until
+  // the handshake. The fabric drives B/R (and the READYs) on a subordinate
+  // port and AW/W/AR on a manager port; the other channels check the agents.
+  // Failure: VALID drops, or a payload field changes, before READY; the
+  // message prints the previous and current values. Cover: c_*_stall_p.
   a_aw_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.awvalid && !p.awready) |=> (p.awvalid && $stable(p.awaddr) && $stable(p.awid) && $stable(p.awlen) &&
                                      $stable(p.awsize) && $stable(p.awburst) && $stable(p.awlock) &&
@@ -104,8 +121,10 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
                             $past(p.rlast), $sampled(p.rlast)));
 
   // ------------------------------------------------------------------ reset
-  // §5.4, A3.1.2: after the first reset edge, every VALID the fabric drives
-  // is low for as long as reset is held. Not disabled by reset.
+  // a_reset_quiet. Intent (§5.4, A3.1.2): after the first reset edge, every
+  // VALID the fabric drives is low for as long as reset is held (not disabled
+  // by reset). Failure: a fabric-driven VALID high in the second or later
+  // reset cycle. Cover: c_reset_p, reset_cycles and reset_busy counters.
   a_reset_quiet: assert property (@(posedge p.clk)
       (p.rst && $past(p.rst)) |-> (IS_MGR ? !(p.awvalid || p.wvalid || p.arvalid) : !(p.bvalid || p.rvalid)))
     else sva_fail($sformatf("a_reset_quiet: VALID asserted during reset (aw=%0b w=%0b ar=%0b b=%0b r=%0b)",
@@ -129,12 +148,14 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
 
   // ----------------------------------------------------- manager-side rules
   if (IS_MGR) begin : g_mgr
-    // §6: a manager only sees addresses of its own window.
+    // a_aw_window / a_ar_window. Intent (§6): a manager only sees addresses
+    // of its own window. Failure: a request outside it. Cover: aw/ar counts.
     a_aw_window: assert property (@(posedge p.clk) disable iff (p.rst) p.awvalid |-> win_of(p.awaddr) == PORT)
       else sva_fail($sformatf("a_aw_window: AWADDR %010h outside this manager's window", $sampled(p.awaddr)));
     a_ar_window: assert property (@(posedge p.clk) disable iff (p.rst) p.arvalid |-> win_of(p.araddr) == PORT)
       else sva_fail($sformatf("a_ar_window: ARADDR %010h outside this manager's window", $sampled(p.araddr)));
-    // §10: the 7-bit {port, ID} is zero-extended to the manager's width.
+    // a_id_extend. Intent (§10): the 7-bit {port, ID} is zero-extended to the
+    // manager's ID width. Failure: a nonzero upper ID bit. Cover: aw/ar counts.
     a_id_extend: assert property (@(posedge p.clk) disable iff (p.rst)
         (p.awvalid |-> p.awid[M_ID_W-1:7] == '0) and (p.arvalid |-> p.arid[M_ID_W-1:7] == '0))
       else sva_fail("a_id_extend: manager ID not zero-extended from 7 bits");
@@ -149,7 +170,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   int unsigned excl_w[NID], wr_w[NID];                 // per ID: outstanding exclusive writes, all writes
   int unsigned aw_stall_run, w_stall_run, ar_stall_run, b_stall_run, r_stall_run;
   int unsigned b_idle_run, r_idle_run, w_idle_run;
-  bit          had_decerr_w, had_decerr_r;              // a DECERR on this channel since reset
+  bit          had_decerr_w, had_decerr_r;              // last completion on this channel was a DECERR
   int          r_open_id = -1;                         // ID whose read burst is in progress
   // Cover counters.
   int unsigned c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall;
@@ -176,8 +197,10 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       b_idle_run <= 0; r_idle_run <= 0; w_idle_run <= 0;
       had_decerr_w <= 0; had_decerr_r <= 0; r_open_id <= -1;
     end else begin
-      // ---- write address / data: beats per burst equal AWLEN + 1 (A3.4.1),
-      // matched in order (AXI4 W follows AW order; W may lead its AW).
+      // ---- a_w_beats. Intent (A3.4.1, A3.3.1): each W burst (ended by WLAST)
+      // has AWLEN + 1 beats, matched in AW order (AXI4 W follows AW order and
+      // may lead its AW). Failure: a WLAST burst of a different length.
+      // Cover: w, w_first counters, c_wlast_p.
       if (aw_hs) begin
         awl.push_back(int'(p.awlen) + 1);
         if (p.awlock) excl_w[idx(p.awid)]++;
@@ -195,9 +218,11 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
           sva_fail($sformatf("a_w_beats: W burst of %0d beats (WLAST), AWLEN+1 = %0d", wbl[0], awl[0]));
         void'(awl.pop_front()); void'(wbl.pop_front());
       end
-      // §8.3 / §11: at most M_ISSUE (4) transactions per direction are
-      // outstanding at a manager. Checked when a request is accepted: the
-      // others still outstanding (a completion in the same cycle counts).
+      // a_issue_limit. Intent (§8.3, §11): at most M_ISSUE (4) transactions
+      // per direction are outstanding at a manager. Checked when a request is
+      // accepted: the others still outstanding (a completion in the same
+      // cycle counts). Failure: a fifth (FAB-BUG-005, waivable). Cover:
+      // rd_out_ge4 / wr_out_ge4 and max_rd_out / max_wr_out.
       if (IS_MGR && aw_hs && int'(n_aw) - int'(n_b) - (b_hs ? 1 : 0) >= M_ISSUE_MAX)
         sva_known(5, $sformatf("a_issue_limit: AW accepted with %0d writes already outstanding (limit %0d, MAS §8.3)",
                                int'(n_aw) - int'(n_b) - (b_hs ? 1 : 0), M_ISSUE_MAX));
@@ -210,10 +235,17 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       // cycle), before this cycle's B handshake retires the write.
       if (p.bvalid && b_stall_run == 0 && wr_w[idx(p.bid)] == 0)
         sva_fail($sformatf("a_b_id: BVALID id=%0h resp=%0d with no write of that ID outstanding", p.bid, p.bresp));
-      // ---- write response: A3.3.1, B only after its AW and the last W beat.
+      // ---- a_exokay (A7.2): EXOKAY on B only for an exclusive write.
+      // Failure: EXOKAY with no exclusive write of that ID. Cover: exokay.
       if (b_hs) begin
         c_b++;
+        // FAB-BUG-003 waiver window: from a DECERR B until the channel
+        // completes a later write with any other response (the port then
+        // works again, so the symptom has ended). An AW handshake alone does
+        // not end it: on ports 2-4 the width converter accepts the AW before
+        // the crossbar's address stage, which is the part that hangs.
         if (p.bresp == 2'b11) begin c_decerr++; if (!IS_MGR) had_decerr_w <= 1; end
+        else had_decerr_w <= 0;
         if (p.bresp == 2'b01) begin
           c_exokay++;
           // A7.2: EXOKAY only for an exclusive write.
@@ -226,14 +258,20 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         if (wr_w[idx(p.bid)] != 0) wr_w[idx(p.bid)]--;
         n_b <= n_b + 1;
       end
-      // Checked once per response (first BVALID cycle).
+      // a_b_after_w. Intent (A3.3.1): a B only after its AW and the last W
+      // beat of its burst. Checked once per response (first BVALID cycle).
+      // Failure: BVALID with no AW or no complete W burst left to answer
+      // (FAB-BUG-001 for an unmapped DECERR, waivable). Cover: c_b_p.
       if (p.bvalid && b_stall_run == 0 && (n_b >= n_aw || n_b >= n_w_bursts)) begin
         m = $sformatf("a_b_after_w: BVALID (id=%0h resp=%0d) with %0d AW and %0d complete W bursts for %0d earlier B",
                              p.bid, p.bresp, n_aw, n_w_bursts, n_b);
         if (!IS_MGR && p.bresp == 2'b11 && n_b < n_aw) sva_known(1, m); else sva_fail(m);
       end
-      // ---- read: beats per burst equal ARLEN + 1 and RLAST on the last,
-      // counted per ID (beats of different IDs may interleave, A5.3.5).
+      // ---- a_r_id / a_rlast. Intent (A3.4.1, A5.3.5): every R beat belongs
+      // to an outstanding read of its ID; a read has ARLEN + 1 beats with
+      // RLAST on the last only, counted per ID (different IDs may interleave).
+      // Failure: an R beat with no read of that ID, or RLAST on the wrong
+      // beat. Cover: r, r_interleave counters, c_rlast_p.
       if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); rq_lock.push_back(p.arlock); n_ar <= n_ar + 1; c_ar++; end
       if (r_hs) begin
         k = idx(p.rid);
@@ -253,6 +291,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
           if (p.rlast || exp_last) begin
             rq_id.delete(q); rq_len.delete(q); rq_cnt.delete(q); rq_lock.delete(q); n_rlast <= n_rlast + 1; r_open_id <= -1;
             if (p.rresp == 2'b11) begin c_decerr++; if (!IS_MGR) had_decerr_r <= 1; end
+            else had_decerr_r <= 0;   // a later non-DECERR read completed: waiver window ends
           end else begin rq_cnt[q] = rq_cnt[q] + 1; r_open_id <= k; end
         end
       end
@@ -275,8 +314,12 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       r_idle_run <= (n_ar > n_rlast && !p.rvalid) ? r_idle_run + 1 : 0;
       w_idle_run <= (n_aw > n_w_bursts && !p.wvalid) ? w_idle_run + 1 : 0;
       if (!IS_MGR) begin
-        // The fabric accepts requests and data, and answers, within bounds
-        // (§6 "an errant access never hangs", §8.1).
+        // a_aw_accept / a_ar_accept / a_w_accept / a_b_live / a_r_live.
+        // Intent (§6 "an errant access never hangs", §8.1): the fabric accepts
+        // requests and data, and answers, within ACCEPT_MAX / RESP_MAX cycles.
+        // Failure: a VALID waiting, or an owed response missing, that long.
+        // Waivable (FAB-BUG-003) only while the channel's last completion
+        // was a DECERR. Cover: aw/ar/w/b/r stall counters.
         if (aw_stall_run == ACCEPT_MAX) begin
           m = $sformatf("a_aw_accept: AWVALID not accepted for %0d cycles", ACCEPT_MAX);
           if (had_decerr_w) sva_known(3, {m, " after a DECERR write on this port"}); else sva_fail(m);
@@ -285,7 +328,11 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
           m = $sformatf("a_ar_accept: ARVALID not accepted for %0d cycles", ACCEPT_MAX);
           if (had_decerr_r) sva_known(3, {m, " after a DECERR read on this port"}); else sva_fail(m);
         end
-        if (w_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_w_accept: WVALID not accepted for %0d cycles", ACCEPT_MAX));
+        if (w_stall_run == ACCEPT_MAX) begin
+          // The W data of an AW the port never accepts (FAB-BUG-003) waits too.
+          m = $sformatf("a_w_accept: WVALID not accepted for %0d cycles", ACCEPT_MAX);
+          if (had_decerr_w) sva_known(3, {m, " after a DECERR write on this port"}); else sva_fail(m);
+        end
         if (b_idle_run == RESP_MAX) begin
           m = $sformatf("a_b_live: a complete write has had no B for %0d cycles", RESP_MAX);
           if (had_decerr_w) sva_known(3, {m, " after a DECERR write on this port"}); else sva_fail(m);
@@ -295,7 +342,10 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
           if (had_decerr_r) sva_known(3, {m, " after a DECERR read on this port"}); else sva_fail(m);
         end
       end else begin
-        // The fabric takes the target's responses and delivers owed W data.
+        // a_bready_live / a_rready_live / a_w_live. Intent (§8.1): on a
+        // manager port the fabric takes the target's responses and delivers
+        // the W data it owes. Failure: BVALID/RVALID not taken, or owed W data
+        // not sent, for the bound. Cover: b_stall / r_stall counters.
         if (b_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_bready_live: BVALID not accepted for %0d cycles", ACCEPT_MAX));
         if (r_stall_run == ACCEPT_MAX) sva_fail($sformatf("a_rready_live: RVALID not accepted for %0d cycles", ACCEPT_MAX));
         if (w_idle_run == RESP_MAX) sva_fail($sformatf("a_w_live: W data owed for an accepted AW not sent for %0d cycles", RESP_MAX));

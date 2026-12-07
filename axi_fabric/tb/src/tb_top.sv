@@ -378,6 +378,13 @@ module tb_top;
   for (genvar i = 0; i < M_COUNT; i++) begin : g_sva_m
     fab_port_sva #(.IS_MGR(1), .PORT(i)) u_sva (.p(m_if[i]));
   end
+  // Every port must carry its checker: each fab_port_sva instance registers
+  // itself at time 0, and a missing one stops the run before any traffic.
+  initial begin
+    #1ns;
+    if (fab_sva_count::n != S_COUNT + M_COUNT)
+      $fatal(1, "fab_port_sva attached to %0d ports, expected %0d", fab_sva_count::n, S_COUNT + M_COUNT);
+  end
 
   initial begin
     uvm_config_db#(virtual fab_axi_if)::set(null, "uvm_test_top", "s_vif0", s_if[0]);

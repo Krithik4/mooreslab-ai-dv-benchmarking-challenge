@@ -45,6 +45,12 @@ class srx_base_seq extends uvm_sequence #(srx_bit_item);
   task reset_noisy(int unsigned cycles);
     repeat (cycles) send_bit(1'($urandom_range(1)), 1'b1);
   endtask
+
+  // Reset with the line alternating 0, 1, 0, ... every cycle (deterministic
+  // toggling, cg_reset.cp_line_during_reset.toggled).
+  task reset_toggle(int unsigned cycles);
+    for (int i = 0; i < cycles; i++) send_bit(1'(i % 2), 1'b1);
+  endtask
 endclass
 
 class srx_reset_seq extends srx_base_seq;
@@ -214,21 +220,30 @@ class srx_spec_as_drawn_seq extends srx_base_seq;
   endtask
 endclass
 
-// SRX-REQ-009: a reset landing in every phase, of several lengths, released
-// with the line high or low; a clean frame after each proves recovery.
+// SRX-REQ-009: a reset landing in every phase, with every length class
+// (1, 2, 4 cycles), released with the line high or low, and with the line
+// steady high, steady low or toggling during the reset; a clean frame after
+// each proves recovery (cg_reset.x_phase_line, x_phase_len,
+// cp_line_during_reset).
 class srx_reset_phase_seq extends srx_base_seq;
   `uvm_object_utils(srx_reset_phase_seq)
   function new(string name = "srx_reset_phase_seq");
     super.new(name);
   endfunction
-  // Send the first `offset` bits of a frame, then reset in bit `offset`.
+  // Send the first `offset` bits of a frame, then reset in bit `offset` for
+  // `len` cycles. The first reset cycle carries the frame's own bit there
+  // (so a reset in STOP sees the stop bit's value: STOP high or low); the
+  // remaining cycles carry `line`.
   task cut(bit [7:0] data, int unsigned stop_low, int unsigned offset, int unsigned len, bit line);
     srx_frame f = srx_frame::type_id::create("f");
     bit q[$];
     f.data = data; f.bad_parity = 0; f.stop_low = stop_low; f.start_slot = 0; f.idle_after = 2;
     f.to_bits(q);
     for (int i = 0; i < offset; i++) send_bit(q[i]);
-    reset(len, line);
+    if (len > 0) begin
+      send_bit(q[offset], 1'b1);
+      reset(len - 1, line);
+    end
   endtask
   task body();
     // A: bit offsets (0 = start bit) into a frame whose stop bit is missing
@@ -237,25 +252,33 @@ class srx_reset_phase_seq extends srx_base_seq;
     int a_offsets[] = '{0, 1, 2, 6, 10, 11, 13};
     // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
     int b_offsets[] = '{11, 12};
-    // Each phase is released twice: into an idle line (high), and straight
-    // into the next frame's start bit (low) (cg_reset.x_phase_line).
-    for (int rel = 1; rel >= 0; rel--) begin
-      foreach (a_offsets[k]) begin
-        cut(8'h3c, 3, a_offsets[k], 1, 1'b1);
-        if (rel != 0) idle(2);
-        frame(8'ha5 ^ 8'(k));
+    // Each phase, each length, released twice: into an idle line (reset
+    // held with the line high), and straight into the next frame's start bit
+    // (reset held with the line low).
+    int unsigned lens3[3] = '{1, 2, 4};
+    foreach (lens3[l])
+      for (int rel = 1; rel >= 0; rel--) begin
+        foreach (a_offsets[k]) begin
+          cut(8'h3c, 3, a_offsets[k], lens3[l], 1'(rel));
+          if (rel != 0) idle(2);
+          frame(8'ha5 ^ 8'(k));
+        end
+        foreach (b_offsets[k]) begin
+          cut(8'h3c, 0, b_offsets[k], lens3[l], 1'(rel));
+          if (rel != 0) idle(2);
+          frame(8'h5a ^ 8'(k));
+        end
       end
-      foreach (b_offsets[k]) begin
-        cut(8'h3c, 0, b_offsets[k], 1, 1'b1);
-        if (rel != 0) idle(2);
-        frame(8'h5a ^ 8'(k));
-      end
-    end
-    // A 4-cycle reset in DATA with the line toggling during it.
+    // 4-cycle resets in DATA with the line toggling during them: alternating,
+    // then random.
+    cut(8'h0f, 0, 5, 0, 1'b1);
+    reset_toggle(4);
+    idle(1);
+    frame(8'hf0);
     cut(8'h0f, 0, 5, 0, 1'b1);
     reset_noisy(4);
     idle(1);
-    frame(8'hf0);
+    frame(8'he1);
     // C: reset lengths 1, 2, 3, 5 in DATA, released with the line low (the
     // next frame's start bit is the first bit after reset) or high.
     begin

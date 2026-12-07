@@ -71,6 +71,15 @@ class fab_txn extends uvm_sequence_item;
   bit                ooo;                 // completed before an older same-direction transaction
   bit                interleaved;         // its R beats were interleaved with another ID's
   int unsigned       req_wait;            // AW/AR VALID-to-READY cycles
+  int unsigned       req_gap;             // cycles since the previous same-direction request handshake (0: first since reset)
+  int unsigned       other_outst;         // opposite-direction transactions outstanding at this port at the request
+  bit                has_prev;            // an earlier same-direction request exists (since reset)
+  logic [1:0]        prev_burst;          // ... and its burst type
+  int unsigned       same_id_other_win;   // same-ID same-direction transactions outstanding to another window
+  int unsigned       beat_gap_max;        // most cycles between two consecutive data beats (1 = back to back)
+  int unsigned       data_stall;          // cycles its W (write) or R (read) beats waited for READY
+  int unsigned       resp_stall;          // cycles its B waited for BREADY (writes)
+  longint unsigned   last_beat_cyc;       // cycle of its latest data beat
   // Scoreboard links.
   fab_txn            peer;          // subordinate <-> manager counterpart
   int unsigned       epoch;         // reset epoch it belongs to
