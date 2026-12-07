@@ -126,10 +126,22 @@ project rules.
   fairness at every manager, mutant M14. Regression 39/39; coverage unchanged except
   `cg_arb` 24/24 (the 9 FAB-BUG-002 shape holes remain, as before); 5/5 known-bug
   reproductions; 14/14 mutants caught.
-- Next: resubmit serial, arbiter, bridge and DMA (user); fabric round-2 card items
-  still open: write-strobe shape coverage (the card's Critical finding), mixed
-  per-beat read responses, one ID outstanding to two managers, the FAB-BUG-003
-  waiver's breadth, per-beat response coverage.
+- **Fabric third iteration complete (2026-12-07):** the rest of the round-2 card:
+  write-strobe shape and lane coverage, mixed per-beat responses, one ID outstanding
+  to two managers, request/response timing coverage, AxCACHE with reserved values
+  illegal, manager-side W framing, the FAB-BUG-003 waiver narrowed to its window,
+  sign-off mode, `fab_same_id_test`, decisions D12–D14. Regression 42/42; 15 of 17
+  covergroups at 100% (the 9 FAB-BUG-002 shape holes remain); 81/81 covers; 5/5
+  reproductions; 14/14 mutants. ccache and bounded parallel mutant builds.
+- **Serial fourth iteration (2026-12-07):** from a local mock rating of all six
+  dimensions. SRX-REQ-013 (throughput) with `a_done_spacing`; formal deviations
+  FD-4..6 (§7.1 `out_byte` latching, §12.1 throughput, §6.1 START wording) with the
+  spec sentences quoted in the plan; per-test target-event minimums; D1 result
+  checked; reset phase × length and line-during-reset coverage; `cp_out_byte`;
+  duplicate coverage `done` check removed; SVA usable without UVM and reset-aware
+  state check; regression fails on any never-hit assertion antecedent; seed sweep
+  on fresh seeds. Regression 39/39, sweep 65/65, coverage 100%, covers 16/16.
+- Next: resubmit (user); then the same mock-rating pass on the arbiter.
 
 ## Key competition facts (details in PLAN.md §1 and §9)
 
