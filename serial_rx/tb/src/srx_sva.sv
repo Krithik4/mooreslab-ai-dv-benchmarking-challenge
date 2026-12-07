@@ -173,7 +173,9 @@ module srx_sva #(
   // a_state_legal. MAS §6.1: only the six listed states are ever entered.
   // Checked from the first reset edge on (seen_reset), also during reset.
   // Fails if: the state register holds an unused encoding (6 or 7), or an
-  // unknown value, once the receiver has been reset.
+  // unknown value, once the receiver has been reset. The $isunknown term
+  // only acts on a 4-state simulator; under 2-state Verilator an X cannot
+  // occur, and only the encoding check (state <= WAIT_STOP) can fire.
   // Cover: c_state_checked, plus every c_* below (one per legal state).
   a_state_legal: assert property (@(posedge clk) seen_reset |-> !$isunknown(state) && state <= WAIT_STOP)
     else sva_fail($sformatf("%m: state=%0d after the first reset", $sampled(state)));

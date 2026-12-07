@@ -13,7 +13,8 @@
 // scoreboard reports a wrong done first. cg_frame.cp_done only records the
 // outcome classes; it has no illegal bins of its own (they would repeat
 // cg_cycle and the scoreboard). cp_data is the byte the line carried
-// (stimulus side); cp_out_byte is the byte the DUT delivered with done.
+// (stimulus side); cg_out holds the result side, the byte the DUT
+// delivered with done.
 //
 // SRX-BUG-001 under the waiver (D8): the framer always follows MAS §6. At
 // the defect's signature (a start bit right after a bad-parity frame with a
@@ -22,7 +23,7 @@
 // keeps following §6, and until the two possible paths agree again it
 // samples only what the line alone decides (frame data, outcome, gaps, waits,
 // hazards, as §6 frames the line). What depends on the DUT's done (cg_cycle,
-// cg_frame.cp_done, cp_out_byte) is not sampled in the window. Knowing when they agree needs the RTL path, which lives in a
+// cg_frame.cp_done, cg_out) is not sampled in the window. Knowing when they agree needs the RTL path, which lives in a
 // separate waiver-only helper (srx_bug001_shadow, below), not in the framer.
 // It is deleted with the waiver once the RTL is fixed (testplan, "Retiring
 // the SRX-BUG-001 waiver"). This is correct for both the defective and a
