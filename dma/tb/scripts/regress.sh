@@ -25,7 +25,7 @@ echo "REGRESSION: $runs runs, $fails failed"
 # Every waived defect symptom over the whole regression, per defect: the sum
 # of the waived0NN= counters of the scoreboard (DMA_SB) and assertion
 # (DMA_SVA_COVER) lines of all runs, so each waiver's use is visible here.
-cat "${logs[@]}" 2>/dev/null | grep -oE 'waived0[0-9]+=[0-9]+' | sort -t= -k1,1 -s | awk -F= '
+cat "${logs[@]}" 2>/dev/null | grep -oE 'waived0[0-9]+=[0-9]+' | sort | awk -F= '
   { if (!($1 in s)) key[++n] = $1; s[$1] += $2 }
   END { line = "WAIVED_TOTAL"; for (i = 1; i <= n; i++) line = line " " key[i] "=" s[key[i]]; print line }'
 [ "$fails" -eq 0 ]

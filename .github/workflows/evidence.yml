@@ -44,6 +44,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The mutation step keeps one full Verilator build per mutant (about
+      # 15 GB for the bridge), more than a runner's free disk. Remove the
+      # preinstalled SDKs this flow never uses.
+      - name: Free disk space
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+                      /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell
+          df -h / | tail -1
+
       - name: Cache toolchain
         id: cache
         uses: actions/cache@v4
