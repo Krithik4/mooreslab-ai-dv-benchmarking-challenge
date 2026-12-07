@@ -808,6 +808,7 @@ class fab_recovery_test extends fab_base_test;
   task body();
     fab_recovery_seq rs[S_COUNT];
     int unsigned rec = 0, stuck = 0;
+    string wv = "";
     for (int p = 0; p < S_COUNT; p++) begin
       automatic int pp = p;
       rs[pp] = fab_recovery_seq::type_id::create($sformatf("rec%0d", pp));
@@ -816,8 +817,9 @@ class fab_recovery_test extends fab_base_test;
     end
     wait fork;
     foreach (rs[p]) begin rec += rs[p].n_recovered; stuck += rs[p].n_stuck; end
+    if (fab_waived(3)) wv = ", waived";
     `uvm_info("FAB_RECOVERY", $sformatf("recovered=%0d stuck=%0d of %0d mapped accesses after a DECERR (stuck: FAB-BUG-003%s)",
-              rec, stuck, 2 * S_COUNT, fab_waived(3) ? ", waived" : ""), UVM_NONE)
+              rec, stuck, 2 * S_COUNT, wv), UVM_NONE)
     if (rec + stuck != 2 * S_COUNT)
       `uvm_error("FAB_RECOVERY", $sformatf("only %0d of %0d cases resolved", rec + stuck, 2 * S_COUNT))
   endtask

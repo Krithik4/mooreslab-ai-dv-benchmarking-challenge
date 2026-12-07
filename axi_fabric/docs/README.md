@@ -182,3 +182,4 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - Starvation bound is `cfg.starve_max`: 10 by default, one round (5) in `fab_fairness_test`, which measured exactly 5 on every seed.
   - Test plan: rows for the known-bug reproductions `fab_decerr_test`, `fab_narrow_burst_test`, `fab_r_interleave_test`.
   - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.
+  - `FAB_RECOVERY` line: the waiver note is built as a plain string (it printed padded with spaces when the waiver was off).
