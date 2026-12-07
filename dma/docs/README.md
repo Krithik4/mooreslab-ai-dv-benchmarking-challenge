@@ -204,3 +204,4 @@ All are recorded with their decisions in `testplan.md` (D1–D14). The main ones
   - `dma_error_test` requires all 44 transfers its stimulus starts (was 32).
   - Counts corrected: 16 regression tests; decisions D1–D14.
   - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.
+  - Test plan, known gaps: AxLOCK/AxCACHE/AxPROT/AxQOS are not applicable (the DMA's AXI interface has none of them).

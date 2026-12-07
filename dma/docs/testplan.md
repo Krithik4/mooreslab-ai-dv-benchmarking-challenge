@@ -148,6 +148,7 @@ Assertion antecedents and covers (`c_*`, counted on the `DMA_SVA_COVER` line):
 
 ## Known gaps
 
+- Not applicable: AxLOCK, AxCACHE, AxPROT and AxQOS. The DMA's AXI interface (`ref/rtl/axi4_if.sv`) has none of these signals, so nothing is tapped or asserted for them; burst type and size, which it does drive, are asserted (`a_aw_shape`, `a_ar_shape`: INCR, full bus width) and covered.
 - Fairness is checked as service order under contention, not as long-run bandwidth share. Sustained re-requests need restarts before completion (D7).
 - Re-start while busy (D7) and unaligned addresses (D8) are not exercised.
 - Two-state simulation.
