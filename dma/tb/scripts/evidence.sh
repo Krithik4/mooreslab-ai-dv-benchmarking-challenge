@@ -66,7 +66,7 @@ runs_summary() {
       log=build/$cfg/${t}_s${s}.log
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
-        grep -E '_SB\] |_COV\] |_PERF\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
+        grep -E '_SB\] |_COV\] |_PERF\] |_SVA_COVER|_FIFO_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
           | sed -E 's/^UVM_INFO [^[]*\[/[/' | grep -vE '^\[[A-Z0-9_/]+\] +[0-9]+$' | sed "s|$HOME|~|g"
       else
         echo "(log not found: $log)"

@@ -7,6 +7,7 @@ typedef enum bit {AXI_WRITE, AXI_READ} brg_kind_e;
 //   +waive_BRG_BUG_001  PADDR low address bits not cleared (§5)
 //   +waive_BRG_BUG_002  read accepted while a write is pending/arriving (§7.3, §8.2)
 //   +waive_BRG_BUG_003  AXI/APB outputs not forced low during reset (§4.1)
+//   +waive_BRG_BUG_004  DATA_W=64: control block uses lanes [31:0] only (§5, §5.2, §9.2)
 class brg_waivers;
   static function bit on(string id);
     return $test$plusargs({"waive_", id});
@@ -50,3 +51,16 @@ function automatic logic [DATA_W-1:0] brg_merge(logic [DATA_W-1:0] old_d, logic 
   for (int i = 0; i < STRB_W; i++) if (strb[i]) r[i*8 +: 8] = new_d[i*8 +: 8];
   return r;
 endfunction
+
+function automatic logic [31:0] brg_merge32(logic [31:0] old_d, logic [31:0] new_d, logic [3:0] strb);
+  logic [31:0] r = old_d;
+  for (int i = 0; i < 4; i++) if (strb[i]) r[i*8 +: 8] = new_d[i*8 +: 8];
+  return r;
+endfunction
+
+// When a read raced a write (write-first, §7.3, §8.2), by the state of the
+// write at the first cycle ARVALID was seen with it:
+//   SAME_CYCLE: AW/W presented, neither accepted yet;
+//   HALF:       one of AW, W accepted;
+//   CAPTURED:   both accepted, response not yet taken.
+typedef enum {RACE_NONE, RACE_SAME_CYCLE, RACE_HALF, RACE_CAPTURED} brg_race_e;

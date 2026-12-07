@@ -78,7 +78,9 @@ class dma_apb_driver extends uvm_driver #(dma_apb_item);
     vif.Pwdata = t.write ? t.wdata : '0;
     @(tap.mon_cb);
     if (ep != epoch || !tap.mon_cb.rstn) begin t.aborted = 1; idle(); return; end
-    #1ns vif.Penable = 1;
+    #1ns;
+    if (ep != epoch) begin t.aborted = 1; idle(); return; end   // reset inside the 1 ns
+    vif.Penable = 1;
     do @(tap.mon_cb); while (!tap.mon_cb.pready && ep == epoch);
     if (ep != epoch || !tap.mon_cb.rstn) begin t.aborted = 1; idle(); return; end
     t.rdata = tap.mon_cb.prdata;
@@ -107,6 +109,9 @@ class dma_axi_mem extends uvm_component;
   int unsigned r_gap_pct   = 20;   // idle cycle before an R beat
   int unsigned b_delay_max = 3;    // cycles from last W beat to BVALID
   bit          early_w     = 0;    // WREADY may be high before the AW is accepted
+  int          aw_ready_pct = -1; // AWREADY probability; -1: ready_pct
+  bit          aw_waits_for_w = 0; // AWREADY only once WVALID has been seen (a legal
+                                   // subordinate choice, AXI A3.3.1); needs early_w
   int unsigned epoch;              // incremented when ARESETn falls
   int unsigned n_bursts_dropped;   // bursts discarded by a reset
 
@@ -128,9 +133,14 @@ class dma_axi_mem extends uvm_component;
     tap = cfg.tap;
   endfunction
 
+  // Unwritten bytes read a background pattern of the whole address, so a
+  // destination area never starts out equal to its source (the channel areas
+  // differ in bit 16 and above): a missing write shows in the placement
+  // compare.
   function logic [7:0] read_byte(logic [ADDR_W-1:0] a);
+    logic [31:0] w = 32'(a);
     if (mem.exists(a)) return mem[a];
-    return a[7:0] ^ a[15:8] ^ 8'h5A;
+    return w[7:0] ^ w[15:8] ^ w[23:16] ^ w[31:24] ^ 8'h5A;
   endfunction
   function void add_region(logic [ADDR_W-1:0] lo, logic [ADDR_W-1:0] hi, logic [1:0] rresp, logic [1:0] bresp);
     dma_mem_region r = new();
@@ -187,7 +197,8 @@ class dma_axi_mem extends uvm_component;
       #1ns;
       if (!vif.ARESETn) continue;
       if (is_read) vif.ARREADY = dma_chance(ready_pct);
-      else         vif.AWREADY = dma_chance(ready_pct);
+      else         vif.AWREADY = dma_chance(aw_ready_pct < 0 ? ready_pct : aw_ready_pct) &&
+                                 (!aw_waits_for_w || tap.mon_cb.wvalid || wdq.size() != 0);
     end
   endtask
 
@@ -298,13 +309,29 @@ class dma_sync_driver extends uvm_component;
     if (!uvm_config_db#(dma_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("DMA_CFG", "no dma_cfg")
     vif = cfg.sync_vif;
   endfunction
-  // One-cycle pulse on ch_sync_i (§5.3 external start). Several channels may
-  // pulse in the same cycle (arbitration tests).
+  // One-cycle pulses on ch_sync_i (§5.3 external start). A per-cycle
+  // scheduler drives the OR of every request made for the next cycle, 1 ns
+  // after each rising edge, so concurrent callers merge their bits instead of
+  // overwriting each other, and a caller can pulse in consecutive cycles
+  // (pulse_mask returns at the edge that samples its pulse; a call made then
+  // lands in the very next cycle).
+  logic [N_CH-1:0] next_mask;
+  int unsigned     slot;            // cycles driven so far
+  task run_phase(uvm_phase phase);
+    vif.ch_sync = '0; next_mask = '0;
+    forever begin
+      @(posedge vif.clk);
+      #1ns vif.ch_sync = next_mask;
+      next_mask = '0;
+      slot++;
+    end
+  endtask
   task pulse_mask(logic [N_CH-1:0] m);
-    @(posedge vif.clk);
-    #1ns vif.ch_sync = m;
-    @(posedge vif.clk);
-    #1ns vif.ch_sync = '0;
+    int unsigned mine;
+    next_mask |= m;
+    mine = slot + 1;                 // driven at the next slot
+    wait (slot >= mine);
+    @(posedge vif.clk);              // the edge that samples the pulse
   endtask
   task pulse(int ch);
     pulse_mask(N_CH'(1) << ch);

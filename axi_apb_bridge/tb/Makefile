@@ -3,9 +3,10 @@
 #   make build    [CFG=d32|d64]
 #   make run      TEST=brg_smoke_test [SEED=1] [CFG=d32] [TRACE=1] [WAIVE=1]
 #   make regress  [CFGS="d32 d64"] [SEEDS="1 7 42"]   all known-defect waivers on
-#   make known-bug                                     BRG-BUG-001..003 reproductions
+#   make known-bug                                     BRG-BUG-001..004 reproductions
 #   make checkers                                      mutation / checker-efficacy runs
 #   make cov-summary                                   merged functional coverage of the last regression
+#   make plan-csv                                      CSV copies of the plan tables; checks their traceability
 #
 # The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
 
@@ -33,7 +34,7 @@ VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
            +incdir+src +incdir+$(UVM_DIR)
 
-ALL_WAIVERS := +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003
+ALL_WAIVERS := +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003 +waive_BRG_BUG_004
 TEST    ?= brg_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
@@ -41,11 +42,8 @@ CFGS    ?= d32 d64
 TESTS   ?= brg_smoke_test brg_csr_test brg_apb_rw_test brg_partial_write_test brg_error_test \
            brg_apb_error_test brg_timeout_test brg_timeout_max_test brg_order_test brg_reset_test \
            brg_reset_phase_test brg_reset_csr_test brg_random_test
-# Tests that program the control block: DATA_W=32 only (testplan D5). In a
-# d64 regression they are listed as N/A, not run and not counted as passes.
-D32_ONLY ?= brg_csr_test brg_error_test brg_timeout_test brg_timeout_max_test brg_reset_csr_test
 
-.PHONY: evidence build run regress known-bug checkers cov-summary clean
+.PHONY: plan-csv evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
@@ -60,16 +58,19 @@ run: build
 	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),$(ALL_WAIVERS))
 
 regress:
-	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)" "$(D32_ONLY)"
+	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)"
 
-# Each reproduction keeps the other two waivers (the initial reset of every
-# test trips BRG-BUG-003) and must fail with its own assertion.
+# Each reproduction keeps the other waivers (the initial reset of every test
+# trips BRG-BUG-003) and must fail with its own check. BRG-BUG-004 exists only
+# at DATA_W = 64.
 known-bug:
 	@$(MAKE) --no-print-directory build CFG=d32
+	@$(MAKE) --no-print-directory build CFG=d64
 	@scripts/run_test.sh $(BUILD)/d32 brg_unaligned_test 1 fail:a_paddr +waive_BRG_BUG_002 +waive_BRG_BUG_003
 	@scripts/run_test.sh $(BUILD)/d32 brg_unaligned_csr_test 1 fail:BRG_SB_MISMATCH +waive_BRG_BUG_002 +waive_BRG_BUG_003
 	@scripts/run_test.sh $(BUILD)/d32 brg_write_first_test 1 fail:a_write_first +waive_BRG_BUG_001 +waive_BRG_BUG_003
 	@scripts/run_test.sh $(BUILD)/d32 brg_reset_outputs_test 1 fail:a_reset_ready_low +waive_BRG_BUG_001 +waive_BRG_BUG_002
+	@scripts/run_test.sh $(BUILD)/d64 brg_csr_lanes_test 1 fail:BRG_SB_MISMATCH +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003
 
 checkers:
 	@python3 -I scripts/mutate.py
@@ -77,6 +78,11 @@ checkers:
 # Merge the per-run coverage files of the last regression, per config.
 cov-summary:
 	@python3 -I scripts/cov_merge.py $(BUILD) $(CFGS)
+
+# CSV copies of the plan's requirements and test tables (docs/testplan_*.csv);
+# fails if the two tables and the tests' reqs() disagree.
+plan-csv:
+	@python3 -I scripts/plan_csv.py
 
 clean:
 	rm -rf $(BUILD)

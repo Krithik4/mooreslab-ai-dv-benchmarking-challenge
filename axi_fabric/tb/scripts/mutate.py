@@ -101,6 +101,12 @@ MUTANTS = {
         "        s_axi_awready_reg <= s_axi_awready_eawly;",
         "fab_reset_test", "a_reset_quiet",
         "manager-side AW register keeps AWVALID through reset (FAB-REQ-009)"),
+    "M14_read_okay_as_exokay": (
+        "axi_crossbar_rd.v",
+        "wire [1:0]             m_axi_rresp_mux  = {2'b11, int_m_axi_rresp} >> r_grant_encoded*2;",
+        "wire [1:0]             m_axi_rresp_mux  = ((({2'b11, int_m_axi_rresp} >> r_grant_encoded*2) & 2'b11) == 2'b00) ? 2'b01 : ({2'b11, int_m_axi_rresp} >> r_grant_encoded*2);",
+        "fab_smoke_test", "a_r_exokay",
+        "OKAY read responses returned as EXOKAY to non-exclusive reads (FAB-REQ-006, A7.2)"),
 }
 
 

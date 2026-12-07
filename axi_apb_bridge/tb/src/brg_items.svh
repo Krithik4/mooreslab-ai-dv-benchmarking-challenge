@@ -20,7 +20,10 @@ class brg_axi_item extends uvm_sequence_item;
   longint unsigned   t_resp;        // cycle of the response handshake
   int                aw_minus_w;    // AW handshake cycle minus W handshake cycle
   bit                race;          // ARVALID seen while this write was in progress
+  brg_race_e         race_kind;     // write only: state of the write when that read was first seen
   bit                during_write;  // read only: accepted while a write was captured or presented
+  bit                during_read;   // write only: AW or W accepted while a read was unanswered
+  int unsigned       req_stall;     // cycles AWVALID (write) / ARVALID (read) waited for READY
   int unsigned       backpressure;  // cycles BVALID/RVALID waited for READY
   bit                ready_early;   // BREADY/RREADY was already high when VALID rose
 
@@ -44,6 +47,8 @@ class brg_apb_item extends uvm_sequence_item;
   bit                slverr;
   int unsigned       waits;     // ACCESS cycles with PREADY low
   bit                aborted;   // PSEL dropped without PREADY (timeout)
+  bit                noisy;     // PSLVERR seen high in a wait state (must be ignored, IHI0024 §3.4)
+  int unsigned       gap;       // idle cycles between the previous transfer's end and this SETUP
   longint unsigned   t_end;
   function new(string name = "brg_apb_item");
     super.new(name);

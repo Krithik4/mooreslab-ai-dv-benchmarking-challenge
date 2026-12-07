@@ -50,7 +50,8 @@ module tb_top;
     .bid(tap.bid), .bvalid(tap.bvalid), .bready(tap.bready),
     .arid(tap.arid), .araddr(tap.araddr), .arlen(tap.arlen), .arsize(tap.arsize), .arburst(tap.arburst),
     .arvalid(tap.arvalid), .arready(tap.arready),
-    .rid(tap.rid), .rvalid(tap.rvalid), .rready(tap.rready), .rlast(tap.rlast)
+    .rid(tap.rid), .rvalid(tap.rvalid), .rready(tap.rready), .rlast(tap.rlast),
+    .ch_irq(tap.ch_irq)
   );
 
   initial begin
@@ -65,3 +66,8 @@ module tb_top;
     run_test();
   end
 endmodule
+
+// White-box FIFO checks (dma_fifo_sva.sv), bound to every data FIFO instance.
+bind dma_fifo dma_fifo_sva #(.DEPTH(DEPTH)) u_fifo_sva (
+  .clk(clk), .rstn(rstn), .wr_en(wr_en), .rd_en(rd_en), .full(full), .empty(empty), .count(count)
+);

@@ -14,7 +14,7 @@ from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
 RTL = TB.parent / "ref" / "rtl"
-WAIVERS = ["+waive_DMA_BUG_001", "+waive_DMA_BUG_002", "+waive_DMA_BUG_006"]
+WAIVERS = ["+waive_DMA_BUG_001", "+waive_DMA_BUG_002", "+waive_DMA_BUG_006", "+waive_DMA_BUG_007"]
 
 # name: (file, original text, mutated text, test, expected signature, what it breaks)
 MUTANTS = {
@@ -91,6 +91,18 @@ MUTANTS = {
         "dma_axi_mm_engine.sv", "axi.BREADY  = 1'b1;", "axi.BREADY  = 1'b0;",
         "dma_smoke_test", "a_bready_live",
         "write responses never accepted (DMA-REQ-007)"),
+    "M15_error_clears_done": (
+        "dma_apb_regs.sv",
+        "if (ch_error[i]) r_error_sticky[i] <= 1'b1;",
+        "if (ch_error[i]) begin r_error_sticky[i] <= 1'b1; r_done_sticky[i] <= 1'b0; end",
+        "dma_error_test", "expected 00000006",
+        "an error completion clears a DONE not yet read (DMA-REQ-011, D6)"),
+    "M16_err_code_reset_nonzero": (
+        "dma_channel.sv",
+        "last_err_code <= 8'd0; sync_latched <= 1'b0;",
+        "last_err_code <= 8'd5; sync_latched <= 1'b0;",
+        "dma_reg_test", "= 00000050, expected 00000000",
+        "ERR_CODE nonzero out of reset, before any error (DMA-REQ-011, D5)"),
 }
 
 

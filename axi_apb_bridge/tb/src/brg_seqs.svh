@@ -31,12 +31,35 @@ class brg_base_seq extends uvm_sequence #(brg_axi_item);
     n_sent++;
   endtask
 
-  // Control-block helpers (§9; 32-bit data in lanes 0-3, DATA_W = 32 only, D5).
+  // Control-block helpers. A register at offset `off` is accessed as the spec
+  // places it (§5, §5.2, §9.2; FD-2): the address with the bits that select a
+  // 32-bit word inside the beat cleared, the data and strobes in that word's
+  // lanes. At DATA_W = 32 this is the plain offset; at DATA_W = 64, CTRL is
+  // lanes 4-7 of the beat at 0x000. Any low bits [1:0] of `off` are kept, so
+  // tests can still issue unaligned offsets.
+  function logic [ADDR_W-1:0] csr_addr(logic [11:0] off);
+    return ADDR_W'(off & ~12'(STRB_W - 4));
+  endfunction
+  function int unsigned csr_lane(logic [11:0] off);
+    return (DATA_W == 32) ? 0 : int'(off[2]);
+  endfunction
   task csr_write(logic [11:0] off, logic [31:0] d, logic [3:0] s = 4'hF);
-    write(ADDR_W'(off), DATA_W'(d), STRB_W'(s));
+    write(csr_addr(off), DATA_W'(d) << (32 * csr_lane(off)), STRB_W'(s) << (4 * csr_lane(off)));
   endtask
   task csr_read(logic [11:0] off);
-    read(ADDR_W'(off));
+    read(csr_addr(off));
+  endtask
+  // Program CTRL or TIMEOUT so that the setting takes effect on this RTL at
+  // either data width, for tests whose subject is not the register map. At
+  // DATA_W = 32 it is csr_write. At DATA_W = 64 it writes the register's own
+  // offset (0x004 / 0x008) with the value in every 32-bit word and every
+  // strobe set: by the spec rule (FD-2) the beat's other word is ID or STATUS,
+  // both read-only, so the access writes exactly that register; the RTL, which
+  // decodes the exact offset and uses lanes 0-3 (BRG-BUG-001/004), writes the
+  // same value. Both readings agree, so no waiver is involved.
+  task csr_program(logic [11:0] off, logic [31:0] d);
+    if (DATA_W == 32) csr_write(off, d);
+    else write(ADDR_W'(off), {(DATA_W / 32){d}}, '1);
   endtask
   task read_error_record();
     csr_read(OFF_STATUS); csr_read(OFF_ERR_ADDR); csr_read(OFF_ERR_INFO);
@@ -75,10 +98,12 @@ class brg_base_seq extends uvm_sequence #(brg_axi_item);
   endfunction
 endclass
 
-// Control/status registers (§9.2-§9.6), DATA_W = 32 only (D5): reset values;
-// CTRL and TIMEOUT with every strobe class; RO and reserved locations ignore
-// writes; unaligned offsets (0x005, 0x006, 0x00A, 0x00F) read and write the
-// aligned register (§5; the RTL decodes them as reserved: BRG-BUG-001).
+// Control/status registers (§9.2-§9.6), both data widths, every access in the
+// spec's lane placement (FD-2): reset values; CTRL and TIMEOUT with every
+// strobe class; RO and reserved locations ignore writes; unaligned offsets
+// (0x005, 0x006, 0x00A, 0x00F) read and write the aligned register (§5; the
+// RTL decodes them as reserved: BRG-BUG-001). At DATA_W = 64 the registers in
+// lanes 4-7 (CTRL, STATUS, ERR_INFO) are not reached by the RTL (BRG-BUG-004).
 class brg_csr_seq extends brg_base_seq;
   `uvm_object_utils(brg_csr_seq)
   bit with_unaligned = 1;
@@ -131,7 +156,7 @@ class brg_traffic_seq extends brg_base_seq;
   int unsigned partial_pct = 30;   // writes with a non-full strobe (RMW)
   int unsigned unaligned_pct = 0;  // unaligned addresses (BRG-BUG-001 territory)
   int unsigned race_pct   = 0;     // ARVALID together with a write (BRG-BUG-002)
-  int unsigned csr_pct    = 0;     // interleaved control-block reads (DATA_W = 32 only)
+  int unsigned csr_pct    = 0;     // interleaved control-block reads (error record)
   int unsigned max_delay  = 3;     // AW/W/AR start delays and response READY delays
   int unsigned ready_first_pct = 30;  // READY raised before VALID
   logic [ADDR_W-1:0] recent[$];    // re-use addresses so reads see earlier writes
@@ -150,7 +175,7 @@ class brg_traffic_seq extends brg_base_seq;
   endfunction
   task body();
     repeat (n) begin
-      if (brg_chance(csr_pct) && DATA_W == 32) begin
+      if (brg_chance(csr_pct)) begin
         logic [11:0] off = brg_chance(50) ? OFF_STATUS : OFF_ERR_INFO;
         if (brg_chance(unaligned_pct)) off[1:0] = 2'($urandom_range(1, 3));
         csr_read(off);
@@ -204,11 +229,11 @@ class brg_error_seq extends brg_base_seq;
     rcfg.add_plan(4, 0, 0, 1); rcfg.add_plan(2, 0, 0, 1);
                                   write(a + 24, rand_data(), STRB_W'(4));
     read_error_record();
-    csr_write(OFF_CTRL, 32'h0);                           // disable
+    csr_program(OFF_CTRL, 32'h0);                         // disable
     read(a); write(a, rand_data()); write(a, rand_data(), STRB_W'(1));
     read_error_record();
     csr_read(OFF_ID);                                     // control block still reachable
-    csr_write(OFF_CTRL, 32'h1);                           // re-enable
+    csr_program(OFF_CTRL, 32'h1);                         // re-enable
     read(a); write(a + 16, rand_data());
     read_error_record();
   endtask
@@ -222,9 +247,13 @@ class brg_timeout_seq extends brg_base_seq;
   function new(string name = "brg_timeout_seq");
     super.new(name);
   endfunction
+  // Strobes of the lower half of the bus (the upper half is its complement).
+  function logic [STRB_W-1:0] half_lo();
+    return STRB_W'((1 << (STRB_W / 2)) - 1);
+  endfunction
   task limits(int unsigned lim, logic [ADDR_W-1:0] a);
-    csr_write(OFF_TIMEOUT, lim);
-    csr_write(OFF_CTRL, 32'h3);
+    csr_program(OFF_TIMEOUT, lim);
+    csr_program(OFF_CTRL, 32'h3);
     if (lim > 0) begin
       rcfg.add_plan(lim / 2);    read(a);                 // well below the limit: completes
     end
@@ -249,17 +278,21 @@ class brg_timeout_seq extends brg_base_seq;
       rcfg.add_plan(lim + 1);      write(a, rand_data());              // full write times out
       rcfg.add_plan(lim + 1);      write(a, rand_data(), '0);          // zero strobe: RMW read leg times out
       rcfg.add_plan(lim + 1);      write(a, rand_data(), STRB_W'(5));  // other pattern: read leg times out
+      rcfg.add_plan(lim + 1);      write(a, rand_data(), half_lo());   // low half: read leg times out
+      rcfg.add_plan(0); rcfg.add_plan(lim + 1);
+                                   write(a, rand_data(), ~half_lo());  // high half: write leg times out
+      rcfg.add_plan(lim + 1, 0, 0, 1); read(a);                        // PSLVERR/PRDATA noise, then abort
       read_error_record();
     end
     // The reset default 0x1000 (§9.4), reached by TO_EN alone.
-    csr_write(OFF_TIMEOUT, 32'h1000);
+    csr_program(OFF_TIMEOUT, 32'h1000);
     limits(16'h1000, a);
-    csr_write(OFF_TIMEOUT, 0);
+    csr_program(OFF_TIMEOUT, 0);
     rcfg.add_plan(0);              read(a);                 // no wait: OK even with TO_CYCLES = 0
     rcfg.add_plan(1);              read(a);                 // any wait times out
-    csr_write(OFF_CTRL, 32'h1);                             // TO_EN = 0
+    csr_program(OFF_CTRL, 32'h1);                           // TO_EN = 0
     rcfg.add_plan(60);             read(a);                 // long wait, no timeout
-    csr_write(OFF_TIMEOUT, 32'h1000);
+    csr_program(OFF_TIMEOUT, 32'h1000);
   endtask
 endclass
 
@@ -271,8 +304,8 @@ class brg_timeout_max_seq extends brg_timeout_seq;
   endfunction
   task body();
     limits(16'hFFFF, APB_BASE + 32'h280);
-    csr_write(OFF_TIMEOUT, 32'h1000);
-    csr_write(OFF_CTRL, 32'h1);
+    csr_program(OFF_TIMEOUT, 32'h1000);
+    csr_program(OFF_CTRL, 32'h1);
   endtask
 endclass
 
@@ -337,6 +370,24 @@ class brg_unaligned_csr_seq extends brg_base_seq;
     csr_read(12'h001);                     // ID via an unaligned offset
     csr_write(12'h00A, 32'h0000_0055);     // TIMEOUT = 0x55
     csr_read(OFF_TIMEOUT);
+  endtask
+endclass
+
+// BRG-BUG-004 reproduction (DATA_W = 64): the register map as the spec places
+// it (FD-2). Read the beat at 0x000 (ID and CTRL), disable the bridge by
+// writing CTRL in lanes 4-7, read it back, then access the APB window, which
+// must now return DECERR without an APB transfer.
+class brg_csr_lanes_seq extends brg_base_seq;
+  `uvm_object_utils(brg_csr_lanes_seq)
+  function new(string name = "brg_csr_lanes_seq");
+    super.new(name);
+  endfunction
+  task body();
+    csr_read(OFF_ID);                      // beat 0x000: {CTRL = 1, ID}
+    csr_write(OFF_CTRL, 32'h0);            // ENABLE = 0 through lanes 4-7
+    csr_read(OFF_CTRL);
+    read(APB_BASE + 32'h80);               // disabled: DECERR, no APB transfer
+    csr_read(OFF_STATUS);                  // beat 0x008: {STATUS (DECERR recorded), TIMEOUT}
   endtask
 endclass
 

@@ -105,20 +105,25 @@ class dma_single_seq extends dma_base_seq;
   endtask
 endclass
 
-// Several channels started back to back; completions in any order.
-// Per channel: IRQ_ENABLE with irq_pct, else completion by polling.
+// Several channels started per round; completions in any order. Even rounds
+// start them back to back through CTRL.START; odd rounds (sync_rounds) arm
+// SYNC_ENABLE on each and start them all in one cycle with a ch_sync_i pulse,
+// so they contend for the arbiter (DMA-REQ-004). Per channel: IRQ_ENABLE with
+// irq_pct, else completion by polling.
 class dma_multi_seq extends dma_base_seq;
   `uvm_object_utils(dma_multi_seq)
   int unsigned rounds = 4;
   int unsigned max_len = 600;
   int unsigned irq_pct = 100;
   bit          any_len = 0;          // lengths not a multiple of the bus width
+  bit          sync_rounds = 1;      // odd rounds start every channel in one cycle
   function new(string name = "dma_multi_seq");
     super.new(name);
   endfunction
   task body();
-    repeat (rounds) begin
+    for (int r = 0; r < rounds; r++) begin
       bit [N_CH-1:0] used = '0;
+      bit ext = sync_rounds && (r % 2 == 1);
       int unsigned k = $urandom_range(2, N_CH);
       for (int i = 0; i < k; i++) begin
         int ch = $urandom_range(0, N_CH - 1);
@@ -127,7 +132,11 @@ class dma_multi_seq extends dma_base_seq;
         if (used[ch]) continue;
         used[ch] = 1;
         program_ch(ch, area(ch, 0) + 32'($urandom_range(0, 255)) * BYTES,
-                   area(ch, 1) + 32'($urandom_range(0, 255)) * BYTES, len, 1, dma_chance(irq_pct));
+                   area(ch, 1) + 32'($urandom_range(0, 255)) * BYTES, len, 1, dma_chance(irq_pct), ext, !ext);
+      end
+      if (ext) begin
+        for (int c = 0; c < N_CH; c++) if (used[c]) arm(c);
+        sdrv.pulse_mask(used);
       end
       // Spawn the waits directly from this process so `wait fork` covers them.
       for (int c = 0; c < N_CH; c++) if (used[c]) begin
@@ -137,6 +146,7 @@ class dma_multi_seq extends dma_base_seq;
       wait fork;
       for (int c = 0; c < N_CH; c++) if (used[c]) rd_(ch_reg(c, R_STATUS));
       rd_(R_IRQ_STATUS);
+      if (ext) for (int c = 0; c < N_CH; c++) if (used[c]) wr(ch_reg(c, R_CTRL), 32'h0);   // sync off again
     end
   endtask
 endclass
@@ -390,6 +400,48 @@ class dma_error_seq extends dma_base_seq;
       rd_(ch_reg(ch, R_STATUS));
       rd_(R_IRQ_STATUS);
     end
+    // DONE and ERROR are each read-to-clear and nothing else clears them
+    // (XML CHANNEL_STATUS; D6). A good transfer, then a failing one on the
+    // same channel, both waited for by interrupt (no STATUS read between),
+    // must leave both bits set for the next STATUS read.
+    for (int ch = 1; ch < N_CH; ch += 5) begin
+      logic [31:0] src = area(ch, 0), dst = area(ch, 1);
+      mem.clear_regions();
+      program_ch(ch, src, dst, 32'(8 * BYTES), 1, 1);
+      wait_done(ch);
+      mem.add_region(src + 32'h4000, src + 32'h4000 + 32'(BYTES), 2'b10, 2'b00);
+      program_ch(ch, src + 32'h4000, dst + 32'h4000, 32'(8 * BYTES), 1, 1);
+      wait_done(ch);
+      rd_(ch_reg(ch, R_STATUS));                       // DONE and ERROR both set
+      mem.clear_regions();
+    end
+    // A one-word transfer whose only read beat fails: an error with a single
+    // burst outstanding in each direction (cg_xfer x_res_outst error x one).
+    for (int ch = 2; ch < N_CH; ch += 3) begin
+      logic [31:0] src = area(ch, 0) + 32'h5000;
+      mem.clear_regions();
+      mem.add_region(src, src + 32'(BYTES), 2'b10, 2'b00);
+      program_ch(ch, src, area(ch, 1) + 32'h5000, 32'(BYTES), 1, 1);
+      wait_done(ch);
+      rd_(ch_reg(ch, R_STATUS));
+    end
+    mem.clear_regions();
+    // An error completion revealed only by the next descriptor (as in
+    // dma_irq_seq part 2): A fails with IRQ_ENABLE=0 and its mask bit clear,
+    // B starts right after it.
+    wr(R_IRQ_MASK, 32'h0);
+    for (int a = 0; a < N_CH; a += 3) begin
+      int b = (a + 1) % N_CH;
+      logic [31:0] src = area(a, 0) + 32'h6000;
+      mem.clear_regions();
+      mem.add_region(src, src + 32'(BYTES), 2'b11, 2'b00);
+      program_ch(a, src, area(a, 1) + 32'h6000, 32'(8 * BYTES), 1, 0);
+      program_ch(b, area(b, 0) + 32'h6800, area(b, 1) + 32'h6800, 32'(8 * BYTES), 1, 1);
+      wait_done(b);
+      rd_(ch_reg(a, R_STATUS));                        // ERROR of A is already set
+      rd_(R_IRQ_STATUS);
+    end
+    mem.clear_regions();
   endtask
 endclass
 
@@ -679,6 +731,7 @@ class dma_zero_len_test extends dma_base_test;   // DMA-BUG-003
   task body();
     dma_single_seq s = dma_single_seq::type_id::create("s");
     void'(seq(s));
+    cfg.min_transfers = 2;                    // the zero-length start and the normal one
     s.lens = '{0, 64};
     s.start(env.apb.sqr);
   endtask
@@ -691,6 +744,7 @@ class dma_partial_tail_test extends dma_base_test;   // DMA-BUG-002
     dma_single_seq s = dma_single_seq::type_id::create("s");
     void'(seq(s));
     s.word_aligned_len = 0;
+    cfg.min_transfers = 3;                    // one per length
     s.lens = '{6, 13, 66};
     s.start(env.apb.sqr);
   endtask
@@ -727,12 +781,119 @@ endclass
 
 // DMA-BUG-005: transfers longer than the 64-beat data FIFO lose read beats
 // under write back-pressure; the channel still reports DONE.
+// DMA-REQ-002 (§6.1, §7.1: a start latches source, destination and length):
+// while a transfer runs, its SRC, DST, LEN and CTRL (without START) are
+// rewritten. The running transfer must still move the latched bytes to the
+// latched destination (the scoreboard compares the write stream and the
+// destination against the start snapshot); a second START then uses the new
+// values. Channels 0, 3, 6; 48-beat transfers, so the rewrites land while
+// the first transfer is still executing.
+class dma_busy_latch_seq extends dma_base_seq;
+  `uvm_object_utils(dma_busy_latch_seq)
+  function new(string name = "dma_busy_latch_seq");
+    super.new(name);
+  endfunction
+  task body();
+    logic [31:0] ctrl_no_start = (32'h1 << C_MODE_BLOCK) | (32'h1 << C_IRQ_EN) | 32'h1;
+    for (int ch = 0; ch < N_CH; ch += 3) begin
+      program_ch(ch, area(ch, 0), area(ch, 1), 32'(48 * BYTES), 1, 1);
+      wr(ch_reg(ch, R_SRC), area(ch, 0) + 32'h4000);
+      wr(ch_reg(ch, R_DST), area(ch, 1) + 32'h4000);
+      wr(ch_reg(ch, R_LEN), 32'(20 * BYTES));
+      wr(ch_reg(ch, R_CTRL), ctrl_no_start);
+      rd_(ch_reg(ch, R_STATUS));                       // BUSY while the first transfer executes
+      wait_done(ch);
+      rd_(ch_reg(ch, R_STATUS));
+      arm(ch);
+      wr(ch_reg(ch, R_CTRL), ctrl_no_start | (32'h1 << C_START));
+      wait_done(ch);
+    end
+  endtask
+endclass
+
+class dma_busy_latch_test extends dma_base_test;
+  `uvm_component_utils(dma_busy_latch_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    dma_busy_latch_seq s = dma_busy_latch_seq::type_id::create("s");
+    void'(seq(s));
+    cfg.min_transfers = 6;
+    s.start(env.apb.sqr);
+  endtask
+endclass
+
+// DMA-REQ-002/008/010: the largest transfer. LENGTH_BYTES is written as all
+// ones and saturates to 1 MB (XML); the 1 MB block transfer must complete
+// with every byte in place. The memory answers without back-pressure, so the
+// write side never stalls the data FIFO (DMA-BUG-005 needs a stalled write
+// side). Source and destination are 1 MB areas of their own.
+class dma_max_len_seq extends dma_base_seq;
+  `uvm_object_utils(dma_max_len_seq)
+  function new(string name = "dma_max_len_seq");
+    super.new(name);
+  endfunction
+  task body();
+    program_ch(2, 32'h4000_0000, 32'h6000_0000, 32'hFFFF_FFFF, 1, 1);
+    rd_(ch_reg(2, R_LEN));                             // saturated: 1 MB
+    wait_done(2, 0, 4_000_000);
+    rd_(ch_reg(2, R_STATUS));
+  endtask
+endclass
+
+class dma_max_len_test extends dma_base_test;
+  `uvm_component_utils(dma_max_len_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    dma_max_len_seq s = dma_max_len_seq::type_id::create("s");
+    void'(seq(s));
+    cfg.min_transfers = 1;
+    env.mem.ready_pct = 100; env.mem.r_gap_pct = 0; env.mem.b_delay_max = 0; env.mem.early_w = 0;
+    s.start(env.apb.sqr);
+  endtask
+endclass
+
+// DMA-BUG-007 candidate (AXI A3.3.1): the memory holds AWREADY until it sees
+// WVALID, which a subordinate may do. A manager that waits for AWREADY before
+// asserting WVALID never completes the write. One 4-beat block transfer.
+class dma_aw_w_dep_test extends dma_base_test;
+  `uvm_component_utils(dma_aw_w_dep_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    dma_single_seq s = dma_single_seq::type_id::create("s");
+    cfg.min_transfers = 1;
+    env.mem.early_w = 1; env.mem.aw_waits_for_w = 1; env.mem.ready_pct = 100;
+    void'(seq(s));
+    s.lens = '{4 * BYTES};
+    s.start(env.apb.sqr);
+  endtask
+endclass
+
+// DMA-REQ-008 FIFO at its depth (§9.3, §7.3): one 64-beat transfer (the
+// FIFO depth) with reads at full speed and AWREADY rarely granted, so the
+// read side fills the FIFO before the write side drains it. The transfer must
+// complete with every byte in place; dma_fifo_sva must see the FIFO full and
+// never a write into it while full (64 beats is within the depth, unlike
+// DMA-BUG-005's longer transfers).
+class dma_fifo_fill_test extends dma_base_test;
+  `uvm_component_utils(dma_fifo_fill_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  task body();
+    dma_single_seq s = dma_single_seq::type_id::create("s");
+    cfg.min_transfers = 2;
+    env.mem.ready_pct = 100; env.mem.r_gap_pct = 0; env.mem.aw_ready_pct = 1; env.mem.early_w = 0;
+    void'(seq(s));
+    s.lens = '{64 * BYTES, 64 * BYTES};
+    s.start(env.apb.sqr);
+  endtask
+endclass
+
 class dma_large_test extends dma_base_test;
   `uvm_component_utils(dma_large_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   task body();
     dma_single_seq s = dma_single_seq::type_id::create("s");
     void'(seq(s));
+    cfg.min_transfers = 4;                    // one per length
     s.lens = '{1000, 4096, 5000, 8192 + 64};
     s.start(env.apb.sqr);
   endtask

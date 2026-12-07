@@ -40,12 +40,14 @@ class dma_xfer;
   logic [1:0]        err_resp;
   int unsigned       err_burst;        // index of the burst that returned the first error
   int unsigned       ar_bursts, aw_bursts, b_got, w_bursts_done;
+  int unsigned       max_outst;        // most bursts of one direction outstanding at once (coverage)
   int unsigned       r_beats_due, r_beats_got, w_beats_got;
   int unsigned       ar_beats[$];      // beats per AR burst
   int unsigned       r_idx, r_in_burst;
   longint unsigned   aw_cum[$];        // bytes covered by AW bursts 0..k
   longint unsigned   b_bytes;          // bytes of the bursts acknowledged by B
   bit                begun, aw_waived;
+  longint            waive_lo[$], waive_hi[$]; // destination offsets [lo, hi) touched by DMA-BUG-001 bursts
   int unsigned       contenders;       // channels pending when this one was granted
   int                prev_grant;       // last granted channel before this grant
   longint unsigned   t_start, t_begin;
@@ -73,6 +75,7 @@ class dma_scoreboard extends uvm_scoreboard;
   bit              enable[N_CH], irq_en[N_CH], mode_block[N_CH], sync_en[N_CH];
   logic [31:0]     len_r[N_CH], src_r[N_CH], dst_r[N_CH];
   bit              done_sticky[N_CH], err_sticky[N_CH], pending_irq[N_CH];
+  bit              err_ever[N_CH];   // an error completed on the channel since reset (ERR_CODE, D5)
   logic [N_CH-1:0] irq_mask;
   // Values in effect during the current cycle (writes take effect at the
   // edge that samples them).
@@ -104,6 +107,10 @@ class dma_scoreboard extends uvm_scoreboard;
   bit              waive[1:7];
   longint unsigned n_waived[1:7];
   longint unsigned n_apb_reads, n_xfers, n_done, n_err, n_mismatch, n_reset_dropped, n_contended;
+  int              last_served = N_CH - 1;   // channel whose first AR was seen last (cg_arb)
+  longint unsigned n_dst_bytes, n_dst_waived_bytes;
+  longint unsigned n_reanchor;                         // model state taken from the DUT after a reported event (D13, waiver 003)   // destination bytes compared / excluded (DMA-BUG-001)
+  bit              excl[];                            // per destination byte: excluded by the DMA-BUG-001 waiver
   longint unsigned n_seen[5];
 
   function new(string name, uvm_component parent);
@@ -120,13 +127,13 @@ class dma_scoreboard extends uvm_scoreboard;
     foreach (enable[c]) begin
       enable[c] = 0; irq_en[c] = 0; mode_block[c] = 0; sync_en[c] = 0;
       len_r[c] = 0; src_r[c] = 0; dst_r[c] = 0;
-      done_sticky[c] = 0; err_sticky[c] = 0; pending_irq[c] = 0;
+      done_sticky[c] = 0; err_sticky[c] = 0; pending_irq[c] = 0; err_ever[c] = 0;
       irq_en_eff[c] = 0; start_next[c] = 0; pend[c] = null; last_done[c] = null;
       extra_done_seen[c] = 0; sig_pend[c] = 0; last_start[c] = 0; last_gcyc[c] = 0;
     end
     irq_mask = '0; mask_eff = '0;
     granted.delete(); zl.delete(); active = null; wq.delete(); sig_order.delete();
-    last_grant = N_CH - 1; sig_accepts = 0;
+    last_grant = N_CH - 1; sig_accepts = 0; last_served = N_CH - 1;
   endfunction
 
   function void fail(string msg);
@@ -190,7 +197,6 @@ class dma_scoreboard extends uvm_scoreboard;
       x.contenders = n;
       x.prev_grant = last_grant;
       if (n > 1) n_contended++;
-      if (cov != null) cov.sample_grant(n, c <= last_grant, c);
       last_grant = c;
       if (x.len == 0) zl.push_back(x); else granted.push_back(x);
     end
@@ -225,7 +231,7 @@ class dma_scoreboard extends uvm_scoreboard;
   // A new descriptor begins on AXI (first AR with a new ID).
   function dma_xfer begin_descriptor(int c);
     int idx;
-    bit moved = 0;
+    bit moved = 0, reported = 0;
     string order = "";
     dma_xfer x;
     if (active != null) begin
@@ -244,9 +250,11 @@ class dma_scoreboard extends uvm_scoreboard;
     // (it would have been granted first had it been next): out of order too.
     if (idx < 0 && pend[c] != null) begin
       dma_xfer y = pend[c];
+      int unsigned cnt = granted.size() + 1;
+      foreach (pend[i]) if (pend[i] != null && i != c && enable[i]) cnt++;
       pend[c] = null;
       last_gcyc[c] = cyc;
-      y.contenders = 0; y.prev_grant = last_grant;
+      y.contenders = cnt; y.prev_grant = last_grant;
       granted.push_back(y);
       idx = granted.size() - 1;
       moved = 1;
@@ -255,7 +263,8 @@ class dma_scoreboard extends uvm_scoreboard;
       fail($sformatf("AR with ID %0d, but channel %0d has no granted transfer", c, c));
       return null;
     end
-    if (idx != 0 || moved) begin
+    reported = (idx != 0 || moved);
+    if (reported) begin
       if (sig_order.size() != 0 && sig_order[0] == c)
         known(6, $sformatf("service order: ch %0d began before ch %0d; round robin after ch %0d serves in the order%s (rotate-by-one pointer order instead)",
                            c, granted[0].ch, granted[0].prev_grant, order));
@@ -264,12 +273,26 @@ class dma_scoreboard extends uvm_scoreboard;
     end
     x = granted[idx];
     granted.delete(idx);
+    // Arbitration coverage from the observed service order (the first AR of
+    // each descriptor), not from the model's grant: how many channels were
+    // pending when this one was served, and whether the service wrapped
+    // around past the highest channel relative to the one served before.
+    if (cov != null) cov.sample_grant(x.contenders, c <= last_served, c);
+    last_served = c;
     begin
       int si[$] = sig_order.find_first_index(v) with (v == c);
       if (si.size() != 0) sig_order.delete(si[0]);
     end
-    // Judge later rounds relative to what the DUT actually served last.
-    if (granted.size() == 0) last_grant = c;
+    // Judge later rounds relative to what the DUT actually served last (D13).
+    // The model's last_grant also advances on zero-length and sync-path
+    // grants that never reach `granted`, so it can legitimately differ from c
+    // here; each move is logged and counted (reanchored=) so it is visible.
+    if (granted.size() == 0 && last_grant != c) begin
+      `uvm_info("DMA_SB_REANCHOR", $sformatf("round-robin reference moved from ch %0d to the served ch %0d%s",
+                                             last_grant, c, reported ? " (after the service-order report above)" : ""), UVM_MEDIUM)
+      n_reanchor++;
+      last_grant = c;
+    end
     x.begun = 1; x.t_begin = cyc;
     active = x;
     return x;
@@ -298,6 +321,9 @@ class dma_scoreboard extends uvm_scoreboard;
       if (is_read) fail($sformatf("AR address %08h, expected %08h (ch %0d)", e.addr, exp_a, x.ch));
       else if (bug1_signature(x, e.addr)) begin
         x.aw_waived = 1;
+        // The bytes this burst should have written, and those it overwrote.
+        x.waive_lo.push_back(longint'(exp_a - x.dst));  x.waive_hi.push_back(longint'(exp_a - x.dst) + longint'(bytes));
+        x.waive_lo.push_back(longint'(e.addr - x.dst)); x.waive_hi.push_back(longint'(e.addr - x.dst) + longint'(bytes));
         known(1, $sformatf("AW address %08h, expected %08h (ch %0d): destination pointer not advanced for bursts without a response yet",
                            e.addr, exp_a, x.ch));
       end else fail($sformatf("AW address %08h, expected %08h (ch %0d)", e.addr, exp_a, x.ch));
@@ -320,9 +346,12 @@ class dma_scoreboard extends uvm_scoreboard;
       wb.x = x; wb.start = exp_a; wb.total = e.len + 1; wb.done = 0;
       wq.push_back(wb);
     end
-    if (cov != null)
-      cov.sample_burst(is_read, e.len + 1, (e.addr % 4096) + bytes == 4096, (e.addr % 4096) + bytes > 4096,
-                       e.wait_cycles, is_read ? x.ar_bursts - x.r_idx : x.aw_bursts - x.b_got);
+    // Bursts are sampled for coverage by dma_coverage from the monitor's own
+    // events; here only the transfer's peak concurrency is recorded.
+    begin
+      int unsigned o = is_read ? x.ar_bursts - x.r_idx : x.aw_bursts - x.b_got;
+      if (o > x.max_outst) x.max_outst = o;
+    end
   endfunction
 
   function void on_w(dma_evt e);
@@ -420,9 +449,20 @@ class dma_scoreboard extends uvm_scoreboard;
           break;
         end
         // Placement (§6.4, addendum §24.2): destination memory holds the
-        // source. Skipped only for a transfer that had a DMA-BUG-001 address.
-        if (!x.aw_waived) for (int i = 0; i < x.len; i++) begin
-          logic [7:0] got = mem.read_byte(x.dst + i);
+        // source. Under the DMA-BUG-001 waiver only the bytes of the
+        // misaddressed bursts (where they should have gone and where they
+        // went) are excluded; every other byte is still compared.
+        // The excluded offsets are marked once (a 1 MB transfer has tens of
+        // thousands of waived bursts; testing each byte against every range
+        // would not finish).
+        excl = new[x.len];
+        foreach (x.waive_lo[r])
+          for (longint i = (x.waive_lo[r] < 0 ? 0 : x.waive_lo[r]); i < x.waive_hi[r] && i < longint'(x.len); i++) excl[i] = 1;
+        for (int i = 0; i < x.len; i++) begin
+          logic [7:0] got;
+          if (excl[i]) begin n_dst_waived_bytes++; continue; end
+          got = mem.read_byte(x.dst + i);
+          n_dst_bytes++;
           if (got != x.src_bytes[i]) begin
             fail($sformatf("ch %0d dst[%0d] @%08h = %02h, expected %02h (len %0d)",
                            c, i, x.dst + i, got, x.src_bytes[i], x.len));
@@ -436,7 +476,7 @@ class dma_scoreboard extends uvm_scoreboard;
       fail($sformatf("ch %0d completed (%s) without a ch_irq pulse although IRQ_ENABLE=1", c, seen.name()));
     if (seen != SEEN_CH_IRQ && seen != SEEN_DMA_IRQ && mask_eff[c])
       fail($sformatf("ch %0d completed (%s) without a dma_irq pulse although IRQ_ENABLE_MASK[%0d]=1", c, seen.name(), c));
-    if (is_err) begin err_sticky[c] = 1; n_err++; end
+    if (is_err) begin err_sticky[c] = 1; err_ever[c] = 1; n_err++; end
     else begin done_sticky[c] = 1; n_done++; end
     pending_irq[c] = 1;
     last_done[c] = x;
@@ -463,7 +503,7 @@ class dma_scoreboard extends uvm_scoreboard;
       extra_done_seen[c] = 1;
       known(3, $sformatf("ch %0d: a second completion (%s) for one zero-length start: DONE after the configuration error",
                          c, seen.name()));
-      if (waive[3]) begin done_sticky[c] = 1; pending_irq[c] = 1; end   // mirror the DUT under the waiver
+      if (waive[3]) begin done_sticky[c] = 1; pending_irq[c] = 1; n_reanchor++; end   // mirror the DUT under the waiver (counted)
       return;
     end
     fail($sformatf("completion (%s) of ch %0d, which has no transfer in progress", seen.name(), c));
@@ -558,9 +598,14 @@ class dma_scoreboard extends uvm_scoreboard;
                                               b ? "transfer executing" : "channel idle"));
             end
             got[0] = exp[0];
-            // D5: ERR_CODE values are not enumerated; nonzero with ERROR set.
+            // D5: ERR_CODE values are not enumerated. With ERROR set it must
+            // be nonzero. Until the channel's first error since reset no code
+            // has been captured (XML: "last error code captured"; §10 reset
+            // returns the registers to their defaults), so it must read 0.
+            // After an error it keeps the last code, whose value the spec does
+            // not give, so it is then not compared.
             if (got[2] && got[11:4] == 8'h00) fail($sformatf("STATUS %03h: ERROR set with ERR_CODE 0", e.paddr));
-            got[11:4] = 8'h00;
+            if (err_ever[c] || got[2]) got[11:4] = 8'h00;
           end
           8'h14: begin
             // D4: bit 0 is compared only where both arbitration models
@@ -640,9 +685,11 @@ class dma_scoreboard extends uvm_scoreboard;
   function void report_phase(uvm_phase phase);
     `uvm_info("DMA_SB", $sformatf({"checked=%0d started=%0d done=%0d error=%0d apb_reads=%0d contended_grants=%0d reset_dropped=%0d ",
                                    "seen_ch_irq=%0d seen_dma_irq=%0d seen_status=%0d seen_irq_status=%0d seen_next=%0d ",
+                                   "dst_bytes_compared=%0d dst_bytes_waived=%0d reanchored=%0d ",
                                    "waived001=%0d waived002=%0d waived003=%0d waived006=%0d mismatches=%0d"},
               n_done + n_err, n_xfers, n_done, n_err, n_apb_reads, n_contended, n_reset_dropped,
               n_seen[SEEN_CH_IRQ], n_seen[SEEN_DMA_IRQ], n_seen[SEEN_STATUS], n_seen[SEEN_IRQ_STATUS], n_seen[SEEN_NEXT],
+              n_dst_bytes, n_dst_waived_bytes, n_reanchor,
               n_waived[1], n_waived[2], n_waived[3], n_waived[6], n_mismatch), UVM_NONE)
   endfunction
 endclass

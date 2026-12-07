@@ -8,6 +8,7 @@ package dma_params_pkg;
   localparam int ADDR_W  = 32;
   localparam int DATA_W  = `DMA_DATA_W;
   localparam int BYTES   = DATA_W / 8;
+  localparam int SIZE_LOG2 = $clog2(BYTES);                 // AxSIZE of a full-width beat
   localparam int ID_W    = 4;                 // AXI4_if default (addendum §23.1)
   localparam int MAX_BURST_BEATS = 16;        // RTL BURST_MAX; MAS: "maximum beats per AXI burst"
   localparam logic [31:0] MAX_BLOCK_BYTES = 32'd1048576;   // XML LENGTH_BYTES saturation

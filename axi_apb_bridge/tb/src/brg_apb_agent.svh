@@ -1,9 +1,37 @@
 // APB3 completer (slave) agent: reactive responder plus passive monitor.
 //
-// The responder models a peripheral with a word-addressed memory. Per transfer
-// it picks a wait-state count, an error, or a hang (no PREADY at all) from the
-// knobs below, or from a queue of directed plans. Outputs change 1 ns after a
-// rising edge; the bridge samples them at the next edge.
+// The responder models a peripheral backed by a shared word-addressed memory
+// (brg_apb_mem, created by the test and published through config_db, so tests
+// can preload it and other components can inspect it). Per transfer it picks a
+// wait-state count, an error, or a hang (no PREADY at all) from the knobs
+// below, or from a queue of directed plans. Outputs change 1 ns after a rising
+// edge; the bridge samples them at the next edge. When PRESETn falls they are
+// idled at once, between edges (§4.1: PRESETn follows ARESETn).
+
+// Peripheral memory: one DATA_W word per aligned address. Words never written
+// read back a value derived from their address.
+class brg_apb_mem extends uvm_object;
+  `uvm_object_utils(brg_apb_mem)
+  logic [DATA_W-1:0] mem [logic [ADDR_W-1:0]];
+  function new(string name = "brg_apb_mem");
+    super.new(name);
+  endfunction
+  static function logic [ADDR_W-1:0] key(logic [ADDR_W-1:0] a);
+    return a & ~ADDR_W'(STRB_W - 1);
+  endfunction
+  function logic [DATA_W-1:0] read_word(logic [ADDR_W-1:0] a);
+    logic [ADDR_W-1:0] k = key(a);
+    if (mem.exists(k)) return mem[k];
+    return {(DATA_W / 32){k ^ 32'h5A5A_C3C3}};
+  endfunction
+  function void write_word(logic [ADDR_W-1:0] a, logic [DATA_W-1:0] d);
+    mem[key(a)] = d;
+  endfunction
+  // Preload, e.g. so a read-modify-write merges into a known word.
+  function void preload(logic [ADDR_W-1:0] a, logic [DATA_W-1:0] d);
+    write_word(a, d);
+  endfunction
+endclass
 
 class brg_apb_plan;
   int unsigned waits;    // ACCESS cycles with PREADY low before PREADY high
@@ -45,7 +73,7 @@ class brg_apb_responder extends uvm_component;
   `uvm_component_utils(brg_apb_responder)
   virtual apb3_if #(.ADDR_WIDTH(ADDR_W), .DATA_WIDTH(DATA_W)) vif;
   brg_apb_resp_cfg rcfg;
-  logic [DATA_W-1:0] mem [logic [ADDR_W-1:0]];
+  brg_apb_mem      mem;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -55,19 +83,18 @@ class brg_apb_responder extends uvm_component;
     brg_cfg cfg;
     if (!uvm_config_db#(brg_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("BRG_CFG", "no brg_cfg")
     vif = cfg.apb_vif;
+    // No private fallbacks: the test owns the responder's knobs and memory.
     if (!uvm_config_db#(brg_apb_resp_cfg)::get(this, "", "rcfg", rcfg))
-      rcfg = brg_apb_resp_cfg::type_id::create("rcfg");
-  endfunction
-
-  // Unwritten words read back a value derived from their address.
-  function logic [DATA_W-1:0] read_word(logic [ADDR_W-1:0] a);
-    logic [ADDR_W-1:0] k = a & ~ADDR_W'(STRB_W - 1);
-    if (mem.exists(k)) return mem[k];
-    return {(DATA_W / 32){k ^ 32'h5A5A_C3C3}};
+      `uvm_fatal("BRG_CFG", "no brg_apb_resp_cfg (rcfg) in config_db")
+    if (!uvm_config_db#(brg_apb_mem)::get(this, "", "apb_mem", mem))
+      `uvm_fatal("BRG_CFG", "no brg_apb_mem (apb_mem) in config_db")
   endfunction
 
   task run_phase(uvm_phase phase);
     vif.PREADY = 0; vif.PSLVERR = 0; vif.PRDATA = '0;
+    fork
+      forever begin @(negedge vif.PRESETn); vif.PREADY = 0; vif.PSLVERR = 0; vif.PRDATA = '0; end
+    join_none
     forever begin
       brg_apb_plan p;
       int unsigned n;
@@ -81,11 +108,11 @@ class brg_apb_responder extends uvm_component;
         #1ns;
         vif.PREADY  = done;
         vif.PSLVERR = done ? p.slverr : p.noisy;
-        vif.PRDATA  = done ? read_word(vif.PADDR) : (p.noisy ? DATA_W'({(DATA_W / 32){$urandom}}) : '0);
+        vif.PRDATA  = done ? mem.read_word(vif.PADDR) : (p.noisy ? DATA_W'({(DATA_W / 32){$urandom}}) : '0);
         @(posedge vif.PCLK);
         if (!vif.PSEL || !vif.PRESETn) break;            // aborted by the bridge or reset
         if (done) begin
-          if (vif.PWRITE && !p.slverr) mem[vif.PADDR & ~ADDR_W'(STRB_W - 1)] = vif.PWDATA;
+          if (vif.PWRITE && !p.slverr) mem.write_word(vif.PADDR, vif.PWDATA);
           break;
         end
         n++;
@@ -115,30 +142,41 @@ class brg_apb_monitor extends uvm_monitor;
 
   task run_phase(uvm_phase phase);
     brg_apb_item cur;
+    longint unsigned last_end;
+    bit had_transfer;
     forever begin
       @(tap.mon_cb);
       cycle++;
       if (!tap.mon_cb.aresetn) begin
-        cur = null;
+        cur = null; had_transfer = 0;
         continue;
       end
       if (cur != null && !tap.mon_cb.psel) begin
         // The bridge left ACCESS without PREADY: timeout abort (§8.1).
         cur.aborted = 1; cur.t_end = cycle;
         ap.write(cur);
-        cur = null;
+        cur = null; last_end = cycle; had_transfer = 1;
+      end
+      if (tap.mon_cb.psel && !tap.mon_cb.penable && cur == null) begin
+        // SETUP: idle cycles since the previous transfer ended (0 = back to
+        // back, as in the read-modify-write write leg).
+        cur = brg_apb_item::type_id::create("apb");
+        cur.addr = tap.mon_cb.paddr; cur.write = tap.mon_cb.pwrite; cur.wdata = tap.mon_cb.pwdata;
+        cur.gap = had_transfer ? int'(cycle - last_end - 1) : 999;
       end
       if (tap.mon_cb.psel && tap.mon_cb.penable) begin
-        if (cur == null) begin
+        if (cur == null) begin       // ACCESS without SETUP (a_access_after_setup reports it)
           cur = brg_apb_item::type_id::create("apb");
           cur.addr = tap.mon_cb.paddr; cur.write = tap.mon_cb.pwrite; cur.wdata = tap.mon_cb.pwdata;
+          cur.gap = 999;
         end
         if (tap.mon_cb.pready) begin
           cur.rdata = tap.mon_cb.prdata; cur.slverr = tap.mon_cb.pslverr; cur.t_end = cycle;
           ap.write(cur);
-          cur = null;
+          cur = null; last_end = cycle; had_transfer = 1;
         end else begin
           cur.waits++;
+          if (tap.mon_cb.pslverr) cur.noisy = 1;
         end
       end
     end

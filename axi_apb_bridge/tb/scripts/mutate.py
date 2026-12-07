@@ -3,9 +3,12 @@
 
 Every mutant is one exact text edit applied to a COPY of the supplied RTL in
 build/mut/<name>/ref/rtl/ (the original in ../ref is never touched). The copy
-is built (DATA_W = 32), the listed test is run with the known-defect waivers on
-(as in the regression), and the run must exit nonzero with the listed
-signature in its log. Exit status: number of mutants not detected.
+is built (DATA_W = 32 unless the mutant names d64), the listed test is run
+with the known-defect waivers on (as in the regression), and the run must exit
+nonzero with the listed signature in its log. Each result line also names the
+other checkers that fired in the same run (scoreboard BRG_SB_MISMATCH,
+assertions BRG_SVA, an illegal coverage bin), so the scoreboard's own kill
+rate is visible per mutant. Exit status: number of mutants not detected.
 """
 import shutil
 import subprocess
@@ -14,9 +17,9 @@ from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
 RTL = TB.parent / "ref" / "rtl"
-WAIVERS = ["+waive_BRG_BUG_001", "+waive_BRG_BUG_002", "+waive_BRG_BUG_003"]
+WAIVERS = ["+waive_BRG_BUG_001", "+waive_BRG_BUG_002", "+waive_BRG_BUG_003", "+waive_BRG_BUG_004"]
 
-# name: (file, original text, mutated text, test, expected signature, what it breaks)
+# name: (file, original text, mutated text, test, expected signature, what it breaks[, config])
 MUTANTS = {
     "M1_rmw_merge_inverted": (
         "axi2apb_bridge.sv",
@@ -84,6 +87,42 @@ MUTANTS = {
         "if (axi4_lite.BVALID) begin\n            aw_seen <= 1'b0;",
         "brg_order_test", "a_bvalid_hold",
         "BVALID dropped before BREADY (BRG-REQ-001)"),
+    "M12_pslverr_read_rdata_zeroed": (
+        "axi2apb_bridge.sv",
+        "rdata_lat <= apb3.PRDATA;\n            if (apb3.PSLVERR) begin",
+        "rdata_lat <= apb3.PSLVERR ? '0 : apb3.PRDATA;\n            if (apb3.PSLVERR) begin",
+        "brg_error_test", "BRG_SB_MISMATCH] RDATA",
+        "PSLVERR read returns 0 instead of the captured PRDATA (BRG-REQ-010, D1)"),
+    "M13_status_busy_zero": (
+        "bridge_ctrl_blk.sv",
+        "{28'd0, last_err_code_r, last_err_valid_r, bridge_busy}",
+        "{28'd0, last_err_code_r, last_err_valid_r, 1'b0}",
+        "brg_csr_test", "BRG_SB_MISMATCH",
+        "STATUS.BUSY reads 0 during the STATUS read (BRG-REQ-011, FD-1)"),
+    "M14_abort_without_to_en": (
+        "axi2apb_bridge.sv",
+        "assign to_expired = ctrl_to_en && (to_cnt >= ctrl_to_cycles);",
+        "assign to_expired = (to_cnt >= ctrl_to_cycles);",
+        "brg_timeout_test", "a_abort_when_armed",
+        "transfer abandoned with CTRL.TO_EN = 0 (BRG-REQ-009)"),
+    "M15_rmw_for_full_strobe": (
+        "axi2apb_bridge.sv",
+        "end else if (&w_strb) begin",
+        "end else if (&w_strb && 1'b0) begin",
+        "brg_smoke_test", "a_paddr",
+        "full-strobe write performs a read-modify-write (BRG-REQ-005)"),
+    "M16_d64_upper_lanes_not_merged": (
+        "axi2apb_bridge.sv",
+        "for (int i = 0; i < STRB_WIDTH; i++) begin\n                if (!w_strb[i])",
+        "for (int i = 0; i < STRB_WIDTH/2; i++) begin\n                if (!w_strb[i])",
+        "brg_partial_write_test", "RMW PWDATA",
+        "DATA_W = 64 read-modify-write merges only lanes 0-3 (BRG-REQ-005)", "d64"),
+    "M17_rmw_write_leg_skips_setup": (
+        "axi2apb_bridge.sv",
+        "to_cnt <= 16'd0;            // restart timeout for the write leg\n              state  <= ST_APB_SETUP_W;",
+        "to_cnt <= 16'd0;            // restart timeout for the write leg\n              state  <= ST_APB_ENABLE_W;",
+        "brg_partial_write_test", "cg_apb_fsm",
+        "RMW write leg enters ACCESS without SETUP (BRG-REQ-004; illegal APB transition bin)"),
 }
 
 
@@ -95,7 +134,10 @@ def main():
     missed = 0
     only = set(sys.argv[1:])          # optional: mutant names to run
     todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
-    for name, (fname, orig, mut, test, sig, what) in todo.items():
+    sb_hits = 0
+    for name, spec in todo.items():
+        fname, orig, mut, test, sig, what = spec[:6]
+        cfg = spec[6] if len(spec) > 6 else "d32"
         rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
         if rtl_copy.exists():
             shutil.rmtree(rtl_copy)
@@ -110,7 +152,7 @@ def main():
             missed += 1
             continue
         src.write_text(text.replace(orig, mut))
-        b = run(["make", "--no-print-directory", "build", "CFG=d32",
+        b = run(["make", "--no-print-directory", "build", f"CFG={cfg}", "JOBS=4",
                  f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
         if b.returncode != 0:
             print(f"BROKEN   {name}: mutant does not build\n{b.stdout[-800:]}{b.stderr[-800:]}")
@@ -118,9 +160,15 @@ def main():
             continue
         r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", f"fail:{sig}", *WAIVERS])
         ok = r.returncode == 0
-        print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}")
+        log = (TB / "build" / "mut" / name / "obj" / f"{test}_s1.log").read_text(errors="replace")
+        also = [lbl for lbl, key in (("scoreboard", "BRG_SB_MISMATCH"), ("assertions", "[BRG_SVA]"),
+                                     ("illegal coverage bin", "Illegal bin")) if key in log]
+        sb_hits += "BRG_SB_MISMATCH" in log
+        print(f"{'DETECTED' if ok else 'MISSED  '} {name} [{cfg}]: {what}\n         {r.stdout.strip()}\n"
+              f"         checkers that fired: {', '.join(also) or 'none'}")
         missed += not ok
-    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker")
+    print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker; "
+          f"scoreboard also fired on {sb_hits}/{len(todo)}")
     sys.exit(missed)
 
 

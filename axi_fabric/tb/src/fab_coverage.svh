@@ -135,10 +135,20 @@ class fab_coverage extends uvm_component;
   covergroup cg_arb with function sample(int s_mgr, bit s_wr, int s_others, int s_src);
     cp_mgr : coverpoint s_mgr { bins m[] = {[0:M_COUNT-1]}; }
     cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
-    // A round-robin round has at most 5 other ports; more is checked against
-    // the bound by the scoreboard, not a coverage goal.
-    cp_others : coverpoint s_others { bins none = {0}; bins few = {[1:2]}; bins several = {[3:5]}; ignore_bins beyond_one_round = {[6:$]}; }
-    x_mgr_others : cross cp_mgr, cp_others;
+    // Requests of other ports that reached this manager first. One round-robin
+    // round has at most 5 other ports; the scoreboard's starvation bound is two
+    // rounds, 2 * (S_COUNT - 1) = 10 (§11). Beyond it is a failure.
+    cp_others : coverpoint s_others {
+      bins none = {0}; bins few = {[1:2]}; bins several = {[3:5]};
+      bins near_bound = {[6:2*(S_COUNT-1)]};
+      illegal_bins over_bound = {[2*(S_COUNT-1)+1:$]};
+    }
+    // Per manager: within one round (none, few, several). near_bound is a
+    // fabric-wide goal: with round-robin a waiting request normally passes
+    // within one round, and more only arises where several multi-ID flows
+    // converge (manager 1 in the §7 flows), so it is not required per manager.
+    cp_others_round : coverpoint s_others { bins none = {0}; bins few = {[1:2]}; bins several = {[3:5]}; }
+    x_mgr_others : cross cp_mgr, cp_others_round;
     cp_flow345 : coverpoint s_src iff (s_mgr == 1 && s_others > 0) { bins p2 = {2}; bins p3 = {3}; bins p4 = {4}; }
   endgroup
 

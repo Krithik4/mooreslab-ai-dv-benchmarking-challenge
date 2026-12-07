@@ -11,8 +11,8 @@ package brg_pkg;
   `include "brg_axi_agent.svh"
   `include "brg_apb_agent.svh"
   `include "brg_model.svh"
-  `include "brg_coverage.svh"
   `include "brg_scoreboard.svh"
+  `include "brg_coverage.svh"
   `include "brg_seqs.svh"
   `include "brg_env_tests.svh"
 endpackage

@@ -13,12 +13,19 @@ class brg_env extends uvm_env;
     sb  = brg_scoreboard::type_id::create("sb", this);
     cov = brg_coverage::type_id::create("cov", this);
   endfunction
+  // The coverage collector takes AXI transactions from the scoreboard's
+  // checked_ap, after each has been checked (an analysis port calls its
+  // subscribers in name order, not connect order, so subscribing both to the
+  // monitor would not guarantee that); APB transfers and resets come from
+  // the monitors.
   function void connect_phase(uvm_phase phase);
     axi.mon.ap.connect(sb.axi_imp);
     axi.mon.rst_ap.connect(sb.rst_imp);
     apb.mon.ap.connect(sb.apb_imp);
+    sb.checked_ap.connect(cov.axi_imp);
+    axi.mon.rst_ap.connect(cov.rst_imp);
     apb.mon.ap.connect(cov.apb_imp);
-    sb.cov = cov;
+    cov.sb = sb;
   endfunction
 endclass
 
@@ -26,15 +33,16 @@ endclass
 // Each test states the requirements it targets (printed at start) and how many
 // AXI transactions it must see checked. The completion check: any
 // UVM_ERROR/UVM_FATAL (scoreboard, monitors, assertions) or fewer checked
-// transactions than required exits nonzero. Tests that need the control block
-// are DATA_W=32 only (testplan D5): in a DATA_W=64 build they stop with
-// BRG_NA instead of passing, and the regression lists them as N/A.
+// transactions than required exits nonzero. Every test runs at both data
+// widths; at DATA_W = 64 the register accesses follow the spec's lane
+// placement (testplan FD-2, brg_base_seq::csr_write / csr_program).
 
 class brg_base_test extends uvm_test;
   `uvm_component_utils(brg_base_test)
   brg_env          env;
   brg_cfg          cfg;
   brg_apb_resp_cfg rcfg;
+  brg_apb_mem      apb_mem;    // the APB peripheral's memory (shared, preloadable)
   virtual brg_rst_if rst;
   int unsigned     issued;     // transactions issued by run_seq()
 
@@ -42,8 +50,8 @@ class brg_base_test extends uvm_test;
     super.new(name, parent);
   endfunction
 
+  // Requirements this test exercises (BRG-REQ-nnn numbers; testplan table).
   virtual function string reqs(); return ""; endfunction
-  virtual function bit needs_csr(); return 0; endfunction
   // Required checked transactions; default: every issued one.
   virtual function int unsigned min_txns(); return issued; endfunction
 
@@ -57,8 +65,10 @@ class brg_base_test extends uvm_test;
         !uvm_config_db#(virtual brg_rst_if)::get(this, "", "rst", rst))
       `uvm_fatal("BRG_CFG", "missing virtual interface")
     rcfg = brg_apb_resp_cfg::type_id::create("rcfg");
+    apb_mem = brg_apb_mem::type_id::create("apb_mem");
     uvm_config_db#(brg_cfg)::set(this, "*", "cfg", cfg);
     uvm_config_db#(brg_apb_resp_cfg)::set(this, "*", "rcfg", rcfg);
+    uvm_config_db#(brg_apb_mem)::set(this, "*", "apb_mem", apb_mem);
     env = brg_env::type_id::create("env", this);
     uvm_top.set_timeout(20ms, 0);
   endfunction
@@ -73,10 +83,7 @@ class brg_base_test extends uvm_test;
     int unsigned seed;
     if ($value$plusargs("verilator+seed+%d", seed))
       `uvm_info("BRG_TEST", $sformatf("seed=%0d", seed), UVM_NONE)
-    `uvm_info("BRG_TEST", $sformatf("config DATA_W=%0d reqs: %s", DATA_W, reqs()), UVM_NONE)
-    if (needs_csr() && DATA_W != 32)
-      `uvm_fatal("BRG_NA", $sformatf("%s needs the control block: not applicable at DATA_W=%0d (testplan D5)",
-                                     get_type_name(), DATA_W))
+    `uvm_info("BRG_TEST", $sformatf("config DATA_W=%0d requirements BRG-REQ %s (docs/testplan.md)", DATA_W, reqs()), UVM_NONE)
     phase.raise_objection(this);
     rst.pulse(3);
     body();
@@ -101,7 +108,7 @@ endclass
 class brg_smoke_test extends brg_base_test;
   `uvm_component_utils(brg_smoke_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-001 REQ-004 REQ-006 REQ-007"; endfunction
+  function string reqs(); return "001,004,006,010"; endfunction
   task body();
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
     t.n = 20; t.partial_pct = 0; t.max_delay = 0; t.ready_first_pct = 0;
@@ -112,8 +119,7 @@ endclass
 class brg_csr_test extends brg_base_test;
   `uvm_component_utils(brg_csr_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-011"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "006,011"; endfunction
   task body();
     brg_csr_seq s = brg_csr_seq::type_id::create("s");
     run_seq(s);
@@ -123,7 +129,7 @@ endclass
 class brg_apb_rw_test extends brg_base_test;
   `uvm_component_utils(brg_apb_rw_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-001 REQ-004 REQ-006 REQ-007 REQ-012"; endfunction
+  function string reqs(); return "001,004,006,010,012,016"; endfunction
   task body();
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
     rcfg.wait_max = 3; rcfg.noisy_pct = 30;
@@ -135,7 +141,7 @@ endclass
 class brg_partial_write_test extends brg_base_test;
   `uvm_component_utils(brg_partial_write_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-005"; endfunction
+  function string reqs(); return "005"; endfunction
   task body();
     brg_partial_seq p = brg_partial_seq::type_id::create("p");
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
@@ -148,8 +154,7 @@ endclass
 class brg_error_test extends brg_base_test;
   `uvm_component_utils(brg_error_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-008 REQ-010 REQ-014"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "007,008,010,014,016"; endfunction
   task body();
     brg_error_seq e = brg_error_seq::type_id::create("e");
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
@@ -160,11 +165,12 @@ class brg_error_test extends brg_base_test;
   endtask
 endclass
 
-// The APB-window part of the error test, for DATA_W=64 builds (no CSRs).
+// Random PSLVERR on full and partial accesses, with PSLVERR/PRDATA noise in
+// wait states (the APB-window error paths under random traffic).
 class brg_apb_error_test extends brg_base_test;
   `uvm_component_utils(brg_apb_error_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-008"; endfunction
+  function string reqs(); return "005,007,016"; endfunction
   task body();
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
     rcfg.slverr_pct = 30; rcfg.noisy_pct = 30; rcfg.wait_max = 3;
@@ -176,8 +182,7 @@ endclass
 class brg_timeout_test extends brg_base_test;
   `uvm_component_utils(brg_timeout_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-009 REQ-014"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "009,014"; endfunction
   task body();
     brg_timeout_seq s = brg_timeout_seq::type_id::create("s");
     run_seq(s);
@@ -187,8 +192,7 @@ endclass
 class brg_timeout_max_test extends brg_base_test;
   `uvm_component_utils(brg_timeout_max_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-009 (TIMEOUT=0xFFFF)"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "009"; endfunction
   task body();
     brg_timeout_max_seq s = brg_timeout_max_seq::type_id::create("s");
     run_seq(s);
@@ -198,7 +202,7 @@ endclass
 class brg_order_test extends brg_base_test;
   `uvm_component_utils(brg_order_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-001 REQ-002 REQ-012"; endfunction
+  function string reqs(); return "001,002,012"; endfunction
   task body();
     brg_order_seq s = brg_order_seq::type_id::create("s");
     rcfg.wait_max = 2;
@@ -208,16 +212,28 @@ endclass
 
 // Resets in the middle of random traffic (§4.1, §8.2). Transactions cut by a
 // reset are not checked, so at least half of the issued ones must be.
+// Each round first programs CTRL (TO_EN, ENABLE) and TIMEOUT, so resets also
+// land while the timeout is armed or the bridge is disabled; the reset must
+// restore both (§4.1).
 class brg_reset_test extends brg_base_test;
   `uvm_component_utils(brg_reset_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-013 REQ-015"; endfunction
+  function string reqs(); return "013,015"; endfunction
   function int unsigned min_txns(); return issued / 2; endfunction
   task body();
-    rcfg.wait_max = 6;
-    repeat (6) begin
+    rcfg.wait_max = 6; rcfg.long_pct = 5;
+    for (int round = 0; round < 6; round++) begin
       brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
-      t.n = 40; t.max_delay = 4;
+      brg_base_seq c = brg_base_seq::type_id::create("c");
+      c.rcfg = rcfg;
+      c.start(env.axi.sqr);
+      // Rounds 0-5 cycle through: enabled, timeout armed (small TIMEOUT),
+      // disabled, disabled with timeout armed, then two random settings.
+      c.csr_program(OFF_TIMEOUT, $urandom_range(2, 8));
+      c.csr_program(OFF_CTRL, round == 0 ? 32'h1 : round == 1 ? 32'h3 : round == 2 ? 32'h0 :
+                              round == 3 ? 32'h2 : 32'($urandom_range(0, 3)));
+      issued += c.n_sent;
+      t.n = 40; t.max_delay = 4; t.csr_pct = 5;
       fork
         run_seq(t);
         begin
@@ -231,16 +247,16 @@ endclass
 
 // Reset at each phase of one write (cg_reset): idle, after AW only, once the
 // write is captured, in APB SETUP, in a wait state, in ACCESS with PREADY,
-// and while BVALID waits for BREADY. The reset is triggered by the bus state
+// and while BVALID waits for BREADY; then once a read is captured. The reset is triggered by the bus state
 // seen at a clock edge (tap), not by a cycle count, and asserts 1 ns (even
 // phases) or 4 ns (odd phases) after that edge. Each reset is followed by a
 // read that must complete and be checked.
 class brg_reset_phase_test extends brg_base_test;
   `uvm_component_utils(brg_reset_phase_test)
-  typedef enum {PH_IDLE, PH_AW_ONLY, PH_CAPTURED, PH_SETUP, PH_WAIT, PH_ACCESS, PH_RESPONSE} ph_e;
+  typedef enum {PH_IDLE, PH_AW_ONLY, PH_CAPTURED, PH_SETUP, PH_WAIT, PH_ACCESS, PH_RESPONSE, PH_RD_CAPTURED} ph_e;
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-013 REQ-015"; endfunction
-  function int unsigned min_txns(); return 7; endfunction
+  function string reqs(); return "013,015"; endfunction
+  function int unsigned min_txns(); return 8; endfunction
 
   // True at an edge where the bus shows phase p of the write.
   function bit at_phase(ph_e p);
@@ -252,6 +268,7 @@ class brg_reset_phase_test extends brg_base_test;
       PH_WAIT:     return t.mon_cb.psel && t.mon_cb.penable && !t.mon_cb.pready;
       PH_ACCESS:   return t.mon_cb.psel && t.mon_cb.penable && t.mon_cb.pready;
       PH_RESPONSE: return t.mon_cb.bvalid && !t.mon_cb.bready;
+      PH_RD_CAPTURED: return t.mon_cb.arvalid && t.mon_cb.arready;   // read accepted, no APB yet
       default:     return 1;
     endcase
   endfunction
@@ -267,11 +284,18 @@ class brg_reset_phase_test extends brg_base_test;
   endtask
 
   task body();
-    for (int i = PH_IDLE; i <= PH_RESPONSE; i++) begin
+    for (int i = PH_IDLE; i <= PH_RD_CAPTURED; i++) begin
       ph_e p = ph_e'(i);
       brg_one_read_seq r = brg_one_read_seq::type_id::create("r");
       if (p == PH_IDLE) reset_at(p);
-      else begin
+      else if (p == PH_RD_CAPTURED) begin
+        brg_one_read_seq r0 = brg_one_read_seq::type_id::create("r0");
+        r0.addr = APB_BASE + 32'h708;
+        fork
+          run_seq(r0);
+          reset_at(p);
+        join
+      end else begin
         brg_one_write_seq w = brg_one_write_seq::type_id::create("w");
         w.addr = APB_BASE + 32'h700;
         w.w_dly = (p == PH_AW_ONLY) ? 8 : 0;           // W late: AW alone is captured
@@ -296,14 +320,13 @@ endclass
 class brg_reset_csr_test extends brg_base_test;
   `uvm_component_utils(brg_reset_csr_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-011 REQ-013 REQ-014"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "008,011,013,014"; endfunction
   task body();
     brg_base_seq s = brg_base_seq::type_id::create("s");
     s.rcfg = rcfg;
     s.start(env.axi.sqr);
-    s.csr_write(OFF_TIMEOUT, 32'h0000_0007);
-    s.csr_write(OFF_CTRL, 32'h0000_0002);                   // disabled, TO_EN=1
+    s.csr_program(OFF_TIMEOUT, 32'h0000_0007);
+    s.csr_program(OFF_CTRL, 32'h0000_0002);                 // disabled, TO_EN=1
     s.read(APB_BASE + 32'h10);                              // DECERR: error record set
     s.read_all_csrs();
     env.axi.drv.drain();
@@ -314,33 +337,73 @@ class brg_reset_csr_test extends brg_base_test;
   endtask
 endclass
 
+// Per-round knobs of brg_random_test, solved by randomize() under the
+// constraints below. TIMEOUT is drawn from a class (small, the 13..60 range
+// that random wait states reach, the reset default 0x1000, the maximum
+// 0xFFFF, or 0), so every cg_timeout value class occurs. `dist` weights are
+// not honored by this tool, so the class is a uniform rand selector.
+class brg_round_knobs extends uvm_object;
+  `uvm_object_utils(brg_round_knobs)
+  rand int unsigned wait_max, long_pct, slverr_pct, noisy_pct;
+  rand int unsigned write_pct, partial_pct, unaligned_pct, race_pct, csr_pct, max_delay, ready_first_pct;
+  rand bit          to_en, enable;
+  rand int unsigned to_class;     // 0: 1..12, 1: 13..60, 2: 0x1000, 3: 0xFFFF, 4: 0
+  rand logic [15:0] timeout;
+  constraint c_apb    { wait_max <= 5; long_pct <= 10; slverr_pct <= 20; noisy_pct <= 30; }
+  constraint c_axi    { write_pct inside {[20:80]}; partial_pct <= 60; unaligned_pct <= 20; race_pct <= 20;
+                        csr_pct <= 10; max_delay <= 5; ready_first_pct <= 60; }
+  constraint c_to     { to_class <= 4;
+                        (to_class == 0) -> timeout inside {[1:12]};
+                        (to_class == 1) -> timeout inside {[13:60]};
+                        (to_class == 2) -> timeout == 16'h1000;
+                        (to_class == 3) -> timeout == 16'hFFFF;
+                        (to_class == 4) -> timeout == 0; }
+  function new(string name = "brg_round_knobs");
+    super.new(name);
+  endfunction
+  function string convert2string();
+    return $sformatf("wait_max=%0d long=%0d slverr=%0d noisy=%0d write=%0d partial=%0d unaligned=%0d race=%0d csr=%0d delay=%0d ready_first=%0d CTRL.TO_EN=%0b CTRL.ENABLE=%0b TIMEOUT=%0d",
+                     wait_max, long_pct, slverr_pct, noisy_pct, write_pct, partial_pct, unaligned_pct,
+                     race_pct, csr_pct, max_delay, ready_first_pct, to_en, enable, timeout);
+  endfunction
+endclass
+
 // Constrained-random: traffic knobs, APB responder knobs and the CTRL/TIMEOUT
-// programming are all randomized per round.
+// programming are all randomized per round (brg_round_knobs; ENABLE = 0 in
+// about one round in four so DECERR traffic occurs; TO_EN = 1 in three of four).
 class brg_random_test extends brg_base_test;
   `uvm_component_utils(brg_random_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-001..REQ-012 REQ-014"; endfunction
+  function string reqs(); return "001-012,014,016"; endfunction
   task body();
-    repeat (5) begin
+    brg_round_knobs k = brg_round_knobs::type_id::create("k");
+    repeat (6) begin
       brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
-      if (DATA_W == 32) begin
-        brg_base_seq c = brg_base_seq::type_id::create("c");
-        c.rcfg = rcfg;
-        c.start(env.axi.sqr);
-        c.csr_write(OFF_TIMEOUT, $urandom_range(0, 1) ? $urandom_range(0, 12) : $urandom_range(13, 60));
-        c.csr_write(OFF_CTRL, {30'd0, 1'($urandom_range(0, 3) != 0), 1'($urandom_range(0, 7) != 0)});
-        issued += c.n_sent;
-      end
-      rcfg.wait_max = $urandom_range(0, 5); rcfg.long_pct = $urandom_range(0, 10);
-      rcfg.slverr_pct = $urandom_range(0, 20); rcfg.noisy_pct = $urandom_range(0, 30);
-      t.n = 120; t.write_pct = $urandom_range(20, 80); t.partial_pct = $urandom_range(0, 60);
-      t.unaligned_pct = $urandom_range(0, 20); t.race_pct = $urandom_range(0, 20);
-      t.csr_pct = (DATA_W == 32) ? $urandom_range(0, 10) : 0; t.max_delay = $urandom_range(0, 5);
-      t.ready_first_pct = $urandom_range(0, 60);
-      `uvm_info("BRG_TEST", $sformatf("round: wait_max=%0d long=%0d slverr=%0d noisy=%0d write=%0d partial=%0d unaligned=%0d race=%0d csr=%0d delay=%0d ready_first=%0d",
-                rcfg.wait_max, rcfg.long_pct, rcfg.slverr_pct, rcfg.noisy_pct, t.write_pct, t.partial_pct,
-                t.unaligned_pct, t.race_pct, t.csr_pct, t.max_delay, t.ready_first_pct), UVM_NONE)
+      brg_base_seq c = brg_base_seq::type_id::create("c");
+      if (!k.randomize()) `uvm_fatal("BRG_TEST", "knob randomization failed")
+      // ENABLE and TO_EN mix (a `dist` weight would be ignored by this tool).
+      k.enable = brg_chance(75); k.to_en = brg_chance(75);
+      c.rcfg = rcfg;
+      c.start(env.axi.sqr);
+      c.csr_program(OFF_TIMEOUT, 32'(k.timeout));
+      c.csr_program(OFF_CTRL, {30'd0, k.to_en, k.enable});
+      issued += c.n_sent;
+      rcfg.wait_max = k.wait_max; rcfg.long_pct = k.long_pct;
+      rcfg.slverr_pct = k.slverr_pct; rcfg.noisy_pct = k.noisy_pct;
+      t.n = 120; t.write_pct = k.write_pct; t.partial_pct = k.partial_pct;
+      t.unaligned_pct = k.unaligned_pct; t.race_pct = k.race_pct;
+      t.csr_pct = k.csr_pct; t.max_delay = k.max_delay; t.ready_first_pct = k.ready_first_pct;
+      `uvm_info("BRG_TEST", {"round: ", k.convert2string()}, UVM_NONE)
       run_seq(t);
+    end
+    // Leave the bridge enabled with the default timeout.
+    begin
+      brg_base_seq c = brg_base_seq::type_id::create("c");
+      c.rcfg = rcfg;
+      c.start(env.axi.sqr);
+      c.csr_program(OFF_CTRL, 32'h1);
+      c.csr_program(OFF_TIMEOUT, 32'h1000);
+      issued += c.n_sent;
     end
   endtask
 endclass
@@ -349,7 +412,7 @@ endclass
 class brg_unaligned_test extends brg_base_test;
   `uvm_component_utils(brg_unaligned_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-006 (BRG-BUG-001)"; endfunction
+  function string reqs(); return "006"; endfunction
   task body();
     brg_unaligned_seq s = brg_unaligned_seq::type_id::create("s");
     run_seq(s);
@@ -359,10 +422,20 @@ endclass
 class brg_unaligned_csr_test extends brg_base_test;
   `uvm_component_utils(brg_unaligned_csr_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-006 REQ-011 (BRG-BUG-001, control block)"; endfunction
-  function bit needs_csr(); return 1; endfunction
+  function string reqs(); return "006,011"; endfunction
   task body();
     brg_unaligned_csr_seq s = brg_unaligned_csr_seq::type_id::create("s");
+    run_seq(s);
+  endtask
+endclass
+
+// BRG-BUG-004 (DATA_W = 64): the registers in lanes 4-7 as the spec places them.
+class brg_csr_lanes_test extends brg_base_test;
+  `uvm_component_utils(brg_csr_lanes_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  function string reqs(); return "008,011"; endfunction
+  task body();
+    brg_csr_lanes_seq s = brg_csr_lanes_seq::type_id::create("s");
     run_seq(s);
   endtask
 endclass
@@ -370,7 +443,7 @@ endclass
 class brg_write_first_test extends brg_base_test;
   `uvm_component_utils(brg_write_first_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-002 REQ-003 (BRG-BUG-002)"; endfunction
+  function string reqs(); return "002,003"; endfunction
   task body();
     brg_race_seq s = brg_race_seq::type_id::create("s");
     run_seq(s);
@@ -382,7 +455,7 @@ endclass
 class brg_reset_outputs_test extends brg_base_test;
   `uvm_component_utils(brg_reset_outputs_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "REQ-013 (BRG-BUG-003)"; endfunction
+  function string reqs(); return "013"; endfunction
   function int unsigned min_txns(); return 0; endfunction
   task body();
     brg_one_read_seq s = brg_one_read_seq::type_id::create("s");

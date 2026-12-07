@@ -161,13 +161,15 @@ endclass
 
 // Passive monitor: rebuilds AXI transactions from handshakes seen on the tap.
 // Requests are matched to responses in order per channel. Completed
-// transactions are published in completion (response) order.
+// transactions are published in completion (response) order. At the end of
+// the test no accepted request may be left without its response (check_phase).
 class brg_axi_monitor extends uvm_monitor;
   `uvm_component_utils(brg_axi_monitor)
   virtual brg_tap_if tap;
   uvm_analysis_port #(brg_axi_item) ap;      // completed transactions
   uvm_analysis_port #(bit)          rst_ap;  // reset observed (1 per reset edge)
   longint unsigned cycle;
+  brg_axi_item aw_q[$], w_q[$], wr_q[$], rd_q[$];   // accepted, not yet answered
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -182,31 +184,41 @@ class brg_axi_monitor extends uvm_monitor;
   endfunction
 
   task run_phase(uvm_phase phase);
-    brg_axi_item aw_q[$], w_q[$], wr_q[$], rd_q[$];
-    int unsigned b_wait, r_wait;
-    bit          ar_seen_in_write;
-    bit          in_reset;
-    bit          prev_bvalid, prev_rvalid, b_early, r_early;
+    int unsigned b_wait, r_wait, aw_stall, ar_stall;
+    brg_race_e   race_kind;
+    bit          in_reset, wr_during_read;
+    // READY policy as seen on the bus, latched at the first cycle each
+    // response is presented (b_new/r_new are re-armed after every handshake).
+    bit          b_new = 1, r_new = 1, b_early, r_early;
     forever begin
       @(tap.mon_cb);
       cycle++;
       if (!tap.mon_cb.aresetn) begin
         aw_q.delete(); w_q.delete(); wr_q.delete(); rd_q.delete();
-        b_wait = 0; r_wait = 0; ar_seen_in_write = 0;
+        b_wait = 0; r_wait = 0; aw_stall = 0; ar_stall = 0; race_kind = RACE_NONE; wr_during_read = 0;
+        b_new = 1; r_new = 1;
         if (!in_reset) rst_ap.write(1'b1);      // once per reset, at its first edge
         in_reset = 1;
         continue;
       end
       in_reset = 0;
-      // READY policy as seen on the bus: READY already high when VALID rises.
-      if (tap.mon_cb.bvalid && !prev_bvalid) b_early = tap.mon_cb.bready;
-      if (tap.mon_cb.rvalid && !prev_rvalid) r_early = tap.mon_cb.rready;
-      prev_bvalid = tap.mon_cb.bvalid; prev_rvalid = tap.mon_cb.rvalid;
+      if (tap.mon_cb.bvalid && b_new) begin b_early = tap.mon_cb.bready; b_new = 0; end
+      if (tap.mon_cb.rvalid && r_new) begin r_early = tap.mon_cb.rready; r_new = 0; end
+      // A read presented while a write is in progress: record how far the
+      // write had got the first time (brg_race_e).
+      if (tap.mon_cb.arvalid && race_kind == RACE_NONE) begin
+        if (wr_q.size()) race_kind = RACE_CAPTURED;
+        else if (aw_q.size() || w_q.size()) race_kind = RACE_HALF;
+        else if (tap.mon_cb.awvalid || tap.mon_cb.wvalid) race_kind = RACE_SAME_CYCLE;
+      end
+      if (rd_q.size() && ((tap.mon_cb.awvalid && tap.mon_cb.awready) || (tap.mon_cb.wvalid && tap.mon_cb.wready)))
+        wr_during_read = 1;
       if (tap.mon_cb.awvalid && tap.mon_cb.awready) begin
         brg_axi_item t = brg_axi_item::type_id::create("aw");
-        t.kind = AXI_WRITE; t.addr = tap.mon_cb.awaddr; t.t_accept = cycle;
+        t.kind = AXI_WRITE; t.addr = tap.mon_cb.awaddr; t.t_accept = cycle; t.req_stall = aw_stall;
         aw_q.push_back(t);
-      end
+        aw_stall = 0;
+      end else if (tap.mon_cb.awvalid) aw_stall++;
       if (tap.mon_cb.wvalid && tap.mon_cb.wready) begin
         brg_axi_item t = brg_axi_item::type_id::create("w");
         t.data = tap.mon_cb.wdata; t.strb = tap.mon_cb.wstrb; t.t_accept = cycle;
@@ -221,15 +233,13 @@ class brg_axi_monitor extends uvm_monitor;
       end
       if (tap.mon_cb.arvalid && tap.mon_cb.arready) begin
         brg_axi_item t = brg_axi_item::type_id::create("ar");
-        t.kind = AXI_READ; t.addr = tap.mon_cb.araddr; t.t_accept = cycle;
+        t.kind = AXI_READ; t.addr = tap.mon_cb.araddr; t.t_accept = cycle; t.req_stall = ar_stall;
         // Accepted while a write was captured or presented (write-first, §8.2).
         t.during_write = aw_q.size() || w_q.size() || wr_q.size() ||
                          tap.mon_cb.awvalid || tap.mon_cb.wvalid;
         rd_q.push_back(t);
-      end
-      if (tap.mon_cb.arvalid && (aw_q.size() || w_q.size() || wr_q.size() ||
-                                 tap.mon_cb.awvalid || tap.mon_cb.wvalid))
-        ar_seen_in_write = 1;
+        ar_stall = 0;
+      end else if (tap.mon_cb.arvalid) ar_stall++;
       if (tap.mon_cb.bvalid && !tap.mon_cb.bready) b_wait++;
       if (tap.mon_cb.rvalid && !tap.mon_cb.rready) r_wait++;
       if (tap.mon_cb.bvalid && tap.mon_cb.bready) begin
@@ -237,8 +247,9 @@ class brg_axi_monitor extends uvm_monitor;
         else begin
           brg_axi_item t = wr_q.pop_front();
           t.resp = tap.mon_cb.bresp; t.t_resp = cycle;
-          t.backpressure = b_wait; t.race = ar_seen_in_write; t.ready_early = b_early;
-          b_wait = 0; ar_seen_in_write = 0;
+          t.backpressure = b_wait; t.ready_early = b_early;
+          t.race = (race_kind != RACE_NONE); t.race_kind = race_kind; t.during_read = wr_during_read;
+          b_wait = 0; race_kind = RACE_NONE; wr_during_read = 0; b_new = 1;
           ap.write(t);
         end
       end
@@ -247,12 +258,20 @@ class brg_axi_monitor extends uvm_monitor;
         else begin
           brg_axi_item t = rd_q.pop_front();
           t.resp = tap.mon_cb.rresp; t.data = tap.mon_cb.rdata; t.t_resp = cycle;
-          t.backpressure = r_wait; r_wait = 0; t.ready_early = r_early;
+          t.backpressure = r_wait; r_wait = 0; t.ready_early = r_early; r_new = 1;
           ap.write(t);
         end
       end
     end
   endtask
+
+  // Every accepted request must have been answered by the end of the test
+  // (requests cut by a reset are discarded at that reset).
+  function void check_phase(uvm_phase phase);
+    if (aw_q.size() || w_q.size() || wr_q.size() || rd_q.size())
+      `uvm_error("BRG_AXI_MON", $sformatf("accepted without a response at end of test: %0d AW, %0d W, %0d writes, %0d reads",
+                                          aw_q.size(), w_q.size(), wr_q.size(), rd_q.size()))
+  endfunction
 endclass
 
 class brg_axi_agent extends uvm_agent;

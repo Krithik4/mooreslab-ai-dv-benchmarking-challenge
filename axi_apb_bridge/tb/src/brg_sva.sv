@@ -12,6 +12,8 @@
 //   002: a request accepted while another transaction is captured or presented;
 //   003: AXI READY high during reset, and outputs not cleared at the first
 //        reset edge (synchronous instead of asynchronous reset).
+// (004, the 64-bit register lanes, has no assertion symptom; the plusarg is
+// read only to keep the CTRL/TIMEOUT shadow below in step with the DUT.)
 //
 // Reset: ARESETn asserts asynchronously (MAS §4.1), so protocol properties use
 // disable iff (!aresetn); reset behavior has its own properties (no disable).
@@ -33,12 +35,13 @@ module brg_sva import brg_params_pkg::*; (
     uvm_pkg::uvm_report_error("BRG_SVA", msg, uvm_pkg::UVM_NONE);
   endfunction
   // Index 1..3 = BRG-BUG-001..003.
-  bit          waived [1:3];
+  bit          waived [1:4];
   int unsigned n_waived [1:3];
   initial begin
     waived[1] = $test$plusargs("waive_BRG_BUG_001");
     waived[2] = $test$plusargs("waive_BRG_BUG_002");
     waived[3] = $test$plusargs("waive_BRG_BUG_003");
+    waived[4] = $test$plusargs("waive_BRG_BUG_004");
   end
   function automatic void known(int bug, string msg);
     string id = $sformatf("BRG_BUG_%03d", bug);
@@ -56,12 +59,14 @@ module brg_sva import brg_params_pkg::*; (
   wire b_hs = bvalid && bready, r_hs = rvalid && rready;
   logic aw_done, w_done, rd_busy;
   logic [ADDR_W-1:0] aw_lat, ar_lat;
+  logic [DATA_W-1:0] w_data_lat;
+  logic [STRB_W-1:0] w_strb_lat;
   always_ff @(posedge clk) begin
     if (!aresetn) begin
       aw_done <= 0; w_done <= 0; rd_busy <= 0;
     end else begin
       if (aw_hs) begin aw_done <= 1; aw_lat <= awaddr; end
-      if (w_hs)  w_done <= 1;
+      if (w_hs)  begin w_done <= 1; w_data_lat <= wdata; w_strb_lat <= wstrb; end
       if (b_hs) begin aw_done <= 0; w_done <= 0; end
       if (ar_hs) begin rd_busy <= 1; ar_lat <= araddr; end
       if (r_hs)  rd_busy <= 0;
@@ -74,11 +79,59 @@ module brg_sva import brg_params_pkg::*; (
   endfunction
   // PADDR candidates: an APB write belongs to the captured write; an APB read
   // is either the captured read or the read leg of a read-modify-write of the
-  // captured write. Which one is the scoreboard's job (it pairs each APB
-  // transfer with its AXI transaction); here PADDR must be one of them.
+  // captured write, which exists only for a partial WSTRB (§5.1). Which one is
+  // the scoreboard's job (it pairs each APB transfer with its AXI
+  // transaction); here PADDR must be one of them.
+  wire wr_partial  = (w_strb_lat != '1);
   wire paddr_is_wr = wr_ready && paddr == aligned(aw_lat);
+  wire paddr_is_rmw_rd = !pwrite && wr_ready && wr_partial && paddr == aligned(aw_lat);
   wire paddr_is_rd = !pwrite && rd_busy && paddr == aligned(ar_lat);
-  wire paddr_raw   = (wr_ready && paddr == aw_lat) || (!pwrite && rd_busy && paddr == ar_lat);
+  wire paddr_raw   = (wr_ready && paddr == aw_lat && (pwrite || wr_partial)) || (!pwrite && rd_busy && paddr == ar_lat);
+
+  // CTRL.TO_EN and TIMEOUT as programmed over AXI (§9.3, §9.4), updated when
+  // a control-block write is answered OKAY. The spec's lane placement is used
+  // (FD-2); where the RTL's decode differs (BRG-BUG-001 unaligned offset,
+  // BRG-BUG-004 lanes 4-7 at DATA_W = 64) and that defect is waived, the
+  // shadow follows the RTL, exactly as the scoreboard model does.
+  logic        sh_to_en, sh_en;
+  logic [15:0] sh_to;
+  function automatic logic [17:0] csr_rw_apply(logic [17:0] cur, logic [11:0] off, logic [31:0] d, logic [3:0] s);
+    // cur = {TO_EN, ENABLE, TIMEOUT}
+    logic [31:0] w;
+    logic [17:0] r = cur;
+    if (off == 12'h004) begin
+      w = {30'd0, cur[17], cur[16]};
+      for (int b = 0; b < 4; b++) if (s[b]) w[8*b +: 8] = d[8*b +: 8];
+      r[17] = w[1]; r[16] = w[0];
+    end else if (off == 12'h008) begin
+      w = {16'd0, cur[15:0]};
+      for (int b = 0; b < 4; b++) if (s[b]) w[8*b +: 8] = d[8*b +: 8];
+      r[15:0] = w[15:0];
+    end
+    return r;
+  endfunction
+  always_ff @(posedge clk) begin
+    if (!aresetn) begin
+      sh_to_en <= 0; sh_en <= 1; sh_to <= 16'h1000;
+    end else if (b_hs && bresp == 2'b00 && aw_lat < APB_BASE) begin
+      logic [17:0] cur, spec_r, rtl_r;
+      logic [11:0] base;
+      cur = {sh_to_en, sh_en, sh_to};
+      base = 12'(aligned(aw_lat));
+      spec_r = cur;
+      for (int i = 0; i < DATA_W / 32; i++)
+        spec_r = csr_rw_apply(spec_r, base + 12'(4 * i), w_data_lat[32*i +: 32], w_strb_lat[4*i +: 4]);
+      rtl_r = csr_rw_apply(cur, aw_lat[11:0], w_data_lat[31:0], w_strb_lat[3:0]);
+      if (spec_r != rtl_r && waived[(aw_lat[LSB_W-1:0] != 0) ? 1 : 4]) {sh_to_en, sh_en, sh_to} <= rtl_r;
+      else {sh_to_en, sh_en, sh_to} <= spec_r;
+    end
+  end
+  // Wait cycles of the current APB transfer (restarted at SETUP).
+  int unsigned wait_cnt;
+  always_ff @(posedge clk) begin
+    if (!aresetn || (psel && !penable)) wait_cnt <= 0;
+    else if (psel && penable && !pready) wait_cnt <= wait_cnt + 1;
+  end
 
   // -------------------------------------------------- AXI4-Lite (completer)
   // BRG-REQ-001 (AXI handshake rules; MAS §11): a response stays valid with a
@@ -167,6 +220,12 @@ module brg_sva import brg_params_pkg::*; (
       psel && penable && !pready |-> ##1 (!psel || (penable && $stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata)))))
     else sva_fail($sformatf("%m: wait state: PSEL=%0b PENABLE=%0b PADDR %08h->%08h",
                             $sampled(psel), $sampled(penable), $past(paddr), $sampled(paddr)));
+  // BRG-REQ-009 (§8.1, §9.3, §9.4, D3): a transfer is abandoned only with
+  // CTRL.TO_EN = 1, and exactly after TIMEOUT + 1 wait cycles.
+  a_abort_when_armed: assert property (@(posedge clk) disable iff (!aresetn)
+      (psel && penable && !pready) ##1 !psel |-> sh_to_en && wait_cnt == 32'(sh_to) + 1)
+    else sva_fail($sformatf("%m: APB transfer abandoned after %0d wait cycles with TO_EN=%0b TIMEOUT=%0d (expected TO_EN=1 and %0d waits)",
+                            $sampled(wait_cnt), $sampled(sh_to_en), $sampled(sh_to), 32'($sampled(sh_to)) + 1));
   a_abort_is_slverr: assert property (@(posedge clk) disable iff (!aresetn)
       (psel && penable && !pready) ##1 !psel |-> ##[0:1] ((bvalid & (bresp == RESP_SLVERR)) | (rvalid & (rresp == RESP_SLVERR))))
     else sva_fail($sformatf("%m: APB transfer abandoned without a SLVERR response (BVALID=%0b BRESP=%0d RVALID=%0b RRESP=%0d)",
@@ -179,7 +238,7 @@ module brg_sva import brg_params_pkg::*; (
   // to a captured unaligned address) is routed to known(1); anything else is
   // an error.
   a_paddr: assert property (@(posedge clk) disable iff (!aresetn)
-      psel |-> (pwrite ? paddr_is_wr : (paddr_is_wr || paddr_is_rd)))
+      psel |-> (pwrite ? paddr_is_wr : (paddr_is_rmw_rd || paddr_is_rd)))
     else begin
       if ($sampled(paddr_raw))
         known(1, $sformatf("%m: PADDR=%08h is the unaligned AXI address (AW %08h, AR %08h)",

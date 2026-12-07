@@ -32,15 +32,40 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
     waive5 = $test$plusargs("waive_FAB_BUG_005");
   end
   int unsigned n_err, n_waived1, n_waived3, n_waived5;
+  // Reports. In the UVM testbench a failure is a UVM_ERROR (id FAB_SVA),
+  // counted by the report server; compiled with +define+FAB_SVA_STANDALONE
+  // (no UVM) it is a plain $error / $warning. n_err counts either way.
   function automatic void sva_fail(string msg);
     n_err++;
+`ifdef FAB_SVA_STANDALONE
+    $error("FAB_SVA %s %s", side, msg);
+`else
     uvm_pkg::uvm_report_error("FAB_SVA", $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+`endif
   endfunction
   function automatic void sva_known(int bug, string msg);
     if ((bug == 1 && waive1) || (bug == 3 && waive3) || (bug == 5 && waive5)) begin
       if (bug == 1) n_waived1++; else if (bug == 3) n_waived3++; else n_waived5++;
+`ifdef FAB_SVA_STANDALONE
+      $warning("FAB_WAIVED_BUG_%03d %s %s", bug, side, msg);
+`else
       uvm_pkg::uvm_report_warning($sformatf("FAB_WAIVED_BUG_%03d", bug), $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+`endif
     end else sva_fail($sformatf("%s (FAB-BUG-%03d)", msg, bug));
+  endfunction
+
+  // A3.4.1 burst legality for one request: burst type 3 is reserved; WRAP
+  // has 2, 4, 8 or 16 beats and starts at an address aligned to the beat
+  // size; an INCR burst does not cross a 4 KB boundary (the page of its
+  // first byte, aligned down to the beat size, holds its last byte); the
+  // beat size is at most the port's data width.
+  function automatic bit burst_ok(longint unsigned a, int unsigned len, int unsigned size, logic [1:0] burst);
+    longint unsigned nb = longint'(1) << size;
+    longint unsigned s = a & ~(nb - 1);
+    if (nb > BYTES || burst == 2'b11) return 0;
+    if (burst == 2'b10) return (len inside {1, 3, 7, 15}) && (a % nb == 0);
+    if (burst == 2'b01) return (s >> 12) == ((s + (longint'(len) + 1) * nb - 1) >> 12);
+    return 1;
   endfunction
 
   wire aw_hs = p.awvalid && p.awready, w_hs = p.wvalid && p.wready, b_hs = p.bvalid && p.bready;
@@ -54,21 +79,29 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       (p.awvalid && !p.awready) |=> (p.awvalid && $stable(p.awaddr) && $stable(p.awid) && $stable(p.awlen) &&
                                      $stable(p.awsize) && $stable(p.awburst) && $stable(p.awlock) &&
                                      $stable(p.awcache) && $stable(p.awprot) && $stable(p.awqos)))
-    else sva_fail("a_aw_hold: AW changed or dropped before AWREADY");
+    else sva_fail($sformatf("a_aw_hold: AW changed or dropped before AWREADY: AWVALID=%0b AWADDR %010h->%010h AWID %0h->%0h AWLEN %0d->%0d",
+                            $sampled(p.awvalid), $past(p.awaddr), $sampled(p.awaddr), $past(p.awid), $sampled(p.awid),
+                            $past(p.awlen), $sampled(p.awlen)));
   a_w_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.wvalid && !p.wready) |=> (p.wvalid && $stable(p.wdata) && $stable(p.wstrb) && $stable(p.wlast)))
-    else sva_fail("a_w_hold: W changed or dropped before WREADY");
+    else sva_fail($sformatf("a_w_hold: W changed or dropped before WREADY: WVALID=%0b WSTRB %h->%h WLAST %0b->%0b",
+                            $sampled(p.wvalid), $past(p.wstrb), $sampled(p.wstrb), $past(p.wlast), $sampled(p.wlast)));
   a_ar_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.arvalid && !p.arready) |=> (p.arvalid && $stable(p.araddr) && $stable(p.arid) && $stable(p.arlen) &&
                                      $stable(p.arsize) && $stable(p.arburst) && $stable(p.arlock) &&
                                      $stable(p.arcache) && $stable(p.arprot) && $stable(p.arqos)))
-    else sva_fail("a_ar_hold: AR changed or dropped before ARREADY");
+    else sva_fail($sformatf("a_ar_hold: AR changed or dropped before ARREADY: ARVALID=%0b ARADDR %010h->%010h ARID %0h->%0h ARLEN %0d->%0d",
+                            $sampled(p.arvalid), $past(p.araddr), $sampled(p.araddr), $past(p.arid), $sampled(p.arid),
+                            $past(p.arlen), $sampled(p.arlen)));
   a_b_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.bvalid && !p.bready) |=> (p.bvalid && $stable(p.bid) && $stable(p.bresp)))
-    else sva_fail("a_b_hold: B changed or dropped before BREADY");
+    else sva_fail($sformatf("a_b_hold: B changed or dropped before BREADY: BVALID=%0b BID %0h->%0h BRESP %0d->%0d",
+                            $sampled(p.bvalid), $past(p.bid), $sampled(p.bid), $past(p.bresp), $sampled(p.bresp)));
   a_r_hold: assert property (@(posedge p.clk) disable iff (p.rst)
       (p.rvalid && !p.rready) |=> (p.rvalid && $stable(p.rid) && $stable(p.rdata) && $stable(p.rresp) && $stable(p.rlast)))
-    else sva_fail("a_r_hold: R changed or dropped before RREADY");
+    else sva_fail($sformatf("a_r_hold: R changed or dropped before RREADY: RVALID=%0b RID %0h->%0h RRESP %0d->%0d RLAST %0b->%0b",
+                            $sampled(p.rvalid), $past(p.rid), $sampled(p.rid), $past(p.rresp), $sampled(p.rresp),
+                            $past(p.rlast), $sampled(p.rlast)));
 
   // ------------------------------------------------------------------ reset
   // §5.4, A3.1.2: after the first reset edge, every VALID the fabric drives
@@ -79,18 +112,20 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
                             $sampled(p.awvalid), $sampled(p.wvalid), $sampled(p.arvalid), $sampled(p.bvalid), $sampled(p.rvalid)));
 
   // ------------------------------------------------------------ burst shape
-  // A3.4.1, §8.2: burst type 3 is reserved; WRAP has 2, 4, 8 or 16 beats;
-  // the beat size never exceeds the port's data width.
+  // a_aw_legal / a_ar_legal (A3.4.1, §8.2; burst_ok above). Intent: every
+  // request on the port is a legal AXI4 burst for this port's width: no
+  // reserved type, WRAP length and start alignment, no 4 KB crossing for
+  // INCR. On a manager port this judges the fabric's (possibly width-
+  // converted) requests; on a subordinate port the testbench's. Failure: a
+  // request violating any term. Cover: cg_burst (types, lengths).
   a_aw_legal: assert property (@(posedge p.clk) disable iff (p.rst)
-      p.awvalid |-> (p.awburst != 2'b11 && (p.awburst != 2'b10 || p.awlen inside {1, 3, 7, 15}) &&
-                     (1 << p.awsize) <= BYTES))
-    else sva_fail($sformatf("a_aw_legal: AW burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
-                            $sampled(p.awburst), $sampled(p.awlen), $sampled(p.awsize)));
+      p.awvalid |-> burst_ok(longint'(p.awaddr), int'(p.awlen), int'(p.awsize), p.awburst))
+    else sva_fail($sformatf("a_aw_legal: AW addr=%010h burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
+                            $sampled(p.awaddr), $sampled(p.awburst), $sampled(p.awlen), $sampled(p.awsize)));
   a_ar_legal: assert property (@(posedge p.clk) disable iff (p.rst)
-      p.arvalid |-> (p.arburst != 2'b11 && (p.arburst != 2'b10 || p.arlen inside {1, 3, 7, 15}) &&
-                     (1 << p.arsize) <= BYTES))
-    else sva_fail($sformatf("a_ar_legal: AR burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
-                            $sampled(p.arburst), $sampled(p.arlen), $sampled(p.arsize)));
+      p.arvalid |-> burst_ok(longint'(p.araddr), int'(p.arlen), int'(p.arsize), p.arburst))
+    else sva_fail($sformatf("a_ar_legal: AR addr=%010h burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
+                            $sampled(p.araddr), $sampled(p.arburst), $sampled(p.arlen), $sampled(p.arsize)));
 
   // ----------------------------------------------------- manager-side rules
   if (IS_MGR) begin : g_mgr
@@ -110,6 +145,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   int unsigned w_cnt;                                  // beats of the W burst in progress
   int unsigned awl[$], wbl[$];                         // AW lengths (beats), completed W burst lengths, in order
   int unsigned rq_id[$], rq_len[$], rq_cnt[$];        // outstanding reads in AR order: ID, beats, beats seen
+  bit          rq_lock[$];                             // ... and whether the read was exclusive (ARLOCK)
   int unsigned excl_w[NID], wr_w[NID];                 // per ID: outstanding exclusive writes, all writes
   int unsigned aw_stall_run, w_stall_run, ar_stall_run, b_stall_run, r_stall_run;
   int unsigned b_idle_run, r_idle_run, w_idle_run;
@@ -134,7 +170,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       if (!$past(p.rst) && (n_aw != n_b || n_ar != n_rlast)) c_reset_busy++;
       n_aw <= 0; n_w_bursts <= 0; n_b <= 0; n_ar <= 0; n_rlast <= 0; w_cnt <= 0;
       awl.delete(); wbl.delete();
-      rq_id.delete(); rq_len.delete(); rq_cnt.delete();
+      rq_id.delete(); rq_len.delete(); rq_cnt.delete(); rq_lock.delete();
       for (int i = 0; i < NID; i++) begin excl_w[i] = 0; wr_w[i] = 0; end
       aw_stall_run <= 0; w_stall_run <= 0; ar_stall_run <= 0; b_stall_run <= 0; r_stall_run <= 0;
       b_idle_run <= 0; r_idle_run <= 0; w_idle_run <= 0;
@@ -169,6 +205,11 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         sva_known(5, $sformatf("a_issue_limit: AR accepted with %0d reads already outstanding (limit %0d, MAS §8.3)",
                                int'(n_ar) - int'(n_rlast) - ((r_hs && p.rlast) ? 1 : 0), M_ISSUE_MAX));
       if (aw_hs) n_aw <= n_aw + 1;
+      // a_b_id (A3.3.1, A5.3): a B response carries the ID of a write that is
+      // outstanding on this port. Checked once per response (first BVALID
+      // cycle), before this cycle's B handshake retires the write.
+      if (p.bvalid && b_stall_run == 0 && wr_w[idx(p.bid)] == 0)
+        sva_fail($sformatf("a_b_id: BVALID id=%0h resp=%0d with no write of that ID outstanding", p.bid, p.bresp));
       // ---- write response: A3.3.1, B only after its AW and the last W beat.
       if (b_hs) begin
         c_b++;
@@ -193,7 +234,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       end
       // ---- read: beats per burst equal ARLEN + 1 and RLAST on the last,
       // counted per ID (beats of different IDs may interleave, A5.3.5).
-      if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); n_ar <= n_ar + 1; c_ar++; end
+      if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); rq_lock.push_back(p.arlock); n_ar <= n_ar + 1; c_ar++; end
       if (r_hs) begin
         k = idx(p.rid);
         c_r++;
@@ -203,11 +244,14 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         foreach (rq_id[i]) if (q < 0 && rq_id[i] == k) q = i;     // oldest read of this ID
         if (q < 0) sva_fail($sformatf("a_r_id: R beat id=%0h with no outstanding read of that ID", p.rid));
         else begin
+          // a_r_exokay (A7.2): EXOKAY only on an exclusive read.
+          if (p.rresp == 2'b01 && !rq_lock[q])
+            sva_fail($sformatf("a_r_exokay: EXOKAY on R id=%0h for a read that was not exclusive", p.rid));
           exp_last = (rq_cnt[q] + 1 == rq_len[q]);
           if (p.rlast != exp_last)
             sva_fail($sformatf("a_rlast: R id=%0h beat %0d of %0d with RLAST=%0b", p.rid, rq_cnt[q] + 1, rq_len[q], p.rlast));
           if (p.rlast || exp_last) begin
-            rq_id.delete(q); rq_len.delete(q); rq_cnt.delete(q); n_rlast <= n_rlast + 1; r_open_id <= -1;
+            rq_id.delete(q); rq_len.delete(q); rq_cnt.delete(q); rq_lock.delete(q); n_rlast <= n_rlast + 1; r_open_id <= -1;
             if (p.rresp == 2'b11) begin c_decerr++; if (!IS_MGR) had_decerr_r <= 1; end
           end else begin rq_cnt[q] = rq_cnt[q] + 1; r_open_id <= k; end
         end

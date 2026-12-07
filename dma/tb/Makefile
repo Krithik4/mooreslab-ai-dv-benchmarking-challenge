@@ -27,7 +27,7 @@ CFG_DEFS_d64 := +define+DMA_DATA_W=64
 
 # RTL interfaces (from the filelist) must precede the package that uses them.
 TB_PRE  := src/dma_params_pkg.sv src/dma_tap_if.sv src/dma_ctl_if.sv
-TB_POST := src/dma_pkg.sv src/dma_sva.sv src/tb_top.sv
+TB_POST := src/dma_pkg.sv src/dma_sva.sv src/dma_fifo_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
@@ -37,10 +37,10 @@ TEST    ?= dma_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
 CFGS    ?= d32 d64
-WAIVERS ?= +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006
+WAIVERS ?= +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006 +waive_DMA_BUG_007
 TESTS   ?= dma_smoke_test dma_reg_test dma_block_test dma_packet_test dma_multi_channel_test \
            dma_sync_test dma_error_test dma_irq_test dma_arb_test dma_reset_test dma_stress_test \
-           dma_random_test dma_zero_len_test
+           dma_random_test dma_zero_len_test dma_busy_latch_test dma_max_len_test dma_fifo_fill_test
 
 .PHONY: evidence build run regress known-bug checkers cov-summary clean
 
@@ -62,12 +62,13 @@ regress:
 # Each reproduction runs without its own waiver (the others stay on).
 known-bug:
 	@$(MAKE) --no-print-directory build CFG=d32
-	@scripts/run_test.sh $(BUILD)/d32 dma_block_test 1 fail:DMA-BUG-001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006
-	@scripts/run_test.sh $(BUILD)/d32 dma_partial_tail_test 1 fail:DMA-BUG-002 +waive_DMA_BUG_001 +waive_DMA_BUG_003 +waive_DMA_BUG_006
-	@scripts/run_test.sh $(BUILD)/d32 dma_zero_len_test 1 fail:DMA-BUG-003 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_006
+	@scripts/run_test.sh $(BUILD)/d32 dma_block_test 1 fail:DMA-BUG-001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006 +waive_DMA_BUG_007
+	@scripts/run_test.sh $(BUILD)/d32 dma_partial_tail_test 1 fail:DMA-BUG-002 +waive_DMA_BUG_001 +waive_DMA_BUG_003 +waive_DMA_BUG_006 +waive_DMA_BUG_007
+	@scripts/run_test.sh $(BUILD)/d32 dma_zero_len_test 1 fail:DMA-BUG-003 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_006 +waive_DMA_BUG_007
 	@scripts/run_test.sh $(BUILD)/d32 dma_reset_glitch_test 1 fail:DMA_SB_MISMATCH $(WAIVERS)
-	@scripts/run_test.sh $(BUILD)/d32 dma_large_test 1 fail:bytes\ were\ written\ and\ acknowledged $(WAIVERS)
-	@scripts/run_test.sh $(BUILD)/d32 dma_arb_test 1 fail:DMA-BUG-006 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003
+	@scripts/run_test.sh $(BUILD)/d32 dma_large_test 1 fail:a_fifo_no_overflow $(WAIVERS)
+	@scripts/run_test.sh $(BUILD)/d32 dma_arb_test 1 fail:DMA-BUG-006 +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_007
+	@scripts/run_test.sh $(BUILD)/d32 dma_aw_w_dep_test 1 fail:a_w_not_after_awready +waive_DMA_BUG_001 +waive_DMA_BUG_002 +waive_DMA_BUG_003 +waive_DMA_BUG_006
 
 checkers:
 	@python3 -I scripts/mutate.py

@@ -35,6 +35,7 @@ class dma_env extends uvm_env;
   endfunction
   function void connect_phase(uvm_phase phase);
     mon.ap.connect(sb.imp);
+    mon.ap.connect(cov.mon_imp);
     sb.mem = mem;
     sb.cov = cov;
   endfunction

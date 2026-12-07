@@ -651,28 +651,31 @@ class fab_perf_test extends fab_base_test;
   endtask
 endclass
 
-// Arbitration fairness (§11, §12.2, §12.5): ports 0-4 keep manager 0
-// saturated with back-to-back short bursts (writes, then reads) while port 5
-// issues single requests to it, one at a time. Round-robin must let each of
-// port 5's requests through within one round (scoreboard starvation bound).
+// Arbitration fairness (§11, §12.2, §12.5), once per manager: ports 0-4
+// keep the manager saturated with back-to-back short bursts (writes, then
+// reads) while port 5 issues single requests to it, one at a time.
+// Round-robin must let each of port 5's requests through within the
+// scoreboard's starvation bound, at every manager.
 class fab_fairness_test extends fab_base_test;
   `uvm_component_utils(fab_fairness_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   task body();
     fab_port_seq s[S_COUNT];
-    cfg.min_txns = 300;
+    cfg.min_txns = 300 * M_COUNT;
     for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].ready_pct = 100; env.rsp[m].r_gap_pct = 0; env.rsp[m].b_delay_max = 2; end
-    for (int p = 0; p < S_COUNT; p++) begin
-      s[p] = new_seq(p);
-      s[p].only_mgr = 0; s[p].max_delay = 0; s[p].w_first_pct = 0;
-      if (p < 5) begin s[p].n = 60; s[p].stream_bytes = 64; s[p].max_outst = 8; s[p].id_pool = 2; end
-      else begin s[p].n = 40; s[p].max_outst = 1; s[p].max_beats = 4; s[p].unmapped_pct = 0; s[p].edge_pct = 0; end
+    for (int mgr = 0; mgr < M_COUNT; mgr++) begin
+      for (int p = 0; p < S_COUNT; p++) begin
+        s[p] = new_seq(p);
+        s[p].only_mgr = mgr; s[p].max_delay = 0; s[p].w_first_pct = 0;
+        if (p < 5) begin s[p].n = 60; s[p].stream_bytes = 64; s[p].max_outst = 8; s[p].id_pool = 2; end
+        else begin s[p].n = 40; s[p].max_outst = 1; s[p].max_beats = 4; s[p].unmapped_pct = 0; s[p].edge_pct = 0; end
+      end
+      for (int p = 0; p < S_COUNT; p++) begin
+        automatic int pp = p;
+        fork s[pp].start(env.sqr[pp]); join_none
+      end
+      wait fork;
     end
-    for (int p = 0; p < S_COUNT; p++) begin
-      automatic int pp = p;
-      fork s[pp].start(env.sqr[pp]); join_none
-    end
-    wait fork;
   endtask
 endclass
 
