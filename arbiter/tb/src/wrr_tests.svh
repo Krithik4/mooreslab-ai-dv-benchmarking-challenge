@@ -96,7 +96,7 @@ endclass
 // each round grants requestor i exactly weight[i] + 1 times (ARB-REQ-011, 018).
 class wrr_weights_test extends wrr_base_test;
   `uvm_component_utils(wrr_weights_test)
-  function string reqs(); return "003,011,018"; endfunction
+  function string reqs(); return "003,011,018,019"; endfunction
   function int unsigned min_checked();
     return 6 * 3 * N * (MAX_PRIO + 2);
   endfunction
@@ -172,7 +172,7 @@ endclass
 // first sparse (2%), then dense (98%), both outside the random range 5-95.
 class wrr_req_churn_test extends wrr_base_test;
   `uvm_component_utils(wrr_req_churn_test)
-  function string reqs(); return "002,003,006"; endfunction
+  function string reqs(); return "002,003,006,019"; endfunction
   function int unsigned min_checked();
     return 2000;
   endfunction
@@ -223,7 +223,7 @@ endclass
 // Several segments, each with its knobs randomized under wrr_traffic_seq::c_ranges.
 class wrr_random_test extends wrr_base_test;
   `uvm_component_utils(wrr_random_test)
-  function string reqs(); return "001-012,014-016,018"; endfunction
+  function string reqs(); return "001-012,014-016,018,019"; endfunction
   function int unsigned min_checked();
     return 8 * 500;
   endfunction

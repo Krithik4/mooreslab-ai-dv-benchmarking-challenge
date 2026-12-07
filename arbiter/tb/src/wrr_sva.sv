@@ -37,8 +37,15 @@ module wrr_sva #(
   // Failures go to the UVM report server as UVM_ERROR (id WRR_SVA), so every
   // checker reports and the test's end-of-test check fails the run. A plain
   // $error would stop the simulation at the first failure.
+  // Reuse without UVM (formal tools, another testbench): compile with
+  // +define+WRR_SVA_STANDALONE and failures become $error; the checker then
+  // has no package dependency (`make sva-lint` compiles it that way).
   function automatic void sva_fail(string msg);
+`ifdef WRR_SVA_STANDALONE
+    $error("WRR_SVA %s", msg);
+`else
     uvm_pkg::uvm_report_error("WRR_SVA", msg, uvm_pkg::UVM_NONE);
+`endif
   endfunction
 
   // ARB-REQ-017 (MAS §15 "N must be a power of 2"): checked once at start.
@@ -61,6 +68,32 @@ module wrr_sva #(
   function automatic logic [PRIORITY_W-1:0] prio_at(logic [N*PRIORITY_W-1:0] pv, int unsigned idx);
     return pv[idx*PRIORITY_W +: PRIORITY_W];
   endfunction
+  // Bounded-wait bookkeeping (ARB-REQ-019, a_wait_* below): per requestor,
+  // grants consumed by others since it started waiting, in total and while
+  // it had credit.
+  localparam int unsigned WAIT_BOUND = (N - 1) * ((1 << PRIORITY_W) + 1);
+  int unsigned wait_total [N];
+  int unsigned wait_elig  [N];
+  int unsigned max_elig_now;          // largest wait_elig this cycle
+  int unsigned n_wait_elig_max, n_wait_total_max;
+  always @(posedge clk) begin
+    for (int i = 0; i < N; i++) begin
+      if (rst || !req[i] || gnt_w[i]) begin
+        wait_total[i] <= 0;
+        wait_elig[i]  <= 0;
+      end else if (gnt_w != '0 && ack) begin
+        wait_total[i] <= wait_total[i] + 1;
+        wait_elig[i]  <= (credit_r[i] != '0) ? wait_elig[i] + 1 : 0;
+      end
+      if (!rst && wait_elig[i]  > n_wait_elig_max)  n_wait_elig_max  <= wait_elig[i];
+      if (!rst && wait_total[i] > n_wait_total_max) n_wait_total_max <= wait_total[i];
+    end
+  end
+  always_comb begin
+    max_elig_now = 0;
+    for (int i = 0; i < N; i++) if (wait_elig[i] > max_elig_now) max_elig_now = wait_elig[i];
+  end
+
   // Expected winner from the visible state (MAS §6.3): first i, scanning
   // from pointer_r, with req[i] && credit_r[i] != 0.
   logic                    exp_found;
@@ -183,6 +216,27 @@ module wrr_sva #(
                               i, prio_at($past(prio_vec), i), $sampled(prio_reg[i])));
   end
 
+  // ARB-REQ-019 (MAS §4.1 "all requestors will eventually be granted", §14.2
+  // no starvation): bounded wait, counted in grants consumed by others, so
+  // stalls (which consume nothing) do not count. While requestor i keeps
+  // requesting without being granted:
+  //  - with credit, at most N-1 others are served first: each consumed grant
+  //    moves the pointer past its winner (§6.3), and i is eligible, so the
+  //    scan cannot pass it (a_wait_eligible);
+  //  - in all, at most (N-1)*(2**PRIORITY_W + 1): the others' credits from
+  //    the last refill (at most MAX_PRIO+1 = 2**PRIORITY_W each, §6.2), then a
+  //    refill that gives i credit, then N-1 more (a_wait_total).
+  // A grant to i (even stalled), a dropped request or a reset ends the wait.
+  for (genvar i = 0; i < N; i++) begin : g_wait
+    a_wait_eligible: assert property (@(posedge clk) !rst |-> wait_elig[i] <= N - 1)
+      else sva_fail($sformatf("%m: requestor %0d had credit and waited while %0d grants to others were consumed (bound %0d)",
+                              i, wait_elig[i], N - 1));
+    a_wait_total: assert property (@(posedge clk) !rst |-> wait_total[i] <= WAIT_BOUND)
+      else sva_fail($sformatf("%m: requestor %0d waited while %0d grants to others were consumed (bound %0d)",
+                              i, wait_total[i], WAIT_BOUND));
+  end
+  c_wait_eligible_long: cover property (@(posedge clk) !rst && max_elig_now >= N / 2);
+
   // D5 (MAS §6.3): a refill cycle does not move the pointer.
   a_refill_pointer: assert property (@(posedge clk)
       (!rst && gnt_w == '0) |-> ##1 (rst || $stable(pointer_r)))
@@ -280,6 +334,8 @@ module wrr_sva #(
     stall_q   <= !rst && gnt_w != '0 && !ack;
   end
 
+  final $display("WRR_SVA_WAIT wait_eligible_max=%0d (bound %0d) wait_total_max=%0d (bound %0d)",
+                 n_wait_elig_max, N - 1, n_wait_total_max, WAIT_BOUND);
   final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d",
                  n_refill_with_req, n_stall, n_stall_req_stable, n_consume, n_prio_write,
                  n_upt_with_ack, n_upt_in_refill, n_ack_without_grant, n_pointer_wrap, n_grant,

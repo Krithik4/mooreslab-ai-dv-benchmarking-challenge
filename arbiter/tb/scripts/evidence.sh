@@ -3,9 +3,9 @@
 # docs/results/ is written by hand; every file is the captured output of a make
 # target, with a header giving the command, date, simulator and source revision.
 #
-#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check checkers
-#                                      (default: all, in that order; cfg-check only
-#                                      where the Makefile has that target)
+#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep
+#                                      checkers (default: all, in that order; cfg-check,
+#                                      plan and sweep only where the Makefile has them)
 #
 #   regression.txt  make regress: one PASS/FAIL line per config x test x seed
 #   runs.txt        from each regression log: scoreboard summary, coverage lines,
@@ -14,6 +14,8 @@
 #   coverage.txt    make cov-summary: coverage merged over the regression
 #   known_bugs.txt  make known-bug: each RTL defect reproduced (expected failure)
 #   cfg_check.txt   make cfg-check: illegal parameter values rejected at elaboration
+#   plan_check.txt  make plan-csv: the plan's tables and the tests' reqs() agree
+#   seed_sweep.txt  make sweep: every test on fresh seeds (seed policy)
 #   checkers.txt    make checkers: each mutant caught by its intended checker
 #
 # Local home-directory paths in the output are shown as ~.
@@ -22,11 +24,15 @@
 # runs before known-bug so that no known-bug run is merged into it.
 set -u
 cd "$(dirname "$0")/.."
+# The simulator (and z3) come from the OSS CAD Suite, as in the Makefile.
+export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"
 design=$(basename "$(dirname "$PWD")")
 out=../docs/results
 mkdir -p "$out"
 default_steps="regress cov known-bug"
 grep -q '^cfg-check:' Makefile && default_steps="$default_steps cfg-check"
+grep -q '^plan-csv:' Makefile && default_steps="$default_steps plan"
+grep -q '^sweep:' Makefile && default_steps="$default_steps sweep"
 steps=${*:-$default_steps checkers}
 
 hdr() {
@@ -66,7 +72,7 @@ runs_summary() {
       log=build/$cfg/${t}_s${s}.log
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
-        grep -E '_SB\] |_COV\] |_PERF\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
+        grep -E '_SB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
           | sed -E 's/^UVM_INFO [^[]*\[/[/' | grep -vE '^\[[A-Z0-9_/]+\] +[0-9]+$' | sed "s|$HOME|~|g"
       else
         echo "(log not found: $log)"
@@ -83,6 +89,8 @@ for step in $steps; do
     cov)       capture coverage.txt "Merged functional coverage over the regression" make --no-print-directory cov-summary ;;
     known-bug) capture known_bugs.txt "Known-bug reproductions (each must fail with its bug's signature)" make --no-print-directory known-bug ;;
     cfg-check) capture cfg_check.txt "Illegal configurations (each must be rejected)" make --no-print-directory cfg-check ;;
+    plan)      capture plan_check.txt "Plan traceability: requirement table, test table and reqs() agree" make --no-print-directory plan-csv ;;
+    sweep)     capture seed_sweep.txt "Seed sweep: every test on fresh seeds derived from the date" make --no-print-directory sweep ;;
     checkers)  capture checkers.txt "Checker efficacy: mutants of a copy of the RTL" make --no-print-directory checkers ;;
     *) echo "unknown step: $step" >&2; exit 2 ;;
   esac

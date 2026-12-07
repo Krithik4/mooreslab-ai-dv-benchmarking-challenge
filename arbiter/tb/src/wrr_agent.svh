@@ -121,13 +121,21 @@ class wrr_agent extends uvm_agent;
     super.new(name, parent);
   endfunction
 
+  // Active (default): sequencer, driver and monitor. Passive (uvm_config_db
+  // "is_active" = UVM_PASSIVE, e.g. the arbiter inside a larger design whose
+  // own logic drives req/ack/prio): the monitor only, so the scoreboard,
+  // coverage and assertions still check the real traffic.
   function void build_phase(uvm_phase phase);
-    sqr = uvm_sequencer#(wrr_stim_item)::type_id::create("sqr", this);
-    drv = wrr_driver::type_id::create("drv", this);
+    super.build_phase(phase);
     mon = wrr_monitor::type_id::create("mon", this);
+    if (get_is_active() == UVM_ACTIVE) begin
+      sqr = uvm_sequencer#(wrr_stim_item)::type_id::create("sqr", this);
+      drv = wrr_driver::type_id::create("drv", this);
+    end
   endfunction
 
   function void connect_phase(uvm_phase phase);
-    drv.seq_item_port.connect(sqr.seq_item_export);
+    if (get_is_active() == UVM_ACTIVE)
+      drv.seq_item_port.connect(sqr.seq_item_export);
   endfunction
 endclass

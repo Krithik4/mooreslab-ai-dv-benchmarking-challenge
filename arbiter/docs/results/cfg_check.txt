@@ -1,20 +1,20 @@
 # Illegal configurations (each must be rejected)
 # command:   make --no-print-directory cfg-check   (run in arbiter/tb)
-# generated: 2026-12-06 20:19 UTC
+# generated: 2026-12-07 06:47 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 04cf103 plus uncommitted changes in arbiter/tb
+# source:    git 2dce588 plus uncommitted changes in arbiter/tb
 
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4 -Mdir build/badcw -o Vtb_top \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4 -Mdir build/badcw -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/badcw/compile.log 2>&1 \
   || (grep -E '%Error' build/badcw/compile.log | head -30; exit 1)
 built build/badcw: 72 warnings in build/badcw/compile.log
 XFAIL wrr_smoke_test             seed=1    rc=1, signature WRR_CFG found (expected)  log=build/badcw/wrr_smoke_test_s1.log
       UVM_ERROR src/wrr_scoreboard.svh(26) @ 0: uvm_test_top.env.sb [WRR_CFG] CREDIT_W=4 cannot hold prio+1=16
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/badn -o Vtb_top \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 8 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/badn -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/badn/compile.log 2>&1 \
   || (grep -E '%Error' build/badn/compile.log | head -30; exit 1)
 built build/badn: 72 warnings in build/badn/compile.log
 XFAIL wrr_smoke_test             seed=1    rc=1, signature WRR_CFG found (expected)  log=build/badn/wrr_smoke_test_s1.log
-      [0] %Fatal: wrr_sva.sv:48: Assertion failed in tb_top.dut.u_wrr_sva: WRR_CFG tb_top.dut.u_wrr_sva: N=12 is not a power of 2 (MAS §15)
+      [0] %Fatal: wrr_sva.sv:55: Assertion failed in tb_top.dut.u_wrr_sva: WRR_CFG tb_top.dut.u_wrr_sva: N=12 is not a power of 2 (MAS §15)
 
 # exit status: 0

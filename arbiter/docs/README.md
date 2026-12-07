@@ -1,6 +1,6 @@
 # Weighted Round Robin Arbiter
 
-Status (2026-12-06): third iteration complete, from the round-2 scorecard (92.4%).
+Status (2026-12-07): fourth iteration complete, from the round-2 scorecard (92.4%) and a local review of all six dimensions.
 The regression, the checker mutation runs, both configuration checks and the
 known-bug reproduction all pass, and merged coverage is 100% on every legal build.
 Changes in this iteration are listed under "Progress" at the end.
@@ -21,10 +21,12 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make regress [CFGS=...] [TESTS=...] [DTESTS=...] [SEEDS="1 7 42"]` | every config × random test × seed, plus every directed test once (seed 1); deletes the config's old `.dat` files first; nonzero exit on any failure |
 | `make cov-summary` | merges each config's per-run coverage (`verilator_coverage`); prints bins hit, holes, key clashes (bins from a stale build), illegal-bin hits and cover properties |
 | `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
-| `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH` |
+| `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH`; prints the scoreboard summary and the frame-assertion failure counts |
+| `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | the random tests on fresh seeds derived from the UTC date (seed policy: testplan, "Seeds"); runs in `build/sweep` so its coverage never mixes with the gating regression's |
+| `make sva-lint` | compiles `wrr_sva` alone with `+define+WRR_SVA_STANDALONE`: the checker has no UVM dependency when reused (failures become `$error`) |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
-| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check and checkers in that order and writes their output to `docs/results/` (below) |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check, plan-csv, sweep and checkers in that order and writes their output to `docs/results/` (below) |
 | `make probe` | toolchain probe |
 
 `make checkers` runs its two `+bug` cases in `build/default` and overwrites those
@@ -50,7 +52,7 @@ scoreboard compared at least the test's minimum number of cycles (`testplan.md`)
 The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
 drops those lines (`RTL: ...`) from the saved log.
 
-## Results (2026-12-06)
+## Results (2026-12-07)
 
 All results come from one `make evidence` run on the final code (builds with
 `JOBS=4`). Its captured output is in `docs/results/`, and every number below can be
@@ -63,13 +65,17 @@ checked there:
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, key clashes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
 | `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` and `badn` builds rejected |
+| `results/plan_check.txt` | `make plan-csv`: the requirement table, test table and every test's `reqs()` agree (50 links) |
+| `results/seed_sweep.txt` | `make sweep`: the random tests on five fresh seeds, with the seeds used |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Result |
 | --- | --- |
 | Regression (7 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **154 runs, 0 failed**; 996,251 cycles compared by the scoreboard, 0 mismatches |
 | Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
-| Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001); the frame assertions also fire |
+| Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
+| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (3, 31, 63, 127, 7, 15, 127 grants to others for n4, default, n64, n128, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 48 / 283 / 554 / 1155 / 27 / 507 / 4219 against bounds 51 / 527 / 1071 / 2159 / 35 / 975 / 8255 |
+| Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
 | Illegal configurations | `badcw` fails with `[WRR_CFG] CREDIT_W=4 cannot hold prio+1=16`; `badn` stops at time 0 with `WRR_CFG ... N=12 is not a power of 2` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
@@ -77,13 +83,13 @@ Functional coverage merged over the 22 runs of each configuration (`make cov-sum
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| n4 | 71/71 | 41/41 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| n64 | 71/71 | 101/101 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| n128 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| pw2 | 71/71 | 45/45 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| pw6 | 71/71 | 53/53 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
-| n128pw6 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 12/12 |
+| default | 71/71 | 69/69 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| n4 | 71/71 | 41/41 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| n64 | 71/71 | 101/101 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| n128 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| pw2 | 71/71 | 45/45 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| pw6 | 71/71 | 53/53 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
+| n128pw6 | 71/71 | 165/165 | 22/22 | 12/12 | 0 | 0 of 4 | 13/13 |
 
 Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
 a single requestor (all configs; new segment in `wrr_ack_stall_test`), and an update
@@ -242,3 +248,10 @@ Each ambiguity is resolved as a decision (D1–D10) in `testplan.md`. Other note
     table and each test's `reqs()` give the same 47 requirement-test links in both
     directions (a removed link in any of the three is reported and fails).
   - Coverage merge integrity: see `testplan.md`, coverage closure.
+- **2026-12-07:** fourth iteration, from a local review of all six dimensions.
+  - Requirement ARB-REQ-019 (no starvation, MAS §4.1, §14.2): `a_wait_eligible` (a requestor with credit waits at most N-1 grants to others) and `a_wait_total` (at most (N-1)·(2^PRIORITY_W+1) in all), per requestor; `c_wait_eligible_long` cover; `WRR_SVA_WAIT` reports the longest waits each run. The N-1 bound is reached exactly on every build.
+  - Assertions reusable without UVM: `+define+WRR_SVA_STANDALONE` turns failures into `$error`; `make sva-lint` compiles the checker alone.
+  - Agent: passive mode (monitor only, `is_active`), for reuse where other logic drives the arbiter.
+  - Seed policy: `make sweep` runs the random tests on five fresh date-derived seeds in every evidence run (`seed_sweep.txt`); the gating seeds stay 1, 7, 42.
+  - `make known-bug` prints the scoreboard summary and the frame-assertion failure counts; bugs.md excerpts re-quoted from the current log format.
+  - Test plan: stale script name and the "draw nothing from the seed" wording corrected; plan check and sweep captured in `docs/results/`.

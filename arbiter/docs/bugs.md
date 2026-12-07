@@ -21,8 +21,8 @@
 **Actual**: the DUT is reset by the pulse. The next grant goes to requestor 0, and grants then follow reset weights (0) instead of the programmed 2. From the log (`build/default/wrr_reset_glitch_test_s1.log`):
 
 ```
-UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_prio_frame: prio_reg[31] changed to 0 without an update or a reset edge
-UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_consume_frame: credit[31] changed to 1 while id 4 was consumed
+UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_prio_frame: prio_reg[31] changed 2 -> 0 without an update or a reset edge
+UVM_ERROR @ 405000: reporter [WRR_SVA] tb_top.dut.u_wrr_sva.g_state[31].a_consume_frame: credit[31] changed 3 -> 1 while id 4 was consumed
 ...
 UVM_ERROR src/wrr_scoreboard.svh(47) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0
           gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5
@@ -31,7 +31,7 @@ UVM_ERROR src/wrr_scoreboard.svh(47) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMA
 At the edge after the pulse, the assertions flag 32 weight registers and 31 credits
 that changed with no reset edge and no update (`a_prio_frame` ×32,
 `a_consume_frame` ×31, `a_consume` ×1). The scoreboard then reports 101 mismatches
-in that run; every later grant is misordered. Run of 2026-12-05.
+in that run (`mismatches=101` in the scoreboard summary, printed in `known_bugs.txt`); every later grant is misordered. Run of 2026-12-05.
 
 **Detected by:**
 - the scoreboard (`WRR_SB_MISMATCH`, spec reference model);
