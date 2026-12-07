@@ -175,3 +175,8 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   ID, while AXI4 orders same-ID responses (testplan D7).
 - §5.4 and §12.3 do not say what external agents do with transactions cut by a reset.
   Policy: abandon them; any later response for one is an orphan (testplan D6).
+- **2026-12-07: checks tightened.**
+  - `fab_recovery_test` accounts for all 12 cases (`FAB_RECOVERY recovered= stuck=`): with the waiver a stall counts only as a FAB-BUG-003 stall, never as a recovery, and an unresolved case is an error. On this RTL every case stalls; the plan row now says so.
+  - Starvation bound is `cfg.starve_max`: 10 by default, one round (5) in `fab_fairness_test`, which measured exactly 5 on every seed.
+  - Test plan: rows for the known-bug reproductions `fab_decerr_test`, `fab_narrow_burst_test`, `fab_r_interleave_test`.
+  - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.

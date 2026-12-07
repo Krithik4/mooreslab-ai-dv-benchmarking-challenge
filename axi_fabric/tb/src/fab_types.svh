@@ -106,6 +106,7 @@ class fab_cfg extends uvm_object;
   virtual fab_axi_if m_vif[M_COUNT];
   virtual fab_ctl_if ctl;
   int unsigned min_txns = 1;
+  int unsigned starve_max = 2 * (S_COUNT - 1);   // starvation bound (scoreboard; fairness test: S_COUNT - 1)
   int unsigned rst_epoch;          // incremented by every reset pulse (tests)
   bit          stuck[S_COUNT];     // port left with an unanswered request by FAB-BUG-003 (waived; recovery test only)
   function new(string name = "fab_cfg");

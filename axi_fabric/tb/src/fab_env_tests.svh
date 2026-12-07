@@ -352,6 +352,7 @@ endclass
 // same port and channel must still be accepted and completed (MAS §6, §12.3).
 class fab_recovery_seq extends fab_port_seq;
   `uvm_object_utils(fab_recovery_seq)
+  int unsigned n_recovered, n_stuck;   // mapped follow-ups completed / stalled (FAB-BUG-003)
   function new(string name = "fab_recovery_seq");
     super.new(name);
   endfunction
@@ -374,7 +375,8 @@ class fab_recovery_seq extends fab_port_seq;
         if (fab_waived(3)) begin `uvm_warning("FAB_WAIVED_BUG_003", msg) cfg.stuck[port] = 1; end
         else `uvm_error("FAB_SB_MISMATCH", {msg, " (FAB-BUG-003)"})
         issued = mon.n_done;   // the port is stuck on this channel; go on with the other
-      end
+        n_stuck++;
+      end else n_recovered++;
     end
   endtask
 endclass
@@ -713,6 +715,7 @@ class fab_fairness_test extends fab_base_test;
   task body();
     fab_port_seq s[S_COUNT];
     cfg.min_txns = 300 * M_COUNT;
+    cfg.starve_max = S_COUNT - 1;   // one round-robin round (§11)
     for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].ready_pct = 100; env.rsp[m].r_gap_pct = 0; env.rsp[m].b_delay_max = 2; end
     for (int mgr = 0; mgr < M_COUNT; mgr++) begin
       for (int p = 0; p < S_COUNT; p++) begin
@@ -793,18 +796,29 @@ class fab_r_interleave_test extends fab_base_test;
   endtask
 endclass
 
+// Every port, both channels: an unmapped access (DECERR from the fabric),
+// then a mapped one on the same channel, which must reach its manager and
+// complete. Completion check: all 2 x S_COUNT cases are accounted for, as
+// recovered or (only with +waive_FAB_BUG_003) as a counted FAB-BUG-003 stall;
+// the result line states how many recovered, so a waived run cannot pass
+// silently as a recovery. On this RTL every case stalls (docs/bugs.md).
 class fab_recovery_test extends fab_base_test;
   `uvm_component_utils(fab_recovery_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   task body();
+    fab_recovery_seq rs[S_COUNT];
+    int unsigned rec = 0, stuck = 0;
     for (int p = 0; p < S_COUNT; p++) begin
       automatic int pp = p;
-      fork begin
-        fab_recovery_seq s = fab_recovery_seq::type_id::create($sformatf("rec%0d", pp));
-        s.port = pp; s.mon = env.s_mon[pp]; s.cfg = cfg;
-        s.start(env.sqr[pp]);
-      end join_none
+      rs[pp] = fab_recovery_seq::type_id::create($sformatf("rec%0d", pp));
+      rs[pp].port = pp; rs[pp].mon = env.s_mon[pp]; rs[pp].cfg = cfg;
+      fork rs[pp].start(env.sqr[pp]); join_none
     end
     wait fork;
+    foreach (rs[p]) begin rec += rs[p].n_recovered; stuck += rs[p].n_stuck; end
+    `uvm_info("FAB_RECOVERY", $sformatf("recovered=%0d stuck=%0d of %0d mapped accesses after a DECERR (stuck: FAB-BUG-003%s)",
+              rec, stuck, 2 * S_COUNT, fab_waived(3) ? ", waived" : ""), UVM_NONE)
+    if (rec + stuck != 2 * S_COUNT)
+      `uvm_error("FAB_RECOVERY", $sformatf("only %0d of %0d cases resolved", rec + stuck, 2 * S_COUNT))
   endtask
 endclass

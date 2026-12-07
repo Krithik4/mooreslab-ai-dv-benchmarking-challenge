@@ -42,7 +42,11 @@ class fab_scoreboard extends uvm_scoreboard;
   // request from a port with nothing else outstanding in that direction when
   // its VALID rose reaches its manager before more than this many requests
   // of other ports to the same manager and direction (counted from VALID).
-  localparam int unsigned STARVE_MAX = 2 * (S_COUNT - 1);
+  // The bound is cfg.starve_max: by default 2 x (S_COUNT - 1), which allows
+  // requests that were already in the arbiter's pipeline when VALID rose
+  // (e.g. right after a reset). fab_fairness_test, where the victim's VALID
+  // always rises on an idle port behind saturated competitors, tightens it
+  // to one round, S_COUNT - 1.
 
   logic [7:0] ref_mem [logic [ADDR_W-1:0]];
   bit         undef   [logic [ADDR_W-1:0]];
@@ -192,9 +196,9 @@ class fab_scoreboard extends uvm_scoreboard;
         if (glog_cyc[m.port][d][i] > t0 && glog_cyc[m.port][d][i] < m.t_req && glog_src[m.port][d][i] != src) others++;
       n_starve_checked++;
       if (others > max_others) max_others = int'(others);
-      if (others > STARVE_MAX)
+      if (others > cfg.starve_max)
         fail($sformatf("%s: %0d requests of other ports reached M[%0d] first (round-robin bound %0d, §11)", what,
-                       others, m.port, STARVE_MAX), m);
+                       others, m.port, cfg.starve_max), m);
       if (cov != null) cov.sample_arb(m.port, d, int'(others), src);
     end
     if (cov != null) begin
