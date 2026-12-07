@@ -77,8 +77,27 @@ class wrr_smoke_test extends wrr_base_test;
   endtask
 endclass
 
+// Records gnt_id (-1: no grant) of every non-reset cycle, and where each
+// stretch of non-reset cycles after a reset starts (FD-1 as-drawn check).
+class wrr_fd1_recorder extends uvm_subscriber #(wrr_cycle_item);
+  `uvm_component_utils(wrr_fd1_recorder)
+  int ids[$];
+  int seg_start[$];
+  bit seen_rst, in_rst;
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  function void write(wrr_cycle_item t);
+    if (t.rst) begin seen_rst = 1; in_rst = 1; return; end
+    if (!seen_rst) return;
+    if (in_rst) begin seg_start.push_back(ids.size()); in_rst = 0; end
+    ids.push_back(t.gnt_w != '0 ? int'(t.gnt_id) : -1);
+  endfunction
+endclass
+
 class wrr_spec_scenario_test extends wrr_base_test;
   `uvm_component_utils(wrr_spec_scenario_test)
+  wrr_fd1_recorder rec;
   function string reqs(); return "003-007,009,010,012"; endfunction
   function int unsigned min_checked();
     return 150;
@@ -86,14 +105,77 @@ class wrr_spec_scenario_test extends wrr_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    rec = wrr_fd1_recorder::type_id::create("rec", this);
+  endfunction
+  function void connect_phase(uvm_phase phase);
+    env.agent.mon.ap.connect(rec.analysis_export);
+  endfunction
   task body();
     wrr_spec_scenario_seq s = wrr_spec_scenario_seq::type_id::create("s");
     s.start(env.agent.sqr);
   endtask
+
+  static function string id_str(int v);
+    return v < 0 ? "-" : $sformatf("%0d", v);
+  endfunction
+
+  // FD-1: the §17 tables driven as drawn (second half of the sequence; the
+  // first five stretches after a reset are scenarios A-E under §6-§8). For
+  // each table: the gnt_id column as printed, the observed gnt_id per row
+  // plus one more row, and how many rows agree as printed (same cycle) or
+  // when the table is read one cycle later. The observed rows are the
+  // characterized result under §6-§8 (identical in the reference model, so
+  // the scoreboard passes them); if they ever change, WRR_FD1_CHANGED fails
+  // the run, like the other tracked deviations.
+  function void check_phase(uvm_phase phase);
+    string names[5] = '{"A", "B", "C", "D", "E"};
+    int setup[5]    = '{3, 3, 0, 3, 0};          // weight-write cycles before row 0
+    int rows[5]     = '{4, 3, 2, 4, 4};          // rows in the §17 table
+    int s17[5][4]   = '{'{1, 2, -1, 1}, '{0, 0, 2, 0}, '{0, 1, 0, 0}, '{1, 0, 2, 1}, '{1, 2, 0, 0}};
+    int chr[5][5]   = '{'{1, 1, 2, -1, 1}, '{0, 0, 0, 2, 0}, '{0, 1, 1, 0, 0},
+                        '{0, 0, 1, 2, 2}, '{0, 0, 1, 1, 2}};
+    if (N < 4) begin
+      `uvm_info("WRR_FD1", $sformatf("§17 as drawn needs requestors 0..3; not run on N=%0d", N), UVM_NONE)
+      return;
+    end
+    if (rec.seg_start.size() != 10) begin
+      `uvm_error("WRR_FD1_CHANGED", $sformatf("expected 10 stretches after a reset, saw %0d", rec.seg_start.size()))
+      return;
+    end
+    foreach (names[j]) begin
+      int base = rec.seg_start[5 + j] + setup[j];
+      int same = 0, later = 0;
+      bit changed = 0;
+      string stated = "", seen = "";
+      if (base + rows[j] >= rec.ids.size()) begin
+        `uvm_error("WRR_FD1_CHANGED", $sformatf("scenario %s: too few recorded cycles", names[j]))
+        continue;
+      end
+      for (int k = 0; k <= rows[j]; k++) begin
+        int o = rec.ids[base + k];
+        if (o != chr[j][k]) changed = 1;
+        seen = {seen, " ", id_str(o)};
+        if (k < rows[j]) begin
+          stated = {stated, " ", id_str(s17[j][k])};
+          same  += (s17[j][k] == o);
+          later += (s17[j][k] == rec.ids[base + k + 1]);
+        end
+      end
+      `uvm_info("WRR_FD1", $sformatf("scenario %s as drawn: §17 gnt_id%s | observed%s (last: one extra row) | rows agreeing as printed %0d/%0d, read one cycle later %0d/%0d",
+                names[j], stated, seen, same, rows[j], later, rows[j]), UVM_NONE)
+      if (changed)
+        `uvm_error("WRR_FD1_CHANGED", $sformatf("scenario %s: observed gnt_id rows differ from the characterized result (testplan FD-1)", names[j]))
+    end
+  endfunction
 endclass
 
 // Weight patterns with every requestor active and every grant consumed, so
 // each round grants requestor i exactly weight[i] + 1 times (ARB-REQ-011, 018).
+// Patterns 0-2 are fixed boundary patterns; the rest are drawn from the seed:
+// the heavy requestor of pattern 3, the random weights of pattern 4, and the
+// stride and offset of the sparse mask, so each seed runs different weights.
 class wrr_weights_test extends wrr_base_test;
   `uvm_component_utils(wrr_weights_test)
   function string reqs(); return "003,011,018,019"; endfunction
@@ -103,6 +185,7 @@ class wrr_weights_test extends wrr_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  int unsigned heavy;
   task run_pattern(int unsigned kind, bit [N-1:0] mask);
     wrr_set_weights_seq w = wrr_set_weights_seq::type_id::create("w");
     wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
@@ -111,7 +194,7 @@ class wrr_weights_test extends wrr_base_test;
         0: w.weights[i] = 0;
         1: w.weights[i] = MAX_PRIO;
         2: w.weights[i] = i % (MAX_PRIO + 1);
-        3: w.weights[i] = (i == 1) ? MAX_PRIO : 0;
+        3: w.weights[i] = (i == heavy) ? MAX_PRIO : 0;
         default: w.weights[i] = $urandom_range(MAX_PRIO);
       endcase
     w.start(env.agent.sqr);
@@ -121,7 +204,11 @@ class wrr_weights_test extends wrr_base_test;
   endtask
   task body();
     bit [N-1:0] sparse = '0;
-    for (int i = 0; i < N; i += 3) sparse[i] = 1'b1;
+    int unsigned stride = $urandom_range(4, 2);
+    int unsigned offset = $urandom_range(((stride < N) ? stride : N) - 1);   // mask never empty
+    heavy = $urandom_range(N - 1);
+    for (int i = offset; i < N; i += stride) sparse[i] = 1'b1;
+    `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d sparse stride=%0d offset=%0d", heavy, stride, offset), UVM_NONE)
     for (int k = 0; k <= 4; k++) run_pattern(k, '1);
     run_pattern(4, sparse);
   endtask
@@ -139,6 +226,7 @@ class wrr_ack_stall_test extends wrr_base_test;
   task body();
     wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
     wrr_traffic_seq solo = wrr_traffic_seq::type_id::create("solo");
+    wrr_stall_end_seq ends = wrr_stall_end_seq::type_id::create("ends");
     // Outside the random ranges (stall 0-60, ack_always 0-10).
     t.cycles = 2000; t.stall_pct = 85; t.ack_always_pct = 20;
     t.start(env.agent.sqr);
@@ -148,6 +236,8 @@ class wrr_ack_stall_test extends wrr_base_test;
     solo.all_req_pct = 100; solo.idle_pct = 0; solo.hold_req_pct = 100;
     solo.stall_pct = 85; solo.ack_always_pct = 0; solo.upt_pct = 5;
     solo.start(env.agent.sqr);
+    // Every way a stall can end, alone and with competitors (x_stall_end_pop).
+    ends.start(env.agent.sqr);
   endtask
 endclass
 
@@ -220,23 +310,29 @@ class wrr_reset_test extends wrr_base_test;
   endtask
 endclass
 
-// Several segments, each with its knobs randomized under wrr_traffic_seq::c_ranges.
+// Several segments, each with its knobs randomized under wrr_traffic_seq::c_ranges,
+// including rst_pct (0-2%): resets land at random points of the traffic, with
+// whatever req/ack/update the cycle carries (ARB-REQ-012). At most 30 reset
+// cycles per segment (rst_budget), which min_checked allows for.
 class wrr_random_test extends wrr_base_test;
   `uvm_component_utils(wrr_random_test)
   function string reqs(); return "001-012,014-016,018,019"; endfunction
   function int unsigned min_checked();
-    return 8 * 500;
+    return 8 * (500 - 30);
   endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
+  int unsigned n_rst;
   task body();
     repeat (8) begin
       wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
       t.cycles = 500;
       if (t.randomize() == 0) `uvm_fatal("WRR_RAND", "traffic knob randomization failed")
       t.start(env.agent.sqr);
+      n_rst += t.n_rst;
     end
+    `uvm_info("WRR_TEST", $sformatf("random resets: %0d cycles", n_rst), UVM_NONE)
   endtask
 endclass
 

@@ -12,13 +12,21 @@
 // every reading of when a write takes effect (D4), so the overrun illegal bin
 // fires only on a grant count no reading allows; it and the gnt_id/gnt_w
 // bin are a second check next to the scoreboard.
+// The shadow state (shadow_prio, shadow_ptr, quota/used, wait and stall
+// counters) is used only to choose which bin a sample falls in. It never
+// supplies an expected value: pass/fail comes from the scoreboard and the
+// assertions, plus the illegal bins, which only bound what can happen.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
-//   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..010
+//   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
 //   cg_grant     per consumed grant: id, weight, wrap, quota,    ARB-REQ-003, 004, 011, 017, 018
 //                scan skip distance, wait before the grant
-//   cg_temporal  stall-run length and how it ends, wait length   ARB-REQ-006, 008, 011, 012
-//   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012
+//   cg_temporal  stall-run length, population and how it ends,   ARB-REQ-006, 008, 011, 012
+//                wait length
+//   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
+//   cg_fair      grants to others before a requestor's grant     ARB-REQ-019
+//   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
+// Each covergroup's FCOV report line carries this component's full path.
 class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   `uvm_component_utils(wrr_coverage)
 
@@ -50,28 +58,28 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
                                            wrr_upt_kind_e s_upt_kind, int unsigned s_upt_id,
                                            bit s_ack_without_grant, bit s_gnt_to_idle,
                                            bit s_id_mismatch, bit s_upt_mid_quota);
-    // Intent: each arbitration outcome of MAS §6.2/§7.1 occurs.
+    // ARB-REQ-003/007 (MAS §6.2, §7.1): each arbitration outcome occurs.
     cp_event : coverpoint s_ev {
       bins grant_ack       = {EV_GRANT_ACK};
       bins grant_stall     = {EV_GRANT_STALL};
       bins nogrant_idle    = {EV_NOGRANT_IDLE};
       bins nogrant_refill  = {EV_NOGRANT_EXHAUSTED};
     }
-    // Intent: the same events while someone requests (idle is impossible
-    // there); the cross with the request population uses this one.
+    // ARB-REQ-003/007: the same events while someone requests (idle is
+    // impossible there); the cross with the request population uses this one.
     cp_busy_event : coverpoint s_ev iff (s_req_pop != 0) {
       bins grant_ack      = {EV_GRANT_ACK};
       bins grant_stall    = {EV_GRANT_STALL};
       bins nogrant_refill = {EV_NOGRANT_EXHAUSTED};
     }
-    // Intent: request density from none to all N (MAS §5 req).
+    // ARB-REQ-002/003 (MAS §5 req): request density from none to all N.
     cp_req_pop : coverpoint s_req_pop {
       bins none = {0};
       bins one  = {1};
       bins some = {[2:N-1]};
       bins all  = {N};
     }
-    // Intent: request population while busy (one, several, all), for x_req_event.
+    // ARB-REQ-003/007: request population while busy (one, several, all), for x_req_event.
     cp_busy_req_pop : coverpoint s_req_pop iff (s_req_pop != 0) {
       bins one  = {1};
       bins some = {[2:N-1]};
@@ -142,7 +150,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cp_id : coverpoint s_id {
       bins ids[] = {[0:N-1]};
     }
-    // Intent: the boundary indices 0 and N-1 against the rest, for x_id_weight.
+    // ARB-REQ-003/017: the boundary indices 0 and N-1 against the rest, for x_id_weight.
     cp_id_class : coverpoint s_id {
       bins first = {0};
       bins mid   = {[1:N-2]};
@@ -180,13 +188,13 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins near     = {[2:N/2]};
       bins far      = {[N/2+1:N-1]};
     }
-    // Intent: wait before the grant, for the weight cross below.
+    // ARB-REQ-008/011: wait before the grant, for the weight cross below.
     cp_grant_wait : coverpoint s_wait {
       bins wait_0    = {0};
       bins wait_1_3  = {[1:3]};
       bins wait_4_up = {[4:$]};
     }
-    // Boundary requestors with each weight class.
+    // ARB-REQ-011/017/018: boundary requestors with each weight class.
     x_id_weight : cross cp_id_class, cp_weight;
     // ARB-REQ-011/018: requestors of each weight class served both at once
     // and after waiting behind others.
@@ -210,7 +218,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins wait_4_15 = {[4:15]};
       bins wait_16_up = {[16:$]};
     }
-    // Intent: a stall with a single requestor and with competing requestors.
+    // ARB-REQ-006 (MAS §5 ack): a stall with a single requestor and with competing requestors.
     cp_stall_pop : coverpoint s_pop iff (s_is_stall) {
       bins one  = {1};
       bins many = {[2:N]};
@@ -224,8 +232,11 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins by_preempted = {STALL_END_PREEMPTED};
       bins by_reset     = {STALL_END_RESET};
     }
-    // Stall runs of each length with a single and with competing requestors.
+    // ARB-REQ-006: stall runs of each length with a single and with competing requestors.
     x_stall_len_pop : cross cp_stall_len, cp_stall_pop;
+    // ARB-REQ-006/012 (D3): every way a stall ends, alone and with competitors.
+    // by_preempted x many is unreachable for N = 2 (cov_merge.py lists it n/a).
+    x_stall_end_pop : cross cp_stall_end, cp_stall_pop;
   endgroup
 
   // Reset cycles (ARB-REQ-012).
@@ -243,7 +254,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cp_reset_with_upt : coverpoint s_upt {
       bins with_upt = {1};
     }
-    // Reset while non-zero weights are programmed (they must be cleared).
+    // ARB-REQ-012 (MAS §10.3 "priority registers cleared"): reset while
+    // non-zero weights are programmed (they must be cleared).
     cp_reset_programmed : coverpoint s_programmed {
       bins default_weights    = {0};
       bins programmed_weights = {1};
@@ -263,6 +275,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // credit can see (a_wait_eligible); more, which needs a refill inside the
   // wait (the requestor had used its credit; bounded by a_wait_total).
   covergroup cg_fair with function sample(int unsigned s_others);
+    // ARB-REQ-019: grants to others waited through, against the N-1 bound.
     cp_wait_grants : coverpoint s_others {
       bins none        = {0};
       bins within_pass = {[1:N-2]};
@@ -276,6 +289,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // in a row (no reset between) are illegal. Sampled every non-reset cycle
   // from the pins.
   covergroup cg_progress with function sample(bit s_second_refill);
+    // ARB-REQ-008: progress after a refill; a second no-grant cycle is illegal.
     cp_progress : coverpoint s_second_refill {
       bins progressed = {0};
       illegal_bins no_grant_after_refill = {1};
@@ -409,19 +423,22 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
 
   function void report_phase(uvm_phase phase);
     real c_cycle, c_grant, c_temporal, c_reset;
+    string p;
     // get_inst_coverage(): type-level get_coverage() is not implemented here.
     c_cycle    = cg_cycle.get_inst_coverage();
     c_grant    = cg_grant.get_inst_coverage();
     c_temporal = cg_temporal.get_inst_coverage();
     c_reset    = cg_reset.get_inst_coverage();
-    // One machine-readable line per covergroup: samples=0 means the
-    // percentage says nothing (the covergroup was never exercised).
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_cycle samples=%0d pct=%0.1f", n_cycle, c_cycle), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_grant samples=%0d pct=%0.1f", n_grant, c_grant), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_temporal samples=%0d pct=%0.1f", n_temporal, c_temporal), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_reset samples=%0d pct=%0.1f", n_reset, c_reset), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_fair samples=%0d pct=%0.1f", n_fair, cg_fair.get_inst_coverage()), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV cg_progress samples=%0d pct=%0.1f", n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
+    // One machine-readable line per covergroup instance, named by this
+    // component's path: samples=0 means the percentage says nothing (the
+    // covergroup was never exercised).
+    p = get_full_name();
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, c_cycle), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_grant samples=%0d pct=%0.1f", p, n_grant, c_grant), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_temporal samples=%0d pct=%0.1f", p, n_temporal, c_temporal), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_fair samples=%0d pct=%0.1f", p, n_fair, cg_fair.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_progress samples=%0d pct=%0.1f", p, n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("cg_cycle=%0.1f%% cg_grant=%0.1f%% cg_temporal=%0.1f%% cg_reset=%0.1f%%",
               c_cycle, c_grant, c_temporal, c_reset), UVM_NONE)
   endfunction

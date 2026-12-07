@@ -14,6 +14,8 @@ below are copied from src/wrr_coverage.svh and evaluated with the build's N and
 MAX_PRIO (from CFG_DEFS_<cfg> in the Makefile). Such a bin, and every cross bin
 built on it, is listed as "n/a" with its range and left out of the percentage.
 A hit on one is reported as an error, since it would mean the range is wrong.
+UNREACHABLE lists the few bins that have values but cannot occur on small
+builds, each with the reason; they are handled the same way.
 
 Counts are summed per bin path. A bin path that appears under more than one
 point key (for example a .dat left over from an older build, whose points
@@ -49,6 +51,13 @@ RANGES = {
     ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 1),
     ("cp_wait_grants", "within_pass"): lambda N, M: (1, N - 2),
 }
+# (coverpoint or cross, bin) -> (condition on N, MAX_PRIO for "unreachable", reason).
+UNREACHABLE = {
+    ("x_stall_end_pop", "by_preempted_x_many"): (
+        lambda N, M: N < 3,
+        "N=2: the held requestor's only competitor already requests when the stall "
+        "starts, and without an ack neither eligibility nor scan order changes"),
+}
 # cross -> its two coverpoints, in declaration order.
 CROSSES = {
     "x_upt_event": ("cp_event", "cp_upt_val"),
@@ -77,6 +86,8 @@ def empty_range(path, params):
     if len(parts) < 3:
         return None
     cp, b = parts[-2], parts[-1]
+    if (cp, b) in UNREACHABLE and UNREACHABLE[(cp, b)][0](*params):
+        return f"{cp}.{b} unreachable ({UNREACHABLE[(cp, b)][1]})"
     pairs = [(cp, b)]
     if cp in CROSSES and "_x_" in b:
         pairs = list(zip(CROSSES[cp], b.split("_x_", 1)))
@@ -139,7 +150,7 @@ def main():
             na = {p: r for p, r in na.items() if r}
             live = {p: n for p, n in pts.items() if p not in na}
             hit = sum(1 for n in live.values() if n > 0)
-            extra = f"  ({len(na)} n/a: empty range on this build)" if na else ""
+            extra = f"  ({len(na)} n/a: empty range or unreachable on this build)" if na else ""
             print(f"   {cg:<12} {hit:>4}/{len(live):<4} bins hit  {100.0 * hit / len(live):5.1f}%{extra}")
             for b in sorted(p for p, n in live.items() if n == 0):
                 print(f"      HOLE {b}")

@@ -84,5 +84,6 @@ jobs:
           path: |
             ${{ matrix.design }}/docs/results
             ${{ matrix.design }}/docs/testplan_*.csv
+            ${{ matrix.design }}/docs/testplan.md
             ${{ matrix.design }}/tb/build/**/*.log
           if-no-files-found: warn

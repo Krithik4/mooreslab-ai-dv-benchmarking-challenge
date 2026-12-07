@@ -75,6 +75,9 @@ class wrr_traffic_seq extends wrr_base_seq;
   rand int unsigned ack_always_pct = 2;    // ack with no grant (MAS §16.2, D7)
   rand int unsigned upt_pct        = 5;    // weight updates
   rand int unsigned hold_req_pct   = 60;   // keep the previous request vector
+  rand int unsigned rst_pct        = 0;    // synchronous reset in this cycle (ARB-REQ-012)
+  int unsigned      rst_budget     = 30;   // at most this many reset cycles per run
+  int unsigned      n_rst;                 // reset cycles driven (non-reset = cycles - n_rst)
   bit [N-1:0]       req_mask       = '1;   // restrict which requestors may request
 
   // Ranges used when the knobs are randomized (wrr_random_test). The focused
@@ -87,6 +90,7 @@ class wrr_traffic_seq extends wrr_base_seq;
     ack_always_pct inside {[0:10]};
     upt_pct        inside {[0:30]};
     hold_req_pct   inside {[0:90]};
+    rst_pct        inside {[0:2]};
     idle_pct + all_req_pct <= 40;
   }
 
@@ -111,8 +115,8 @@ class wrr_traffic_seq extends wrr_base_seq;
   endfunction
 
   function string knobs();
-    return $sformatf("cycles=%0d req=%0d all=%0d idle=%0d stall=%0d ack_always=%0d upt=%0d hold=%0d",
-                     cycles, req_pct, all_req_pct, idle_pct, stall_pct, ack_always_pct, upt_pct, hold_req_pct);
+    return $sformatf("cycles=%0d req=%0d all=%0d idle=%0d stall=%0d ack_always=%0d upt=%0d hold=%0d rst=%0d",
+                     cycles, req_pct, all_req_pct, idle_pct, stall_pct, ack_always_pct, upt_pct, hold_req_pct, rst_pct);
   endfunction
 
   task body();
@@ -121,10 +125,15 @@ class wrr_traffic_seq extends wrr_base_seq;
     repeat (cycles) begin
       wrr_ack_mode_e am = ACK_ON_GRANT;
       bit upt = wrr_chance(upt_pct);
+      bit rst = 0;
       if (!wrr_chance(hold_req_pct)) r = rand_req();
       if (wrr_chance(stall_pct)) am = ACK_NEVER;
       else if (wrr_chance(ack_always_pct)) am = ACK_ALWAYS;
-      send(r, am, upt, $urandom_range(N - 1), rand_weight());
+      // A reset in the middle of traffic, with whatever req/ack/update this
+      // cycle carries: the reset must win over all of them (ARB-REQ-012).
+      // rst_pct = 0 draws nothing, so other tests' stimulus is unchanged.
+      if (rst_pct != 0 && n_rst < rst_budget && wrr_chance(rst_pct)) begin rst = 1; n_rst++; end
+      send(r, am, upt, $urandom_range(N - 1), rand_weight(), rst);
     end
   endtask
 endclass
@@ -186,6 +195,86 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
     send(r012, ACK_NEVER, 1, 1, w(1));
     send(r012, ACK_ON_GRANT);
     repeat (40) send(r012, ACK_ON_GRANT);
+    // FD-1, as drawn: each §17 table driven row by row exactly as printed
+    // (req, ack and the update columns, ack as the literal pin value), plus
+    // one more row so a table read "one cycle later" can be compared too.
+    // The stated initial weights are written while #0 holds an unacked grant,
+    // so no refill happens and the credits stay at the reset value 1, which
+    // is what scenario A states ("Credits: All initialized to 1"; B and D
+    // state no credits, C and E no initial conditions: reset values).
+    // wrr_spec_scenario_test records gnt_id per row next to the §17 column.
+    // Needs requestors 0..3, so it runs only when N >= 4.
+    if (N >= 4) begin
+      // A: priorities 4/4/4, credits 1, req 0110, ack 0 1 1 0.
+      reset(); held(0, 4); held(1, 4); held(2, 4);
+      send(r12, ACK_NEVER); send(r12, ACK_ALWAYS); send(r12, ACK_ALWAYS); send(r12, ACK_NEVER);
+      send(r12, ACK_NEVER);
+      // B: priorities 2/2/2, req 0101, ack 0 0 1, #2 := 8 in row 1.
+      reset(); held(0, 2); held(1, 2); held(2, 2);
+      send(r02, ACK_NEVER); send(r02, ACK_NEVER, 1, 2, w(8)); send(r02, ACK_ALWAYS);
+      send(r02, ACK_NEVER);
+      // C: req 0011, ack 1 0, #1 := 6 in row 0.
+      reset();
+      send(r01, ACK_ALWAYS, 1, 1, w(6)); send(r01, ACK_NEVER);
+      send(r01, ACK_NEVER);
+      // D: priorities 2/8/1, req 111, ack 0 1 1 0.
+      reset(); held(0, 2); held(1, 8); held(2, 1);
+      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS); send(r012, ACK_ALWAYS); send(r012, ACK_NEVER);
+      send(r012, ACK_NEVER);
+      // E: req 111, ack 0 1 0 1, #0 := 8 in row 1, #1 := 1 in row 2.
+      reset();
+      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS, 1, 0, w(8)); send(r012, ACK_NEVER, 1, 1, w(1));
+      send(r012, ACK_ALWAYS);
+      send(r012, ACK_NEVER);
+    end
+  endtask
+
+  // Write a weight while only #0 requests and is not acked: #0 holds its
+  // grant, so this cycle is neither a consume nor a refill (MAS §6.2).
+  task held(int unsigned id, int unsigned v);
+    bit [N-1:0] r0 = '0;
+    r0[0] = 1;
+    send(r0, ACK_NEVER, 1, id, w(v));
+  endtask
+endclass
+
+// cg_temporal x_stall_end_pop: a stall run (grant held, no ack) with one
+// requestor and with competitors, ended each of the four ways: ack, the held
+// requestor withdrawing, a requestor earlier in scan order arriving
+// (preempted), reset. Each case starts from reset (pointer 0, credits 1).
+// With N = 2 a stall with competitors cannot be preempted (the only other
+// requestor already competes and nothing changes without an ack), so that
+// case is skipped there; cov_merge.py lists the bin as n/a on that build.
+class wrr_stall_end_seq extends wrr_base_seq;
+  `uvm_object_utils(wrr_stall_end_seq)
+  function new(string name = "wrr_stall_end_seq");
+    super.new(name);
+  endfunction
+  task reset();
+    repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);
+  endtask
+  task body();
+    int unsigned held = (N >= 3) ? 1 : 0;       // first in scan order from pointer 0
+    bit [N-1:0] one = '0, many = '0, pre = '0, rest = '0;
+    one[N-1] = 1;                               // alone: held is N-1
+    many[held] = 1; many[N-1] = 1;              // held plus a later competitor
+    rest[N-1] = 1;                              // many without the held requestor
+    for (int p = 0; p < 2; p++) begin
+      bit [N-1:0] r = p ? many : one;
+      pre = r; pre[0] = 1;                      // a requestor ahead of the held one
+      for (int e = 0; e < 4; e++) begin
+        if (p == 1 && e == 2 && N < 3) continue;
+        reset();
+        repeat (2) send(r, ACK_NEVER);
+        case (e)
+          0: send(r, ACK_ON_GRANT);             // by_ack
+          1: send(p ? rest : '0, ACK_NEVER);    // by_withdrawn
+          2: send(pre, ACK_NEVER);              // by_preempted
+          3: reset();                           // by_reset
+        endcase
+      end
+    end
+    reset();
   endtask
 endclass
 

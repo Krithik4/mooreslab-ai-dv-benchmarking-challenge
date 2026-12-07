@@ -108,11 +108,13 @@ sva-lint:
 	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
 
 known-bug:
-	@$(MAKE) --no-print-directory build CFG=default
-	@scripts/run_test.sh $(BUILD)/default wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH
-	@log=$(BUILD)/default/wrr_reset_glitch_test_s1.log; \
+	@for c in default n64; do \
+	  $(MAKE) --no-print-directory build CFG=$$c || exit 1; \
+	  scripts/run_test.sh $(BUILD)/$$c wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH || exit 1; \
+	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
-	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done
+	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
+	done
 
 # MAS §15: a CREDIT_W too narrow for MAX_PRIO + 1, and an N that is not a
 # power of 2, must each be reported (WRR_CFG).

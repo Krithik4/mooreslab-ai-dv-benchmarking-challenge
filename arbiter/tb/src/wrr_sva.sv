@@ -49,10 +49,19 @@ module wrr_sva #(
   endfunction
 
   // ARB-REQ-017 (MAS §15 "N must be a power of 2"): checked once at start.
-  // For a power-of-2 N every ID_BITS-wide index is < N, which is why
-  // a_pointer_range and a_prio_id_range below cannot fail (ARB-REQ-014/015).
+  // For a power-of-2 N every ID_BITS-wide index is < N, so this check is
+  // also what enforces ARB-REQ-014/015 (pointer_r < N, prio_id < N): no
+  // per-cycle property is needed for them (see below).
   initial if (N < 2 || (N & (N - 1)) != 0 || (1 << ID_BITS) != N)
     $fatal(1, "WRR_CFG %m: N=%0d is not a power of 2 (MAS §15)", N);
+
+  // ARB-REQ-017 (MAS §15 "CREDIT_W must be wide enough to handle expected
+  // max weights"): a refill loads prio + 1 <= 2**PRIORITY_W, which must fit
+  // in CREDIT_W bits, or the credit wraps and a_refill / the scoreboard
+  // would report a weight error that is really a configuration error.
+  initial if (CREDIT_W < $clog2((1 << PRIORITY_W) + 1))
+    $fatal(1, "WRR_CFG %m: CREDIT_W=%0d cannot hold a refill of 2**PRIORITY_W=%0d (MAS §15)",
+           CREDIT_W, 1 << PRIORITY_W);
 
   // ------------------------------------------------------ helper signals
   // Packed copy of the credit array, so $stable applies to it.

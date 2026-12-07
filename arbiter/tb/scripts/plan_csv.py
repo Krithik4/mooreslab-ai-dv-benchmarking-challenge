@@ -15,6 +15,12 @@ in ../src/*_tests.svh states it a third time in its reqs() string (printed in
 the test's log). The script checks that all three agree, in both directions,
 and exits 1, naming each one-sided link, if they do not.
 
+The test table's "Last regression" column is not typed by hand: it is
+filled from the evidence files in ../docs/results (regression.txt,
+known_bugs.txt, cfg_check.txt) each time this script runs, so it always
+states the counts of the last recorded run. --check reports a plan whose
+column disagrees with those files.
+
   plan_csv.py [testplan.md]     (default: ../docs/testplan.md)
   plan_csv.py --check           exit 1 if the CSV files are out of date or the
                                 two tables disagree
@@ -77,6 +83,59 @@ def enrich_tests(req_hdr, req_rows, test_hdr, test_rows):
     return test_hdr + ["Priority", "Requirement IDs", "Pass criteria"], rows
 
 
+STATUS = re.compile(r"^(?:\[(\S+)\s*\]\s+)?(PASS|FAIL|XFAIL|UNEXPECTED)\s+(\w+)", re.M)
+
+
+def last_results(results):
+    """Short test name -> counts from the recorded evidence files."""
+    out = {}
+    for fname in ("regression.txt", "known_bugs.txt", "cfg_check.txt"):
+        f = results / fname
+        if not f.exists():
+            continue
+        for m in STATUS.finditer(f.read_text(encoding="utf-8", errors="replace")):
+            key = "cfg-check" if fname == "cfg_check.txt" else short(m.group(3))
+            d = out.setdefault(key, {"PASS": 0, "XFAIL": 0, "BAD": 0, "builds": set()})
+            d[m.group(2) if m.group(2) in ("PASS", "XFAIL") else "BAD"] += 1
+            d["builds"].add(m.group(1) or "default")
+    return out
+
+
+def last_cell(key, negative, res):
+    d = res.get(key)
+    if d is None:
+        return "not run"
+    n = d["PASS"] + d["XFAIL"] + d["BAD"]
+    bad = f"; {d['BAD']} NOT AS EXPECTED" if d["BAD"] else ""
+    if key == "cfg-check":
+        return f"{d['XFAIL']}/{n} rejected as expected{bad}"
+    if negative:
+        return f"failed as required {d['XFAIL']}/{n}{bad}"
+    nb = len(d["builds"])
+    cell = f"pass {d['PASS']}/{d['PASS'] + d['BAD']} on {nb} build{'s' if nb != 1 else ''}"
+    if d["XFAIL"]:
+        cell += f"; tracked XFAIL {d['XFAIL']}/{d['XFAIL']}"
+    return cell + bad
+
+
+def fill_last(text, res):
+    """Rewrite the test table's Last regression cells from the evidence."""
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if not (line.startswith("| Test |") and "Last regression" in line):
+            continue
+        last = cells(line).index("Last regression")
+        j = i + 2
+        while j < len(lines) and lines[j].startswith("|"):
+            parts = lines[j].split("|")
+            row = cells(lines[j])
+            negative = any(c.startswith("must fail") for c in row)
+            parts[last + 1] = f" {last_cell(short(row[0]), negative, res)} "
+            lines[j] = "|".join(parts)
+            j += 1
+    return "\n".join(lines)
+
+
 def render(hdr, rows):
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
@@ -131,7 +190,10 @@ def main():
     plan = Path(args[0]) if args else HERE.parent.parent / "docs" / "testplan.md"
     want = {}
     parsed = {}
-    for hdr, rows in tables(plan.read_text(encoding="utf-8")):
+    original = plan.read_text(encoding="utf-8")
+    res = last_results(plan.parent / "results")
+    text = fill_last(original, res) if res else original
+    for hdr, rows in tables(text):
         if hdr[:2] == ["ID", "Pri"]:
             want["testplan_requirements.csv"] = render(hdr, rows)
             parsed["req"] = (hdr, rows)
@@ -167,6 +229,13 @@ def main():
     print(f"plan_csv: requirement table, test table and tests' reqs() agree "
           f"({len(by_req)} links, both directions)")
     stale = 0
+    if text != original:
+        if check:
+            print(f"plan_csv: {plan} Last regression column differs from docs/results (run make plan-csv)")
+            stale = 1
+        else:
+            plan.write_text(text, encoding="utf-8")
+            print(f"updated the Last regression column of {plan} from docs/results")
     for name, text in want.items():
         out = plan.parent / name
         if check:
