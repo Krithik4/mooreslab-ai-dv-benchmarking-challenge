@@ -285,3 +285,6 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Assertions: `wrr_sva` rejects a CREDIT_W that cannot hold 2^PRIORITY_W at time 0 (`WRR_CFG`), so the checker validates its own parameters when reused.
   - Coverage: `x_stall_end_pop` (how a stall ends × competing requestors; one bin unreachable on `n2`, listed n/a with its reason); every coverpoint names its ARB-REQ; the header lists all six covergroups and states the shadow state only classifies samples; FCOV lines carry the instance path.
   - Tests: `wrr_random_test` draws a reset rate (0–2%, at most 30 reset cycles per segment), so ARB-REQ-012 is exercised at random points; `wrr_weights_test` draws its heavy requestor and sparse mask from the seed; `wrr_ack_stall_test` ends with `wrr_stall_end_seq`; the reset-glitch check runs on `default` and `n64`.
+- **2026-12-07 (round 5):** from the round-5 scorecard (95.2%).
+  - Scoreboard: the first 10 mismatches are reported in full; later ones are counted, and one more `WRR_SB_MISMATCH` error gives their number and the first divergent cycle (`wrr_reset_glitch_test`: 10 printed, "91 further mismatches not printed (first divergence: cyc=40 ...)", `mismatches=101` unchanged).
+  - The entry now includes the supplied MAS and RTL unchanged under `ref/`, so every citation can be checked (see Supplied inputs).

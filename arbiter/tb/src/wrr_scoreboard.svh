@@ -11,6 +11,12 @@ class wrr_scoreboard extends uvm_scoreboard;
 
   longint unsigned n_checked, n_grants, n_consumed, n_refills, n_resets, n_mismatch;
   longint unsigned consumed_per_id[N];
+  // After a divergence the model and the DUT no longer share state, so later
+  // compares mostly restate the first one. The first MAX_REPORTED mismatches
+  // are reported in full; the rest are counted, and report_phase raises one
+  // more WRR_SB_MISMATCH error with their number and the first failing cycle.
+  localparam int unsigned MAX_REPORTED = 10;
+  string           first_mismatch;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -41,11 +47,12 @@ class wrr_scoreboard extends uvm_scoreboard;
     if (found) exp_w[idx] = 1'b1;
     n_checked++;
     if (t.gnt_w != exp_w || (found && t.gnt_id != ID_BITS'(idx))) begin
-      n_mismatch++;
-      `uvm_error("WRR_SB_MISMATCH",
-        $sformatf("%s | expected gnt_w=%h gnt_id=%s (ptr=%0d %s)",
+      string msg = $sformatf("%s | expected gnt_w=%h gnt_id=%s (ptr=%0d %s)",
                   t.convert2string(), exp_w, found ? $sformatf("%0d", idx) : "- (no grant, not compared)",
-                  model.ptr, found ? $sformatf("credit[exp]=%0d", model.credit[idx]) : "no eligible requestor: refill"))
+                  model.ptr, found ? $sformatf("credit[exp]=%0d", model.credit[idx]) : "no eligible requestor: refill");
+      n_mismatch++;
+      if (n_mismatch == 1) first_mismatch = t.convert2string();
+      if (n_mismatch <= MAX_REPORTED) `uvm_error("WRR_SB_MISMATCH", msg)
     end
     if (found) begin
       n_grants++;
@@ -70,6 +77,9 @@ class wrr_scoreboard extends uvm_scoreboard;
     foreach (consumed_per_id[i]) if (consumed_per_id[i] != 0) s = {s, $sformatf(" %0d:%0d", i, consumed_per_id[i])};
     `uvm_info("WRR_SB", $sformatf("checked=%0d grants=%0d consumed=%0d refills=%0d resets=%0d mismatches=%0d",
               n_checked, n_grants, n_consumed, n_refills, n_resets, n_mismatch), UVM_NONE)
+    if (n_mismatch > MAX_REPORTED)
+      `uvm_error("WRR_SB_MISMATCH", $sformatf("%0d further mismatches not printed (first divergence: %s)",
+                 n_mismatch - MAX_REPORTED, first_mismatch))
     `uvm_info("WRR_SB", {"consumed grants per id:", s}, UVM_LOW)
   endfunction
 endclass
