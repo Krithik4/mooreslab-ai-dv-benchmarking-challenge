@@ -22,6 +22,8 @@
 # runs before known-bug so that no known-bug run is merged into it.
 set -u
 cd "$(dirname "$0")/.."
+# The simulator comes from the OSS CAD Suite, as in the Makefile (also fills the header).
+export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"
 design=$(basename "$(dirname "$PWD")")
 out=../docs/results
 mkdir -p "$out"

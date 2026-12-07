@@ -1,8 +1,10 @@
 `timescale 1ns/1ps
-// Protocol and bridge-contract assertions on the tap. The DUT's ports are
-// SystemVerilog interfaces, so tb_top instantiates this checker on the tapped
-// pins (no DUT internals are used). Failures are UVM_ERRORs (id BRG_SVA) with
-// the assertion path (%m) and the sampled operands.
+// Protocol and bridge-contract assertions, bound into axi2apb_bridge (the
+// bind is at the end of tb_top.sv) and connected to the DUT's own interface
+// ports; no DUT internals are used. Failures are UVM_ERRORs (id BRG_SVA) with
+// the assertion path (%m) and the sampled operands. Reuse without UVM (formal
+// tools, another testbench): compile with +define+BRG_SVA_STANDALONE and
+// failures become $error, waived symptoms $warning.
 //
 // Known defects (docs/bugs.md). Only the exact symptom of each defect is
 // routed to known(); with its +waive_BRG_BUG_00n plusarg it becomes a counted
@@ -32,7 +34,11 @@ module brg_sva import brg_params_pkg::*; (
   localparam logic [1:0] RESP_EXOKAY = 2'b01;
 
   function automatic void sva_fail(string msg);
+`ifdef BRG_SVA_STANDALONE
+    $error("BRG_SVA %s", msg);
+`else
     uvm_pkg::uvm_report_error("BRG_SVA", msg, uvm_pkg::UVM_NONE);
+`endif
   endfunction
   // Index 1..3 = BRG-BUG-001..003.
   bit          waived [1:4];
@@ -47,7 +53,11 @@ module brg_sva import brg_params_pkg::*; (
     string id = $sformatf("BRG_BUG_%03d", bug);
     if (waived[bug]) begin
       n_waived[bug]++;
+`ifdef BRG_SVA_STANDALONE
+      $warning("BRG_WAIVED_%s %s", id, msg);
+`else
       uvm_pkg::uvm_report_warning({"BRG_WAIVED_", id}, msg, uvm_pkg::UVM_NONE);
+`endif
     end else sva_fail({msg, " (", id, ")"});
   endfunction
 
@@ -132,6 +142,26 @@ module brg_sva import brg_params_pkg::*; (
     if (!aresetn || (psel && !penable)) wait_cnt <= 0;
     else if (psel && penable && !pready) wait_cnt <= wait_cnt + 1;
   end
+
+  // -------------------------------------------------- AXI4-Lite (requester side)
+  // BRG-REQ-001 (AXI handshake rules, AMBA AXI A3.2.1; MAS §11): once the
+  // master raises AWVALID/WVALID/ARVALID it keeps it, with a stable payload,
+  // until the bridge's READY. These check the stimulus (the testbench's AXI
+  // driver, or any master the bridge is reused with): a violation would make
+  // the bridge's captured values ambiguous.
+  // Cover: aw_stall=, w_stall=, ar_stall= in BRG_SVA_COVER.
+  a_aw_stable: assert property (@(posedge clk) disable iff (!aresetn)
+      awvalid && !awready |=> awvalid && $stable(awaddr))
+    else sva_fail($sformatf("%m: AWVALID dropped or AWADDR changed before AWREADY (now AWVALID=%0b AWADDR=%h)",
+                            $sampled(awvalid), $sampled(awaddr)));
+  a_w_stable: assert property (@(posedge clk) disable iff (!aresetn)
+      wvalid && !wready |=> wvalid && $stable(wdata) && $stable(wstrb))
+    else sva_fail($sformatf("%m: WVALID dropped or WDATA/WSTRB changed before WREADY (now WVALID=%0b WSTRB=%h)",
+                            $sampled(wvalid), $sampled(wstrb)));
+  a_ar_stable: assert property (@(posedge clk) disable iff (!aresetn)
+      arvalid && !arready |=> arvalid && $stable(araddr))
+    else sva_fail($sformatf("%m: ARVALID dropped or ARADDR changed before ARREADY (now ARVALID=%0b ARADDR=%h)",
+                            $sampled(arvalid), $sampled(araddr)));
 
   // -------------------------------------------------- AXI4-Lite (completer)
   // BRG-REQ-001 (AXI handshake rules; MAS §11): a response stays valid with a
@@ -263,11 +293,14 @@ module brg_sva import brg_params_pkg::*; (
     else known(3, $sformatf("%m: at the first reset edge BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
                             $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable)));
   // From the second reset edge on, every reset implementation has cleared
-  // them: a failure here is not BRG-BUG-003.
+  // them: a failure here is not BRG-BUG-003. MAS §4.1 lists the full reset
+  // values of the outputs: "PSEL = 0, PENABLE = 0, PWRITE = 0, PADDR = 0,
+  // PWDATA = 0", "BVALID = 0, RVALID = 0".
   a_reset_held: assert property (@(posedge clk)
-      !aresetn && $past(!aresetn) |-> !(bvalid || rvalid || psel || penable))
-    else sva_fail($sformatf("%m: reset held: BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
-                            $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable)));
+      !aresetn && $past(!aresetn) |-> !(bvalid || rvalid || psel || penable || pwrite) && paddr == '0 && pwdata == '0)
+    else sva_fail($sformatf("%m: reset held: BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b PWRITE=%0b PADDR=%h PWDATA=%h",
+                            $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable),
+                            $sampled(pwrite), $sampled(paddr), $sampled(pwdata)));
   // Event-based check of the asynchronous assertion (§4.1 "forced into its
   // reset state immediately"): 1 ns after ARESETn falls, between clock edges.
   int unsigned n_async_resets;
@@ -306,7 +339,7 @@ module brg_sva import brg_params_pkg::*; (
 
   int unsigned n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
                n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
-               n_reset_cycles, n_reset_first, n_reset_held;
+               n_reset_cycles, n_reset_first, n_reset_held, n_aw_stall, n_w_stall, n_ar_stall;
   logic prev_wr_ready, prev_rd_busy, prev_aresetn, prev_wait, prev_penable;
   always @(posedge clk) begin
     prev_aresetn <= aresetn;
@@ -335,11 +368,14 @@ module brg_sva import brg_params_pkg::*; (
       if (psel && penable && pready && (pwrite || !wr_ready)) n_final <= n_final + 1;
       if (prev_wait && !psel) n_abort <= n_abort + 1;
       if (arvalid && (wr_busy || awvalid || wvalid)) n_ar_with_write <= n_ar_with_write + 1;
+      if (awvalid && !awready) n_aw_stall <= n_aw_stall + 1;
+      if (wvalid && !wready)   n_w_stall  <= n_w_stall + 1;
+      if (arvalid && !arready) n_ar_stall <= n_ar_stall + 1;
     end
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("BRG_SVA_COVER b_hs=%0d r_hs=%0d b_backpressure=%0d r_backpressure=%0d aw_only=%0d w_only=%0d rd_busy=%0d ar_hs=%0d write_waiting=%0d read_waiting=%0d apb_setup=%0d apb_access=%0d apb_wait=%0d apb_complete=%0d apb_final=%0d apb_abort=%0d ar_with_write=%0d reset_cycles=%0d reset_first=%0d reset_held=%0d async_resets=%0d waived001=%0d waived002=%0d waived003=%0d",
+  final $display("BRG_SVA_COVER b_hs=%0d r_hs=%0d b_backpressure=%0d r_backpressure=%0d aw_only=%0d w_only=%0d rd_busy=%0d ar_hs=%0d write_waiting=%0d read_waiting=%0d apb_setup=%0d apb_access=%0d apb_wait=%0d apb_complete=%0d apb_final=%0d apb_abort=%0d ar_with_write=%0d reset_cycles=%0d reset_first=%0d reset_held=%0d async_resets=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d waived001=%0d waived002=%0d waived003=%0d",
                  n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
                  n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
-                 n_reset_cycles, n_reset_first, n_reset_held, n_async_resets, n_waived[1], n_waived[2], n_waived[3]);
+                 n_reset_cycles, n_reset_first, n_reset_held, n_async_resets, n_aw_stall, n_w_stall, n_ar_stall, n_waived[1], n_waived[2], n_waived[3]);
 endmodule

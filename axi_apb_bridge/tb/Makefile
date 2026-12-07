@@ -8,7 +8,7 @@
 #   make cov-summary                                   merged functional coverage of the last regression
 #   make plan-csv                                      CSV copies of the plan tables; checks their traceability
 #
-# The toolchain probe lives in ../../arbiter/tb (make probe); it covers this flow too.
+# Tool features this flow relies on, and their limits: docs/toolchain.md.
 
 SHELL     := /bin/bash
 OSS_CAD   ?= $(HOME)/oss-cad-suite

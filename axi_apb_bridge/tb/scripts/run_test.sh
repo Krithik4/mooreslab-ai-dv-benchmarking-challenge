@@ -3,8 +3,8 @@
 #   run_test.sh <build_dir> <test> <seed> <expect> [extra plusargs...]
 #   expect: pass               -> rc must be 0 and the log must say TEST PASSED
 #           fail:<SIGNATURE>   -> rc must be nonzero and SIGNATURE must be in the log
-# Lines containing " RTL: " are dropped from the log (the arbiter RTL is
-# chatty; kept for symmetry across designs). Exit status: 0 = as expected.
+# Lines containing " RTL: " are dropped from the log (RTL debug prints;
+# this design has none, so nothing is dropped). Exit status: 0 = as expected.
 set -u
 # randomize() calls the z3 SMT solver from PATH (OSS CAD Suite).
 export PATH="${OSS_CAD:-$HOME/oss-cad-suite}/bin:$PATH"

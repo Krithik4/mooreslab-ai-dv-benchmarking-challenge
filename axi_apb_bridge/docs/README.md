@@ -115,3 +115,8 @@ License: the archive has no license file. The ARM PDFs carry ARM proprietary not
   - **Plan:** BRG-REQ-016 (PSLVERR/PRDATA noise ignored); priorities; per-port and register-field tables; waiver-free gate; requirement/test tables exported and cross-checked (`make plan-csv`).
   - **Mutants M12–M17** added.
 - **2026-12-06: assertions bound to the DUT.** `brg_sva` is now attached with `bind axi2apb_bridge` (in `tb_top.sv`), connected through the DUT's own interface ports instead of the testbench tap, so it checks every bridge instance; messages now name `tb_top.dut.u_sva`. All evidence was rerun on this code: 78/78 runs with the same totals, the same coverage, 20/20 covers, 5/5 reproductions, 17/17 mutants (scoreboard also fired on 14/17).
+- **2026-12-07: assertion and provenance fixes.**
+  - `a_aw_stable`, `a_w_stable`, `a_ar_stable`: a request's VALID and payload stay stable until READY (AXI A3.2.1), so a misbehaving master (or driver) is caught; their antecedents are counted (`aw_stall=`, `w_stall=`, `ar_stall=`).
+  - `a_reset_held` checks the full §4.1 reset values of the APB outputs (PWRITE, PADDR, PWDATA = 0 as well).
+  - `brg_sva` builds without UVM under `+define+BRG_SVA_STANDALONE` ($error/$warning); its header describes the bind, not the old tap.
+  - Evidence headers name the simulator again (`evidence.sh` puts the OSS CAD Suite on PATH); stale arbiter references removed from the Makefile and `run_test.sh`.
