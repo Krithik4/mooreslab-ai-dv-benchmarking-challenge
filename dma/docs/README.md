@@ -16,7 +16,7 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=dma_random_test SEED=7 [CFG=d32\|d64] [WAIVERS=...]` | one test; log in `build/<cfg>/<test>_s<seed>.log` |
-| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 15 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
+| `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 16 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
 | `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
 | `make checkers` | 16 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
@@ -188,7 +188,7 @@ ARM PDFs carry proprietary notices. Don't redistribute them.
 
 ## Spec ambiguities
 
-All are recorded with their decisions in `testplan.md` (D1–D13). The main ones:
+All are recorded with their decisions in `testplan.md` (D1–D14). The main ones:
 - The MAS leaves register bit layouts "implementation-defined" (§11.2). Only the IP-XACT XML gives bit fields, a 0x100 channel stride, and a global block at 0xF00.
 - DONE/ERROR are "sticky" in the MAS (§8.1), but read-to-clear in the XML.
 - START appears twice: CHANNEL_CONTROL bit 4, and SYNC_LATCH bit 0 write-one (XML only).
@@ -196,3 +196,9 @@ All are recorded with their decisions in `testplan.md` (D1–D13). The main ones
 - MAX_BURST_BEATS has no value in the MAS.
 - `dma_irq` is a pulse per completion, not a level (D10).
 - The supplied AXI PDF is v1.0 (2004), while the MAS references AXI4.
+- **2026-12-07: scoreboard and reporting fixes.**
+  - Scoreboard: a W beat that arrives before its AW (legal, AXI A3.3) is held and checked when the AW arrives, instead of failing; any beat never matched by an AW is an error at the end of the test. On this RTL W never precedes AW (DMA-BUG-007), so this matters once that defect is fixed.
+  - `make regress` ends with `WAIVED_TOTAL`, the per-defect sum of every `waived0NN=` counter (scoreboard and assertions, waiver 007 included) over the regression.
+  - `dma_error_test` requires all 44 transfers its stimulus starts (was 32).
+  - Counts corrected: 16 regression tests; decisions D1–D14.
+  - Evidence headers name the simulator again; stale arbiter references removed from the Makefile and `run_test.sh`.

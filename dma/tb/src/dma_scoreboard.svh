@@ -103,6 +103,10 @@ class dma_scoreboard extends uvm_scoreboard;
 
   typedef struct { dma_xfer x; logic [ADDR_W-1:0] start; int unsigned total; int unsigned done; } wburst_t;
   wburst_t         wq[$];              // AW bursts awaiting W beats, oldest first
+  // W beats seen before their burst's AW (legal: AXI A3.3 lets a manager send
+  // W first). Held in order and checked as soon as the AW arrives.
+  dma_evt          early_w[$];
+  longint unsigned n_early_w;
 
   bit              waive[1:7];
   longint unsigned n_waived[1:7];
@@ -132,7 +136,7 @@ class dma_scoreboard extends uvm_scoreboard;
       extra_done_seen[c] = 0; sig_pend[c] = 0; last_start[c] = 0; last_gcyc[c] = 0;
     end
     irq_mask = '0; mask_eff = '0;
-    granted.delete(); zl.delete(); active = null; wq.delete(); sig_order.delete();
+    granted.delete(); zl.delete(); active = null; wq.delete(); early_w.delete(); sig_order.delete();
     last_grant = N_CH - 1; sig_accepts = 0; last_served = N_CH - 1;
   endfunction
 
@@ -345,6 +349,8 @@ class dma_scoreboard extends uvm_scoreboard;
       x.aw_bursts++;
       wb.x = x; wb.start = exp_a; wb.total = e.len + 1; wb.done = 0;
       wq.push_back(wb);
+      // W beats that arrived first belong to the oldest bursts, in order.
+      while (early_w.size() != 0 && wq.size() != 0) on_w(early_w.pop_front());
     end
     // Bursts are sampled for coverage by dma_coverage from the monitor's own
     // events; here only the transfer's peak concurrency is recorded.
@@ -358,7 +364,10 @@ class dma_scoreboard extends uvm_scoreboard;
     longint off;
     dma_xfer x;
     if (wq.size() == 0) begin
-      fail("W beat with no outstanding AW burst");
+      // No AW yet: hold the beat until its AW arrives (end of test: any beat
+      // still held is reported by check_phase).
+      early_w.push_back(e);
+      n_early_w++;
       return;
     end
     x = wq[0].x;
@@ -680,6 +689,8 @@ class dma_scoreboard extends uvm_scoreboard;
       `uvm_error("DMA_SB_NOCHECK", $sformatf("%0d started transfers never completed", left))
     if (wq.size() != 0)
       `uvm_error("DMA_SB_NOCHECK", $sformatf("%0d write bursts never received all their W beats", wq.size()))
+    if (early_w.size() != 0)
+      `uvm_error("DMA_SB_MISMATCH", $sformatf("%0d W beats never matched by an AW burst (W with no AW)", early_w.size()))
   endfunction
 
   function void report_phase(uvm_phase phase);

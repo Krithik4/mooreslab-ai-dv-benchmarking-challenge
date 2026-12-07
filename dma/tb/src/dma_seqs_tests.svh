@@ -452,7 +452,7 @@ class dma_error_test extends dma_base_test;
     dma_error_seq s = dma_error_seq::type_id::create("s");
     void'(seq(s));
     s.mem = env.mem;
-    cfg.min_transfers = 32;
+    cfg.min_transfers = 44;   // every transfer the stimulus starts (testplan row): 16 + 16 + 4 + 2 + 6
     s.start(env.apb.sqr);
   endtask
 endclass
