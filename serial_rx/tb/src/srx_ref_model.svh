@@ -18,6 +18,12 @@ class srx_ref_model extends uvm_object;
   srx_state_e  state;
   int unsigned nbits;     // data bits collected in DATA
   bit [7:0]    shreg;
+  int unsigned fbits;     // data bits shifted in the current frame (0..8):
+                          // shreg[7 -: fbits] are defined by the line. The MAS
+                          // does not say whether the register is cleared at a
+                          // start bit or at reset, so the other bits are not.
+                          // A rejected frame's data "is discarded" (§8.3,
+                          // §13.3), which leaves the register open: fbits = 0.
   int unsigned ones;      // ones among data + parity bits
   bit          valid;     // state known (after the first reset)
   // Predicted registered outputs for the coming cycle.
@@ -35,7 +41,7 @@ class srx_ref_model extends uvm_object;
   // Copy the whole state from another model (used by the scoreboard to
   // follow a second hypothesis after the SRX-BUG-001 signature).
   function void copy_state(srx_ref_model o);
-    state = o.state; nbits = o.nbits; shreg = o.shreg; ones = o.ones; valid = o.valid;
+    state = o.state; nbits = o.nbits; shreg = o.shreg; fbits = o.fbits; ones = o.ones; valid = o.valid;
     exp_done = o.exp_done; exp_byte = o.exp_byte; bad_parity_stop = o.bad_parity_stop;
   endfunction
 
@@ -54,12 +60,13 @@ class srx_ref_model extends uvm_object;
     if (reset) begin
       state = S_IDLE;
       nbits = 0;
+      fbits = 0;
       valid = 1;
       return;
     end
     if (!valid) return;
     case (state)
-      S_IDLE:  if (!in) state = S_START;
+      S_IDLE:  if (!in) begin state = S_START; fbits = 0; end
       S_START: begin
         state = S_DATA;
         nbits = 0;
@@ -67,6 +74,7 @@ class srx_ref_model extends uvm_object;
       end
       S_DATA: begin
         shreg = {in, shreg[7:1]};
+        if (fbits < 8) fbits++;
         ones += in;
         nbits++;
         if (nbits == 8) state = S_PARITY;
@@ -83,6 +91,7 @@ class srx_ref_model extends uvm_object;
         end else begin
           bad_parity_stop = in;
           state = S_WAIT_STOP;
+          fbits = 0;
         end
       end
       S_WAIT_STOP: if (in) state = S_IDLE;

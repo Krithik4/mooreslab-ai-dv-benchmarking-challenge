@@ -55,8 +55,8 @@ All results come from one `make evidence` run on the final code. Its captured ou
 | Latency (`a_latency`, 12 cycles, D9) | Held on every frame: `latency_ok` equals the assertion's done count in all 39 runs (3,391 frames, the same count as the scoreboard's) |
 | Throughput (`a_done_spacing`, 12 cycles, D10) | No two done pulses closer than 12 cycles; back-to-back frames reached exactly 12 in 1,269 cases (`done_period_min`), 199 per seed in `srx_back_to_back_test` |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | Received `a5 a5 b1` for the labels `4b 62 / 4b` on every seed (checked, not only logged); DUT and §6 model agree on every cycle |
-| `out_byte` between done pulses (D2, FD-4) | Characterized: it moved away from the last delivered byte in 36,987 cycles over the regression (the RTL's `out_byte` is the shift register; the clear at a reset is not counted). Not an error under D2; an error with `+srx_strict_out_byte`, shown by the tracked run above |
-| Checker efficacy | **9/9 mutants detected by the intended checker**; the scoreboard also fired on **9/9** |
+| `out_byte` between done pulses (D2, FD-4) | Checked against both MAS readings in **51,437 cycles** over the regression (`out_byte_checked=`), 0 errors: 7,147 matched the §7.1 latched byte and 44,290 the §4.2 shift register (the RTL's `out_byte` is the shift register, cleared at a start bit). It moved away from the last delivered byte in 36,987 cycles: an error only with `+srx_strict_out_byte` (the §7.1 reading alone), shown by the tracked run above |
+| Checker efficacy | **10/10 mutants detected by the intended checker**; the scoreboard also fired on **10/10**. M10 (`out_byte` drifting while idle) is caught only by the between-dones prediction |
 | SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver. The fix runs add `+srx_rtl_fixed`, so any waived cycle would be an `SRX_SB_WAIVER` error |
 | Merged functional coverage (39 runs) | `cg_cycle` 2/2, `cg_frame` 380/380, `cg_out` 264/264, `cg_wait` 19/19, `cg_reset` 84/84, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged). The seed sweep's 65 runs, merged separately, also reach 100% |
 | Illegal bins | 2 defined (`cg_cycle`), 0 hit |
@@ -87,6 +87,7 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard, illegal bin |
 | M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard |
 | M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard, illegal bin |
+| M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | none: only the between-dones prediction sees it |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
 the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`
@@ -124,6 +125,7 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - Fix check is strict: `+srx_rtl_fixed` turns any waived cycle into an error.
   - Coverage: `cg_cycle` also sampled during reset; delivered bytes moved to `cg_out` (256 values + 8 single-bit bytes); `cg_wait` crosses every length with all three causes (no unreachable exclusion); 42 runs, 100% on all 6 covergroups, 16/16 cover properties, 9/9 mutants.
   - Plan CSV: priority, requirement IDs and pass criteria per test.
+  - Scoreboard (S2): `out_byte` between done pulses is now predicted on every cycle the MAS defines, accepting either reading (§7.1 latched byte, §4.2 shift register); anything else is `SRX_SB_OUT_BYTE_VALUE`. New mutant M10 is caught only by it. 51,437 cycles checked, 0 errors; 10/10 mutants.
 - **2026-12-04:**
   - First environment: 10 tests, 7 mutants, per-run coverage.
   - Rated 79.9%.

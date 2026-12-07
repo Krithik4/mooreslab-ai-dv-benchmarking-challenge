@@ -62,6 +62,14 @@ class srx_scoreboard extends uvm_scoreboard;
   longint unsigned n_checked, n_done, n_mismatch, n_resets, n_bad_parity_stops;
   longint unsigned n_bug001_windows, n_waived_bug001, n_bug001_spec, n_bug001_undecided;
   longint unsigned n_out_byte_moves;
+  longint unsigned n_ob_checked, n_ob_held, n_ob_shreg;   // out_byte between dones (D2)
+
+  // Bits of out_byte the shift-register reading defines: the top fbits.
+  function bit shreg_match(srx_ref_model m, bit [7:0] ob);
+    bit [7:0] mask = m.fbits == 0 ? 8'h00 : 8'hFF << (8 - m.fbits);
+    return ((ob ^ m.shreg) & mask) == 0;
+  endfunction
+  bit [7:0]        delivered;    // byte delivered with the last done (§7.1 reading)
   longint unsigned n_done_period_min;   // done exactly 12 cycles after the previous one
   longint unsigned last_done_cycle;
 
@@ -119,7 +127,42 @@ class srx_scoreboard extends uvm_scoreboard;
           $sformatf("%s | expected done=%0b out_byte=%02h (model state %s)",
                     t.convert2string(), model.exp_done, model.exp_byte, model.state.name()))
       end
+      // D2: out_byte between done pulses, predicted from the spec on every
+      // cycle once defined. The MAS gives two readings: §7.1 "out_byte
+      // latched when STOP bit is verified" (it holds the delivered byte) and
+      // §4/§4.2, whose block diagram drives out_byte from the shift register
+      // that "forms the 8-bit output byte" (it shows the shift register, fed
+      // LSB first during DATA, §7.1). Under the shift-register reading only
+      // the bits shifted in the current frame are defined: the MAS does not
+      // say whether the register is cleared at a start bit or at reset, so
+      // the top fbits bits are compared and the rest are free; after a
+      // rejected frame ("data is discarded", §8.3) nothing is defined until
+      // the next frame shifts. Either reading
+      // is accepted by default; any other value is an error. Checked whenever
+      // at least one bit of the current frame was shifted (fbits > 0). Under
+      // the SRX-BUG-001 waiver the RTL-path model is accepted too.
+      if (!t.done && !t.reset) begin
+        bit sr_ok   = shreg_match(model, t.out_byte);
+        bit held_ok = have_byte && t.out_byte == delivered;
+        // Undecided SRX-BUG-001 window: either path's prediction is accepted
+        // (the RTL path may define no bits yet, like the spec path after reset).
+        if (alt_active && shreg_match(alt, t.out_byte)) sr_ok = 1;
+        if (model.fbits != 0) begin
+          n_ob_checked++;
+          if (held_ok) n_ob_held++;
+          else if (sr_ok) n_ob_shreg++;
+          else begin
+            n_mismatch++;
+            `uvm_error("SRX_SB_OUT_BYTE_VALUE",
+              $sformatf("%s | out_byte is neither the byte delivered with the last done (%s, MAS §7.1) nor the shift register (top %0d bits of %02h, MAS §4.2/§7.1; model state %s%s)",
+                        t.convert2string(), have_byte ? $sformatf("%02h", delivered) : "none since reset",
+                        model.fbits, model.shreg, model.state.name(),
+                        alt_active ? $sformatf(", RTL-path model %s fbits=%0d shreg=%02h", alt.state.name(), alt.fbits, alt.shreg) : ""))
+          end
+        end
+      end
       if (t.done) begin
+        delivered = t.out_byte;
         if (n_done != 0 && t.cycle - last_done_cycle == 12) n_done_period_min++;
         if (strict_latency && t.cycle - start_cycle != 10)
           `uvm_error("SRX_SB_LATENCY",
@@ -196,8 +239,8 @@ class srx_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d out_byte_moves=%0d done_period_min=%0d mismatches=%0d",
+    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d out_byte_moves=%0d out_byte_checked=%0d (held=%0d shreg=%0d) done_period_min=%0d mismatches=%0d",
               n_checked, n_done, n_resets, n_bad_parity_stops, n_bug001_windows, n_waived_bug001,
-              n_bug001_spec, n_bug001_undecided, n_out_byte_moves, n_done_period_min, n_mismatch), UVM_NONE)
+              n_bug001_spec, n_bug001_undecided, n_out_byte_moves, n_ob_checked, n_ob_held, n_ob_shreg, n_done_period_min, n_mismatch), UVM_NONE)
   endfunction
 endclass

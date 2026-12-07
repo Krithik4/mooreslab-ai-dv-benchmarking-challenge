@@ -8,7 +8,7 @@ SRX-BUG-001 waiver, as in the regression), and the run must exit nonzero with
 the listed signature in its log. Exit status: number of mutants not detected.
 
 Each line also records which other checkers fired in the same run (scoreboard
-SRX_SB_MISMATCH, assertions SRX_SVA, an illegal coverage bin), so the
+SRX_SB_MISMATCH or SRX_SB_OUT_BYTE_VALUE, assertions SRX_SVA, an illegal coverage bin), so the
 scoreboard's own kill rate is visible per mutant, not only the intended
 checker's. Only the intended checker decides DETECTED/MISSED.
 """
@@ -62,6 +62,11 @@ MUTANTS = {
         "if (reset) begin", "if (reset && state != STOP) begin",
         "srx_reset_test", 1, "a_reset",
         "a reset in the STOP cycle is ignored (SRX-REQ-009)"),
+    "M10_out_byte_drifts_in_idle": (
+        "// Clear counters, outputs\n                    bit_count <= 4'd0;",
+        "// Clear counters, outputs\n                    out_byte <= ~out_byte;\n                    bit_count <= 4'd0;",
+        "srx_smoke_test", 1, "SRX_SB_OUT_BYTE_VALUE",
+        "out_byte changes while idle between frames; the delivered byte stays right (D2)"),
 }
 
 
@@ -140,9 +145,12 @@ def main():
         ok = r.returncode == 0
         log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
         text = log.read_text(errors="replace") if log.exists() else ""
-        also = [lbl for lbl, key in (("scoreboard", "SRX_SB_MISMATCH"), ("assertions", "[SRX_SVA]"),
-                                     ("illegal-bin", "Illegal bin")) if key in text]
-        sb_hits += "SRX_SB_MISMATCH" in text
+        # The scoreboard's default compare: done/out_byte on done cycles
+        # (SRX_SB_MISMATCH) and out_byte between dones (SRX_SB_OUT_BYTE_VALUE).
+        sb = "[SRX_SB_MISMATCH]" in text or "[SRX_SB_OUT_BYTE_VALUE]" in text
+        also = [lbl for lbl, hit in (("scoreboard", sb), ("assertions", "[SRX_SVA]" in text),
+                                     ("illegal-bin", "Illegal bin" in text)) if hit]
+        sb_hits += sb
         print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}"
               f"\n         checkers that fired: {', '.join(also) or 'none'}")
         missed += not ok

@@ -9,7 +9,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_if.sv` | pin interface, driver/monitor clocking blocks, timing contract |
 | `tb/src/srx_agent.svh` | driver (one line bit per cycle, line idles high when no item is pending), passive monitor |
 | `tb/src/srx_ref_model.svh` | reference model: transcription of the MAS §6 FSM, from the spec only |
-| `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, and of `out_byte` on done; self-retiring known-defect handling at the compare (D7) |
+| `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); self-retiring known-defect handling at the compare (D7) |
 | `tb/src/srx_sva.sv` | FSM-diagram, output, parity and latency assertions with antecedent covers; binds itself to `serial_dp` |
 | `tb/src/srx_coverage.svh` | covergroups `cg_cycle`, `cg_frame`, `cg_wait`, `cg_reset`, `cg_hazard`, with a private MAS §6 framer; `srx_bug001_shadow`, a waiver-only helper (D8) |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
@@ -34,7 +34,8 @@ Out of scope, with reason:
 
 How each requirement is closed:
 1. A reference model written from the MAS §6 FSM (`srx_ref_model.svh`) predicts
-   `done` every cycle and `out_byte` on every done. The scoreboard compares every
+   `done` every cycle, `out_byte` on every done, and the bits of `out_byte` the MAS
+   defines between dones (D2). The scoreboard compares every
    non-reset cycle and fails the run if too few frames were received.
 2. Assertions bound into the DUT check every FSM transition, the received byte,
    the parity and the start-to-done latency. They use trackers built from the
@@ -63,7 +64,7 @@ How each requirement is closed:
 | `reset` | in | 1 | driver (sync, any length, any line value) | `a_reset`, scoreboard model reset, `cg_reset` |
 | `in` | in | 1 | driver, one bit per cycle, idles high | trackers, every FSM assertion, scoreboard model |
 | `done` | out | 1 | monitor | scoreboard (every cycle), `a_done_*`, `a_latency`, `a_done_spacing`, `cg_cycle` |
-| `out_byte` | out | 8 | monitor | scoreboard and `a_done_byte` on done cycles; between dones counted as `out_byte_moves=`, and checked with `+srx_strict_out_byte` (D2, FD-4); `cg_out.cp_out_byte`, `cg_out.cp_one_hot` |
+| `out_byte` | out | 8 | monitor | scoreboard and `a_done_byte` on done cycles; between dones the scoreboard checks it against both MAS readings (`SRX_SB_OUT_BYTE_VALUE`), counts moves away from the delivered byte (`out_byte_moves=`), and with `+srx_strict_out_byte` requires the §7.1 reading alone (D2, FD-4); `cg_out.cp_out_byte`, `cg_out.cp_one_hot` |
 | `state`, `odd_parity` | internal | 3, 1 | assertions via `bind` (§14.1: FSM state is observable) | FSM assertions, `a_parity_matches` |
 
 ## Requirements and traceability
@@ -194,7 +195,7 @@ all three causes.
 | ID | Question | Decision and reason |
 | --- | --- | --- |
 | D1 | Frame timing. The §17 waveforms show the first data bit right after a one-cycle start bit. The §6 FSM goes IDLE → START → DATA, and START does not look at the line. | The §6 FSM is normative: it is the explicit behavioral definition (states and transition conditions, §6 and §6.1, which lists START as a state of its own), while §17 is introduced as "Example Scenarios & Waveforms". A frame on the line is start bit, one START-cycle slot (value ignored, randomized), 8 data bits, parity, stop. Formal deviation FD-1 below. |
-| D2 | What is `out_byte` outside `done`? §5.2 and the §17 waveforms (hatched outside done) leave it open; §7.1 says it is "latched when STOP bit is verified", and §8.3/§13.3 say failed data "is discarded". | Compared only when `done` is high: §17 draws it as don't-care, and a discarded frame raises no done (checked). The §7.1 reading (hold the last delivered byte) is characterized, not assumed: every run counts the cycles in which `out_byte` moves away from the last delivered byte (`out_byte_moves=`), and `+srx_strict_out_byte` turns each move into an error. On this RTL `out_byte` is the shift register, so it moves during every frame. Formal deviation FD-4. |
+| D2 | What is `out_byte` outside `done`? §5.2 and the §17 waveforms (hatched outside done) leave it open; §7.1 says it is "latched when STOP bit is verified", and §8.3/§13.3 say failed data "is discarded". | Predicted on every non-done cycle where the MAS defines it, accepting either reading. (a) §7.1: `out_byte` holds the byte delivered with the last done. (b) §4/§4.2: the block diagram drives `out_byte` from the shift register, which "forms the 8-bit output byte" and is fed LSB first during DATA (§7.1); after k data bits of the current frame its top k bits are those bits. The MAS does not say whether the register is cleared at a start bit or at reset, and a rejected frame's data "is discarded" (§8.3), so the other bits, and all bits after a rejected frame until the next one shifts, are not compared. A value that fits neither reading is `SRX_SB_OUT_BYTE_VALUE`, an error in every run (mutant M10 shows it catches what the done compare cannot). Checked cycles are counted (`out_byte_checked=`, split into `held=` and `shreg=`). Which reading is normative is characterized, not assumed: every run counts the cycles in which `out_byte` moves away from the last delivered byte (`out_byte_moves=`), and `+srx_strict_out_byte` turns each move into an error. On this RTL `out_byte` is the shift register, so it moves during every frame. Formal deviation FD-4. |
 | D3 | `done` timing | Registered: high in the cycle after the stop bit is sampled (§17 waveform, §5.4). |
 | D4 | Parity definition | Odd: data + parity carry an odd number of ones (§6.3 "across data and parity bit", §13.1). |
 | D5 | §6.2 calls the shift register "left-shifting", but §2.1/§3.2/§4.1 require LSB first. | LSB first; it is stated three times and explicitly. Formal deviation FD-3 below. |
@@ -218,7 +219,7 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | FD-1 (D1) | §17 waveform framing vs the §6 FSM | §6 FSM | `srx_spec_as_drawn_test` drives the waveforms as drawn. The DUT matches the §6 model on every cycle and receives `a5 a5 b1` for the labels `4b 62 / 4b` (checked in every regression: `SRX_D1_CHANGED` fails the test if the bytes differ). | If §17 is normative, the RTL is wrong (it would lose or corrupt every frame): a new RTL bug, and the model's START step and `srx_frame.to_bits` lose the slot cycle. |
 | FD-2 (D9) | "10 cycles" (§5.4, §9.2, §12.2) vs the §6 FSM (12) | 12 cycles, fixed | `a_latency` passes on every frame of every test; `latency_ok` equals `done` in every `SRX_SVA_COVER` line | If 10 is normative, the RTL misses it by 2 cycles on every frame: a new RTL bug; `LATENCY` in `srx_sva.sv` becomes 10. Kept visible meanwhile: the regression runs `srx_smoke_test` seed 1002 with `+srx_strict_latency` (done exactly 10 cycles after the start bit) as a tracked expected failure, which must fail with `SRX_SB_LATENCY` ("done 12 cycles after the start bit"). |
 | FD-3 (D5) | §6.2 "left-shifting" vs LSB first (§2.1, §3.2, §4.1) | LSB first | `srx_all_bytes_test` (all 256 values) and `a_done_byte`; mutant M1 (MSB first) is caught | If MSB first is normative, the RTL is wrong on every non-palindromic byte; the model and tracker shift direction flip. |
-| FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §5.2/§17 (don't-care outside done) | compared with done only | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
+| FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §4/§4.2 (shift register drives `out_byte`) and §5.2/§17 (don't-care outside done) | either reading accepted on every cycle (`SRX_SB_OUT_BYTE_VALUE` otherwise) | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
 | FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | 12 cycles per frame | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If 10 is normative, the RTL is 2 cycles per byte too slow: a new RTL bug; `FRAME_CYCLES` in `srx_sva.sv` becomes 10. The same tracked `+srx_strict_latency` run covers it: a 10-cycle frame needs a 10-cycle latency. |
 | FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
 
@@ -275,7 +276,7 @@ by captured output in `docs/results/` (`make evidence`):
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
 | 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 16/16 cover properties | `coverage.txt` | met |
 | 4 | Every RTL defect reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `bugs.md` | met (SRX-BUG-001) |
-| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (9/9, scoreboard also 9/9; fix check 3/3) |
+| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (10/10, scoreboard also 10/10; fix check 3/3) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-2/FD-4/FD-5 run as tracked expected failures; sign-off is final only after that disposition |
 
 A failing criterion blocks sign-off; nothing is waived silently. SRX-REQ-007 is
@@ -285,5 +286,5 @@ found and reported", not as passing.
 ## Known gaps
 
 - Two-state simulation: X on `in` is not modeled.
-- `out_byte` between `done` pulses is counted, not checked, unless `+srx_strict_out_byte` is given (D2, FD-4).
+- `out_byte` between `done` pulses is checked against both MAS readings; which one is normative waits for the spec owner (FD-4). Bits the MAS leaves open (before the first data bit of a frame, after a rejected frame) are not compared (D2).
 - FD-1..FD-6 are decided here, pending the specification owner.

@@ -1,11 +1,11 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in serial_rx/tb)
-# generated: 2026-12-07 16:07 UTC
+# generated: 2026-12-07 17:39 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 599316b plus uncommitted changes in serial_rx/tb
+# source:    git 24e66ae plus uncommitted changes in serial_rx/tb
 
 XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/default/srx_parity_b2b_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(120) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(128) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
       a_stop_bad_parity also fired (required)
 
 # exit status: 0
