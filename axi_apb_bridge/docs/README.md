@@ -69,12 +69,12 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 | M16 | DATA_W = 64 RMW merges only lanes 0–3 (d64 build) | partial_write | `RMW PWDATA` |
 | M17 | RMW write leg enters ACCESS without SETUP | partial_write | `cg_apb_fsm` illegal transition bin |
 
-## Supplied inputs (expected in `../ref/`, not included)
+## Supplied inputs (`../ref/`)
 
 | Item | Value |
 | --- | --- |
 | Sample | `axi4lite-to-apb3-bridge`, id `4ed6353b-8cba-4d3e-85dc-05e7675edcdc`, difficulty Advanced |
-| Archive | `axi4lite-to-apb3-bridge.zip` (not included in this package) |
+| Archive | `axi4lite-to-apb3-bridge.zip` (the zip itself is not included; its `spec/` and `rtl/` files are, see below) |
 | SHA-256 | `64d04ecf51831096ab4e40e2ae969a4ad72b3a817a580c7066631ba21e0253c9` |
 | Extraction | Checked byte-identical with per-file SHA-256 |
 | Spec | `MAS_AXI_to_APB_Bridge.pdf` (13 pp), `axi2apb_bridge_registers.xml`, `AMBAaxi.pdf` (ARM IHI 0022B, AXI v1.0), `IHI0024D_amba_apb_protocol_spec.pdf` |
@@ -83,6 +83,8 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 | Known bugs (site) | 3 |
 
 License: the archive has no license file. The ARM PDFs carry ARM proprietary notices; don't redistribute them. The ARM PDFs were not read in full. The APB and AXI handshake rules used are the standard ones restated in the MAS (§6, §11).
+
+Included in the entry, unchanged, under `ref/`: the MooresLab files of the sample (specification, register description where supplied, and RTL with its filelist), so every section citation and every RTL line in `bugs.md` can be checked against the source. They are returned only to MooresLab, which published them; entries are not visible to other entrants. The ARM protocol specifications (`spec/AMBAaxi.pdf` and `spec/IHI0024D_amba_apb_protocol_spec.pdf`) are not included: they carry ARM's proprietary notices, and the plan cites the MAS restatement of each rule it uses.
 
 ## Progress and decisions
 

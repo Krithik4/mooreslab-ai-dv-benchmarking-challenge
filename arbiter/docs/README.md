@@ -217,12 +217,12 @@ Tool limitations, and the coding rules they force on every environment:
 Decision: build every environment as SystemVerilog UVM on this Verilator, with SVA
 bound to the DUT and covergroups in source, following the rules above.
 
-## Supplied inputs (expected in `../ref/`, not included)
+## Supplied inputs (`../ref/`)
 
 | Item | Value |
 | --- | --- |
 | Sample | `weighted-round-robin-arbiter`, id `912b8015-ce47-4bdc-a7c2-3193c31782e3`, difficulty Intermediate |
-| Archive | `weighted-round-robin-arbiter.zip` (not included in this package) |
+| Archive | `weighted-round-robin-arbiter.zip` (the zip itself is not included; its `spec/` and `rtl/` files are, see below) |
 | SHA-256 | `5f8f9e0a780af5c4db1118954bf47c9661ebb5137ed8fb786fff06b4da62421c` |
 | Extraction | checked byte-identical with per-file SHA-256 |
 | Files | `spec/weighted_round_robin_mas.pdf` (21 pp), `rtl/weighted_round_robin.sv`, `rtl/rtl.vf` |
@@ -230,8 +230,10 @@ bound to the DUT and covergroups in source, following the rules above.
 | Known bugs (site) | 1 |
 
 License: the archive has no license file. The MAS is marked "Internal Use Only;
-Confidential and proprietary — Not for external distribution" (§1.5). Don't
-redistribute or publish it until that is clarified.
+Confidential and proprietary — Not for external distribution" (§1.5): it goes
+back only to MooresLab with the entry, and is not published anywhere else.
+
+Included in the entry, unchanged, under `ref/`: the MooresLab files of the sample (specification, register description where supplied, and RTL with its filelist), so every section citation and every RTL line in `bugs.md` can be checked against the source. They are returned only to MooresLab, which published them; entries are not visible to other entrants.
 
 ## Spec ambiguities
 

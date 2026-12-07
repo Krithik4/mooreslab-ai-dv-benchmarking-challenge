@@ -95,12 +95,12 @@ had illegal bins sampled in the same cycle as the compare, and a hit illegal bin
 stops the run before the scoreboard could report. Those bins repeated `cg_cycle`
 and were removed; `cg_cycle` samples one cycle late, so the scoreboard reports first.
 
-## Supplied inputs (expected in `../ref/`, not included)
+## Supplied inputs (`../ref/`)
 
 | Item | Value |
 | --- | --- |
 | Sample | `serial-data-receiver`, id `4134b0c6-629b-45df-ae99-39139c4e7d7d`, difficulty Starter |
-| Archive | `serial-data-receiver.zip` (not included in this package) |
+| Archive | `serial-data-receiver.zip` (the zip itself is not included; its `spec/` and `rtl/` files are, see below) |
 | SHA-256 | `ee789edfee6d3089678bb3c04449c9a0ea5cd3618b2cc1fb322895408c21f995` |
 | Extraction | Checked byte-identical with per-file SHA-256 |
 | Files | `spec/serial_dp_mas.pdf` (12 pp), `rtl/serial_dp.sv`, `rtl/parity.sv`, `rtl/rtl.vf` |
@@ -108,6 +108,8 @@ and were removed; `cg_cycle` samples one cycle late, so the scoreboard reports f
 | Known bugs (site) | 0 (scorecards show "0 of 0") |
 
 License: the archive has no license file. The MAS is marked "Internal Use Only – Confidential" (§1.5).
+
+Included in the entry, unchanged, under `ref/`: the MooresLab files of the sample (specification, register description where supplied, and RTL with its filelist), so every section citation and every RTL line in `bugs.md` can be checked against the source. They are returned only to MooresLab, which published them; entries are not visible to other entrants.
 
 ## Spec notes
 

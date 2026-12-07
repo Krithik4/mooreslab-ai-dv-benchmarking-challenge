@@ -170,12 +170,12 @@ Resets with bursts in flight are covered by `dma_reset_test`.
   - **Test plan:** D14 (packet mode with LENGTH_BYTES = 0), pass criteria for every P2 row, `min_transfers` on the known-bug tests, smoke subset, bin rationale.
   - **Evidence:** 96/96 runs; 9 covergroups at 100% on both widths; 14/15 covers; 7/7 reproductions; 16/16 mutants rerun on the final code.
 
-## Supplied inputs (expected in `../ref/`, not included)
+## Supplied inputs (`../ref/`)
 
 | Item | Value |
 | --- | --- |
 | Sample | `multi-channel-dma-controller`, id `33516d8d-86ce-42d6-8b9a-4db3e741eb87`, difficulty Expert |
-| Archive | `multi-channel-dma-controller.zip` (not included in this package) |
+| Archive | `multi-channel-dma-controller.zip` (the zip itself is not included; its `spec/` and `rtl/` files are, see below) |
 | SHA-256 | `c51170413166f511b59e4f03afa0b0bb8e1edfca814bee7880c134f12aee107f` |
 | Extraction | checked byte-identical with per-file SHA-256 |
 | Spec | `dma_v2_mas.pdf` (15 pp incl. v1.3 AXI-ID addendum, read), `dma_v2_register.xml` (read), `AMBAaxi.pdf` (ARM IHI 0022B AXI **v1.0**), `IHI0024D_amba_apb_protocol_spec.pdf` |
@@ -183,8 +183,10 @@ Resets with bursts in flight are covered by `dma_reset_test`.
 | Top | `dma` (N_CH=8, AXI_ADDR_W=32, AXI_DATA_W=32), with `AXI4_if.MASTER` and `APB_if.SLAVE` interfaces |
 | Known bugs (site) | 7 |
 
-License: the archive has no license file. The MAS is marked "Internal Use Only" and the
-ARM PDFs carry proprietary notices. Don't redistribute them.
+License: the archive has no license file. The MAS is marked "Internal Use Only" (it goes
+back only to MooresLab with the entry) and the ARM PDFs carry proprietary notices.
+
+Included in the entry, unchanged, under `ref/`: the MooresLab files of the sample (specification, register description where supplied, and RTL with its filelist), so every section citation and every RTL line in `bugs.md` can be checked against the source. They are returned only to MooresLab, which published them; entries are not visible to other entrants. The ARM protocol specifications (`spec/AMBAaxi.pdf` and `spec/IHI0024D_amba_apb_protocol_spec.pdf`) are not included: they carry ARM's proprietary notices, and the plan cites the MAS restatement of each rule it uses.
 
 ## Spec ambiguities
 

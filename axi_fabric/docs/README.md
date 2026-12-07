@@ -137,12 +137,12 @@ victim port never waited for more than 5).
   - Decisions D12–D14 (orphan requests at reset, request spacing, §9 WRAP/FIXED characterization).
   - Build speed: ccache and bounded parallel mutant builds (above).
 
-## Supplied inputs (expected in `../ref/`, not included)
+## Supplied inputs (`../ref/`)
 
 | Item | Value |
 | --- | --- |
 | Sample | `axi4-nic-fabric`, id `cbb7ddf6-58c9-4cdb-aaa6-0efa20e6c55f`, difficulty Expert |
-| Archive | `axi4-nic-fabric.zip` (not included in this package) |
+| Archive | `axi4-nic-fabric.zip` (the zip itself is not included; its `spec/` and `rtl/` files are, see below) |
 | SHA-256 | `025a14892255bc68d52c5c267573ad8f60c11a6fa49165500e32b06d482d860a` |
 | Extraction | checked byte-identical with per-file SHA-256 |
 | Spec | `axi_nic_fabric_MAS.pdf` (5 pp, read), `axi_nic_fabric_RM.md` and `axi_nic_fabric_registers.xml` (read; no registers), `IHI0022G_AMBA_AXI_protocol_spec_SP.pdf` (470 pp) |
@@ -153,6 +153,8 @@ victim port never waited for more than 5).
 License: the verilog-axi files carry the MIT notice "Copyright (c) 2018 Alex
 Forencich" in each file header. Keep those headers intact. The MAS and the ARM PDF
 carry no open license.
+
+Included in the entry, unchanged, under `ref/`: the MooresLab files of the sample (specification, register description where supplied, and RTL with its filelist), so every section citation and every RTL line in `bugs.md` can be checked against the source. They are returned only to MooresLab, which published them; entries are not visible to other entrants. The ARM protocol specifications (`spec/IHI0022G_AMBA_AXI_protocol_spec_SP.pdf`) are not included: they carry ARM's proprietary notices, and the plan cites the MAS restatement of each rule it uses. The RTL keeps its MIT notices (Alex Forencich) intact.
 
 The IHI 0022G AXI spec is not read in full. The checks use its handshake (A3.2),
 write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
