@@ -348,11 +348,17 @@ module brg_sva import brg_params_pkg::*; (
   a_reset_ready_low: assert property (@(posedge clk) !aresetn |-> !(awready || wready || arready))
     else known(3, $sformatf("%m: during reset AWREADY=%0b WREADY=%0b ARREADY=%0b",
                             $sampled(awready), $sampled(wready), $sampled(arready)));
+  // edge_seen: at least one clock edge has passed, so $past() below refers
+  // to a sampled value. At the very first edge $past() has no history, and
+  // with random power-up state (make xinit) its register holds a random
+  // value, which could make the first edge look like a held reset.
+  bit edge_seen = 1'b0;
+  always @(posedge clk) edge_seen <= 1'b1;
   // Reset asserts asynchronously: at the first edge that samples ARESETn low,
   // VALIDs and PSEL/PENABLE must already be 0. A synchronous reset leaves
   // them as they were until that edge (BRG-BUG-003).
   a_reset_first_edge: assert property (@(posedge clk)
-      !aresetn && $past(aresetn) |-> !(bvalid || rvalid || psel || penable))
+      edge_seen && !aresetn && $past(aresetn) |-> !(bvalid || rvalid || psel || penable))
     else known(3, $sformatf("%m: at the first reset edge BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b",
                             $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable)));
   // From the second reset edge on, every reset implementation has cleared
@@ -360,7 +366,7 @@ module brg_sva import brg_params_pkg::*; (
   // values of the outputs: "PSEL = 0, PENABLE = 0, PWRITE = 0, PADDR = 0,
   // PWDATA = 0", "BVALID = 0, RVALID = 0".
   a_reset_held: assert property (@(posedge clk)
-      !aresetn && $past(!aresetn) |-> !(bvalid || rvalid || psel || penable || pwrite) && paddr == '0 && pwdata == '0)
+      edge_seen && !aresetn && $past(!aresetn) |-> !(bvalid || rvalid || psel || penable || pwrite) && paddr == '0 && pwdata == '0)
     else sva_fail($sformatf("%m: reset held: BVALID=%0b RVALID=%0b PSEL=%0b PENABLE=%0b PWRITE=%0b PADDR=%h PWDATA=%h",
                             $sampled(bvalid), $sampled(rvalid), $sampled(psel), $sampled(penable),
                             $sampled(pwrite), $sampled(paddr), $sampled(pwdata)));

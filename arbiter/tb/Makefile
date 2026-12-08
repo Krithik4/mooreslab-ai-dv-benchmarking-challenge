@@ -118,7 +118,7 @@ known-bug:
 	  scripts/run_test.sh $(BUILD)/$$c wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH || exit 1; \
 	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
-	  echo "      $$(grep -m1 -oE 'rst_glitch=[0-9]+' $$log) (reset pulses between clock edges, counted by wrr_sva)"; \
+	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_sva)"; \
 	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
 	done
 

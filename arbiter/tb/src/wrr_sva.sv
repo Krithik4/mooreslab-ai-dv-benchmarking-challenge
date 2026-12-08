@@ -378,12 +378,17 @@ module wrr_sva #(
   // ARB-REQ-013 (MAS §10.2 synchronous reset): a reset pulse that rises and
   // falls between two rising clock edges. The edge-sampled monitor cannot
   // see it, so it is counted here from the pin's own events (rst_glitch= on
-  // the WRR_SVA_COVER line; wrr_reset_glitch_test drives it).
+  // the WRR_SVA_COVER line; wrr_reset_glitch_test drives it). Each one is
+  // also printed when it happens (WRR_RST_GLITCH): a run that fails ends
+  // through $fatal, which skips the final blocks and so the COVER line.
   bit          rst_rose_since_edge;
   int unsigned n_rst_glitch;
   always @(posedge rst) rst_rose_since_edge = 1'b1;
   always @(posedge clk) rst_rose_since_edge = 1'b0;
-  always @(negedge rst) if (rst_rose_since_edge) n_rst_glitch++;
+  always @(negedge rst) if (rst_rose_since_edge) begin
+    n_rst_glitch++;
+    $display("WRR_RST_GLITCH %m: reset pulse #%0d rose and fell between two clock edges (t=%0t)", n_rst_glitch, $time);
+  end
 
   final if (sva_silent) $display("WRR_SVA_SILENCED failures=%0d (+wrr_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("WRR_SVA_WAIT wait_eligible_max=%0d (bound %0d) wait_total_max=%0d (bound %0d)",
