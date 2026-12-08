@@ -9,7 +9,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_if.sv` | pin interface, driver/monitor clocking blocks, timing contract |
 | `tb/src/srx_agent.svh` | driver (one line bit per cycle, line idles high when no item is pending), passive monitor |
 | `tb/src/srx_ref_model.svh` | reference model: transcription of the MAS §6 FSM, from the spec only |
-| `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); self-retiring known-defect handling at the compare (D7) |
+| `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); self-retiring handling of the SRX-BUG-001 discrepancy at the compare (D7) |
 | `tb/src/srx_sva.sv` | FSM-diagram, output (incl. the `out_byte` hold outside START/DATA), parity and latency assertions with antecedent covers; binds itself to `serial_dp` |
 | `tb/src/srx_coverage.svh` | six covergroups `cg_cycle`, `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, with a private MAS §6 framer; `srx_bug001_shadow`, a waiver-only helper (D8) |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
@@ -259,7 +259,7 @@ all three causes.
 | D4 | Parity definition | Odd: data + parity carry an odd number of ones (§6.3 "across data and parity bit", §13.1). |
 | D5 | §6.2 calls the shift register "left-shifting", but §2.1/§3.2/§4.1 require LSB first. | LSB first; it is stated three times and explicitly. Formal deviation FD-3 below. |
 | D6 | A frame starting immediately after an invalid frame | Specified by §6 (WAIT_STOP holds while the line is low) and exercised: directed in `srx_invalid_b2b_test` and `srx_line_break_test`, and in random stimulus when `b2b_after_invalid` is drawn. After a bad-parity frame it exposes SRX-BUG-001. |
-| D7 | Known-defect waiver | `+waive_SRX_BUG_001` never changes the reference model, and it retires itself. It is passed only to the tests whose stimulus contains bad-parity frames (the list in `scripts/regress.sh`, checked: each must need it on some seed); the other tests run without it. Two counts exist, and they differ on purpose: the assertion `a_stop_bad_parity` sees the defect in the STOP → IDLE transition itself, which on this RTL happens for every bad-parity frame with a good stop bit (`sva_waived_bug001=` equals `bad_parity=` in `SRX_SVA_COVER`); the scoreboard sees only pins, so it waives only when the outputs differ, i.e. when a start bit follows at once (`waived_bug001=`, at most `bug001_windows=`, checked as `SRX_SB_WAIVER`). At the defect's signature, the scoreboard follows two hypotheses: the MAS §6 model, and a copy that takes the RTL path. It keeps whichever one the DUT's outputs match. If only the RTL path matches, the cycle is logged `SRX_WAIVED_BUG_001` and counted (`waived_bug001=`). If only the §6 path matches, the waiver was not needed and is counted as `bug001_spec=`. If the outputs cannot tell them apart before the paths reconverge, it is counted as `bug001_undecided=`. If neither matches, it is a mismatch. `a_stop_bad_parity` waives only the exact signature (state IDLE, done low). With the suggested RTL fix applied, the waived regression tests pass with `waived_bug001=0` (fix check, `make checkers`). The unwaived reproduction runs in every regression. |
+| D7 | SRX-BUG-001 waiver | `+waive_SRX_BUG_001` never changes the reference model, and it retires itself. It is passed only to the tests whose stimulus contains bad-parity frames (the list in `scripts/regress.sh`, checked: each must need it on some seed); the other tests run without it. Two counts exist, and they differ on purpose: the assertion `a_stop_bad_parity` sees the defect in the STOP → IDLE transition itself, which on this RTL happens for every bad-parity frame with a good stop bit (`sva_waived_bug001=` equals `bad_parity=` in `SRX_SVA_COVER`); the scoreboard sees only pins, so it waives only when the outputs differ, i.e. when a start bit follows at once (`waived_bug001=`, at most `bug001_windows=`, checked as `SRX_SB_WAIVER`). At the defect's signature, the scoreboard follows two hypotheses: the MAS §6 model, and a copy that takes the RTL path. It keeps whichever one the DUT's outputs match. If only the RTL path matches, the cycle is logged `SRX_WAIVED_BUG_001` and counted (`waived_bug001=`). If only the §6 path matches, the waiver was not needed and is counted as `bug001_spec=`. If the outputs cannot tell them apart before the paths reconverge, it is counted as `bug001_undecided=`. If neither matches, it is a mismatch. `a_stop_bad_parity` waives only the exact signature (state IDLE, done low). With the suggested RTL fix applied, the waived regression tests pass with `waived_bug001=0` (fix check, `make checkers`). The unwaived reproduction runs in every regression. |
 | D8 | Coverage framing after SRX-BUG-001 | The framer always follows MAS §6. Under the waiver, at the signature a shadow of the RTL path runs beside it until both paths are in the same state (`blind_windows=` count). Inside that window the framer still samples what the line alone decides (data, outcome, gap, wait, hazard, as §6 frames the line), but nothing that depends on the DUT's `done` (`cg_cycle`, `cg_frame.cp_done`, `cp_out_byte`), since the two paths expect `done` at different cycles. It shares no rule with the scoreboard, and it is correct for both the defective and the fixed RTL. |
 | D9 | Latency. §5.4, §9.2 and §12.2 give 10 cycles (§5.4 adds them up as 1+8+1+1, which is 11 bits). The §6 FSM needs a START cycle and a registered `done`. | Latency is fixed, so it is checked as a fixed value: 12 cycles from the start bit sampled in IDLE to `done` (`a_latency`, every frame). Formal deviation FD-2 below. |
 | D10 | Throughput. §12.1: "Processes 1 byte every 10 cycles". Under the §6 FSM a frame occupies 12 line cycles (start, START slot, 8 data, parity, stop). | Checked as 12: two `done` pulses are never closer than 12 cycles (`a_done_spacing`), and back-to-back frames reach exactly 12 (`done_period_min=`, ≥ 150 required in `srx_back_to_back_test`). Formal deviation FD-5. |
@@ -300,7 +300,7 @@ checked without the PDF:
 
 ### Retiring the SRX-BUG-001 waiver when the RTL is fixed
 
-The waiver is a temporary measure for one reported defect. Once a fixed RTL is
+The waiver is a temporary measure for one reported discrepancy. Once a fixed RTL is
 supplied:
 1. `make checkers` already runs the fix check. On the fixed RTL, the waived tests
    must show `waived_bug001=0`, and `srx_parity_b2b_test` must pass without the
@@ -312,7 +312,7 @@ supplied:
    coverage framer (the blind window and `srx_bug001_shadow`), and the waiver
    list in `scripts/regress.sh`.
 
-Until then, the unwaived reproduction runs in every regression, so the defect
+Until then, the unwaived reproduction runs in every regression, so the discrepancy
 cannot silently disappear from view.
 
 ## Stimulus, timing and completion
@@ -334,7 +334,7 @@ by captured output in `docs/results/` (`make evidence`):
 | 2 | Regression: 7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1 = 27 runs pass, each with its minimum frames and target events; every assertion antecedent hit; the tracked SRX-BUG-001 reproduction fails as expected with both signatures, the tracked strict-`out_byte` run fails with `SRX_SB_OUT_BYTE` (FD-4), and the tracked strict-latency run fails with `SRX_SB_LATENCY` (FD-2/FD-5); the SRX-BUG-001 waiver is used only by the 9 tests on the waiver list, each of which must need it, and the waiver gate holds (`WAIVER_TOTAL`) | `regression.txt`, `runs.txt` | met (27/27, 3 XFAIL as expected) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
 | 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 17/17 cover properties | `coverage.txt` | met |
-| 4 | Every RTL defect reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `bugs.md` | met (SRX-BUG-001) |
+| 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
 | 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (10/10, scoreboard also 10/10; fix check 3/3) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-2/FD-4/FD-5 run as tracked expected failures; sign-off is final only after that disposition |
 

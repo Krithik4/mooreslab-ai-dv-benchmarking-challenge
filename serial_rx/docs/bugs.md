@@ -1,10 +1,16 @@
-# Serial Data Receiver: bug reports
+# Serial Data Receiver: RTL/MAS discrepancies
+
+No confirmed RTL bug is claimed for this sample (MooresLab lists 0 known bugs).
+Three places where the RTL differs from the MAS are reported below, each with a
+reproduction, the checks that see it, and the fix if the MAS is normative.
+The checks stay strict: each one fails without its waiver or switch, and runs
+in every regression as a tracked expected failure.
 
 ## SRX-BUG-001: a bad-parity frame returns to IDLE instead of WAIT_STOP, so the next back-to-back frame is accepted
 
 | Field | Value |
 | --- | --- |
-| Status | Reproduced locally (not confirmed by MooresLab; the site lists 0 known bugs for this sample) |
+| Status | Open discrepancy with the MAS §6 diagram, reproduced locally. Not claimed as a confirmed RTL bug: MooresLab lists 0 known bugs for this sample, so the RTL behavior may be intended. The ID is kept because the waiver and log tags use it (`+waive_SRX_BUG_001`, `SRX_WAIVED_BUG_001`). |
 | Severity | Low: the RTL recovers faster than specified, but its behavior differs from the specified FSM |
 | Specification | MAS §6 FSM diagram: STOP goes to IDLE only on "in == 1 && odd_parity == 1 (Valid Byte; done asserted)", and goes to WAIT_STOP on "in == 0 or odd_parity == 0 (Invalid frame)". WAIT_STOP goes to IDLE only when in == 1. |
 | RTL | `ref/rtl/serial_dp.sv` lines 85-91 (next-state logic): STOP goes to IDLE whenever `in == 1`, regardless of `odd_parity`. Quoted: `STOP: begin if (in == 1'b1) next_state = IDLE; else next_state = WAIT_STOP; end` |
@@ -42,9 +48,9 @@ This shows that the fix is correct, and that the waiver cannot hide a DUT that f
 
 `make known-bug` runs the reproduction without the waiver and expects `SRX_SB_MISMATCH`. The regression also runs `srx_parity_b2b_test` without the waiver as a tracked expected failure.
 
-**Suggested fix:** in the STOP state use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`, or amend the MAS diagram if the RTL behavior is intended.
+**If §6 is normative, suggested fix:** in the STOP state use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`, or amend the MAS diagram if the RTL behavior is intended.
 
-## Open discrepancies between the RTL and the MAS (candidate RTL defects)
+## SRX-DISC-001 and SRX-DISC-002: timing and framing
 
 The two entries below are places where the RTL does not do what parts of the MAS
 literally state, while it does match the §6 FSM. The MAS contradicts itself on
