@@ -146,5 +146,9 @@ function automatic logic [ADDR_W-1:0] fab_region(int port, int win, int id, int 
   logic [ADDR_W-1:0] base = (win < 0) ? 40'hC0_0000_0000 : ADDR_W'(win) * WIN_SIZE;
   if (slot == 7) return base + WIN_SIZE - ((ADDR_W'(port) * 16 + ADDR_W'(id) + 1) << 12);
   if (slot == 6) return base + ((ADDR_W'(port) * 16 + ADDR_W'(id)) << 12);
-  return base + (ADDR_W'(port) << 34) + (ADDR_W'(id) << 28) + (ADDR_W'(slot) << 12);
+  // Other slots: a page private to (port, id), above the 6 x 16 bottom edge
+  // pages (slot 6) of the window, so no two ports or IDs ever share bytes
+  // (a shared page made a read's expected data depend on which port's
+  // concurrent write landed last). 128 + 60008 slots < 2^16 pages per id.
+  return base + (ADDR_W'(port) << 34) + (ADDR_W'(id) << 28) + (ADDR_W'(slot + 128) << 12);
 endfunction

@@ -36,7 +36,8 @@ TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 # The Forencich RTL is Verilog-2001 with `default_nettype none and `resetall.
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR) +incdir+$(dir $(RTL_VF)) $(if $(TRACE),--trace)
+           +incdir+src +incdir+$(UVM_DIR) +incdir+$(dir $(RTL_VF)) $(if $(TRACE),--trace) \
+           +define+FAB_SVA_UVM
 
 TEST    ?= fab_smoke_test
 SEED    ?= 1

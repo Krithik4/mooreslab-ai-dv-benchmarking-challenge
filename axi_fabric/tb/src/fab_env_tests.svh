@@ -97,6 +97,8 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
   bit          id_any_mgr   = 0;     // each request picks its manager afresh, so one ID can be outstanding at two
   int unsigned dir_mode     = 0;     // 0: write then read back, 1: writes only, 2: reads only
   int unsigned stream_bytes = 0;     // > 0: INCR full-size bursts of this many bytes, after one 64-byte transfer
+  bit          unmapped_long = 0;    // the end-of-stream unmapped write/read are INCR of 65-256 narrow beats (fabric DECERR, §6)
+  bit          force_long   = 0;     // make(): this request is such a long INCR
   longint unsigned bytes_w, bytes_r, cyc_w, cyc_r;   // throughput (stream mode)
   int unsigned my_epoch, page_ctr;
   fab_txn      excl_rd[$];           // exclusive reads waiting for their write
@@ -136,6 +138,13 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
       2'b00: t.len = 8'($urandom_range(0, 15));
       default: t.len = 8'($urandom_range(0, max_beats - 1));
     endcase
+    // A long INCR (65-256 beats, size at most 16 bytes so it fits one 4 KB
+    // page): the fabric's own DECERR responder must count every beat of it.
+    if (force_long) begin
+      t.burst = 2'b01;
+      if (t.size > 4) t.size = 3'($urandom_range(0, 4));
+      t.len = 8'($urandom_range(64, 255));
+    end
     // With the FAB-BUG-002 waiver, adapted ports only issue the FIXED/WRAP
     // shapes the defect does not affect: single-beat FIXED, and WRAP spanning
     // at least one 64-byte fabric beat. fab_narrow_burst_test covers the rest.
@@ -318,8 +327,11 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
     if (unmapped_pct > 0 && fab_waived(3) && !stopped()) begin
       int id = $urandom_range(0, 15);
       int slot = $urandom_range(6, 8);   // unmapped region: lowest, highest or an inner page
-      fab_txn w = make(1, fab_region(port, -1, id, slot), id);
-      fab_txn r = make(0, fab_region(port, -1, id, slot), id);
+      fab_txn w, r;
+      force_long = unmapped_long;
+      w = make(1, fab_region(port, -1, id, slot), id);
+      r = make(0, fab_region(port, -1, id, slot), id);
+      force_long = 0;
       send(w);
       drain();
       send(r);
@@ -500,7 +512,9 @@ endclass
 class fab_error_test extends fab_base_test;
   `uvm_component_utils(fab_error_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function void configure(fab_port_seq s); s.edge_pct = 40; endfunction
+  // The unmapped access at the end of each port's stream is a 65-256-beat
+  // INCR, so the fabric DECERR path is exercised beyond 64 beats.
+  function void configure(fab_port_seq s); s.edge_pct = 40; s.unmapped_long = 1; endfunction
   task body();
     cfg.min_txns = 300;
     // Window-edge pages: top (slot 7) answer SLVERR, bottom (slot 6) DECERR.
@@ -748,6 +762,7 @@ class fab_random_test extends fab_base_test;
   function void configure(fab_port_seq s);
     s.max_outst = $urandom_range(1, 12); s.id_pool = $urandom_range(1, 16); s.w_first_pct = $urandom_range(0, 50);
     s.excl_pct = $urandom_range(0, 15); s.max_delay = $urandom_range(0, 4); s.w_gap_pct = $urandom_range(0, 30);
+    s.unmapped_long = fab_chance(50);
   endfunction
   task body();
     cfg.min_txns = 100;
@@ -759,7 +774,9 @@ class fab_random_test extends fab_base_test;
         env.rsp[m].beat_err_pct = fab_chance(50) ? 0 : $urandom_range(1, 6);
       end
       for (int p = 0; p < S_COUNT; p++) env.drv[p].ready_pct = $urandom_range(30, 100);
-      run_ports(6'($urandom_range(1, 63)), 25, $urandom_range(1, 64), 3'b111, round == 2 ? $urandom_range(0, 15) : 0);
+      // Burst limit: up to 64 beats, or the AXI4 maximum of 256 in about a third of the rounds.
+      run_ports(6'($urandom_range(1, 63)), 25, fab_chance(30) ? 256 : $urandom_range(1, 64), 3'b111,
+                round == 2 ? $urandom_range(0, 15) : 0);
     end
   endtask
 endclass

@@ -15,7 +15,7 @@ taken from it.
 | `fab_agents.svh` | initiator driver per subordinate port (independent AW/W/AR state machines, many outstanding, W before AW, random B/R back-pressure, abandons its queue on reset); reactive memory responder per manager port (random READYs and gaps, per-ID ordering with reordering across IDs, R interleaving across IDs, delayed B, SLVERR/DECERR pages, exclusive monitor); passive monitor (both sides; requests, completions, and transactions dropped by reset) |
 | `fab_scoreboard.svh` | end-to-end model (below) |
 | `fab_coverage.svh` | covergroups (below) |
-| `fab_port_sva.sv` | assertions and cover counters on all 9 ports (below). Failures are UVM errors carrying the sampled operands; `+define+FAB_SVA_STANDALONE` makes them plain `$error`/`$warning` for use without UVM |
+| `fab_port_sva.sv` | assertions, cover properties and cover counters on all 9 ports (below). Failures are `$error` reports (waived symptoms `$warning`) carrying the sampled operands, so the checker needs no UVM; the Makefile compiles with `+define+FAB_SVA_UVM`, which routes the same text to the UVM report server (UVM_ERROR, id `FAB_SVA`) so each test's error count includes it |
 | `fab_env_tests.svh` | environment, end-of-test checks, traffic sequences, tests |
 | `tb_top.sv` | wiring of the 335 flat ports onto 9 interface instances (Appendix A) |
 
@@ -87,20 +87,28 @@ and every mapped request linked. At least `min_txns` transactions must be checke
 | --- | --- |
 | `a_aw_hold`, `a_w_hold`, `a_ar_hold`, `a_b_hold`, `a_r_hold` | VALID held with every payload field stable (AW/AR include LOCK/CACHE/PROT/QOS) until READY (A3.2.1, §8.1) |
 | `a_reset_quiet` | VALIDs driven by the fabric are low while reset is held (§5.4); not disabled by reset |
-| `a_aw_legal`, `a_ar_legal` | no reserved burst type; WRAP of 2/4/8/16 beats starting at an address aligned to the beat size; an INCR burst stays within the 4 KB page of its first byte; size within the port width (A3.4.1, §8.2). On a manager port this judges the fabric's (possibly width-converted) requests |
+| `a_aw_legal`, `a_ar_legal` | no reserved burst type; WRAP of 2/4/8/16 beats starting at an address aligned to the beat size; FIXED of at most 16 beats; an INCR burst stays within the 4 KB page of its first byte; size within the port width (A3.4.1, §8.2). On a manager port this judges the fabric's (possibly width-converted) requests |
 | `a_aw_window`, `a_ar_window`, `a_id_extend` | manager ports: address in the window, ID zero-extended from 7 bits (§6, §10) |
 | `a_w_beats` | each W burst has AWLEN+1 beats (WLAST), matched in AW order (A3.4.1) |
 | `a_rlast`, `a_r_id` | per ID, RLAST on beat ARLEN+1 exactly; no R beat for an ID with no read outstanding (A3.4.1, A5.3) |
-| `a_b_after_w` | B only after its AW and its last W beat (A3.3.1) |
+| `a_b_after_w` | per transaction: each B is attributed to the oldest unanswered AW of its ID (same-ID responses are ordered, A5.3), and that AW's own W burst (W follows AW order) must have completed with WLAST in an earlier cycle (A3.3.1). The FAB-BUG-001 waiver applies only to a DECERR B for an AW to an unmapped address on a subordinate port |
+| `a_wstrb_lanes` | every W beat strobes only byte lanes of that beat (A3.4.3): the lanes run from the beat address (FIXED repeats the start address; INCR/WRAP step by the size from the aligned start; WRAP wraps at its total size) to the end of its size-aligned block, modulo the bus width; sparse strobes inside are legal. W beats that arrive before their AW are held and checked when it arrives. On a manager port this judges the fabric's width converter |
+| `a_aw_excl`, `a_ar_excl` | an exclusive request transfers a power-of-2 number of bytes, at most 128, from an address aligned to that total, in at most 16 beats (A7.2.4); on a manager port this judges the fabric's exclusive requests |
 | `a_b_id` | a B response carries the ID of a write outstanding on this port (A3.3.1, A5.3); checked on the first BVALID cycle |
 | `a_exokay`, `a_r_exokay` | EXOKAY on B only for an exclusive write; EXOKAY on R only for an exclusive read (A7.2) |
 | `a_issue_limit` | manager ports: at most 4 writes and 4 reads outstanding (§8.3) |
 | `a_aw_accept`, `a_ar_accept`, `a_w_accept`, `a_b_live`, `a_r_live` | subordinate ports: requests and data accepted within 3000 cycles, responses within 6000 (§6 "never hangs") |
 | `a_bready_live`, `a_rready_live`, `a_w_live` | manager ports: the fabric takes responses and delivers owed W data |
 
-Cover counters (`FAB_SVA_COVER` line per port): handshakes, stalls on every channel,
-W before AW, R interleaving, EXOKAY, DECERR, outstanding ≥ 4, maximum depth, reset
-cycles, resets with traffic outstanding.
+Cover properties on every port (all must be hit on all 9 ports, `coverage.txt`):
+a handshake on each of AW, W, AR, R and B, a stall on each channel, WLAST and
+RLAST, EXOKAY on B and on R separately, an exclusive AW and AR, a W beat with
+some bus lanes strobed off (the antecedent of `a_wstrb_lanes` doing work), and a
+reset. Cover counters (`FAB_SVA_COVER` line per port): handshakes, stalls on every
+channel, W before AW, R interleaving, EXOKAY, DECERR, outstanding ≥ 4, maximum
+depth, reset cycles, resets with traffic outstanding, W beats checked by
+`a_wstrb_lanes` (`wstrb_checked=`, of which `wstrb_early=` arrived before their
+AW), and B responses attributed to their AW (`b_matched=`).
 
 Every property in `fab_port_sva.sv` has an Intent / Failure / Cover comment (rule
 and source, what fires it, which counter or cover property shows its antecedent

@@ -5,8 +5,9 @@
 // subordinate port; AW, W, AR and BREADY/RREADY on a manager port. The
 // others check the testbench's own agents.
 //
-// Failures are UVM_ERRORs (id FAB_SVA) carrying the port and the sampled
-// operands. Two exact defect symptoms are downgraded to counted warnings when
+// Failures are $error reports carrying the port and the sampled operands
+// (UVM_ERRORs, id FAB_SVA, when compiled with +define+FAB_SVA_UVM as the
+// Makefile does). Two exact defect symptoms are downgraded to counted warnings when
 // their waiver is on (docs/bugs.md): a DECERR B before the last W
 // (FAB-BUG-001); a subordinate port whose channel stalls after a DECERR
 // completed on it (FAB-BUG-003; the waiver lapses as soon as that channel
@@ -45,9 +46,11 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
     fab_sva_count::n++;
   end
   int unsigned n_err, n_waived1, n_waived3, n_waived5;
-  // Reports. In the UVM testbench a failure is a UVM_ERROR (id FAB_SVA),
-  // counted by the report server; compiled with +define+FAB_SVA_STANDALONE
-  // (no UVM) it is a plain $error / $warning. n_err counts either way.
+  // Reports. By default a failure is a plain $error (a waived symptom a
+  // $warning), so the checker needs no UVM. The UVM testbench compiles with
+  // +define+FAB_SVA_UVM (Makefile), which routes the same text to the UVM
+  // report server as a UVM_ERROR (id FAB_SVA) / UVM_WARNING, so the test's
+  // error count includes it. n_err counts either way.
   // +fab_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
   // are counted (FAB_SVA_SILENCED at the end of a run that completes) but not
   // reported, so a mutant run shows what the scoreboard catches on its own.
@@ -59,35 +62,68 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       n_sva_silenced++;
       return;
     end
-`ifdef FAB_SVA_STANDALONE
-    $error("FAB_SVA %s %s", side, msg);
-`else
+`ifdef FAB_SVA_UVM
     uvm_pkg::uvm_report_error("FAB_SVA", $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+`else
+    $error("FAB_SVA %s %s", side, msg);
 `endif
   endfunction
   function automatic void sva_known(int bug, string msg);
     if (!signoff && ((bug == 1 && waive1) || (bug == 3 && waive3) || (bug == 5 && waive5))) begin
       if (bug == 1) n_waived1++; else if (bug == 3) n_waived3++; else n_waived5++;
-`ifdef FAB_SVA_STANDALONE
-      $warning("FAB_WAIVED_BUG_%03d %s %s", bug, side, msg);
-`else
+`ifdef FAB_SVA_UVM
       uvm_pkg::uvm_report_warning($sformatf("FAB_WAIVED_BUG_%03d", bug), $sformatf("%s %s", side, msg), uvm_pkg::UVM_NONE);
+`else
+      $warning("FAB_WAIVED_BUG_%03d %s %s", bug, side, msg);
 `endif
     end else sva_fail($sformatf("%s (FAB-BUG-%03d)", msg, bug));
   endfunction
 
   // A3.4.1 burst legality for one request: burst type 3 is reserved; WRAP
   // has 2, 4, 8 or 16 beats and starts at an address aligned to the beat
-  // size; an INCR burst does not cross a 4 KB boundary (the page of its
-  // first byte, aligned down to the beat size, holds its last byte); the
-  // beat size is at most the port's data width.
+  // size; FIXED has at most 16 beats; an INCR burst does not cross a 4 KB
+  // boundary (the page of its first byte, aligned down to the beat size,
+  // holds its last byte); the beat size is at most the port's data width.
   function automatic bit burst_ok(longint unsigned a, int unsigned len, int unsigned size, logic [1:0] burst);
     longint unsigned nb = longint'(1) << size;
     longint unsigned s = a & ~(nb - 1);
     if (nb > BYTES || burst == 2'b11) return 0;
     if (burst == 2'b10) return (len inside {1, 3, 7, 15}) && (a % nb == 0);
     if (burst == 2'b01) return (s >> 12) == ((s + (longint'(len) + 1) * nb - 1) >> 12);
-    return 1;
+    return len <= 15;                                   // FIXED: 1-16 beats
+  endfunction
+
+  // A7.2.4 exclusive-access restrictions: the bytes transferred (beat size
+  // x beats) are a power of 2 and at most 128, the address is aligned to
+  // that total, and the burst has at most 16 beats.
+  function automatic bit excl_ok(longint unsigned a, int unsigned len, int unsigned size);
+    longint unsigned total = (longint'(1) << size) * (longint'(len) + 1);
+    return len <= 15 && total <= 128 && (total & (total - 1)) == 0 && a % total == 0;
+  endfunction
+
+  // A3.4.1, A3.4.3: the byte lanes of beat n (from 0) of a burst. FIXED
+  // repeats the start address; INCR and WRAP step by the beat size from the
+  // start address aligned down to it (only the first beat of an unaligned
+  // INCR starts mid-beat); WRAP wraps at its total-size boundary. The lanes
+  // run from the beat address to the end of its size-aligned block, modulo
+  // the port's bus width.
+  function automatic logic [MAX_SB-1:0] lane_mask(longint unsigned a, int unsigned len, int unsigned size,
+                                                  logic [1:0] burst, int unsigned beat);
+    longint unsigned nb = longint'(1) << size;
+    longint unsigned al = a & ~(nb - 1);
+    longint unsigned ba, total, lo_w;
+    logic [MAX_SB-1:0] mask = '0;
+    if (burst == 2'b00 || beat == 0) ba = a;
+    else begin
+      ba = al + longint'(beat) * nb;
+      if (burst == 2'b10) begin
+        total = nb * (longint'(len) + 1);
+        lo_w  = (a / total) * total;
+        if (ba >= lo_w + total) ba -= total;
+      end
+    end
+    for (longint unsigned i = ba; i <= (ba & ~(nb - 1)) + nb - 1; i++) mask[int'(i % longint'(BYTES))] = 1'b1;
+    return mask;
   endfunction
 
   wire aw_hs = p.awvalid && p.awready, w_hs = p.wvalid && p.wready, b_hs = p.bvalid && p.bready;
@@ -154,6 +190,20 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       p.arvalid |-> burst_ok(longint'(p.araddr), int'(p.arlen), int'(p.arsize), p.arburst))
     else sva_fail($sformatf("a_ar_legal: AR addr=%010h burst=%0d len=%0d size=%0d is not a legal AXI4 burst on this port",
                             $sampled(p.araddr), $sampled(p.arburst), $sampled(p.arlen), $sampled(p.arsize)));
+  // a_aw_excl / a_ar_excl (A7.2.4; excl_ok above). Intent: an exclusive
+  // request (AxLOCK) transfers a power-of-2 number of bytes, at most 128,
+  // from an address aligned to that total, in at most 16 beats. On a manager
+  // port this judges the fabric's (possibly width-converted) exclusive
+  // request. Failure: an exclusive request breaking any term.
+  // Cover: c_aw_excl_p / c_ar_excl_p.
+  a_aw_excl: assert property (@(posedge p.clk) disable iff (p.rst)
+      (p.awvalid && p.awlock) |-> excl_ok(longint'(p.awaddr), int'(p.awlen), int'(p.awsize)))
+    else sva_fail($sformatf("a_aw_excl: exclusive AW addr=%010h len=%0d size=%0d breaks A7.2.4 (power-of-2 total <= 128 B, aligned, <= 16 beats)",
+                            $sampled(p.awaddr), $sampled(p.awlen), $sampled(p.awsize)));
+  a_ar_excl: assert property (@(posedge p.clk) disable iff (p.rst)
+      (p.arvalid && p.arlock) |-> excl_ok(longint'(p.araddr), int'(p.arlen), int'(p.arsize)))
+    else sva_fail($sformatf("a_ar_excl: exclusive AR addr=%010h len=%0d size=%0d breaks A7.2.4 (power-of-2 total <= 128 B, aligned, <= 16 beats)",
+                            $sampled(p.araddr), $sampled(p.arlen), $sampled(p.arsize)));
 
   // ----------------------------------------------------- manager-side rules
   if (IS_MGR) begin : g_mgr
@@ -185,17 +235,60 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   int unsigned c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall;
   int unsigned c_w_first, c_r_interleave, c_exokay, c_decerr, c_rd_out4, c_wr_out4, c_reset_cycles, c_reset_busy;
   int unsigned max_rd_out, max_wr_out;
+  int unsigned c_wstrb_checked, c_wstrb_early, c_b_matched;
+
+  // Per-transaction write tracking (blocking, own sequence numbers). AW
+  // number j (from 0 since reset) owns W burst number j (A3.3.1: W follows
+  // AW order). wi_*: the shape of AW j, kept until its B; wo_*: writes
+  // awaiting B, in AW order, with ID and whether the address is unmapped.
+  // wp_*: W beats that arrived before their AW (checked when it arrives).
+  int unsigned        aw_seq, wb_seq, wbeat;
+  longint unsigned    wi_addr[int];
+  int unsigned        wi_len[int], wi_size[int];
+  logic [1:0]         wi_burst[int];
+  int unsigned        wo_seq[$], wo_id[$];
+  bit                 wo_unmapped[$];
+  logic [MAX_SB-1:0]  wp_strb[$];
+  int unsigned        wp_seq[$], wp_beat[$];
+  bit                 answered[int];   // B already given, W burst still open (FAB-BUG-001 symptom)
+
+  function automatic void drop_aw(int unsigned seq);
+    wi_addr.delete(seq); wi_len.delete(seq); wi_size.delete(seq); wi_burst.delete(seq);
+  endfunction
 
   function automatic int unsigned idx(logic [M_ID_W-1:0] id);
     return int'(id) % NID;
   endfunction
 
+  // a_wstrb_lanes. Intent (A3.4.3, §7): on every W beat, WSTRB is zero on
+  // every byte lane outside the lanes of that beat's address and size
+  // (lane_mask above); sparse strobes inside the lanes are legal. On a
+  // manager port this judges the fabric's width converter; on a
+  // subordinate port the testbench. Failure: a strobe outside the lanes;
+  // the message gives the beat, its AW and both masks. Cover:
+  // wstrb_checked= (and wstrb_early= for beats that led their AW),
+  // c_wstrb_narrow_p.
+  function automatic void check_strb(int unsigned seq, int unsigned beat, logic [MAX_SB-1:0] strb);
+    logic [MAX_SB-1:0] lanes = lane_mask(wi_addr[seq], wi_len[seq], wi_size[seq], wi_burst[seq], beat);
+    logic [MAX_SB-1:0] used  = '0;
+    for (int i = 0; i < BYTES; i++) used[i] = strb[i];
+    c_wstrb_checked++;
+    if ((used & ~lanes) != '0)
+      sva_fail($sformatf("a_wstrb_lanes: W beat %0d of AW addr=%010h len=%0d size=%0d burst=%0d has WSTRB %h outside its lanes %h",
+                         beat, wi_addr[seq], wi_len[seq], wi_size[seq], wi_burst[seq], used, lanes));
+  endfunction
+
   // Locals of the always block are static: declared here, assigned before use.
   string m;
-  int k, q;
+  int k, q, bq;
+  int unsigned wdone0;
   bit exp_last;
   always @(posedge p.clk) begin
     if (p.rst) begin
+      aw_seq = 0; wb_seq = 0; wbeat = 0;
+      wi_addr.delete(); wi_len.delete(); wi_size.delete(); wi_burst.delete();
+      wo_seq.delete(); wo_id.delete(); wo_unmapped.delete();
+      wp_strb.delete(); wp_seq.delete(); wp_beat.delete(); answered.delete();
       c_reset_cycles++;
       if (!$past(p.rst) && (n_aw != n_b || n_ar != n_rlast)) c_reset_busy++;
       n_aw <= 0; n_w_bursts <= 0; n_b <= 0; n_ar <= 0; n_rlast <= 0; w_cnt <= 0;
@@ -206,6 +299,27 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       b_idle_run <= 0; r_idle_run <= 0; w_idle_run <= 0;
       had_decerr_w <= 0; had_decerr_r <= 0; r_open_id <= -1;
     end else begin
+      // ---- per-transaction write tracking (a_wstrb_lanes, a_b_after_w).
+      wdone0 = wb_seq;                       // W bursts complete before this cycle
+      if (aw_hs) begin
+        wi_addr[aw_seq] = longint'(p.awaddr); wi_len[aw_seq] = int'(p.awlen);
+        wi_size[aw_seq] = int'(p.awsize);     wi_burst[aw_seq] = p.awburst;
+        wo_seq.push_back(aw_seq); wo_id.push_back(idx(p.awid)); wo_unmapped.push_back(win_of(p.awaddr) < 0);
+        aw_seq++;
+        // W beats that led this AW are checked now.
+        while (wp_seq.size() != 0 && wi_addr.exists(wp_seq[0])) begin
+          check_strb(wp_seq[0], wp_beat[0], wp_strb[0]);
+          void'(wp_seq.pop_front()); void'(wp_beat.pop_front()); void'(wp_strb.pop_front());
+        end
+      end
+      if (w_hs) begin
+        if (wi_addr.exists(wb_seq)) check_strb(wb_seq, wbeat, p.wstrb);
+        else begin c_wstrb_early++; wp_seq.push_back(wb_seq); wp_beat.push_back(wbeat); wp_strb.push_back(p.wstrb); end
+        if (p.wlast) begin
+          if (answered.exists(wb_seq)) begin drop_aw(wb_seq); answered.delete(wb_seq); end
+          wb_seq++; wbeat = 0;
+        end else wbeat++;
+      end
       // ---- a_w_beats. Intent (A3.4.1, A3.3.1): each W burst (ended by WLAST)
       // has AWLEN + 1 beats, matched in AW order (AXI4 W follows AW order and
       // may lead its AW). Failure: a WLAST burst of a different length.
@@ -239,11 +353,36 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         sva_known(5, $sformatf("a_issue_limit: AR accepted with %0d reads already outstanding (limit %0d, MAS §8.3)",
                                int'(n_ar) - int'(n_rlast) - ((r_hs && p.rlast) ? 1 : 0), M_ISSUE_MAX));
       if (aw_hs) n_aw <= n_aw + 1;
-      // a_b_id (A3.3.1, A5.3): a B response carries the ID of a write that is
-      // outstanding on this port. Checked once per response (first BVALID
-      // cycle), before this cycle's B handshake retires the write.
+      // a_b_id. Intent (A3.3.1, A5.3): a B response carries the ID of a
+      // write that is outstanding on this port. Checked once per response
+      // (first BVALID cycle), before this cycle's B handshake retires the
+      // write. Failure: BVALID whose ID has no accepted, unanswered AW; the
+      // message gives the ID and response. Cover: c_b_p (b= counter).
       if (p.bvalid && b_stall_run == 0 && wr_w[idx(p.bid)] == 0)
         sva_fail($sformatf("a_b_id: BVALID id=%0h resp=%0d with no write of that ID outstanding", p.bid, p.bresp));
+      // a_b_after_w. Intent (A3.3.1): a write response follows the AW and
+      // the last W beat of its own transaction. The B is attributed to the
+      // oldest unanswered AW of its ID (same-ID responses return in order,
+      // A5.3), and that AW's W burst (number = its AW number, W follows AW
+      // order) must have completed with WLAST in an earlier cycle. Checked
+      // once per response (first BVALID cycle). Failure: BVALID before the
+      // WLAST of its burst; waivable as FAB-BUG-001 only for a DECERR to an
+      // unmapped address on a subordinate port. Cover: b_matched=, c_b_p.
+      bq = -1;
+      foreach (wo_id[i]) if (bq < 0 && wo_id[i] == idx(p.bid)) bq = i;
+      if (p.bvalid && b_stall_run == 0 && bq >= 0) begin
+        c_b_matched++;
+        if (wo_seq[bq] >= wdone0) begin
+          m = $sformatf("a_b_after_w: BVALID (id=%0h resp=%0d) for AW #%0d addr=%010h before its W burst completed (%0d W bursts done)",
+                        p.bid, p.bresp, wo_seq[bq], wi_addr[wo_seq[bq]], wdone0);
+          if (!IS_MGR && p.bresp == 2'b11 && wo_unmapped[bq]) sva_known(1, m); else sva_fail(m);
+        end
+      end
+      if (b_hs && bq >= 0) begin
+        // The AW's shape is dropped once both its B and its W burst are done.
+        if (wo_seq[bq] < wb_seq) drop_aw(wo_seq[bq]); else answered[wo_seq[bq]] = 1;
+        wo_seq.delete(bq); wo_id.delete(bq); wo_unmapped.delete(bq);
+      end
       // ---- a_exokay (A7.2): EXOKAY on B only for an exclusive write.
       // Failure: EXOKAY with no exclusive write of that ID. Cover: exokay.
       if (b_hs) begin
@@ -266,15 +405,6 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         if (excl_w[idx(p.bid)] != 0 && (p.bresp == 2'b01 || excl_w[idx(p.bid)] == wr_w[idx(p.bid)])) excl_w[idx(p.bid)]--;
         if (wr_w[idx(p.bid)] != 0) wr_w[idx(p.bid)]--;
         n_b <= n_b + 1;
-      end
-      // a_b_after_w. Intent (A3.3.1): a B only after its AW and the last W
-      // beat of its burst. Checked once per response (first BVALID cycle).
-      // Failure: BVALID with no AW or no complete W burst left to answer
-      // (FAB-BUG-001 for an unmapped DECERR, waivable). Cover: c_b_p.
-      if (p.bvalid && b_stall_run == 0 && (n_b >= n_aw || n_b >= n_w_bursts)) begin
-        m = $sformatf("a_b_after_w: BVALID (id=%0h resp=%0d) with %0d AW and %0d complete W bursts for %0d earlier B",
-                             p.bid, p.bresp, n_aw, n_w_bursts, n_b);
-        if (!IS_MGR && p.bresp == 2'b11 && n_b < n_aw) sva_known(1, m); else sva_fail(m);
       end
       // ---- a_r_id / a_rlast. Intent (A3.4.1, A5.3.5): every R beat belongs
       // to an outstanding read of its ID; a read has ARLEN + 1 beats with
@@ -382,10 +512,24 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   c_rlast_p:    cover property (@(posedge p.clk) disable iff (p.rst) r_hs && p.rlast);
   c_b_p:        cover property (@(posedge p.clk) disable iff (p.rst) b_hs);
   c_reset_p:    cover property (@(posedge p.clk) p.rst && !$past(p.rst));
+  // Handshake witnesses per channel (antecedents of the hold, legality,
+  // a_w_beats and a_wstrb_lanes checks), EXOKAY split by channel (a_exokay,
+  // a_r_exokay), exclusive requests (a_aw_excl / a_ar_excl), and a W beat
+  // with some lanes of the bus strobed off (a_wstrb_lanes judging a narrow
+  // or sparse beat).
+  c_aw_hs_p:        cover property (@(posedge p.clk) disable iff (p.rst) aw_hs);
+  c_w_hs_p:         cover property (@(posedge p.clk) disable iff (p.rst) w_hs);
+  c_ar_hs_p:        cover property (@(posedge p.clk) disable iff (p.rst) ar_hs);
+  c_r_hs_p:         cover property (@(posedge p.clk) disable iff (p.rst) r_hs);
+  c_b_exokay_p:     cover property (@(posedge p.clk) disable iff (p.rst) b_hs && p.bresp == 2'b01);
+  c_r_exokay_p:     cover property (@(posedge p.clk) disable iff (p.rst) r_hs && p.rresp == 2'b01);
+  c_aw_excl_p:      cover property (@(posedge p.clk) disable iff (p.rst) aw_hs && p.awlock);
+  c_ar_excl_p:      cover property (@(posedge p.clk) disable iff (p.rst) ar_hs && p.arlock);
+  c_wstrb_narrow_p: cover property (@(posedge p.clk) disable iff (p.rst) w_hs && !(&p.wstrb[BYTES-1:0]));
 
   final if (sva_silent) $display("FAB_SVA_SILENCED %s failures=%0d (+fab_sva_silent: assertion failures counted, not reported)", side, n_sva_silenced);
-  final $display("FAB_SVA_COVER %s aw=%0d w=%0d b=%0d ar=%0d r=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d b_stall=%0d r_stall=%0d w_first=%0d r_interleave=%0d exokay=%0d decerr=%0d rd_out_ge4=%0d wr_out_ge4=%0d max_rd_out=%0d max_wr_out=%0d reset_cycles=%0d reset_busy=%0d waived001=%0d waived003=%0d waived005=%0d errors=%0d",
+  final $display("FAB_SVA_COVER %s aw=%0d w=%0d b=%0d ar=%0d r=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d b_stall=%0d r_stall=%0d w_first=%0d r_interleave=%0d exokay=%0d decerr=%0d rd_out_ge4=%0d wr_out_ge4=%0d max_rd_out=%0d max_wr_out=%0d reset_cycles=%0d reset_busy=%0d wstrb_checked=%0d wstrb_early=%0d b_matched=%0d waived001=%0d waived003=%0d waived005=%0d errors=%0d",
                  side, c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall, c_w_first,
                  c_r_interleave, c_exokay, c_decerr, c_rd_out4, c_wr_out4, max_rd_out, max_wr_out, c_reset_cycles,
-                 c_reset_busy, n_waived1, n_waived3, n_waived5, n_err);
+                 c_reset_busy, c_wstrb_checked, c_wstrb_early, c_b_matched, n_waived1, n_waived3, n_waived5, n_err);
 endmodule

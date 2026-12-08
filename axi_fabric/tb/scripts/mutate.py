@@ -109,6 +109,12 @@ MUTANTS = {
         "wire [1:0]             m_axi_rresp_mux  = ((({2'b11, int_m_axi_rresp} >> r_grant_encoded*2) & 2'b11) == 2'b00) ? 2'b01 : ({2'b11, int_m_axi_rresp} >> r_grant_encoded*2);",
         "fab_smoke_test", "a_r_exokay",
         "OKAY read responses returned as EXOKAY to non-exclusive reads (FAB-REQ-006, A7.2)"),
+    "M15_wstrb_extra_lane": (
+        "axi_adapter_wr.v",
+        "m_axi_wstrb_int = s_axi_wstrb << (addr_reg[M_ADDR_BIT_OFFSET-1:S_ADDR_BIT_OFFSET] * S_STRB_WIDTH);",
+        "m_axi_wstrb_int = (s_axi_wstrb << (addr_reg[M_ADDR_BIT_OFFSET-1:S_ADDR_BIT_OFFSET] * S_STRB_WIDTH)) | 1;",
+        "fab_burst_test", "a_wstrb_lanes",
+        "up-sizer also strobes byte lane 0 on every beat, outside the beat's lanes (FAB-REQ-004, A3.4.3)"),
 }
 
 

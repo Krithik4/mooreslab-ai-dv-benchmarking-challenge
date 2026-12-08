@@ -46,6 +46,7 @@ class fab_init_driver extends uvm_driver #(fab_txn);
       n_discarded += awq.size() + arq.size();
       awq.delete(); wq.delete(); arq.delete();
       aw_cur = null; w_cur = null; ar_cur = null; w_beat = 0;
+      aw_wait = 0; ar_wait = 0; w_gap = 0;   // no request delay carried across the reset
     end
   endtask
 
@@ -206,7 +207,8 @@ endclass
 // A6.2), interleaving of R beats of different IDs, WREADY before AW.
 // Exclusive access (AXI A7.2): an exclusive read records a reservation for its
 // ID, address, length and size and answers EXOKAY; an exclusive write with a
-// matching reservation answers EXOKAY and writes; otherwise OKAY without a
+// matching reservation when it is performed (its first data beat, after
+// every earlier write) answers EXOKAY and writes; otherwise OKAY without a
 // write. A normal write overlapping a reservation clears it.
 class fab_mem_responder extends uvm_component;
   `uvm_component_utils(fab_mem_responder)
@@ -285,9 +287,7 @@ class fab_mem_responder extends uvm_component;
       cyc++;
       if (vif.rst) continue;
       if (vif.mon_cb.awvalid && vif.mon_cb.awready) begin
-        fab_rsp_req q = capture(1);
-        if (q.lock) q.excl_ok = rsv.exists(q.id) && same_shape(rsv[q.id], q);
-        wq.push_back(q);
+        wq.push_back(capture(1));
       end
       if (vif.mon_cb.arvalid && vif.mon_cb.arready) rq.push_back(capture(0));
       #1ns;
@@ -305,6 +305,10 @@ class fab_mem_responder extends uvm_component;
       logic [ADDR_W-1:0] a = fab_burst::beat_addr(q.addr, q.size, q.len, q.burst, q.beat);
       logic [ADDR_W-1:0] base = a & ~ADDR_W'(MAX_SB - 1);
       logic [1:0] r = mem.region_resp(a, q.size);
+      // An exclusive write passes or fails when the target performs it, i.e.
+      // at its first data beat: writes are performed in AW order, so every
+      // earlier write (which may have cleared the reservation) is done.
+      if (q.beat == 0 && q.lock) q.excl_ok = rsv.exists(q.id) && same_shape(rsv[q.id], q);
       if (r == 2'b00 && !q.lock && fab_chance(beat_err_pct)) r = fab_chance(50) ? 2'b10 : 2'b11;   // not written
       q.resp = fab_worse(q.resp, r);
       if (r == 2'b00 && (!q.lock || q.excl_ok))
