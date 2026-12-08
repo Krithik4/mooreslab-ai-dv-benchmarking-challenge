@@ -57,6 +57,10 @@ MUTANTS = {
         "end else begin\n                    credit_n[index] = prio_current[index] + 1;",
         "wrr_smoke_test", 1, "a_consume_frame",
         "a consumed grant also refills every other credit (ARB-REQ-005 frame)"),
+    "M10_gnt_id_nonzero_idle": (
+        "gnt_id = '0;  // No grant id", "gnt_id = '1;  // No grant id",
+        "wrr_smoke_test", 1, "WRR_SB_MISMATCH",
+        "gnt_id non-zero on a no-grant cycle (ARB-REQ-001, D6)"),
 }
 PLUSARG_MUTANTS = {
     "M3_refill_ignores_same_cycle_update": (

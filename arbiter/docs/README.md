@@ -130,6 +130,7 @@ Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own 
 | M7 | state advances only when ack is withheld | ack_stall | `a_hold_without_ack` |
 | M8 | a refill cycle moves the pointer | random | `a_refill_pointer` |
 | M9 | a consumed grant also refills every other credit | smoke | `a_consume_frame` |
+| M10 | `gnt_id` non-zero on a no-grant cycle (D6) | smoke | `WRR_SB_MISMATCH` (also `a_gnt_id_idle`) |
 
 M3 changes credits for only one round, so random traffic rarely shows it in the
 grant order; `wrr_refill_update_test` was written so the scoreboard sees it too (M3b).
@@ -308,7 +309,7 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
 
 - **2026-12-08: findings of the 97.5% entry.**
   - FD-4 (was a Major): §6.3 moves the pointer whenever a requestor is found, with no ack condition; D3 holds it without ack. Recorded as a formal deviation; `+wrr_alt_fd4` runs the §6.3 reading as a fourth tracked expected failure (`wrr_ack_stall_test` seed 1003).
-  - `gnt_id` on no-grant cycles: compared to 0 (MAS §17 Scenario A) by the scoreboard and the new `a_gnt_id_idle`. No mutant: the RTL reads `gnt_id` inside its own scan loop (the `$display` calls), so forcing it in the no-grant branch also changes the credit update, and such a mutant would not isolate this check.
+  - `gnt_id` on no-grant cycles: compared to 0 (MAS §17 Scenario A) by the scoreboard and the new `a_gnt_id_idle`; mutant M10 (both fire, and the scoreboard alone with assertions silenced).
   - `cfg-check`: new `badid` build (ID_BITS = 4 for N = 8), rejected at time 0; ARB-REQ-014/015 now link to it instead of `wrr_random_test`.
   - Coverage: `cp_skip` measures the distance from the last consumed winner (`after_last`, an observation), not a modelled pointer; `cg_fair` samples once per grant, not on every stalled cycle of it.
   - The regression fails if any of its logs ran with `+wrr_sva_silent` (for `scripts/mutate.py` only).
