@@ -5,7 +5,7 @@ Status (2026-12-07): fourth iteration complete. One RTL deviation is reproduced
 (`testplan.md`, FD-1..6).
 
 Documents:
-- `testplan.md`: scope and strategy, requirements SRX-REQ-001..013, the test list, coverage closure, decisions D1–D12, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
+- `testplan.md`: scope and strategy, requirements SRX-REQ-001..014, the test list, coverage closure, decisions D1–D12, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
 - `bugs.md`: SRX-BUG-001 and its fix check, plus the §17 framing and latency inconsistencies.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
@@ -92,6 +92,7 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard |
 | M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard, illegal bin |
 | M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | `a_out_byte_hold` (SVA) |
+| M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-014) | smoke | `a_out_byte_stop` | scoreboard |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
 the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`

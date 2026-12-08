@@ -81,7 +81,7 @@ class srx_smoke_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001,002,003,004"; endfunction
+  function string reqs(); return "001,002,003,004,014"; endfunction
   function int unsigned min_frames(); return 10; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -139,7 +139,7 @@ class srx_all_bytes_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "003,004,008,010"; endfunction
+  function string reqs(); return "003,004,008,010,014"; endfunction
   function int unsigned min_frames(); return 256; endfunction
   task body();
     srx_all_bytes_seq s = srx_all_bytes_seq::type_id::create("s");
@@ -296,7 +296,7 @@ class srx_random_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001-013"; endfunction
+  function string reqs(); return "001-014"; endfunction
   function int unsigned min_frames(); return 150; endfunction
   function void check_events();
     need("bad-parity frames", env.sb.n_bad_parity_stops, 10);

@@ -67,6 +67,11 @@ MUTANTS = {
         "// Clear counters, outputs\n                    out_byte <= ~out_byte;\n                    bit_count <= 4'd0;",
         "srx_smoke_test", 1, "SRX_SB_OUT_BYTE_VALUE",
         "out_byte changes while idle between frames; the delivered byte stays right (D2)"),
+    "M11_out_byte_corrupted_at_stop": (
+        "done <= 1'b1;  // Good frame + correct parity",
+        "done <= 1'b1; out_byte <= ~out_byte;  // Good frame + correct parity",
+        "srx_smoke_test", 1, "a_out_byte_stop",
+        "the verified stop bit writes a wrong value into out_byte (SRX-REQ-014)"),
 }
 
 

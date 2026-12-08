@@ -94,6 +94,8 @@ class srx_scoreboard extends uvm_scoreboard;
     strict_out_byte = $test$plusargs("srx_strict_out_byte");
     strict_latency  = $test$plusargs("srx_strict_latency");
     rtl_fixed       = $test$plusargs("srx_rtl_fixed");
+    model.strict_start = $test$plusargs("srx_strict_start");   // FD-6 alternative (srx_ref_model)
+    alt.strict_start   = model.strict_start;
     if (waive_bug001)
       `uvm_warning("SRX_WAIVER", "known-defect waiver SRX-BUG-001 active at the compare (docs/bugs.md)")
   endfunction

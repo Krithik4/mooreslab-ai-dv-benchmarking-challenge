@@ -155,10 +155,12 @@ module srx_sva #(
   // out_byte and §4.2 leaves the shift register, which already holds it,
   // unchanged. Either way out_byte afterwards is its old value or the
   // received byte (tracker tb_shreg); nothing else is allowed.
-  // Fails if: the verified stop bit puts any other value on out_byte.
+  // Fails if: the verified stop bit puts any other value on out_byte
+  // (mutant M11). Written |-> ##1 (a || b): |=> (a || b) never fails in this
+  // tool (toolchain.md rule 6).
   // Cover: c_stop_valid (counted as stop_valid).
   a_out_byte_stop: assert property (@(posedge clk)
-      !reset && state == STOP && in && tb_par |=> $stable(out_byte) || out_byte == $past(tb_shreg))
+      !reset && state == STOP && in && tb_par |-> ##1 ($stable(out_byte) || out_byte == $past(tb_shreg)))
     else sva_fail($sformatf("%m: out_byte %02h -> %02h at the verified stop bit, received %02h",
                             $past(out_byte), $sampled(out_byte), $past(tb_shreg)));
 

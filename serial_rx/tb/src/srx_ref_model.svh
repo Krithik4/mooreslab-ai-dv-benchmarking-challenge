@@ -33,6 +33,11 @@ class srx_ref_model extends uvm_object;
   // the spec FSM goes to WAIT_STOP (MAS §6). The model only reports this;
   // the known-defect handling (SRX-BUG-001) is in the scoreboard compare.
   bit          bad_parity_stop;
+  // FD-6 alternative reading (+srx_strict_start, tracked expected failure):
+  // START "validates start bit" (§6.1), so a line already high again in the
+  // START slot is a false start and returns to IDLE. Off by default: the §6
+  // diagram leaves START on "next clock" (D11).
+  bit          strict_start;
 
   function new(string name = "srx_ref_model");
     super.new(name);
@@ -67,7 +72,8 @@ class srx_ref_model extends uvm_object;
     if (!valid) return;
     case (state)
       S_IDLE:  if (!in) begin state = S_START; fbits = 0; end
-      S_START: begin
+      S_START: if (strict_start && in) state = S_IDLE;  // FD-6 alternative: false start
+      else begin
         state = S_DATA;
         nbits = 0;
         ones  = 0;

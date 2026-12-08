@@ -61,6 +61,12 @@ scripts/run_test.sh "$bdir" srx_smoke_test 1001 fail:SRX_SB_OUT_BYTE +srx_strict
 # follows the §6 FSM (12 cycles), so the strict check must keep failing.
 runs=$((runs + 1))
 scripts/run_test.sh "$bdir" srx_smoke_test 1002 fail:SRX_SB_LATENCY +srx_strict_latency || fails=$((fails + 1))
+# FD-6 characterization: §6.1 "START: Validates start bit" read literally (a
+# START slot with the line high is a false start). This RTL ignores the line in
+# START (the §6 diagram), so frames with the slot high must keep failing.
+# srx_all_bytes_test alternates the slot value.
+runs=$((runs + 1))
+scripts/run_test.sh "$bdir" srx_all_bytes_test 1003 fail:SRX_SB_MISMATCH +srx_strict_start || fails=$((fails + 1))
 # Sum the assertion-antecedent counters over the regression.
 # Every passing run must have printed its counter line (checker bound).
 ncov=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_SVA_COVER ')
@@ -89,5 +95,5 @@ echo "WAIVER_TOTAL scoreboard waived_bug001=$w_sb of bug001_windows=$win; assert
 if [ "$w_sb" -gt "$win" ] || [ "$w_sva" -gt "$bp" ]; then
   echo "WAIVER GATE: more waived uses than defect signatures"; fails=$((fails + 1))
 fi
-echo "REGRESSION: $runs runs (3 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency), $fails not as expected"
+echo "REGRESSION: $runs runs (4 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), $fails not as expected"
 [ "$fails" -eq 0 ]

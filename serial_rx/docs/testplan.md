@@ -13,7 +13,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_sva.sv` | FSM-diagram, output (incl. the `out_byte` hold outside START/DATA), parity and latency assertions with antecedent covers; binds itself to `serial_dp` |
 | `tb/src/srx_coverage.svh` | six covergroups `cg_cycle`, `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, with a private MAS §6 framer; `srx_bug001_shadow`, a waiver-only helper (D8) |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
-| `tb/scripts/mutate.py` | checker efficacy (10 RTL mutants) and the SRX-BUG-001 fix check |
+| `tb/scripts/mutate.py` | checker efficacy (11 RTL mutants) and the SRX-BUG-001 fix check |
 | `tb/scripts/regress.sh`, `sweep.sh` | gating regression (fixed seeds) and the seed sweep (fresh seeds) |
 
 ## Scope and verification strategy
@@ -50,7 +50,7 @@ How each requirement is closed:
    seeds (seed policy, "Stimulus, timing and completion"). Each test also
    requires a minimum number of the events it exists for (reset releases,
    error frames, back-to-back pairs), so a broken knob fails the test.
-5. Checker efficacy is shown, not assumed: 10 RTL mutants must each be caught by
+5. Checker efficacy is shown, not assumed: 11 RTL mutants must each be caught by
    their intended checker. The fix suggested for SRX-BUG-001 is applied to a
    copy of the RTL and must make the known-bug test pass, with the waiver
    unused: the fix-check runs add `+srx_rtl_fixed`, under which any waived
@@ -96,8 +96,9 @@ recovery or timing, but not the data of a valid frame.
 | SRX-REQ-011 | P2 | Recovery after noise, false starts and long line breaks | §8.3, §13.3 | all FSM assertions; SB | `cg_wait.cp_len.line_break`, `x_len_cause` | stop_error, invalid_b2b, line_break, noise, random |
 | SRX-REQ-012 | P2 | **Provisional** (pending the spec owner, FD-2; open discrepancy SRX-DISC-001): fixed latency, `done` exactly 12 cycles after the start bit is sampled under the §6 FSM; the MAS states 10 (D9), which the RTL misses by 2 | §5.4, §9.2, §12.2; §6 FSM | `a_latency` on every done, including a done visible in a cycle whose reset input is high (counted as `latency_ok=` in `SRX_SVA_COVER`); SB timing | `c_done` (every done is measured) | spec_as_drawn, random |
 | SRX-REQ-013 | P2 | **Provisional** (pending the spec owner, FD-5; open discrepancy SRX-DISC-001): back-to-back frames deliver one byte every 12 cycles under the §6 FSM, and two `done` pulses are never closer; the MAS states 10 (D10), which the RTL misses by 2 | §12.1; §6 FSM | `a_done_spacing`; SB timing; `done_period_min=` (SB and `SRX_SVA_COVER`) | `c_done_period_min`; `cg_frame.cp_gap.back_to_back` | back_to_back, random |
+| SRX-REQ-014 | P2 | `out_byte` between done pulses is the byte delivered with the last `done` (§7.1 "latched when STOP bit is verified") or the shift register (§4, §4.2: it drives `out_byte`), and nothing else (D2, FD-4); it does not change across an IDLE, PARITY or WAIT_STOP edge or a rejecting STOP edge, and at a verified stop bit it keeps its value or takes the received byte | §4, §4.2, §5.2, §7.1; FD-4 | `a_out_byte_hold`, `a_out_byte_stop`; SB (`SRX_SB_OUT_BYTE_VALUE` every non-done cycle, `out_byte_moves=`; `+srx_strict_out_byte` for the §7.1 reading alone) | `cg_out.cp_bit0..7`, `cg_out.cp_one_hot` | smoke, all_bytes, random |
 
-SRX-REQ-001..013 are every behavior the MAS states for this block. Requirements
+SRX-REQ-001..014 are every behavior the MAS states for this block. Requirements
 the MAS states only as waveforms (§17) are covered through D1 and the
 `srx_spec_as_drawn_test` characterization.
 
@@ -120,10 +121,10 @@ back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result i
 | Test | Type | Stimulus | Spec § | Main checkers | Coverage targeted | REQs | Min frames; target events | Last regression |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `srx_model_selftest` | self-test | five hand-worked bit strings into the reference model (valid 0x4b, bad parity, bad parity then 0 → WAIT_STOP, missing stop, 0x00) | §6, §6.3 | expected values (`SRX_MODEL_SELFTEST`) | — | model | 0 | pass 1/1 (seed-invariant: seed 1 only) |
-| `srx_smoke_test` | smoke | 10 good frames with gaps, START slot 0 | §4.4, §5.4, §6 | SB, all FSM assertions | `cg_frame.cp_data`, `cp_gap` | 001–004 | 10 | pass 3/3 |
+| `srx_smoke_test` | smoke | 10 good frames with gaps, START slot 0 | §4.4, §5.4, §6 | SB, all FSM assertions | `cg_frame.cp_data`, `cp_gap` | 001–004, 014 | 10 | pass 3/3 |
 | `srx_spec_example_test` | directed | MAS §17 frames 0x4b, 0x62 (good), 0x4b, 0x62 (bad parity), re-timed per D1 | §17, §6 | SB, `a_stop_valid`, `a_stop_bad_parity` (waived signature) | `cp_outcome`, `x_prev_outcome` | 002–005, 007, 008 | 3; bad-parity frames ≥ 1 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_spec_as_drawn_test` | characterization (D1) | the four §17 frames driven exactly as drawn: no START slot, one idle cycle between frames (expected bytes: note below the table) | §17, §5.4, §9.2 | SB, `a_latency`, all FSM assertions; `SRX_D1` line; `SRX_D1_CHANGED` if the bytes differ from `a5 a5 b1` | `cg_frame.cp_outcome` | 001, 002, 005, 012 | 3; received bytes = `a5 a5 b1` | pass 1/1 (seed-invariant: seed 1 only); received `a5 a5 b1` |
-| `srx_all_bytes_test` | directed | all 256 bytes, START slot alternating, gaps 0–4 | §2.1, §3.2, §7.1 | SB, `a_done_byte` | `cp_data` (256), `cp_start_slot` | 003, 004, 008, 010 | 256 | pass 1/1 (seed-invariant: seed 1 only) |
+| `srx_all_bytes_test` | directed | all 256 bytes, START slot alternating, gaps 0–4 | §2.1, §3.2, §7.1 | SB, `a_done_byte` | `cp_data` (256), `cp_start_slot` | 003, 004, 008, 010, 014 | 256 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_parity_error_test` | directed + focused random | 0x00/0xFF/0x55/0xAA in all four outcomes after a 6-cycle first gap; then 150 frames, bad parity 60% | §6.3, §8.3, §13.1 | SB, `a_parity_matches`, `a_stop_valid` | `x_class_outcome`, `cp_outcome` | 003, 005, 006, 007 | 30; bad-parity frames ≥ 60 | pass 3/3 |
 | `srx_stop_error_test` | focused random | 150 frames, missing stop 50% (1–6 cycles), bad parity 15% | §6, §8.3, §13.3 | `a_stop_missing`, `a_wait_hold`, `a_wait_exit`, SB | `cg_wait.x_len_cause` | 006, 011 | 30; WAIT_STOP exits ≥ 40 | pass 3/3 |
 | `srx_back_to_back_test` | focused random | 200 frames, 100% back to back | §12.1, §17 | SB, `a_done_spacing` | `cp_gap.back_to_back`, `x_outcome_gap`, `c_done_period_min` | 008, 013 | 200; done pairs 12 cycles apart ≥ 150 | pass 3/3 |
@@ -131,7 +132,7 @@ back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result i
 | `srx_invalid_b2b_test` | directed | a five-frame pattern repeated 8 times (scenarios B1–B5 below); every designed hazard is counted by `cg_hazard` (D8) | §6 | SB, FSM assertions; SRX-BUG-001 waived and counted | `cg_hazard`, `x_prev_gap` | 006, 007, 008, 011 | 8 (MAS §6 loses the frames after bad parity); SRX-BUG-001 signatures ≥ 8, starts right after an invalid frame ≥ 24 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_line_break_test` | directed | 40-cycle low breaks from IDLE, as a missing stop, after both errors, and right after a bad-parity frame; then 4 good frames | §6, §8.3, §13.3 | `a_wait_hold`, `a_wait_exit`, SB | `cg_wait.cp_len.line_break` | 006, 007, 011 | 5; WAIT_STOP exits ≥ 3 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_noise_test` | random | 2000 random line bits (60% ones), then 20 random frames | §4.4, §13.3 | all FSM assertions, SB | `c_idle_hold`, `cg_wait` | 001, 006, 011 | 20; WAIT_STOP exits ≥ 10 | pass 3/3 |
-| `srx_random_test` | constrained random | 6 × 80 frames; knobs drawn by `randomize()` within `c_ranges`, including starts right after invalid frames, mid-frame resets and long gaps (9–40 cycles) | all | SB (every cycle), all `srx_sva` assertions, `cg_cycle` illegal bins | every covergroup: `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, `cg_cycle` | 001–013 | 150; bad-parity frames ≥ 10, WAIT_STOP exits ≥ 10, back-to-back done pairs ≥ 10 | pass 3/3 |
+| `srx_random_test` | constrained random | 6 × 80 frames; knobs drawn by `randomize()` within `c_ranges`, including starts right after invalid frames, mid-frame resets and long gaps (9–40 cycles) | all | SB (every cycle), all `srx_sva` assertions, `cg_cycle` illegal bins | every covergroup: `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, `cg_cycle` | 001–014 | 150; bad-parity frames ≥ 10, WAIT_STOP exits ≥ 10, back-to-back done pairs ≥ 10 | pass 3/3 |
 | `srx_parity_b2b_test` | expected failure | good frame, bad-parity frame, good frame with no gap | §6 | SB, `a_stop_bad_parity` | — | 007 | must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` (SRX-BUG-001, `make known-bug`) | XFAIL as expected (SRX-BUG-001) |
 
 **Expected result of `srx_spec_as_drawn_test`.** Without the START slot, the §6 FSM
@@ -196,7 +197,7 @@ their logs are identical on every seed and they run on seed 1 only. Only tests w
 the waiver (D7); `srx_model_selftest`, `srx_smoke_test`, `srx_all_bytes_test` and
 `srx_back_to_back_test` run without it, fully strict. A test on the waiver list
 that never needs the waiver on any seed fails the regression (`WAIVER UNUSED`),
-so the list cannot grow silently. Then three tracked runs must fail, each with
+so the list cannot grow silently. Then four tracked runs must fail, each with
 its required signature; if one passes or its signature is missing, the
 regression fails, so each status is visible in every regression:
 1. `srx_parity_b2b_test` (seed 1, no waiver) must fail with `SRX_SB_MISMATCH`
@@ -206,6 +207,10 @@ regression fails, so each status is visible in every regression:
    pulses, the §7.1-only reading).
 3. `srx_smoke_test` (seed 1002) with `+srx_strict_latency` must fail with
    `SRX_SB_LATENCY` (FD-2/FD-5: the spec-literal 10-cycle latency).
+4. `srx_all_bytes_test` (seed 1003) with `+srx_strict_start` must fail with
+   `SRX_SB_MISMATCH` (FD-6: §6.1 "START: Validates start bit" read literally,
+   so a START slot with the line high is a false start; the test alternates
+   the slot value).
 
 The
 regression also sums the `SRX_SVA_COVER` counters of all passing runs
@@ -260,7 +265,7 @@ all three causes.
 | D5 | §6.2 calls the shift register "left-shifting", but §2.1/§3.2/§4.1 require LSB first. | LSB first; it is stated three times and explicitly. Formal deviation FD-3 below. |
 | D6 | A frame starting immediately after an invalid frame | Specified by §6 (WAIT_STOP holds while the line is low) and exercised: directed in `srx_invalid_b2b_test` and `srx_line_break_test`, and in random stimulus when `b2b_after_invalid` is drawn. After a bad-parity frame it exposes SRX-BUG-001. |
 | D7 | SRX-BUG-001 waiver | `+waive_SRX_BUG_001` never changes the reference model, and it retires itself. It is passed only to the tests whose stimulus contains bad-parity frames (the list in `scripts/regress.sh`, checked: each must need it on some seed); the other tests run without it. Two counts exist, and they differ on purpose: the assertion `a_stop_bad_parity` sees the defect in the STOP → IDLE transition itself, which on this RTL happens for every bad-parity frame with a good stop bit (`sva_waived_bug001=` equals `bad_parity=` in `SRX_SVA_COVER`); the scoreboard sees only pins, so it waives only when the outputs differ, i.e. when a start bit follows at once (`waived_bug001=`, at most `bug001_windows=`, checked as `SRX_SB_WAIVER`). At the defect's signature, the scoreboard follows two hypotheses: the MAS §6 model, and a copy that takes the RTL path. It keeps whichever one the DUT's outputs match. If only the RTL path matches, the cycle is logged `SRX_WAIVED_BUG_001` and counted (`waived_bug001=`). If only the §6 path matches, the waiver was not needed and is counted as `bug001_spec=`. If the outputs cannot tell them apart before the paths reconverge, it is counted as `bug001_undecided=`. If neither matches, it is a mismatch. `a_stop_bad_parity` waives only the exact signature (state IDLE, done low). With the suggested RTL fix applied, the waived regression tests pass with `waived_bug001=0` (fix check, `make checkers`). The unwaived reproduction runs in every regression. |
-| D8 | Coverage framing after SRX-BUG-001 | The framer always follows MAS §6. Under the waiver, at the signature a shadow of the RTL path runs beside it until both paths are in the same state (`blind_windows=` count). Inside that window the framer still samples what the line alone decides (data, outcome, gap, wait, hazard, as §6 frames the line), but nothing that depends on the DUT's `done` (`cg_cycle`, `cg_frame.cp_done`, `cp_out_byte`), since the two paths expect `done` at different cycles. It shares no rule with the scoreboard, and it is correct for both the defective and the fixed RTL. |
+| D8 | Coverage framing after SRX-BUG-001 | The framer always follows MAS §6. Under the waiver, at the signature a shadow of the RTL path runs beside it until both paths are in the same state (`blind_windows=` count). Inside that window the framer still samples what the line alone decides (data, outcome, gap, wait, hazard, as §6 frames the line), but nothing that depends on the DUT's `done` (`cg_cycle`, `cg_frame.cp_done`, `cg_out`), since the two paths expect `done` at different cycles. It shares no rule with the scoreboard, and it is correct for both the defective and the fixed RTL. |
 | D9 | Latency. §5.4, §9.2 and §12.2 give 10 cycles (§5.4 adds them up as 1+8+1+1, which is 11 bits). The §6 FSM needs a START cycle and a registered `done`. | Latency is fixed, so it is checked as a fixed value: 12 cycles from the start bit sampled in IDLE to `done` (`a_latency`, every frame). Formal deviation FD-2 below. |
 | D10 | Throughput. §12.1: "Processes 1 byte every 10 cycles". Under the §6 FSM a frame occupies 12 line cycles (start, START slot, 8 data, parity, stop). | Checked as 12: two `done` pulses are never closer than 12 cycles (`a_done_spacing`), and back-to-back frames reach exactly 12 (`done_period_min=`, ≥ 150 required in `srx_back_to_back_test`). Formal deviation FD-5. |
 | D11 | §6.1 lists "START: Validates start bit", but the §6 diagram leaves START on "next clock" with no condition. | The diagram is the behavioral definition (it has conditions on every other arc), so START does not look at the line (SRX-REQ-010); the START slot value is randomized and crossed with the outcome. Formal deviation FD-6. |
@@ -280,7 +285,7 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | FD-3 (D5) | §6.2 "left-shifting" vs LSB first (§2.1, §3.2, §4.1) | LSB first | `srx_all_bytes_test` (all 256 values) and `a_done_byte`; mutant M1 (MSB first) is caught | If MSB first is normative, the RTL is wrong on every non-palindromic byte; the model and tracker shift direction flip. |
 | FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §4/§4.2 (shift register drives `out_byte`) and §5.2/§17 (don't-care outside done) | either reading accepted on every cycle (`SRX_SB_OUT_BYTE_VALUE` otherwise) | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
 | FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | 12 cycles per frame | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If 10 is normative, the RTL is 2 cycles per byte too slow: a new RTL bug; `FRAME_CYCLES` in `srx_sva.sv` becomes 10. The same tracked `+srx_strict_latency` run covers it: a 10-cycle frame needs a 10-cycle latency. |
-| FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
+| FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame; the §6.1 reading runs in every regression as a tracked expected failure (`srx_all_bytes_test` seed 1003 `+srx_strict_start`: `SRX_SB_MISMATCH`) | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
 
 ### Spec text the decisions rest on (quoted from MAS-SERIAL-RX-001 v1.0)
 
@@ -330,7 +335,7 @@ by captured output in `docs/results/` (`make evidence`):
 
 | # | Criterion | Evidence | Status |
 | --- | --- | --- | --- |
-| 1 | Every requirement SRX-REQ-001..013 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
+| 1 | Every requirement SRX-REQ-001..014 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
 | 2 | Regression: 7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1 = 27 runs pass, each with its minimum frames and target events; every assertion antecedent hit; the tracked SRX-BUG-001 reproduction fails as expected with both signatures, the tracked strict-`out_byte` run fails with `SRX_SB_OUT_BYTE` (FD-4), and the tracked strict-latency run fails with `SRX_SB_LATENCY` (FD-2/FD-5); the SRX-BUG-001 waiver is used only by the 9 tests on the waiver list, each of which must need it, and the waiver gate holds (`WAIVER_TOTAL`) | `regression.txt`, `runs.txt` | met (27/27, 3 XFAIL as expected) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
 | 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 17/17 cover properties | `coverage.txt` | met |
