@@ -1,20 +1,20 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in axi_fabric/tb)
-# generated: 2026-12-08 06:23 UTC
+# generated: 2026-12-08 19:53 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 1ad4f4a, axi_fabric/tb unmodified
+# source:    git c1872f7, axi_fabric/tb unmodified
 
 XFAIL fab_decerr_test            seed=1    rc=1, signature FAB-BUG-001 found (expected)  log=build/default/fab_decerr_test_s1.log
-      UVM_ERROR @ 145000: reporter [FAB_SVA] S[5] a_b_after_w: BVALID (id=b resp=3) with 1 AW and 0 complete W bursts for 0 earlier B (FAB-BUG-001)
-      UVM_ERROR @ 145000: reporter [FAB_SVA] S[0] a_b_after_w: BVALID (id=b resp=3) with 1 AW and 0 complete W bursts for 0 earlier B (FAB-BUG-001)
+      UVM_ERROR @ 145000: reporter [FAB_SVA] S[5] a_b_after_w: BVALID (id=b resp=3) for AW #0 addr=d4b0089af0 before its W burst completed (0 W bursts done) (FAB-BUG-001)
+      UVM_ERROR @ 145000: reporter [FAB_SVA] S[0] a_b_after_w: BVALID (id=b resp=3) for AW #0 addr=c0b0089740 before its W burst completed (0 W bursts done) (FAB-BUG-001)
 XFAIL fab_narrow_burst_test      seed=1    rc=1, signature FAB-BUG-002 found (expected)  log=build/default/fab_narrow_burst_test_s1.log
-      UVM_ERROR src/fab_scoreboard.svh(87) @ 315000: uvm_test_top.env.sb [FAB_SB_MISMATCH] adapted-port FIXED/WRAP write data on the wrong lanes: byte 90b00096e0 = 8f, expected 0c (FAB-BUG-002) | S[4] WR id=b addr=90b00096e0 len=5 size=5 burst=0 lock=0 cache=0 prot=6 qos=2 beats=6
+      UVM_ERROR src/fab_scoreboard.svh(87) @ 315000: uvm_test_top.env.sb [FAB_SB_MISMATCH] adapted-port FIXED/WRAP write data on the wrong lanes: byte 90b00896e0 = 8f, expected 0c (FAB-BUG-002) | S[4] WR id=b addr=90b00896e0 len=5 size=5 burst=0 lock=0 cache=0 prot=6 qos=2 beats=6
 XFAIL fab_recovery_test          seed=1    rc=1, signature FAB-BUG-003 found (expected)  log=build/default/fab_recovery_test_s1.log
       UVM_ERROR @ 30155000: reporter [FAB_SVA] S[0] a_aw_accept: AWVALID not accepted for 3000 cycles after a DECERR write on this port (FAB-BUG-003)
       UVM_ERROR @ 30155000: reporter [FAB_SVA] S[0] a_w_accept: WVALID not accepted for 3000 cycles after a DECERR write on this port (FAB-BUG-003)
 XFAIL fab_r_interleave_test      seed=1    rc=1, signature with no outstanding read found (expected)  log=build/default/fab_r_interleave_test_s1.log
       UVM_ERROR @ 205000: reporter [FAB_SVA] S[0] a_r_id: R beat id=3 with no outstanding read of that ID
-      UVM_ERROR src/fab_agents.svh(654) @ 205000: uvm_test_top.env.s_mon0 [FAB_MON] S[0]: R id=3 with no outstanding read
+      UVM_ERROR src/fab_agents.svh(658) @ 205000: uvm_test_top.env.s_mon0 [FAB_MON] S[0]: R id=3 with no outstanding read
 XFAIL fab_outstanding_test       seed=1    rc=1, signature FAB-BUG-005 found (expected)  log=build/default/fab_outstanding_test_s1.log
       UVM_ERROR @ 2625000: reporter [FAB_SVA] M[0] a_issue_limit: AW accepted with 4 writes already outstanding (limit 4, MAS §8.3) (FAB-BUG-005)
 
