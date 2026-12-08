@@ -16,6 +16,12 @@ package wrr_params_pkg;
   localparam int N          = `WRR_N;
   localparam int PRIORITY_W = `WRR_PRIORITY_W;
   localparam int CREDIT_W   = `WRR_CREDIT_W;
+  // WRR_ID_BITS overrides the RTL default only for the illegal `badid`
+  // configuration (make cfg-check), which must be rejected.
+`ifdef WRR_ID_BITS
+  localparam int ID_BITS    = `WRR_ID_BITS;
+`else
   localparam int ID_BITS    = $clog2(N);
+`endif
   localparam int MAX_PRIO   = (1 << PRIORITY_W) - 1;
 endpackage

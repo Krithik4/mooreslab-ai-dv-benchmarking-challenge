@@ -34,7 +34,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-SKIP = {"mut", "probe", "badcw", "xinit", "xinit_mut"}  # xinit*: make xinit, not the regression
+SKIP = {"mut", "probe", "badcw", "badn", "badid", "xinit", "xinit_mut"}  # xinit*: make xinit, not the regression
 # Same tool location rule as the Makefile (OSS_CAD, default ~/oss-cad-suite).
 TOOL = (shutil.which("verilator_coverage")
         or str(Path(os.environ.get("OSS_CAD", Path.home() / "oss-cad-suite")) / "bin" / "verilator_coverage"))

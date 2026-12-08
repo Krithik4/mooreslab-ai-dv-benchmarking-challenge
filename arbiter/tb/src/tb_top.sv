@@ -11,7 +11,7 @@ module tb_top;
   wrr_if vif (clk);
 
   weighted_round_robin #(
-    .N(N), .PRIORITY_W(PRIORITY_W), .CREDIT_W(CREDIT_W)
+    .N(N), .PRIORITY_W(PRIORITY_W), .ID_BITS(ID_BITS), .CREDIT_W(CREDIT_W)
   ) dut (
     .clk     (clk),
     .rst     (vif.rst),

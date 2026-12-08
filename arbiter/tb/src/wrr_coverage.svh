@@ -12,7 +12,7 @@
 // every reading of when a write takes effect (D4), so the overrun illegal bin
 // fires only on a grant count no reading allows; it and the gnt_id/gnt_w
 // bin are a second check next to the scoreboard.
-// The shadow state (shadow_prio, shadow_ptr, quota/used, wait and stall
+// The shadow state (shadow_prio, after_last, quota/used, wait and stall
 // counters) is used only to choose which bin a sample falls in. It never
 // supplies an expected value: pass/fail comes from the scoreboard and the
 // assertions, plus the illegal bins, which only bound what can happen.
@@ -46,7 +46,11 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned quota[N];           // observed upper bound on i's grants in this round: 1 after reset
                                    // (§10.3), then the largest weight written before or during the round + 1
   int unsigned used[N];            // grants consumed by i since then
-  int unsigned shadow_ptr;         // one past the last consumed winner (0 after reset): the skip reference
+  // One past the last consumed winner (0 after reset): the reference for
+  // cp_skip. An observation of the grants, not a model of the pointer: it is
+  // the pointer only under D3/D5; cp_skip is defined on this distance, so
+  // its bins mean the same under every reading (FD-3, FD-4).
+  int unsigned after_last;
   int unsigned stall_id;           // requestor held by the current stall run
   longint unsigned n_cycle, n_grant, n_temporal, n_reset;
 
@@ -180,8 +184,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins in_quota = {0};
       illegal_bins overrun = {1};
     }
-    // ARB-REQ-003 (MAS §6.3): how many indices the scan skipped from the
-    // pointer to the winner: none, one, up to half way round, more.
+    // ARB-REQ-003 (MAS §6.3): how far the winner is past the previous
+    // consumed winner (observed): none, one, up to half way round, more.
     cp_skip : coverpoint s_skip {
       bins none     = {0};
       bins one      = {1};
@@ -334,7 +338,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       end
       foreach (quota[i]) quota[i] = 1;
       foreach (used[i]) used[i] = 0;
-      shadow_ptr = 0;
+      after_last = 0;
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
       foreach (wait_len[i]) wait_len[i] = 0;
       foreach (others[i]) others[i] = 0;
@@ -361,7 +365,9 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_progress.sample(prev_refill && !granted && t.req != '0);
     n_progress++;
     prev_refill = !granted && t.req != '0;
-    if (granted) begin
+    // Once per grant: a held (stalled) grant continuing from the previous
+    // cycle is the same grant, not another sample of `none`.
+    if (granted && !(stall_len != 0 && int'(t.gnt_id) == stall_id)) begin
       cg_fair.sample(others[t.gnt_id]);
       n_fair++;
     end
@@ -391,12 +397,12 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       int id = int'(t.gnt_id);
       // Same id again: the scan went all the way round, so that is a wrap too.
       bit wrap = last_consumed_id >= 0 && id <= last_consumed_id;
-      int unsigned skip = (32'(id) + N - shadow_ptr) % N;
+      int unsigned skip = (32'(id) + N - after_last) % N;
       run_len = (id == last_consumed_id) ? run_len + 1 : 1;
       used[id]++;
       cg_grant.sample(id, shadow_prio[id], wrap, run_len, skip, used[id] > quota[id], wait_len[id]);
       n_grant++;
-      shadow_ptr = (32'(id) + 1) % N;
+      after_last = (32'(id) + 1) % N;
       cg_temporal.sample(0, wait_len[id], 0, STALL_END_ACK);
       n_temporal++;
       wait_len[id] = 0;

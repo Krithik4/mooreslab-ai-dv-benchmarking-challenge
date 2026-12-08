@@ -7,7 +7,7 @@ Changes in this iteration are listed under "Progress" at the end.
 
 Documents: `testplan.md` (requirements, per-test table with spec sections, coverage
 and last result, §12 performance figures, coverage closure, decisions D1–D10, formal
-deviations FD-1..3, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
+deviations FD-1..4, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
 Verilator rules).
 
 ## How to run
@@ -24,7 +24,7 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH`; prints the scoreboard summary and the frame-assertion failure counts |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | the random tests on fresh seeds derived from the UTC date (seed policy: testplan, "Seeds"); runs in `build/sweep` so its coverage never mixes with the gating regression's |
 | `make sva-lint` | compiles `wrr_sva` alone with `+define+WRR_SVA_STANDALONE`: the checker has no UVM dependency when reused (failures become `$error`) |
-| `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
+| `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1), `badn` (N = 12, not a power of 2) and `badid` (ID_BITS = 4 for N = 8) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. Then every mutant again with assertion failures silenced and no coverage collector (`+wrr_sva_silent`): `SB-ALONE` / `SVA-ONLY` per mutant and a `SCOREBOARD-ALONE` total |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `pointer_r` alone must fail |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check, plan-csv, sweep, xinit and checkers in that order and writes their output to `docs/results/` (below) |
@@ -49,6 +49,7 @@ Configurations (MAS §15, D9):
 | `n128pw6` | 128 | 6 | 7 | largest N with the widest weights |
 | `badcw` | 8 | 4 | 4 | illegal on purpose, `cfg-check` only |
 | `badn` | 12 | 4 | 8 | illegal on purpose (N not a power of 2), `cfg-check` only |
+| `badid` | 8 | 4 | 8 | illegal on purpose (ID_BITS = 4: `pointer_r`/`prio_id` could reach N), `cfg-check` only |
 
 Each run passes only if the exit code is 0, the log contains "TEST PASSED", and the
 scoreboard compared at least the test's minimum number of cycles (`testplan.md`).
@@ -304,3 +305,10 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
 - **2026-12-08: uninitialized state and packaging text.**
   - `make xinit` (new evidence step, `results/xinit.txt`): every register starts at a random value per seed (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`). Locally `wrr_smoke_test`, `wrr_reset_test` and `wrr_random_test` pass on seeds 1, 7, 42, 1001, 2002 (15/15), and an RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` at cycle 3.
   - Test plan and `toolchain.md` no longer say the MAS is missing: it is included under `ref/spec/`.
+
+- **2026-12-08: findings of the 97.5% entry.**
+  - FD-4 (was a Major): §6.3 moves the pointer whenever a requestor is found, with no ack condition; D3 holds it without ack. Recorded as a formal deviation; `+wrr_alt_fd4` runs the §6.3 reading as a fourth tracked expected failure (`wrr_ack_stall_test` seed 1003).
+  - `gnt_id` on no-grant cycles: compared to 0 (MAS §17 Scenario A) by the scoreboard and the new `a_gnt_id_idle`. No mutant: the RTL reads `gnt_id` inside its own scan loop (the `$display` calls), so forcing it in the no-grant branch also changes the credit update, and such a mutant would not isolate this check.
+  - `cfg-check`: new `badid` build (ID_BITS = 4 for N = 8), rejected at time 0; ARB-REQ-014/015 now link to it instead of `wrr_random_test`.
+  - Coverage: `cp_skip` measures the distance from the last consumed winner (`after_last`, an observation), not a modelled pointer; `cg_fair` samples once per grant, not on every stalled cycle of it.
+  - The regression fails if any of its logs ran with `+wrr_sva_silent` (for `scripts/mutate.py` only).

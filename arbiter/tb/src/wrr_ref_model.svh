@@ -13,10 +13,13 @@
 //   D5           the pointer is unchanged by a refill cycle
 //   ARB-REQ-012  reset: prio = 0, credit = 1, pointer = 0 (§10.3)
 // Alternative readings, for the tracked expected-failure runs of the
-// regression (testplan FD-2, FD-3; never used by a passing test):
+// regression (testplan FD-2..FD-4; never used by a passing test):
 //   +wrr_alt_fd2  §14.2 "weight 0 does not get replenished": refill = prio
 //   +wrr_alt_fd3  §7.1 "always increment pointer after decision": a refill
 //                 cycle also moves the pointer by one
+//   +wrr_alt_fd4  §6.3 "If found ... Pointer moves to (i + 1) % N for next
+//                 cycle" with no ack condition: a grant without ack still
+//                 moves the pointer (the credit is kept, §6.2)
 class wrr_ref_model extends uvm_object;
   `uvm_object_utils(wrr_ref_model)
 
@@ -24,12 +27,13 @@ class wrr_ref_model extends uvm_object;
   int unsigned credit[N];
   int unsigned ptr;
   bit          valid;   // state known: set by the first reset
-  bit          alt_fd2, alt_fd3;
+  bit          alt_fd2, alt_fd3, alt_fd4;
 
   function new(string name = "wrr_ref_model");
     super.new(name);
     alt_fd2 = $test$plusargs("wrr_alt_fd2");
     alt_fd3 = $test$plusargs("wrr_alt_fd3");
+    alt_fd4 = $test$plusargs("wrr_alt_fd4");
   endfunction
 
   function void reset();
@@ -63,6 +67,8 @@ class wrr_ref_model extends uvm_object;
     if (found && ack) begin
       credit[idx] -= 1;
       ptr = (idx + 1) % N;
+    end else if (found && alt_fd4) begin
+      ptr = (idx + 1) % N;            // FD-4 alternative only
     end else if (!found) begin
       foreach (credit[i]) credit[i] = alt_fd2 ? prio[i] : prio[i] + 1;
       if (alt_fd3) ptr = (ptr + 1) % N;

@@ -4,7 +4,7 @@
 #   make run      TEST=wrr_smoke_test [SEED=1] [CFG=default] [TRACE=1]
 #   make regress  [SEEDS="1 7 42"] [CFGS="default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6"]
 #   make known-bug                                 expected-defect reproduction
-#   make cfg-check                                 illegal CREDIT_W and N must be rejected
+#   make cfg-check                                 illegal CREDIT_W, N and ID_BITS must be rejected
 #   make cov-summary                               coverage merged over all runs, per config, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
@@ -47,6 +47,9 @@ CFG_DEFS_n128pw6 := +define+WRR_N=128 +define+WRR_PRIORITY_W=6 +define+WRR_CREDI
 CFG_DEFS_badcw   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4
 # Illegal on purpose: N=12 is not a power of 2 (MAS §15). Only used by cfg-check.
 CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8
+# Illegal on purpose: ID_BITS=4 for N=8, so pointer_r and prio_id could reach N
+# (MAS §16.1, ARB-REQ-014/015). Only used by cfg-check.
+CFG_DEFS_badid   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4
 
 TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
@@ -145,6 +148,8 @@ cfg-check:
 	@scripts/run_test.sh $(BUILD)/badcw wrr_smoke_test 1 fail:WRR_CFG
 	@$(MAKE) --no-print-directory build CFG=badn
 	@scripts/run_test.sh $(BUILD)/badn wrr_smoke_test 1 fail:WRR_CFG
+	@$(MAKE) --no-print-directory build CFG=badid
+	@scripts/run_test.sh $(BUILD)/badid wrr_smoke_test 1 fail:WRR_CFG
 
 cov-summary:
 	@python3 -I scripts/cov_merge.py $(BUILD)

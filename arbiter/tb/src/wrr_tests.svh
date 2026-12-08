@@ -316,7 +316,7 @@ endclass
 // cycles per segment (rst_budget), which min_checked allows for.
 class wrr_random_test extends wrr_base_test;
   `uvm_component_utils(wrr_random_test)
-  function string reqs(); return "001-012,014-016,018,019"; endfunction
+  function string reqs(); return "001-012,016,018,019"; endfunction
   function int unsigned min_checked();
     return 8 * (500 - 30);
   endfunction

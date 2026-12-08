@@ -61,8 +61,14 @@ module wrr_sva #(
   // For a power-of-2 N every ID_BITS-wide index is < N, so this check is
   // also what enforces ARB-REQ-014/015 (pointer_r < N, prio_id < N): no
   // per-cycle property is needed for them (see below).
-  initial if (N < 2 || (N & (N - 1)) != 0 || (1 << ID_BITS) != N)
+  initial if (N < 2 || (N & (N - 1)) != 0)
     $fatal(1, "WRR_CFG %m: N=%0d is not a power of 2 (MAS §15)", N);
+  // ARB-REQ-014/015 (MAS §16.1 pointer_r < N, prio_id < N): with ID_BITS
+  // wider than log2(N) both could reach N or more; rejected at time 0
+  // (make cfg-check, configuration badid).
+  initial if ((1 << ID_BITS) != N)
+    $fatal(1, "WRR_CFG %m: ID_BITS=%0d encodes %0d ids for N=%0d: pointer_r and prio_id could reach N (MAS §16.1)",
+           ID_BITS, 1 << ID_BITS, N);
 
   // ARB-REQ-017 (MAS §15 "CREDIT_W must be wide enough to handle expected
   // max weights"): a refill loads prio + 1 <= 2**PRIORITY_W, which must fit
@@ -143,6 +149,11 @@ module wrr_sva #(
   // ARB-REQ-001 (MAS §5, §7.2, §16.1): at most one grant, and gnt_id names it.
   a_gnt_onehot0: assert property (@(posedge clk) !rst |-> $onehot0(gnt_w))
     else sva_fail($sformatf("%m: gnt_w=%h", $sampled(gnt_w)));
+  // a_gnt_id_idle. ARB-REQ-001, D6 (MAS §17 Scenario A: gnt_id 0x0 when
+  // nothing is granted). Fails if: gnt_id is non-zero on a no-grant cycle.
+  a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_w == '0 |-> gnt_id == '0)
+    else sva_fail($sformatf("%m: gnt_id=%0d with no grant", $sampled(gnt_id)));
+
   a_gnt_id_match: assert property (@(posedge clk) !rst && gnt_w != '0 |-> gnt_w[gnt_id])
     else sva_fail($sformatf("%m: gnt_w=%h gnt_id=%0d", $sampled(gnt_w), $sampled(gnt_id)));
 
