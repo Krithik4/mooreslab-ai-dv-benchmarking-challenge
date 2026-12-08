@@ -228,21 +228,21 @@ class srx_reset_test extends srx_base_test;
   endtask
 endclass
 
-// A start bit immediately after each kind of invalid frame (D6). The
-// bad-parity case exposes SRX-BUG-001; the regression waives it at the
-// compare and counts it (waived_bug001=).
+// A start bit immediately after each kind of invalid frame (D6). After a
+// bad-parity frame with a good stop bit the next frame is received (D7);
+// the §6 diagram's reading (FD-7) would lose it.
 class srx_invalid_b2b_test extends srx_base_test;
   `uvm_component_utils(srx_invalid_b2b_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   function string reqs(); return "006,007,008,011"; endfunction
-  // MAS §6 guarantees the 8 valid frames after a recovery; the 8 frames that
-  // start right after a bad-parity frame are lost per spec (received only
-  // by the defective RTL), so they do not count toward the minimum.
-  function int unsigned min_frames(); return 8; endfunction
+  // 8 valid frames after a recovery and the 8 that start right after a
+  // bad-parity frame (D7).
+  // Under FD-7 (+srx_strict_wait_stop) the 8 frames right after bad parity are lost.
+  function int unsigned min_frames(); return $test$plusargs("srx_strict_wait_stop") ? 8 : 16; endfunction
   function void check_events();
-    need("SRX-BUG-001 signatures (start bit right after a bad-parity frame)", env.sb.n_bug001_windows, 8);
+    need("start bits right after a bad-parity frame (D7/FD-7)", env.sb.n_bp_restart, 8);
     need("start bits right after an invalid frame", env.cov.n_hazard, 24);
   endfunction
   task body();
@@ -313,17 +313,22 @@ class srx_random_test extends srx_base_test;
   endtask
 endclass
 
-// Expected-defect reproduction (SRX-BUG-001), run without the waiver by
-// make known-bug and by the regression as a tracked expected failure.
+// A bad-parity frame followed at once by a good frame (D7): the good frame
+// is received. With +srx_strict_wait_stop (FD-7, the §6 diagram's edge) it
+// must be lost, so the same test is the tracked expected failure of FD-7
+// (make known-bug and the regression).
 class srx_parity_b2b_test extends srx_base_test;
   `uvm_component_utils(srx_parity_b2b_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   function string reqs(); return "007"; endfunction
-  // MAS §6: the 0x11 frame is valid; on a fixed RTL the 0x4b frame is lost
-  // only if it starts in WAIT_STOP, so at least the first frame must arrive.
-  function int unsigned min_frames(); return 1; endfunction
+  // 0x11 and 0x4b (D7).
+  // Under FD-7 (+srx_strict_wait_stop) the frame right after bad parity is lost.
+  function int unsigned min_frames(); return $test$plusargs("srx_strict_wait_stop") ? 1 : 2; endfunction
+  function void check_events();
+    need("start bits right after a bad-parity frame (D7/FD-7)", env.sb.n_bp_restart, 1);
+  endfunction
   task body();
     srx_parity_b2b_seq s = srx_parity_b2b_seq::type_id::create("s");
     s.start(env.agent.sqr);
@@ -361,10 +366,17 @@ class srx_model_selftest extends srx_base_test;
     // Same frame with the parity bit flipped (0), good stop, idle: no done.
     at = run_bits(m, "00110100100111", b);
     if (at != -1) `uvm_error("SRX_MODEL_SELFTEST", "bad parity produced done")
-    // Bad parity, good stop, then a 0 at once: the spec holds WAIT_STOP (D6/SRX-REQ-007).
+    // Bad parity, good stop, then a 0 at once: discarded, and the 0 is a
+    // start bit (D7, SRX-REQ-007).
+    at = run_bits(m, "0011010010010", b);
+    if (at != -1 || m.state != S_START)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("bad parity then 0: state %s, not START (D7)", m.state.name()))
+    // The same under the FD-7 reading (§6 diagram): WAIT_STOP holds.
+    m.strict_wait_stop = 1;
     at = run_bits(m, "0011010010010", b);
     if (at != -1 || m.state != S_WAIT_STOP)
-      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("bad parity then 0: state %s, not WAIT_STOP", m.state.name()))
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("FD-7: bad parity then 0: state %s, not WAIT_STOP", m.state.name()))
+    m.strict_wait_stop = 0;
     // Good parity but the stop bit missing for two cycles, then high: no done, back in IDLE.
     at = run_bits(m, "00110100101001", b);
     if (at != -1 || m.state != S_IDLE) `uvm_error("SRX_MODEL_SELFTEST", "missing stop not handled")

@@ -1,10 +1,10 @@
 # Serial data receiver: UVM environment on Verilator.
 #
 #   make build                                    compile
-#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests (waiver only where bad-parity frames occur), plus the
-#                                                  unwaived SRX-BUG-001 run as a tracked expected failure
-#   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
+#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1]
+#   make regress  [SEEDS="1 7 42"]                 all tests (no waivers), plus the tracked expected
+#                                                  failures of the alternative readings FD-2/4/6/7
+#   make known-bug                                 RTL/MAS discrepancy SRX-DISC-003 (FD-7 reading): must fail
 #   make cov-summary                               coverage merged over all runs, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
@@ -41,7 +41,7 @@ SEED    ?= 1
 SEEDS   ?= 1 7 42
 TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test \
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
-           srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
+           srx_invalid_b2b_test srx_parity_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
 .PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep clean
 
@@ -55,17 +55,19 @@ $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 build: $(BDIR)/Vtb_top
 
 run: build
-	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),+waive_SRX_BUG_001)
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
 
-# Regression: the SRX-BUG-001 waiver is on so the rest of each test is still checked.
+# Regression: every test strict (no waiver), plus the tracked expected failures.
 regress: build
 	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
 
-# SRX-BUG-001 without the waiver: a frame right after a bad-parity frame must be
-# lost (MAS §6). Must fail with the scoreboard and the FSM assertion.
+# SRX-DISC-003 (docs/bugs.md; no RTL bug claimed): under the §6 diagram's
+# reading (FD-7) a frame right after a bad-parity frame is lost, while the RTL
+# receives it (D7). Must fail with the scoreboard and the FSM assertion.
 known-bug: build
-	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
-	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log \
+	@echo "SRX-DISC-003: the FD-7 reading (+srx_strict_wait_stop) on the RTL; an RTL/MAS discrepancy, not a claimed bug"
+	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH +srx_strict_wait_stop
+	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1004.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
 
@@ -83,7 +85,7 @@ XI_MUT   := $(BUILD)/xinit_mut
 xinit:
 	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
 	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do \
-	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +waive_SRX_BUG_001 +verilator+rand+reset+2 || exit 1; done; done
+	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 || exit 1; done; done
 	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp ../ref/rtl/*.sv $(RTL_VF) $(XI_MUT)/rtl/
 	@[ "$$(grep -c 'state       <= IDLE;' $(XI_MUT)/rtl/serial_dp.sv)" = 1 ] || { echo "xinit: mutant edit does not apply"; exit 1; }
 	@sed -i 's|state       <= IDLE;|// xinit mutant: state not reset|' $(XI_MUT)/rtl/serial_dp.sv

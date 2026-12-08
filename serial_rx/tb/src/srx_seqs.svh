@@ -106,8 +106,8 @@ class srx_frames_seq extends srx_base_seq;
                    :                       $urandom_range(1, 8);
       if (!random_slot) f.start_slot = 0;
       // D6: without b2b_after_invalid, keep one idle cycle after an invalid
-      // frame (with a bad-parity frame, a start bit right after it is where
-      // SRX-BUG-001 shows).
+      // frame (with a bad-parity frame, a start bit right after it is the
+      // D7/FD-7 case).
       if (!b2b_after_invalid && (f.bad_parity || f.stop_low != 0) && f.idle_after == 0)
         f.idle_after = 1;
       if (srx_chance(reset_pct)) begin
@@ -316,9 +316,8 @@ endclass
 // SRX-REQ-006/007 (D6): a start bit right after each kind of invalid frame.
 // After a stop error the line goes high for one cycle (WAIT_STOP -> IDLE),
 // then the next start bit follows. After a bad-parity frame with a good stop
-// bit, the next start bit follows the stop bit directly: MAS §6 holds
-// WAIT_STOP there, so that frame is lost; the RTL accepts it (SRX-BUG-001,
-// waived and counted in the regression, unwaived in make known-bug).
+// bit, the next start bit follows the stop bit directly: the frame is
+// received (D7); under the §6 diagram's reading it would be lost (FD-7).
 class srx_invalid_b2b_seq extends srx_base_seq;
   `uvm_object_utils(srx_invalid_b2b_seq)
   function new(string name = "srx_invalid_b2b_seq");
@@ -360,9 +359,9 @@ class srx_line_break_seq extends srx_base_seq;
   endtask
 endclass
 
-// SRX-BUG-001 reproduction: a frame with failing parity (good stop bit)
-// followed immediately by a good frame. MAS §6: STOP -> WAIT_STOP on bad
-// parity; WAIT_STOP holds while the next start bit is on the line.
+// D7/FD-7: a frame with failing parity (good stop bit) followed immediately
+// by a good frame, which is received (D7); the §6 diagram's edge to
+// WAIT_STOP would hold WAIT_STOP while its start bit is on the line (FD-7).
 class srx_parity_b2b_seq extends srx_base_seq;
   `uvm_object_utils(srx_parity_b2b_seq)
   function new(string name = "srx_parity_b2b_seq");
