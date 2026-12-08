@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in axi_apb_bridge/tb)
-# generated: 2026-12-07 03:43 UTC
-# simulator: 
-# source:    git cb7baed plus uncommitted changes in axi_apb_bridge/tb
+# generated: 2026-12-07 22:31 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git 9d27f28, axi_apb_bridge/tb unmodified
 
 ## [d32] brg_smoke_test seed=1
 [BRG_COV] FCOV cg_txn samples=20 pct=35.6
@@ -23,7 +23,7 @@
 UVM_WARNING :   16
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=33 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=6 waived003=4
+BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=33 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=18 w_stall=18 ar_stall=52 waived001=0 waived002=6 waived003=4
 
 ## [d32] brg_smoke_test seed=7
 [BRG_COV] FCOV cg_txn samples=20 pct=35.6
@@ -44,7 +44,7 @@ BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_on
 UVM_WARNING :   10
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=68 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=17 apb_abort=0 ar_with_write=26 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=3 waived003=4
+BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=68 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=17 apb_abort=0 ar_with_write=26 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=27 w_stall=27 ar_stall=68 waived001=0 waived002=3 waived003=4
 
 ## [d32] brg_smoke_test seed=42
 [BRG_COV] FCOV cg_txn samples=20 pct=34.7
@@ -65,7 +65,7 @@ BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only
 UVM_WARNING :   12
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=61 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=21 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=4 waived003=4
+BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=61 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=21 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=32 w_stall=32 ar_stall=50 waived001=0 waived002=4 waived003=4
 
 ## [d32] brg_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=49 pct=27.7
@@ -86,7 +86,7 @@ BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_on
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d32] brg_csr_test seed=7
 [BRG_COV] FCOV cg_txn samples=49 pct=27.7
@@ -107,7 +107,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d32] brg_csr_test seed=42
 [BRG_COV] FCOV cg_txn samples=49 pct=27.7
@@ -128,7 +128,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d32] brg_apb_rw_test seed=1
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -149,7 +149,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   76
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=140 r_hs=160 b_backpressure=228 r_backpressure=298 aw_only=121 w_only=87 rd_busy=1173 ar_hs=160 write_waiting=140 read_waiting=160 apb_setup=300 apb_access=300 apb_wait=433 apb_complete=300 apb_final=295 apb_abort=0 ar_with_write=426 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=36 waived003=4
+BRG_SVA_COVER b_hs=140 r_hs=160 b_backpressure=228 r_backpressure=298 aw_only=121 w_only=87 rd_busy=1173 ar_hs=160 write_waiting=140 read_waiting=160 apb_setup=300 apb_access=300 apb_wait=433 apb_complete=300 apb_final=295 apb_abort=0 ar_with_write=426 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=629 w_stall=675 ar_stall=891 waived001=0 waived002=36 waived003=4
 
 ## [d32] brg_apb_rw_test seed=7
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -170,7 +170,7 @@ BRG_SVA_COVER b_hs=140 r_hs=160 b_backpressure=228 r_backpressure=298 aw_only=12
 UVM_WARNING :   80
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=148 r_hs=152 b_backpressure=225 r_backpressure=270 aw_only=93 w_only=150 rd_busy=1117 ar_hs=152 write_waiting=148 read_waiting=152 apb_setup=300 apb_access=300 apb_wait=471 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=421 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=38 waived003=4
+BRG_SVA_COVER b_hs=148 r_hs=152 b_backpressure=225 r_backpressure=270 aw_only=93 w_only=150 rd_busy=1117 ar_hs=152 write_waiting=148 read_waiting=152 apb_setup=300 apb_access=300 apb_wait=471 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=421 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=723 w_stall=668 ar_stall=903 waived001=0 waived002=38 waived003=4
 
 ## [d32] brg_apb_rw_test seed=42
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -191,7 +191,7 @@ BRG_SVA_COVER b_hs=148 r_hs=152 b_backpressure=225 r_backpressure=270 aw_only=93
 UVM_WARNING :   80
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=142 r_hs=158 b_backpressure=274 r_backpressure=275 aw_only=76 w_only=169 rd_busy=1150 ar_hs=158 write_waiting=142 read_waiting=158 apb_setup=300 apb_access=300 apb_wait=458 apb_complete=300 apb_final=294 apb_abort=0 ar_with_write=472 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=38 waived003=4
+BRG_SVA_COVER b_hs=142 r_hs=158 b_backpressure=274 r_backpressure=275 aw_only=76 w_only=169 rd_busy=1150 ar_hs=158 write_waiting=142 read_waiting=158 apb_setup=300 apb_access=300 apb_wait=458 apb_complete=300 apb_final=294 apb_abort=0 ar_with_write=472 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=726 w_stall=643 ar_stall=900 waived001=0 waived002=38 waived003=4
 
 ## [d32] brg_partial_write_test seed=1
 [BRG_COV] FCOV cg_txn samples=232 pct=45.5
@@ -212,7 +212,7 @@ BRG_SVA_COVER b_hs=142 r_hs=158 b_backpressure=274 r_backpressure=275 aw_only=76
 UVM_WARNING :   86
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=156 r_hs=76 b_backpressure=298 r_backpressure=132 aw_only=86 w_only=85 rd_busy=511 ar_hs=76 write_waiting=156 read_waiting=76 apb_setup=323 apb_access=323 apb_wait=326 apb_complete=323 apb_final=214 apb_abort=0 ar_with_write=459 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=41 waived003=4
+BRG_SVA_COVER b_hs=156 r_hs=76 b_backpressure=298 r_backpressure=132 aw_only=86 w_only=85 rd_busy=511 ar_hs=76 write_waiting=156 read_waiting=76 apb_setup=323 apb_access=323 apb_wait=326 apb_complete=323 apb_final=214 apb_abort=0 ar_with_write=459 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=804 w_stall=805 ar_stall=548 waived001=0 waived002=41 waived003=4
 
 ## [d32] brg_partial_write_test seed=7
 [BRG_COV] FCOV cg_txn samples=232 pct=45.5
@@ -233,7 +233,7 @@ BRG_SVA_COVER b_hs=156 r_hs=76 b_backpressure=298 r_backpressure=132 aw_only=86 
 UVM_WARNING :   74
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=149 r_hs=83 b_backpressure=258 r_backpressure=132 aw_only=91 w_only=46 rd_busy=544 ar_hs=83 write_waiting=149 read_waiting=83 apb_setup=314 apb_access=314 apb_wait=320 apb_complete=314 apb_final=216 apb_abort=0 ar_with_write=398 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=35 waived003=4
+BRG_SVA_COVER b_hs=149 r_hs=83 b_backpressure=258 r_backpressure=132 aw_only=91 w_only=46 rd_busy=544 ar_hs=83 write_waiting=149 read_waiting=83 apb_setup=314 apb_access=314 apb_wait=320 apb_complete=314 apb_final=216 apb_abort=0 ar_with_write=398 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=764 w_stall=816 ar_stall=526 waived001=0 waived002=35 waived003=4
 
 ## [d32] brg_partial_write_test seed=42
 [BRG_COV] FCOV cg_txn samples=232 pct=45.5
@@ -254,7 +254,7 @@ BRG_SVA_COVER b_hs=149 r_hs=83 b_backpressure=258 r_backpressure=132 aw_only=91 
 UVM_WARNING :   70
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=154 r_hs=78 b_backpressure=259 r_backpressure=111 aw_only=46 w_only=65 rd_busy=509 ar_hs=78 write_waiting=154 read_waiting=78 apb_setup=320 apb_access=320 apb_wait=338 apb_complete=320 apb_final=215 apb_abort=0 ar_with_write=363 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=154 r_hs=78 b_backpressure=259 r_backpressure=111 aw_only=46 w_only=65 rd_busy=509 ar_hs=78 write_waiting=154 read_waiting=78 apb_setup=320 apb_access=320 apb_wait=338 apb_complete=320 apb_final=215 apb_abort=0 ar_with_write=363 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=848 w_stall=827 ar_stall=485 waived001=0 waived002=33 waived003=4
 
 ## [d32] brg_error_test seed=1
 [BRG_COV] FCOV cg_txn samples=240 pct=71.3
@@ -275,7 +275,7 @@ BRG_SVA_COVER b_hs=154 r_hs=78 b_backpressure=259 r_backpressure=111 aw_only=46 
 UVM_WARNING :   64
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=175 r_backpressure=210 aw_only=37 w_only=92 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=178 apb_setup=208 apb_access=208 apb_wait=208 apb_complete=208 apb_final=184 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=30 waived003=4
+BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=175 r_backpressure=210 aw_only=37 w_only=92 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=178 apb_setup=208 apb_access=208 apb_wait=208 apb_complete=208 apb_final=184 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=446 w_stall=398 ar_stall=742 waived001=0 waived002=30 waived003=4
 
 ## [d32] brg_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=240 pct=73.3
@@ -296,7 +296,7 @@ BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=175 r_backpressure=210 aw_only=37
 UVM_WARNING :   70
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=104 r_hs=136 b_backpressure=175 r_backpressure=202 aw_only=91 w_only=57 rd_busy=801 ar_hs=136 write_waiting=106 read_waiting=175 apb_setup=212 apb_access=212 apb_wait=231 apb_complete=212 apb_final=183 apb_abort=0 ar_with_write=364 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=104 r_hs=136 b_backpressure=175 r_backpressure=202 aw_only=91 w_only=57 rd_busy=801 ar_hs=136 write_waiting=106 read_waiting=175 apb_setup=212 apb_access=212 apb_wait=231 apb_complete=212 apb_final=183 apb_abort=0 ar_with_write=364 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=407 w_stall=413 ar_stall=717 waived001=0 waived002=33 waived003=4
 
 ## [d32] brg_error_test seed=42
 [BRG_COV] FCOV cg_txn samples=240 pct=75.2
@@ -317,7 +317,7 @@ BRG_SVA_COVER b_hs=104 r_hs=136 b_backpressure=175 r_backpressure=202 aw_only=91
 UVM_WARNING :   62
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=107 r_hs=133 b_backpressure=169 r_backpressure=197 aw_only=30 w_only=96 rd_busy=784 ar_hs=133 write_waiting=109 read_waiting=171 apb_setup=206 apb_access=206 apb_wait=221 apb_complete=206 apb_final=183 apb_abort=0 ar_with_write=317 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=29 waived003=4
+BRG_SVA_COVER b_hs=107 r_hs=133 b_backpressure=169 r_backpressure=197 aw_only=30 w_only=96 rd_busy=784 ar_hs=133 write_waiting=109 read_waiting=171 apb_setup=206 apb_access=206 apb_wait=221 apb_complete=206 apb_final=183 apb_abort=0 ar_with_write=317 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=423 w_stall=383 ar_stall=700 waived001=0 waived002=29 waived003=4
 
 ## [d32] brg_apb_error_test seed=1
 [BRG_COV] FCOV cg_txn samples=200 pct=61.4
@@ -338,7 +338,7 @@ BRG_SVA_COVER b_hs=107 r_hs=133 b_backpressure=169 r_backpressure=197 aw_only=30
 UVM_WARNING :   50
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=106 r_hs=94 b_backpressure=188 r_backpressure=174 aw_only=82 w_only=72 rd_busy=677 ar_hs=94 write_waiting=106 read_waiting=94 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=187 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=23 waived003=4
+BRG_SVA_COVER b_hs=106 r_hs=94 b_backpressure=188 r_backpressure=174 aw_only=82 w_only=72 rd_busy=677 ar_hs=94 write_waiting=106 read_waiting=94 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=187 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=546 w_stall=550 ar_stall=582 waived001=0 waived002=23 waived003=4
 
 ## [d32] brg_apb_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=200 pct=63.4
@@ -359,7 +359,7 @@ BRG_SVA_COVER b_hs=106 r_hs=94 b_backpressure=188 r_backpressure=174 aw_only=82 
 UVM_WARNING :   54
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=105 r_hs=95 b_backpressure=179 r_backpressure=171 aw_only=81 w_only=85 rd_busy=703 ar_hs=95 write_waiting=105 read_waiting=95 apb_setup=226 apb_access=226 apb_wait=351 apb_complete=226 apb_final=188 apb_abort=0 ar_with_write=304 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=25 waived003=4
+BRG_SVA_COVER b_hs=105 r_hs=95 b_backpressure=179 r_backpressure=171 aw_only=81 w_only=85 rd_busy=703 ar_hs=95 write_waiting=105 read_waiting=95 apb_setup=226 apb_access=226 apb_wait=351 apb_complete=226 apb_final=188 apb_abort=0 ar_with_write=304 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=568 w_stall=558 ar_stall=582 waived001=0 waived002=25 waived003=4
 
 ## [d32] brg_apb_error_test seed=42
 [BRG_COV] FCOV cg_txn samples=200 pct=62.4
@@ -380,7 +380,7 @@ BRG_SVA_COVER b_hs=105 r_hs=95 b_backpressure=179 r_backpressure=171 aw_only=81 
 UVM_WARNING :   48
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=103 r_hs=97 b_backpressure=208 r_backpressure=158 aw_only=49 w_only=79 rd_busy=687 ar_hs=97 write_waiting=103 read_waiting=97 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=186 apb_abort=0 ar_with_write=319 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=22 waived003=4
+BRG_SVA_COVER b_hs=103 r_hs=97 b_backpressure=208 r_backpressure=158 aw_only=49 w_only=79 rd_busy=687 ar_hs=97 write_waiting=103 read_waiting=97 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=186 apb_abort=0 ar_with_write=319 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=557 w_stall=541 ar_stall=574 waived001=0 waived002=22 waived003=4
 
 ## [d32] brg_timeout_test seed=1
 [BRG_COV] FCOV cg_txn samples=90 pct=56.4
@@ -401,7 +401,7 @@ BRG_SVA_COVER b_hs=103 r_hs=97 b_backpressure=208 r_backpressure=158 aw_only=49 
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d32] brg_timeout_test seed=7
 [BRG_COV] FCOV cg_txn samples=90 pct=56.4
@@ -422,7 +422,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d32] brg_timeout_test seed=42
 [BRG_COV] FCOV cg_txn samples=90 pct=56.4
@@ -443,7 +443,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :   28
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d32] brg_timeout_max_test seed=1
 [BRG_COV] FCOV cg_txn samples=10 pct=29.7
@@ -464,7 +464,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d32] brg_timeout_max_test seed=7
 [BRG_COV] FCOV cg_txn samples=10 pct=29.7
@@ -485,7 +485,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d32] brg_timeout_max_test seed=42
 [BRG_COV] FCOV cg_txn samples=10 pct=29.7
@@ -506,7 +506,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d32] brg_order_test seed=1
 [BRG_COV] FCOV cg_txn samples=38 pct=41.6
@@ -527,7 +527,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=67 r_backpressure=8 aw_only=8 w_only=0 rd_busy=16 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=62 apb_access=62 apb_wait=67 apb_complete=62 apb_final=36 apb_abort=0 ar_with_write=16 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=67 r_backpressure=8 aw_only=8 w_only=0 rd_busy=16 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=62 apb_access=62 apb_wait=67 apb_complete=62 apb_final=36 apb_abort=0 ar_with_write=16 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=218 w_stall=210 ar_stall=16 waived001=0 waived002=2 waived003=4
 
 ## [d32] brg_order_test seed=7
 [BRG_COV] FCOV cg_txn samples=38 pct=42.6
@@ -548,7 +548,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=67 r_backpressure=8 aw_only=8 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=58 r_backpressure=8 aw_only=5 w_only=1 rd_busy=18 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=62 apb_access=62 apb_wait=63 apb_complete=62 apb_final=36 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=58 r_backpressure=8 aw_only=5 w_only=1 rd_busy=18 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=62 apb_access=62 apb_wait=63 apb_complete=62 apb_final=36 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=185 w_stall=189 ar_stall=19 waived001=0 waived002=2 waived003=4
 
 ## [d32] brg_order_test seed=42
 [BRG_COV] FCOV cg_txn samples=38 pct=42.6
@@ -569,7 +569,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=58 r_backpressure=8 aw_only=5 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=61 r_backpressure=8 aw_only=4 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=56 apb_access=56 apb_wait=58 apb_complete=56 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=61 r_backpressure=8 aw_only=4 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=56 apb_access=56 apb_wait=58 apb_complete=56 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=170 w_stall=170 ar_stall=18 waived001=0 waived002=2 waived003=4
 
 ## [d32] brg_reset_test seed=1
 [BRG_COV] FCOV cg_txn samples=241 pct=70.3
@@ -590,7 +590,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=61 r_backpressure=8 aw_only=4 w_only
 UVM_WARNING :   77
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=127 r_hs=114 b_backpressure=259 r_backpressure=247 aw_only=65 w_only=84 rd_busy=1108 ar_hs=114 write_waiting=143 read_waiting=118 apb_setup=217 apb_access=217 apb_wait=882 apb_complete=213 apb_final=190 apb_abort=2 ar_with_write=497 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 waived001=0 waived002=25 waived003=22
+BRG_SVA_COVER b_hs=127 r_hs=114 b_backpressure=259 r_backpressure=247 aw_only=65 w_only=84 rd_busy=1108 ar_hs=114 write_waiting=143 read_waiting=118 apb_setup=217 apb_access=217 apb_wait=882 apb_complete=213 apb_final=190 apb_abort=2 ar_with_write=497 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=800 w_stall=772 ar_stall=937 waived001=0 waived002=25 waived003=22
 
 ## [d32] brg_reset_test seed=7
 [BRG_COV] FCOV cg_txn samples=241 pct=64.4
@@ -611,7 +611,7 @@ BRG_SVA_COVER b_hs=127 r_hs=114 b_backpressure=259 r_backpressure=247 aw_only=65
 UVM_WARNING :   65
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=122 r_hs=119 b_backpressure=236 r_backpressure=214 aw_only=149 w_only=56 rd_busy=1005 ar_hs=120 write_waiting=137 read_waiting=128 apb_setup=193 apb_access=193 apb_wait=740 apb_complete=191 apb_final=173 apb_abort=0 ar_with_write=419 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 waived001=0 waived002=21 waived003=18
+BRG_SVA_COVER b_hs=122 r_hs=119 b_backpressure=236 r_backpressure=214 aw_only=149 w_only=56 rd_busy=1005 ar_hs=120 write_waiting=137 read_waiting=128 apb_setup=193 apb_access=193 apb_wait=740 apb_complete=191 apb_final=173 apb_abort=0 ar_with_write=419 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=706 w_stall=779 ar_stall=804 waived001=0 waived002=21 waived003=18
 
 ## [d32] brg_reset_test seed=42
 [BRG_COV] FCOV cg_txn samples=241 pct=72.3
@@ -632,7 +632,7 @@ BRG_SVA_COVER b_hs=122 r_hs=119 b_backpressure=236 r_backpressure=214 aw_only=14
 UVM_WARNING :   64
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=131 r_hs=110 b_backpressure=267 r_backpressure=219 aw_only=25 w_only=150 rd_busy=884 ar_hs=114 write_waiting=145 read_waiting=117 apb_setup=188 apb_access=188 apb_wait=774 apb_complete=184 apb_final=161 apb_abort=2 ar_with_write=365 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 waived001=0 waived002=18 waived003=22
+BRG_SVA_COVER b_hs=131 r_hs=110 b_backpressure=267 r_backpressure=219 aw_only=25 w_only=150 rd_busy=884 ar_hs=114 write_waiting=145 read_waiting=117 apb_setup=188 apb_access=188 apb_wait=774 apb_complete=184 apb_final=161 apb_abort=2 ar_with_write=365 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=913 w_stall=845 ar_stall=689 waived001=0 waived002=18 waived003=22
 
 ## [d32] brg_reset_phase_test seed=1
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -653,7 +653,7 @@ BRG_SVA_COVER b_hs=131 r_hs=110 b_backpressure=267 r_backpressure=219 aw_only=25
 UVM_WARNING :   26
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=45 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=8 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=0 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=45 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=8 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=0 waived002=0 waived003=26
 
 ## [d32] brg_reset_phase_test seed=7
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -674,7 +674,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :   26
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=50 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=13 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=0 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=50 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=13 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=0 waived002=0 waived003=26
 
 ## [d32] brg_reset_phase_test seed=42
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -695,7 +695,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :   26
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=48 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=11 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=0 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=48 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=11 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=0 waived002=0 waived003=26
 
 ## [d32] brg_reset_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=16 pct=28.7
@@ -716,7 +716,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d32] brg_reset_csr_test seed=7
 [BRG_COV] FCOV cg_txn samples=16 pct=28.7
@@ -737,7 +737,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d32] brg_reset_csr_test seed=42
 [BRG_COV] FCOV cg_txn samples=16 pct=28.7
@@ -758,7 +758,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d32] brg_random_test seed=1
 [BRG_COV] FCOV cg_txn samples=774 pct=86.1
@@ -779,7 +779,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :  415
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=452 r_hs=322 b_backpressure=543 r_backpressure=384 aw_only=215 w_only=195 rd_busy=1694 ar_hs=322 write_waiting=438 read_waiting=338 apb_setup=535 apb_access=535 apb_wait=243 apb_complete=525 apb_final=458 apb_abort=10 ar_with_write=867 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=82 waived002=143 waived003=4
+BRG_SVA_COVER b_hs=452 r_hs=322 b_backpressure=543 r_backpressure=384 aw_only=215 w_only=195 rd_busy=1694 ar_hs=322 write_waiting=438 read_waiting=338 apb_setup=535 apb_access=535 apb_wait=243 apb_complete=525 apb_final=458 apb_abort=10 ar_with_write=867 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1495 w_stall=1506 ar_stall=1376 waived001=82 waived002=143 waived003=4
 
 ## [d32] brg_random_test seed=7
 [BRG_COV] FCOV cg_txn samples=758 pct=85.1
@@ -800,7 +800,7 @@ BRG_SVA_COVER b_hs=452 r_hs=322 b_backpressure=543 r_backpressure=384 aw_only=21
 UVM_WARNING :  441
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=319 r_hs=439 b_backpressure=493 r_backpressure=640 aw_only=172 w_only=208 rd_busy=2966 ar_hs=439 write_waiting=315 read_waiting=471 apb_setup=788 apb_access=788 apb_wait=974 apb_complete=776 apb_final=681 apb_abort=12 ar_with_write=1020 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=188 waived002=86 waived003=4
+BRG_SVA_COVER b_hs=319 r_hs=439 b_backpressure=493 r_backpressure=640 aw_only=172 w_only=208 rd_busy=2966 ar_hs=439 write_waiting=315 read_waiting=471 apb_setup=788 apb_access=788 apb_wait=974 apb_complete=776 apb_final=681 apb_abort=12 ar_with_write=1020 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1396 w_stall=1364 ar_stall=2267 waived001=188 waived002=86 waived003=4
 
 ## [d32] brg_random_test seed=42
 [BRG_COV] FCOV cg_txn samples=772 pct=88.1
@@ -821,7 +821,7 @@ BRG_SVA_COVER b_hs=319 r_hs=439 b_backpressure=493 r_backpressure=640 aw_only=17
 UVM_WARNING :  388
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=319 r_hs=453 b_backpressure=518 r_backpressure=840 aw_only=170 w_only=187 rd_busy=3132 ar_hs=453 write_waiting=308 read_waiting=483 apb_setup=528 apb_access=528 apb_wait=1119 apb_complete=524 apb_final=469 apb_abort=4 ar_with_write=1107 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=93 waived002=122 waived003=4
+BRG_SVA_COVER b_hs=319 r_hs=453 b_backpressure=518 r_backpressure=840 aw_only=170 w_only=187 rd_busy=3132 ar_hs=453 write_waiting=308 read_waiting=483 apb_setup=528 apb_access=528 apb_wait=1119 apb_complete=524 apb_final=469 apb_abort=4 ar_with_write=1107 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1408 w_stall=1375 ar_stall=2601 waived001=93 waived002=122 waived003=4
 
 ## [d64] brg_smoke_test seed=1
 [BRG_COV] FCOV cg_txn samples=20 pct=35.6
@@ -842,7 +842,7 @@ BRG_SVA_COVER b_hs=319 r_hs=453 b_backpressure=518 r_backpressure=840 aw_only=17
 UVM_WARNING :   16
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=25 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=6 waived003=4
+BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=25 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=20 w_stall=20 ar_stall=50 waived001=0 waived002=6 waived003=4
 
 ## [d64] brg_smoke_test seed=7
 [BRG_COV] FCOV cg_txn samples=20 pct=35.6
@@ -863,7 +863,7 @@ BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_on
 UVM_WARNING :   12
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=32 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=4 waived003=4
+BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=32 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=28 w_stall=28 ar_stall=60 waived001=0 waived002=4 waived003=4
 
 ## [d64] brg_smoke_test seed=42
 [BRG_COV] FCOV cg_txn samples=20 pct=35.6
@@ -884,7 +884,7 @@ BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_on
 UVM_WARNING :   16
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=66 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=30 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=6 waived003=4
+BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=66 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=30 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=16 w_stall=16 ar_stall=54 waived001=0 waived002=6 waived003=4
 
 ## [d64] brg_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=49 pct=25.7
@@ -905,7 +905,7 @@ BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only
 UVM_WARNING :   46
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d64] brg_csr_test seed=7
 [BRG_COV] FCOV cg_txn samples=49 pct=25.7
@@ -926,7 +926,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   46
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d64] brg_csr_test seed=42
 [BRG_COV] FCOV cg_txn samples=49 pct=25.7
@@ -947,7 +947,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   46
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=9 waived003=4
+BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_only=0 rd_busy=112 ar_hs=28 write_waiting=42 read_waiting=47 apb_setup=0 apb_access=0 apb_wait=0 apb_complete=0 apb_final=0 apb_abort=0 ar_with_write=27 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=44 w_stall=44 ar_stall=103 waived001=0 waived002=9 waived003=4
 
 ## [d64] brg_apb_rw_test seed=1
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -968,7 +968,7 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 UVM_WARNING :   74
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=158 r_hs=142 b_backpressure=272 r_backpressure=250 aw_only=87 w_only=111 rd_busy=1020 ar_hs=142 write_waiting=158 read_waiting=142 apb_setup=300 apb_access=300 apb_wait=425 apb_complete=300 apb_final=293 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=35 waived003=4
+BRG_SVA_COVER b_hs=158 r_hs=142 b_backpressure=272 r_backpressure=250 aw_only=87 w_only=111 rd_busy=1020 ar_hs=142 write_waiting=158 read_waiting=142 apb_setup=300 apb_access=300 apb_wait=425 apb_complete=300 apb_final=293 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=710 w_stall=713 ar_stall=845 waived001=0 waived002=35 waived003=4
 
 ## [d64] brg_apb_rw_test seed=7
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -989,7 +989,7 @@ BRG_SVA_COVER b_hs=158 r_hs=142 b_backpressure=272 r_backpressure=250 aw_only=87
 UVM_WARNING :   78
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=154 r_hs=146 b_backpressure=274 r_backpressure=265 aw_only=105 w_only=93 rd_busy=1066 ar_hs=146 write_waiting=154 read_waiting=146 apb_setup=300 apb_access=300 apb_wait=447 apb_complete=300 apb_final=291 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=37 waived003=4
+BRG_SVA_COVER b_hs=154 r_hs=146 b_backpressure=274 r_backpressure=265 aw_only=105 w_only=93 rd_busy=1066 ar_hs=146 write_waiting=154 read_waiting=146 apb_setup=300 apb_access=300 apb_wait=447 apb_complete=300 apb_final=291 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=693 w_stall=713 ar_stall=856 waived001=0 waived002=37 waived003=4
 
 ## [d64] brg_apb_rw_test seed=42
 [BRG_COV] FCOV cg_txn samples=300 pct=35.6
@@ -1010,7 +1010,7 @@ BRG_SVA_COVER b_hs=154 r_hs=146 b_backpressure=274 r_backpressure=265 aw_only=10
 UVM_WARNING :   72
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=149 r_hs=151 b_backpressure=250 r_backpressure=271 aw_only=103 w_only=132 rd_busy=1122 ar_hs=151 write_waiting=149 read_waiting=151 apb_setup=300 apb_access=300 apb_wait=461 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=389 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=34 waived003=4
+BRG_SVA_COVER b_hs=149 r_hs=151 b_backpressure=250 r_backpressure=271 aw_only=103 w_only=132 rd_busy=1122 ar_hs=151 write_waiting=149 read_waiting=151 apb_setup=300 apb_access=300 apb_wait=461 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=389 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=717 w_stall=702 ar_stall=863 waived001=0 waived002=34 waived003=4
 
 ## [d64] brg_partial_write_test seed=1
 [BRG_COV] FCOV cg_txn samples=712 pct=45.5
@@ -1031,7 +1031,7 @@ BRG_SVA_COVER b_hs=149 r_hs=151 b_backpressure=250 r_backpressure=271 aw_only=10
 UVM_WARNING :  550
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=408 r_hs=304 b_backpressure=514 r_backpressure=339 aw_only=44 w_only=52 rd_busy=1863 ar_hs=304 write_waiting=408 read_waiting=304 apb_setup=1042 apb_access=1042 apb_wait=1022 apb_complete=1042 apb_final=454 apb_abort=0 ar_with_write=2322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=273 waived003=4
+BRG_SVA_COVER b_hs=408 r_hs=304 b_backpressure=514 r_backpressure=339 aw_only=44 w_only=52 rd_busy=1863 ar_hs=304 write_waiting=408 read_waiting=304 apb_setup=1042 apb_access=1042 apb_wait=1022 apb_complete=1042 apb_final=454 apb_abort=0 ar_with_write=2322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=830 w_stall=836 ar_stall=2385 waived001=0 waived002=273 waived003=4
 
 ## [d64] brg_partial_write_test seed=7
 [BRG_COV] FCOV cg_txn samples=712 pct=45.5
@@ -1052,7 +1052,7 @@ BRG_SVA_COVER b_hs=408 r_hs=304 b_backpressure=514 r_backpressure=339 aw_only=44
 UVM_WARNING :  558
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=385 r_hs=327 b_backpressure=459 r_backpressure=388 aw_only=34 w_only=84 rd_busy=2025 ar_hs=327 write_waiting=385 read_waiting=327 apb_setup=1035 apb_access=1035 apb_wait=1015 apb_complete=1035 apb_final=454 apb_abort=0 ar_with_write=2346 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=277 waived003=4
+BRG_SVA_COVER b_hs=385 r_hs=327 b_backpressure=459 r_backpressure=388 aw_only=34 w_only=84 rd_busy=2025 ar_hs=327 write_waiting=385 read_waiting=327 apb_setup=1035 apb_access=1035 apb_wait=1015 apb_complete=1035 apb_final=454 apb_abort=0 ar_with_write=2346 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=714 w_stall=700 ar_stall=2500 waived001=0 waived002=277 waived003=4
 
 ## [d64] brg_partial_write_test seed=42
 [BRG_COV] FCOV cg_txn samples=712 pct=45.5
@@ -1073,7 +1073,7 @@ BRG_SVA_COVER b_hs=385 r_hs=327 b_backpressure=459 r_backpressure=388 aw_only=34
 UVM_WARNING :  550
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=399 r_hs=313 b_backpressure=516 r_backpressure=365 aw_only=34 w_only=45 rd_busy=1949 ar_hs=313 write_waiting=399 read_waiting=313 apb_setup=1042 apb_access=1042 apb_wait=1054 apb_complete=1042 apb_final=452 apb_abort=0 ar_with_write=2266 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=273 waived003=4
+BRG_SVA_COVER b_hs=399 r_hs=313 b_backpressure=516 r_backpressure=365 aw_only=34 w_only=45 rd_busy=1949 ar_hs=313 write_waiting=399 read_waiting=313 apb_setup=1042 apb_access=1042 apb_wait=1054 apb_complete=1042 apb_final=452 apb_abort=0 ar_with_write=2266 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=875 w_stall=874 ar_stall=2381 waived001=0 waived002=273 waived003=4
 
 ## [d64] brg_error_test seed=1
 [BRG_COV] FCOV cg_txn samples=240 pct=76.2
@@ -1094,7 +1094,7 @@ BRG_SVA_COVER b_hs=399 r_hs=313 b_backpressure=516 r_backpressure=365 aw_only=34
 UVM_WARNING :  146
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=109 r_hs=131 b_backpressure=186 r_backpressure=198 aw_only=85 w_only=56 rd_busy=759 ar_hs=131 write_waiting=111 read_waiting=172 apb_setup=203 apb_access=203 apb_wait=201 apb_complete=203 apb_final=173 apb_abort=0 ar_with_write=329 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=12 waived002=40 waived003=4
+BRG_SVA_COVER b_hs=109 r_hs=131 b_backpressure=186 r_backpressure=198 aw_only=85 w_only=56 rd_busy=759 ar_hs=131 write_waiting=111 read_waiting=172 apb_setup=203 apb_access=203 apb_wait=201 apb_complete=203 apb_final=173 apb_abort=0 ar_with_write=329 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=402 w_stall=417 ar_stall=665 waived001=12 waived002=40 waived003=4
 
 ## [d64] brg_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=240 pct=77.2
@@ -1115,7 +1115,7 @@ BRG_SVA_COVER b_hs=109 r_hs=131 b_backpressure=186 r_backpressure=198 aw_only=85
 UVM_WARNING :  131
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=112 r_hs=128 b_backpressure=186 r_backpressure=166 aw_only=79 w_only=57 rd_busy=718 ar_hs=128 write_waiting=114 read_waiting=168 apb_setup=200 apb_access=200 apb_wait=204 apb_complete=200 apb_final=175 apb_abort=0 ar_with_write=318 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=12 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=112 r_hs=128 b_backpressure=186 r_backpressure=166 aw_only=79 w_only=57 rd_busy=718 ar_hs=128 write_waiting=114 read_waiting=168 apb_setup=200 apb_access=200 apb_wait=204 apb_complete=200 apb_final=175 apb_abort=0 ar_with_write=318 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=413 w_stall=457 ar_stall=636 waived001=12 waived002=33 waived003=4
 
 ## [d64] brg_error_test seed=42
 [BRG_COV] FCOV cg_txn samples=240 pct=75.2
@@ -1136,7 +1136,7 @@ BRG_SVA_COVER b_hs=112 r_hs=128 b_backpressure=186 r_backpressure=166 aw_only=79
 UVM_WARNING :  126
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=167 r_backpressure=197 aw_only=53 w_only=62 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=176 apb_setup=205 apb_access=205 apb_wait=215 apb_complete=205 apb_final=178 apb_abort=0 ar_with_write=334 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=11 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=167 r_backpressure=197 aw_only=53 w_only=62 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=176 apb_setup=205 apb_access=205 apb_wait=215 apb_complete=205 apb_final=178 apb_abort=0 ar_with_write=334 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=397 w_stall=390 ar_stall=715 waived001=11 waived002=33 waived003=4
 
 ## [d64] brg_apb_error_test seed=1
 [BRG_COV] FCOV cg_txn samples=200 pct=63.4
@@ -1157,7 +1157,7 @@ BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=167 r_backpressure=197 aw_only=53
 UVM_WARNING :   54
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=183 r_backpressure=174 aw_only=46 w_only=88 rd_busy=709 ar_hs=100 write_waiting=100 read_waiting=100 apb_setup=216 apb_access=216 apb_wait=299 apb_complete=216 apb_final=184 apb_abort=0 ar_with_write=322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=25 waived003=4
+BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=183 r_backpressure=174 aw_only=46 w_only=88 rd_busy=709 ar_hs=100 write_waiting=100 read_waiting=100 apb_setup=216 apb_access=216 apb_wait=299 apb_complete=216 apb_final=184 apb_abort=0 ar_with_write=322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=499 w_stall=459 ar_stall=607 waived001=0 waived002=25 waived003=4
 
 ## [d64] brg_apb_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=200 pct=63.4
@@ -1178,7 +1178,7 @@ BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=183 r_backpressure=174 aw_only=46
 UVM_WARNING :   56
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=97 r_hs=103 b_backpressure=157 r_backpressure=182 aw_only=106 w_only=47 rd_busy=751 ar_hs=103 write_waiting=97 read_waiting=103 apb_setup=233 apb_access=233 apb_wait=340 apb_complete=233 apb_final=185 apb_abort=0 ar_with_write=281 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=26 waived003=4
+BRG_SVA_COVER b_hs=97 r_hs=103 b_backpressure=157 r_backpressure=182 aw_only=106 w_only=47 rd_busy=751 ar_hs=103 write_waiting=97 read_waiting=103 apb_setup=233 apb_access=233 apb_wait=340 apb_complete=233 apb_final=185 apb_abort=0 ar_with_write=281 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=484 w_stall=532 ar_stall=607 waived001=0 waived002=26 waived003=4
 
 ## [d64] brg_apb_error_test seed=42
 [BRG_COV] FCOV cg_txn samples=200 pct=60.4
@@ -1199,7 +1199,7 @@ BRG_SVA_COVER b_hs=97 r_hs=103 b_backpressure=157 r_backpressure=182 aw_only=106
 UVM_WARNING :   44
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=94 r_hs=106 b_backpressure=156 r_backpressure=185 aw_only=47 w_only=52 rd_busy=762 ar_hs=106 write_waiting=94 read_waiting=106 apb_setup=222 apb_access=222 apb_wait=336 apb_complete=222 apb_final=182 apb_abort=0 ar_with_write=313 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=20 waived003=4
+BRG_SVA_COVER b_hs=94 r_hs=106 b_backpressure=156 r_backpressure=185 aw_only=47 w_only=52 rd_busy=762 ar_hs=106 write_waiting=94 read_waiting=106 apb_setup=222 apb_access=222 apb_wait=336 apb_complete=222 apb_final=182 apb_abort=0 ar_with_write=313 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=508 w_stall=500 ar_stall=639 waived001=0 waived002=20 waived003=4
 
 ## [d64] brg_timeout_test seed=1
 [BRG_COV] FCOV cg_txn samples=90 pct=58.4
@@ -1220,7 +1220,7 @@ BRG_SVA_COVER b_hs=94 r_hs=106 b_backpressure=156 r_backpressure=185 aw_only=47 
 UVM_WARNING :   58
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d64] brg_timeout_test seed=7
 [BRG_COV] FCOV cg_txn samples=90 pct=58.4
@@ -1241,7 +1241,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :   58
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d64] brg_timeout_test seed=42
 [BRG_COV] FCOV cg_txn samples=90 pct=58.4
@@ -1262,7 +1262,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :   58
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=12 waived003=4
+BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_only=0 rd_busy=10898 ar_hs=48 write_waiting=54 read_waiting=68 apb_setup=57 apb_access=57 apb_wait=11941 apb_complete=25 apb_final=15 apb_abort=32 ar_with_write=277 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1145 w_stall=1145 ar_stall=11065 waived001=0 waived002=12 waived003=4
 
 ## [d64] brg_timeout_max_test seed=1
 [BRG_COV] FCOV cg_txn samples=10 pct=31.7
@@ -1283,7 +1283,7 @@ BRG_SVA_COVER b_hs=42 r_hs=48 b_backpressure=42 r_backpressure=48 aw_only=0 w_on
 UVM_WARNING :    9
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d64] brg_timeout_max_test seed=7
 [BRG_COV] FCOV cg_txn samples=10 pct=31.7
@@ -1304,7 +1304,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    9
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d64] brg_timeout_max_test seed=42
 [BRG_COV] FCOV cg_txn samples=10 pct=31.7
@@ -1325,7 +1325,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    9
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=1 waived003=4
+BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0 rd_busy=163864 ar_hs=6 write_waiting=8 read_waiting=8 apb_setup=3 apb_access=3 apb_wait=163838 apb_complete=2 apb_final=2 apb_abort=1 ar_with_write=4 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=7 w_stall=7 ar_stall=163864 waived001=0 waived002=1 waived003=4
 
 ## [d64] brg_order_test seed=1
 [BRG_COV] FCOV cg_txn samples=38 pct=41.6
@@ -1346,7 +1346,7 @@ BRG_SVA_COVER b_hs=4 r_hs=6 b_backpressure=4 r_backpressure=6 aw_only=0 w_only=0
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=62 r_backpressure=8 aw_only=4 w_only=1 rd_busy=16 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=61 apb_access=61 apb_wait=65 apb_complete=61 apb_final=36 apb_abort=0 ar_with_write=16 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=62 r_backpressure=8 aw_only=4 w_only=1 rd_busy=16 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=61 apb_access=61 apb_wait=65 apb_complete=61 apb_final=36 apb_abort=0 ar_with_write=16 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=175 w_stall=222 ar_stall=16 waived001=0 waived002=2 waived003=4
 
 ## [d64] brg_order_test seed=7
 [BRG_COV] FCOV cg_txn samples=38 pct=40.6
@@ -1367,7 +1367,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=62 r_backpressure=8 aw_only=4 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=81 r_backpressure=8 aw_only=6 w_only=3 rd_busy=18 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=55 apb_access=55 apb_wait=54 apb_complete=55 apb_final=36 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=81 r_backpressure=8 aw_only=6 w_only=3 rd_busy=18 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=55 apb_access=55 apb_wait=54 apb_complete=55 apb_final=36 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=172 w_stall=211 ar_stall=19 waived001=0 waived002=2 waived003=4
 
 ## [d64] brg_order_test seed=42
 [BRG_COV] FCOV cg_txn samples=38 pct=42.6
@@ -1388,7 +1388,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=81 r_backpressure=8 aw_only=6 w_only
 UVM_WARNING :    8
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=36 r_backpressure=8 aw_only=5 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=66 apb_access=66 apb_wait=70 apb_complete=66 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=0 waived002=2 waived003=4
+BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=36 r_backpressure=8 aw_only=5 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=66 apb_access=66 apb_wait=70 apb_complete=66 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=201 w_stall=176 ar_stall=18 waived001=0 waived002=2 waived003=4
 
 ## [d64] brg_reset_test seed=1
 [BRG_COV] FCOV cg_txn samples=241 pct=74.3
@@ -1409,7 +1409,7 @@ BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=36 r_backpressure=8 aw_only=5 w_only
 UVM_WARNING :   83
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=116 r_hs=125 b_backpressure=232 r_backpressure=269 aw_only=136 w_only=112 rd_busy=1229 ar_hs=125 write_waiting=132 read_waiting=135 apb_setup=212 apb_access=210 apb_wait=820 apb_complete=207 apb_final=182 apb_abort=3 ar_with_write=473 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 waived001=0 waived002=26 waived003=22
+BRG_SVA_COVER b_hs=116 r_hs=125 b_backpressure=232 r_backpressure=269 aw_only=136 w_only=112 rd_busy=1229 ar_hs=125 write_waiting=132 read_waiting=135 apb_setup=212 apb_access=210 apb_wait=820 apb_complete=207 apb_final=182 apb_abort=3 ar_with_write=473 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=733 w_stall=740 ar_stall=902 waived001=0 waived002=26 waived003=22
 
 ## [d64] brg_reset_test seed=7
 [BRG_COV] FCOV cg_txn samples=241 pct=74.3
@@ -1430,7 +1430,7 @@ BRG_SVA_COVER b_hs=116 r_hs=125 b_backpressure=232 r_backpressure=269 aw_only=13
 UVM_WARNING :   67
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=129 r_hs=112 b_backpressure=244 r_backpressure=210 aw_only=61 w_only=54 rd_busy=941 ar_hs=115 write_waiting=143 read_waiting=122 apb_setup=206 apb_access=206 apb_wait=779 apb_complete=204 apb_final=174 apb_abort=2 ar_with_write=470 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 waived001=0 waived002=19 waived003=20
+BRG_SVA_COVER b_hs=129 r_hs=112 b_backpressure=244 r_backpressure=210 aw_only=61 w_only=54 rd_busy=941 ar_hs=115 write_waiting=143 read_waiting=122 apb_setup=206 apb_access=206 apb_wait=779 apb_complete=204 apb_final=174 apb_abort=2 ar_with_write=470 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=768 w_stall=783 ar_stall=849 waived001=0 waived002=19 waived003=20
 
 ## [d64] brg_reset_test seed=42
 [BRG_COV] FCOV cg_txn samples=241 pct=73.3
@@ -1451,7 +1451,7 @@ BRG_SVA_COVER b_hs=129 r_hs=112 b_backpressure=244 r_backpressure=210 aw_only=61
 UVM_WARNING :   89
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=114 r_hs=127 b_backpressure=238 r_backpressure=231 aw_only=95 w_only=89 rd_busy=1043 ar_hs=128 write_waiting=130 read_waiting=143 apb_setup=181 apb_access=181 apb_wait=736 apb_complete=178 apb_final=151 apb_abort=3 ar_with_write=459 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 waived001=0 waived002=28 waived003=22
+BRG_SVA_COVER b_hs=114 r_hs=127 b_backpressure=238 r_backpressure=231 aw_only=95 w_only=89 rd_busy=1043 ar_hs=128 write_waiting=130 read_waiting=143 apb_setup=181 apb_access=181 apb_wait=736 apb_complete=178 apb_final=151 apb_abort=3 ar_with_write=459 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=632 w_stall=613 ar_stall=870 waived001=0 waived002=28 waived003=22
 
 ## [d64] brg_reset_phase_test seed=1
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -1472,7 +1472,7 @@ BRG_SVA_COVER b_hs=114 r_hs=127 b_backpressure=238 r_backpressure=231 aw_only=95
 UVM_WARNING :   55
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=45 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=8 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=21 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=45 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=8 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=21 waived002=0 waived003=26
 
 ## [d64] brg_reset_phase_test seed=7
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -1493,7 +1493,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :   60
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=50 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=13 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=26 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=50 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=13 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=26 waived002=0 waived003=26
 
 ## [d64] brg_reset_phase_test seed=42
 [BRG_COV] FCOV cg_txn samples=8 pct=17.8
@@ -1514,7 +1514,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :   58
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=48 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=11 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 waived001=24 waived002=0 waived003=26
+BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0 rd_busy=48 ar_hs=9 write_waiting=4 read_waiting=8 apb_setup=12 apb_access=11 apb_wait=11 apb_complete=10 apb_final=10 apb_abort=0 ar_with_write=0 reset_cycles=20 reset_first=8 reset_held=12 async_resets=8 aw_stall=0 w_stall=0 ar_stall=0 waived001=24 waived002=0 waived003=26
 
 ## [d64] brg_reset_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=16 pct=30.7
@@ -1535,7 +1535,7 @@ BRG_SVA_COVER b_hs=0 r_hs=8 b_backpressure=1 r_backpressure=8 aw_only=0 w_only=0
 UVM_WARNING :   18
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d64] brg_reset_csr_test seed=7
 [BRG_COV] FCOV cg_txn samples=16 pct=30.7
@@ -1556,7 +1556,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :   18
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=58 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=2 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d64] brg_reset_csr_test seed=42
 [BRG_COV] FCOV cg_txn samples=16 pct=30.7
@@ -1577,7 +1577,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :   18
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 waived001=0 waived002=0 waived003=7
+BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d64] brg_random_test seed=1
 [BRG_COV] FCOV cg_txn samples=777 pct=82.2
@@ -1598,7 +1598,7 @@ BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only
 UVM_WARNING :  436
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=447 r_hs=330 b_backpressure=595 r_backpressure=409 aw_only=195 w_only=215 rd_busy=1775 ar_hs=330 write_waiting=430 read_waiting=356 apb_setup=520 apb_access=520 apb_wait=236 apb_complete=509 apb_final=455 apb_abort=11 ar_with_write=889 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=71 waived002=148 waived003=4
+BRG_SVA_COVER b_hs=447 r_hs=330 b_backpressure=595 r_backpressure=409 aw_only=195 w_only=215 rd_busy=1775 ar_hs=330 write_waiting=430 read_waiting=356 apb_setup=520 apb_access=520 apb_wait=236 apb_complete=509 apb_final=455 apb_abort=11 ar_with_write=889 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1472 w_stall=1404 ar_stall=1434 waived001=71 waived002=148 waived003=4
 
 ## [d64] brg_random_test seed=7
 [BRG_COV] FCOV cg_txn samples=754 pct=85.1
@@ -1619,7 +1619,7 @@ BRG_SVA_COVER b_hs=447 r_hs=330 b_backpressure=595 r_backpressure=409 aw_only=19
 UVM_WARNING :  503
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=323 r_hs=431 b_backpressure=508 r_backpressure=720 aw_only=174 w_only=160 rd_busy=3026 ar_hs=431 write_waiting=322 read_waiting=463 apb_setup=790 apb_access=790 apb_wait=1000 apb_complete=780 apb_final=675 apb_abort=10 ar_with_write=1036 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=219 waived002=81 waived003=4
+BRG_SVA_COVER b_hs=323 r_hs=431 b_backpressure=508 r_backpressure=720 aw_only=174 w_only=160 rd_busy=3026 ar_hs=431 write_waiting=322 read_waiting=463 apb_setup=790 apb_access=790 apb_wait=1000 apb_complete=780 apb_final=675 apb_abort=10 ar_with_write=1036 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1356 w_stall=1396 ar_stall=2358 waived001=219 waived002=81 waived003=4
 
 ## [d64] brg_random_test seed=42
 [BRG_COV] FCOV cg_txn samples=761 pct=89.1
@@ -1640,5 +1640,5 @@ BRG_SVA_COVER b_hs=323 r_hs=431 b_backpressure=508 r_backpressure=720 aw_only=17
 UVM_WARNING :  419
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=343 r_hs=418 b_backpressure=582 r_backpressure=736 aw_only=201 w_only=253 rd_busy=2812 ar_hs=418 write_waiting=335 read_waiting=446 apb_setup=521 apb_access=521 apb_wait=1038 apb_complete=517 apb_final=451 apb_abort=4 ar_with_write=1034 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 waived001=78 waived002=133 waived003=4
+BRG_SVA_COVER b_hs=343 r_hs=418 b_backpressure=582 r_backpressure=736 aw_only=201 w_only=253 rd_busy=2812 ar_hs=418 write_waiting=335 read_waiting=446 apb_setup=521 apb_access=521 apb_wait=1038 apb_complete=517 apb_final=451 apb_abort=4 ar_with_write=1034 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1433 w_stall=1392 ar_stall=2322 waived001=78 waived002=133 waived003=4
 

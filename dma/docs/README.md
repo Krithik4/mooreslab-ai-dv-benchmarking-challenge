@@ -48,36 +48,36 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (16 tests × d32/d64 × seeds 1, 7, 42, waivers on) | **96 runs, 0 failed** |
-| Functional coverage | `make cov-summary` | **100% of the bins of all 9 covergroups in both configurations** (`cg_xfer` 104/104, `cg_burst` 38/38, `cg_axi_time` 19/19, `cg_reg` 59/59, `cg_reg_val` 14/14, `cg_arb` 22/22, `cg_start_req` 8/8, `cg_reset` 5/5, `cg_irq` 3/3); 9 illegal bins defined, 0 hit; 0 key clashes |
+| Regression | `make regress` (17 tests × d32/d64 × seeds 1, 7, 42, waivers on) | **102 runs, 0 failed** |
+| Functional coverage | `make cov-summary` | **100% of the bins of all 9 covergroups in both configurations** (`cg_xfer` 104/104, `cg_burst` 38/38, `cg_axi_time` 19/19, `cg_reg` 59/59, `cg_reg_val` 14/14, `cg_arb` 22/22, `cg_start_req` 8/8, `cg_reset` 5/5, `cg_irq` 4/4); 9 illegal bins defined, 0 hit; 0 key clashes |
 | Assertion covers | `make cov-summary` | **14/15 hit** in both configurations (`dma_sva` 12/13, `dma_fifo_sva` 2/2). The one never hit, `c_w_before_aw` (a W beat before its AW), is unreachable on this RTL: that is DMA-BUG-007 |
 | Known defects | `make known-bug` | all 7 reproductions fail with the expected signature (below) |
 | Checker efficacy | `make checkers` | **16/16 mutants detected by the intended checker** |
 
-Checked over the 96 regression runs:
-- **Transfers:** 2,038 transfers checked end to end (1,883 DONE, 155 ERROR), out of 2,220 started; the other 182 were dropped by a reset. One of them is a 1 MB transfer per run of `dma_max_len_test`.
-- **Data:** the write stream of every completed transfer is compared byte by byte with the source. Destination placement: 829 bytes compared, 6,536,098 excluded under the DMA-BUG-001 waiver (only the bytes of misaddressed bursts are excluded, but that defect misaddresses almost every burst after the first, so multi-burst destinations are almost entirely excluded; testplan D9).
-- **Register reads:** 26,497 APB reads compared with the register model.
+Checked over the 102 regression runs (CI run 47933067428, commit 9d27f28):
+- **Transfers:** 2,916 transfers checked end to end (2,617 DONE, 299 ERROR), out of 3,098 started; the other 182 were dropped by a reset. One of them is a 1 MB transfer per run of `dma_max_len_test`.
+- **Data:** the write stream of every completed transfer is compared byte by byte with the source. Destination placement: 865 bytes compared, 6,560,098 excluded under the DMA-BUG-001 waiver (only the bytes of misaddressed bursts are excluded, but that defect misaddresses almost every burst after the first, so multi-burst destinations are almost entirely excluded; testplan D9).
+- **Register reads:** 27,469 APB reads compared with the register model.
 - **Data FIFO** (`DMA_FIFO_COVER`, bound white-box checks): 0 overflow/underflow; full for 902 cycles (all in `dma_fifo_fill_test`), peak occupancy 64 of 64.
-- **Model re-anchors** (D13, logged as `DMA_SB_REANCHOR`): 84.
+- **Model re-anchors** (D13, logged as `DMA_SB_REANCHOR`): 230.
 - **Arbitration:** 362 grants with two or more contenders.
 - **Completion paths:**
 
   | How the completion was seen | Count |
   | --- | --- |
-  | `ch_irq` | 1,624 |
-  | `dma_irq` | 158 |
-  | next descriptor | 153 |
-  | STATUS poll | 61 |
-  | IRQ_STATUS poll | 42 |
+  | `ch_irq` | 2,380 |
+  | `dma_irq` | 288 |
+  | next descriptor | 139 |
+  | STATUS poll | 77 |
+  | IRQ_STATUS poll | 32 |
 
 - **Waived symptoms:**
 
   | Defect | Count |
   | --- | --- |
-  | DMA-BUG-001 | 81,828 (about 74,000 from the six 1 MB transfers) |
+  | DMA-BUG-001 | 83,044 (about 74,000 from the six 1 MB transfers) |
   | DMA-BUG-002 | 174 |
-  | DMA-BUG-003 | 6 |
+  | DMA-BUG-003 | 150 (144 from the 24-round coincidence phase of `dma_irq_test`: each zero-length start there adds one extra DONE) |
   | DMA-BUG-006 | 152 |
   | DMA-BUG-007 | 50, all in `dma_fifo_fill_test` (7/10/8 per seed in each configuration): that test holds AWREADY at 1% to fill the FIFO, so AWVALID waits 16 cycles with WVALID low, which is the defect's signature. The memory still raises AWREADY independently of WVALID, so the transfers complete |
 

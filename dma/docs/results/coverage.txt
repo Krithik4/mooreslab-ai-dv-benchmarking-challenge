@@ -1,14 +1,14 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in dma/tb)
-# generated: 2026-12-07 03:35 UTC
-# simulator: 
-# source:    git cb7baed plus uncommitted changes in dma/tb
+# generated: 2026-12-07 22:32 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git 9d27f28, dma/tb unmodified
 
-== d32: 48 runs merged into build/d32/merged_cov.dat
+== d32: 51 runs merged into build/d32/merged_cov.dat
    cg_arb         22/22   bins hit  100.0%
    cg_axi_time    19/19   bins hit  100.0%
    cg_burst       38/38   bins hit  100.0%
-   cg_irq          3/3    bins hit  100.0%
+   cg_irq          4/4    bins hit  100.0%
    cg_reg         59/59   bins hit  100.0%
    cg_reg_val     14/14   bins hit  100.0%
    cg_reset        5/5    bins hit  100.0%
@@ -18,11 +18,11 @@
    illegal bins: 9 defined, 0 hit
    cover tb_top.u_sva.c_w_before_aw: NEVER HIT
    cover properties: 14/15 hit
-== d64: 48 runs merged into build/d64/merged_cov.dat
+== d64: 51 runs merged into build/d64/merged_cov.dat
    cg_arb         22/22   bins hit  100.0%
    cg_axi_time    19/19   bins hit  100.0%
    cg_burst       38/38   bins hit  100.0%
-   cg_irq          3/3    bins hit  100.0%
+   cg_irq          4/4    bins hit  100.0%
    cg_reg         59/59   bins hit  100.0%
    cg_reg_val     14/14   bins hit  100.0%
    cg_reset        5/5    bins hit  100.0%

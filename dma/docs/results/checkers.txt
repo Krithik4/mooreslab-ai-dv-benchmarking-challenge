@@ -1,71 +1,70 @@
 # Checker efficacy: mutants of a copy of the RTL
-# command:   python3 -I scripts/mutate.py <names>   (run in dma/tb; the same as make checkers,
-#            run in 5 parts, in order M1..M16; each part's own CHECKERS total omitted)
-# generated: 2026-12-07 03:33 UTC
-# simulator: 
-# source:    git cb7baed plus uncommitted changes in dma/tb
+# command:   make --no-print-directory checkers   (run in dma/tb)
+# generated: 2026-12-07 23:39 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git 9d27f28, dma/tb unmodified
 
 DETECTED M1_read_data_corrupted: read data corrupted on its way into the FIFO (DMA-REQ-008)
          XFAIL dma_smoke_test             seed=1    rc=1, signature write stream byte found (expected)  log=build/mut/M1_read_data_corrupted/obj/dma_smoke_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 365000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0 write stream byte 0 = 48, expected 49
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 965000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 1 write stream byte 0 = cc, expected cd
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 365000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0 write stream byte 0 = 48, expected 49
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 965000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 1 write stream byte 0 = cc, expected cd
 DETECTED M2_read_error_dropped: read SLVERR/DECERR not reported as a channel error (DMA-REQ-009)
          XFAIL dma_error_test             seed=1    rc=1, signature = 00000002, expected 00000004 found (expected)  log=build/mut/M2_read_error_dropped/obj/dma_error_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1185000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000002, expected 00000004
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 5135000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 210 = 00000002, expected 00000004
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1185000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000002, expected 00000004
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 5135000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 210 = 00000002, expected 00000004
 DETECTED M3_4kb_rule_broken: read bursts may cross a 4 KB boundary (DMA-REQ-006)
          XFAIL dma_block_test             seed=1    rc=1, signature a_ar_shape found (expected)  log=build/mut/M3_4kb_rule_broken/obj/dma_block_test_s1.log
       UVM_ERROR @ 14385000: reporter [DMA_SVA] tb_top.u_sva.a_ar_shape: ARADDR=10000ff4 ARLEN=15 ARSIZE=2 ARBURST=1
 DETECTED M4_wlast_early: WLAST on the wrong beat (DMA-REQ-007)
          XFAIL dma_block_test             seed=1    rc=1, signature WLAST= found (expected)  log=build/mut/M4_wlast_early/obj/dma_block_test_s1.log
       UVM_ERROR @ 235000: reporter [DMA_SVA] tb_top.u_sva.a_wlast: WLAST=0 on beat 1 of a 1-beat burst
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 235000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: WLAST=0 on beat 1 of 1
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 235000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch 0: WLAST=0 on beat 1 of 1
 DETECTED M5_length_not_saturated: LENGTH_BYTES not saturated at 1 MB (DMA-REQ-010)
          XFAIL dma_reg_test               seed=1    rc=1, signature APB read found (expected)  log=build/mut/M5_length_not_saturated/obj/dma_reg_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1485000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 004 = 00100001, expected 00100000
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1735000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 104 = ffffffff, expected 00100000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1485000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 004 = 00100001, expected 00100000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1735000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 104 = ffffffff, expected 00100000
 DETECTED M6_status_not_cleared_on_read: CHANNEL_STATUS.DONE not read-to-clear (DMA-REQ-011)
          XFAIL dma_smoke_test             seed=1    rc=1, signature APB read found (expected)  log=build/mut/M6_status_not_cleared_on_read/obj/dma_smoke_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 415000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000002, expected 00000000
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1015000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000002, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 415000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000002, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1015000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000002, expected 00000000
 DETECTED M7_external_sync_ignored: external start input ignored (DMA-REQ-003)
          XFAIL dma_sync_test              seed=1    rc=1, signature never completed found (expected)  log=build/mut/M7_external_sync_ignored/obj/dma_sync_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(680) @ 16007855000: uvm_test_top.env.sb [DMA_SB_NOCHECK] 8 started transfers never completed
+      UVM_ERROR src/dma_scoreboard.svh(690) @ 16007855000: uvm_test_top.env.sb [DMA_SB_NOCHECK] 8 started transfers never completed
 DETECTED M8_arbiter_fixed_priority: priority never rotates: fixed priority instead of round robin (DMA-REQ-004)
          XFAIL dma_arb_test               seed=1    rc=1, signature service order: found (expected)  log=build/mut/M8_arbiter_fixed_priority/obj/dma_arb_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 0 began before ch 4 (round-robin order 4 5 6 7 0 1 2 3)
-      UVM_WARNING src/dma_scoreboard.svh(146) @ 1615000: uvm_test_top.env.sb [DMA_WAIVED_BUG_006] service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 1 2 3 (rotate-by-one pointer order instead)
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1205000: uvm_test_top.env.sb [DMA_SB_MISMATCH] service order: ch 0 began before ch 4 (round-robin order 4 5 6 7 0 1 2 3)
+      UVM_WARNING src/dma_scoreboard.svh(150) @ 1615000: uvm_test_top.env.sb [DMA_WAIVED_BUG_006] service order: ch 1 began before ch 4; round robin after ch 3 serves in the order 4 5 6 7 1 2 3 (rotate-by-one pointer order instead)
 DETECTED M9_ch_irq_ignores_enable: ch_irq pulses with IRQ_ENABLE=0 (DMA-REQ-012)
          XFAIL dma_irq_test               seed=1    rc=1, signature pulsed while IRQ_ENABLE=0 found (expected)  log=build/mut/M9_ch_irq_ignores_enable/obj/dma_irq_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 635000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch_irq[0] pulsed while IRQ_ENABLE=0
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 885000: uvm_test_top.env.sb [DMA_SB_MISMATCH] ch_irq[0] pulsed while IRQ_ENABLE=0
 DETECTED M10_dma_irq_unmasked: global interrupt ignores IRQ_ENABLE_MASK (DMA-REQ-015)
          XFAIL dma_irq_test               seed=1    rc=1, signature dma_irq pulsed with no masked-in channel found (expected)  log=build/mut/M10_dma_irq_unmasked/obj/dma_irq_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 635000: uvm_test_top.env.sb [DMA_SB_MISMATCH] dma_irq pulsed with no masked-in channel completing (ch_irq=00000000 IRQ_ENABLE_MASK=00000000)
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 1365000: uvm_test_top.env.sb [DMA_SB_MISMATCH] dma_irq pulsed with no masked-in channel completing (ch_irq=00000000 IRQ_ENABLE_MASK=00000000)
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 885000: uvm_test_top.env.sb [DMA_SB_MISMATCH] dma_irq pulsed with no masked-in channel completing (ch_irq=00000000 IRQ_ENABLE_MASK=00000000)
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 1485000: uvm_test_top.env.sb [DMA_SB_MISMATCH] dma_irq pulsed with no masked-in channel completing (ch_irq=00000000 IRQ_ENABLE_MASK=00000000)
 DETECTED M11_error_code_zero: channel ERROR reported with a zero ERR_CODE (DMA-REQ-009)
          XFAIL dma_error_test             seed=1    rc=1, signature ERROR set with ERR_CODE 0 found (expected)  log=build/mut/M11_error_code_zero/obj/dma_error_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 905000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 010: ERROR set with ERR_CODE 0
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 3085000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 110: ERROR set with ERR_CODE 0
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 905000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 010: ERROR set with ERR_CODE 0
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 3085000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 110: ERROR set with ERR_CODE 0
 DETECTED M12_start_while_disabled: START accepted with ENABLE=0 (DMA-REQ-016)
          XFAIL dma_reg_test               seed=1    rc=1, signature = 00000001, expected 00000000 found (expected)  log=build/mut/M12_start_while_disabled/obj/dma_reg_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 5125000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 014 = 00000001, expected 00000000
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 5875000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 114 = 00000001, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 5125000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 014 = 00000001, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 5875000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 114 = 00000001, expected 00000000
 DETECTED M13_busy_never_set: STATUS.BUSY not set while the transfer executes (DMA-REQ-011)
          XFAIL dma_irq_test               seed=1    rc=1, signature BUSY=0, expected 1 found (expected)  log=build/mut/M13_busy_never_set/obj/dma_irq_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 3995000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 610 BUSY=0, expected 1 (transfer executing)
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 4075000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 610 BUSY=0, expected 1 (transfer executing)
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 255000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 010 BUSY=0, expected 1 (transfer executing)
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 335000: uvm_test_top.env.sb [DMA_SB_MISMATCH] STATUS 010 BUSY=0, expected 1 (transfer executing)
 DETECTED M14_bready_withheld: write responses never accepted (DMA-REQ-007)
          XFAIL dma_smoke_test             seed=1    rc=1, signature a_bready_live found (expected)  log=build/mut/M14_bready_withheld/obj/dma_smoke_test_s1.log
       UVM_ERROR @ 345000: reporter [DMA_SVA] tb_top.u_sva.a_bready_live: BVALID waited 9 cycles for BREADY
       UVM_ERROR @ 355000: reporter [DMA_SVA] tb_top.u_sva.a_bready_live: BVALID waited 10 cycles for BREADY
 DETECTED M15_error_clears_done: an error completion clears a DONE not yet read (DMA-REQ-011, D6)
          XFAIL dma_error_test             seed=1    rc=1, signature expected 00000006 found (expected)  log=build/mut/M15_error_clears_done/obj/dma_error_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 29265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000114, expected 00000006
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 30115000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 610 = 00000114, expected 00000006
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 29265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000114, expected 00000006
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 30115000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 610 = 00000114, expected 00000006
 DETECTED M16_err_code_reset_nonzero: ERR_CODE nonzero out of reset, before any error (DMA-REQ-011, D5)
          XFAIL dma_reg_test               seed=1    rc=1, signature = 00000050, expected 00000000 found (expected)  log=build/mut/M16_err_code_reset_nonzero/obj/dma_reg_test_s1.log
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 145000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000050, expected 00000000
-      UVM_ERROR src/dma_scoreboard.svh(141) @ 265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000050, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 145000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000050, expected 00000000
+      UVM_ERROR src/dma_scoreboard.svh(145) @ 265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000050, expected 00000000
 CHECKERS: 16/16 mutants detected by the intended checker
 
 # exit status: 0

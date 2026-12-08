@@ -1,9 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
-# command:   python3 -I scripts/mutate.py <names>   (run in axi_apb_bridge/tb; the same as make checkers,
-#            run in 5 parts of 3-4 mutants each, in order M1..M17; each part's own CHECKERS total omitted)
-# generated: 2026-12-07 04:18 UTC
-# simulator: 
-# source:    git cb7baed plus uncommitted changes in axi_apb_bridge/tb
+# command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
+# generated: 2026-12-07 23:49 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git 9d27f28, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
