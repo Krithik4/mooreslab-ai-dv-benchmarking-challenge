@@ -90,15 +90,15 @@ Functional coverage merged over the 22 runs of each configuration (`make cov-sum
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 16/16 |
-| n4 | 71/71 | 41/41 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| n64 | 71/71 | 101/101 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| n128 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| pw2 | 71/71 | 45/45 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| pw6 | 71/71 | 53/53 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
-| n128pw6 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| default | 71/71 | 69/69 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 17/17 |
+| n4 | 71/71 | 41/41 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| n64 | 71/71 | 101/101 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| n128 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| pw2 | 71/71 | 45/45 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| pw6 | 71/71 | 53/53 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| n128pw6 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -318,3 +318,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - New per-index cover `c_prio_held[i]`: the antecedent of `a_prio_frame[i]` (a nonzero weight held across an edge without an update or reset).
   - ARB-REQ-013 coverage: `wrr_sva` counts reset pulses that rise and fall between two clock edges from the pin's own events (a `WRR_RST_GLITCH` line when each one happens, since a failing run skips the end-of-run `WRR_SVA_COVER` line where `rst_glitch=` also appears; `make known-bug` prints the count); the edge-sampled monitor cannot see them.
   - CI run 48012809169 (commit 6344dd4) regenerated `results/`: 201 runs as expected (198 pass, 3 tracked XFAIL: FD-2, FD-3, FD-4), 16/16 cover properties on all 9 builds, coverage unchanged, 11/11 mutants by the intended checker and 11/11 by the scoreboard alone, `cfg-check` 3/3 rejected (`badid` new), seed sweep 30/30, `xinit` 15/15 plus the mutant.
+  - CI runs 48146437570 (commit c1872f7) and 48165925046 (commit 7675bde) regenerated `results/`: 201 runs as expected (198 pass, 3 tracked XFAIL), 17/17 cover properties on all 9 builds (`c_prio_held` added), coverage otherwise unchanged, 11/11 mutants by the intended checker and 11/11 by the scoreboard alone, `xinit` 15/15 plus the mutant. The first run printed no glitch count (the failing known-bug run ends through `$fatal` before the final blocks); after the `WRR_RST_GLITCH` change `make known-bug` shows `rst_glitch=1` on both builds.

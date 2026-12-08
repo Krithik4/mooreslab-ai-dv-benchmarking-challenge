@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in arbiter/tb)
-# generated: 2026-12-08 08:14 UTC
+# generated: 2026-12-08 22:09 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6344dd4, arbiter/tb unmodified
+# source:    git 7675bde, arbiter/tb unmodified
 
 ## [default] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -19,7 +19,7 @@
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -36,7 +36,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=125 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=129 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=125 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=129 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -53,7 +53,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=125 prio_writ
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -70,7 +70,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=519 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=523 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=519 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=523 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -87,7 +87,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=519 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=113 stall=4 stall_req_stable=3 consume=9679 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=544 grant=9683 no_grant=305 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=113 stall=4 stall_req_stable=3 consume=9679 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=544 grant=9683 no_grant=305 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -104,7 +104,7 @@ WRR_SVA_COVER refill_with_req=113 stall=4 stall_req_stable=3 consume=9679 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=9671 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=659 grant=9675 no_grant=313 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=9671 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=659 grant=9675 no_grant=313 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -121,7 +121,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=9671 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=115 stall=4 stall_req_stable=3 consume=9677 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=620 grant=9681 no_grant=307 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=115 stall=4 stall_req_stable=3 consume=9677 prio_write=192 upt_with_ack=0 upt_in_refill=192 ack_without_grant=0 pointer_wrap=620 grant=9681 no_grant=307 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -138,7 +138,7 @@ WRR_SVA_COVER refill_with_req=115 stall=4 stall_req_stable=3 consume=9677 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=30 stall=2006 stall_req_stable=1375 consume=371 prio_write=124 upt_with_ack=20 upt_in_refill=8 ack_without_grant=4 pointer_wrap=17 grant=2377 no_grant=145 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=30 stall=2006 stall_req_stable=1375 consume=371 prio_write=124 upt_with_ack=20 upt_in_refill=8 ack_without_grant=4 pointer_wrap=17 grant=2377 no_grant=145 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -155,7 +155,7 @@ WRR_SVA_COVER refill_with_req=30 stall=2006 stall_req_stable=1375 consume=371 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=73 stall=1974 stall_req_stable=1298 consume=355 prio_write=125 upt_with_ack=21 upt_in_refill=19 ack_without_grant=1 pointer_wrap=17 grant=2329 no_grant=193 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=73 stall=1974 stall_req_stable=1298 consume=355 prio_write=125 upt_with_ack=21 upt_in_refill=19 ack_without_grant=1 pointer_wrap=17 grant=2329 no_grant=193 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -172,7 +172,7 @@ WRR_SVA_COVER refill_with_req=73 stall=1974 stall_req_stable=1298 consume=355 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=5 stall=2008 stall_req_stable=1378 consume=381 prio_write=115 upt_with_ack=22 upt_in_refill=6 ack_without_grant=5 pointer_wrap=18 grant=2389 no_grant=133 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=5 stall=2008 stall_req_stable=1378 consume=381 prio_write=115 upt_with_ack=22 upt_in_refill=6 ack_without_grant=5 pointer_wrap=18 grant=2389 no_grant=133 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -189,7 +189,7 @@ WRR_SVA_COVER refill_with_req=5 stall=2008 stall_req_stable=1378 consume=381 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=510 stall_req_stable=315 consume=1555 prio_write=2253 upt_with_ack=1197 upt_in_refill=678 ack_without_grant=9 pointer_wrap=92 grant=2065 no_grant=939 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=510 stall_req_stable=315 consume=1555 prio_write=2253 upt_with_ack=1197 upt_in_refill=678 ack_without_grant=9 pointer_wrap=92 grant=2065 no_grant=939 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -206,7 +206,7 @@ WRR_SVA_COVER refill_with_req=0 stall=510 stall_req_stable=315 consume=1555 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=539 stall_req_stable=352 consume=1628 prio_write=2239 upt_with_ack=1228 upt_in_refill=620 ack_without_grant=13 pointer_wrap=100 grant=2167 no_grant=837 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=539 stall_req_stable=352 consume=1628 prio_write=2239 upt_with_ack=1228 upt_in_refill=620 ack_without_grant=13 pointer_wrap=100 grant=2167 no_grant=837 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -223,7 +223,7 @@ WRR_SVA_COVER refill_with_req=0 stall=539 stall_req_stable=352 consume=1628 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=492 stall_req_stable=283 consume=1594 prio_write=2246 upt_with_ack=1195 upt_in_refill=673 ack_without_grant=13 pointer_wrap=96 grant=2086 no_grant=918 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=492 stall_req_stable=283 consume=1594 prio_write=2246 upt_with_ack=1195 upt_in_refill=673 ack_without_grant=13 pointer_wrap=96 grant=2086 no_grant=918 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -240,7 +240,7 @@ WRR_SVA_COVER refill_with_req=0 stall=492 stall_req_stable=283 consume=1594 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=9 stall=526 stall_req_stable=100 consume=961 prio_write=98 upt_with_ack=52 upt_in_refill=31 ack_without_grant=14 pointer_wrap=189 grant=1487 no_grant=517 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=9 stall=526 stall_req_stable=100 consume=961 prio_write=98 upt_with_ack=52 upt_in_refill=31 ack_without_grant=14 pointer_wrap=189 grant=1487 no_grant=517 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -257,7 +257,7 @@ WRR_SVA_COVER refill_with_req=9 stall=526 stall_req_stable=100 consume=961 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=4 stall=494 stall_req_stable=88 consume=964 prio_write=96 upt_with_ack=44 upt_in_refill=32 ack_without_grant=6 pointer_wrap=172 grant=1458 no_grant=546 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=4 stall=494 stall_req_stable=88 consume=964 prio_write=96 upt_with_ack=44 upt_in_refill=32 ack_without_grant=6 pointer_wrap=172 grant=1458 no_grant=546 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -274,7 +274,7 @@ WRR_SVA_COVER refill_with_req=4 stall=494 stall_req_stable=88 consume=964 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=491 stall_req_stable=109 consume=982 prio_write=102 upt_with_ack=54 upt_in_refill=23 ack_without_grant=5 pointer_wrap=204 grant=1473 no_grant=531 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=6 stall=491 stall_req_stable=109 consume=982 prio_write=102 upt_with_ack=54 upt_in_refill=23 ack_without_grant=5 pointer_wrap=204 grant=1473 no_grant=531 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [default] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -291,7 +291,7 @@ WRR_SVA_COVER refill_with_req=6 stall=491 stall_req_stable=109 consume=982 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=201 stall_req_stable=132 consume=773 prio_write=217 upt_with_ack=157 upt_in_refill=11 ack_without_grant=1 pointer_wrap=80 grant=974 no_grant=48 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=3 stall=201 stall_req_stable=132 consume=773 prio_write=217 upt_with_ack=157 upt_in_refill=11 ack_without_grant=1 pointer_wrap=80 grant=974 no_grant=48 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [default] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -308,7 +308,7 @@ WRR_SVA_COVER refill_with_req=3 stall=201 stall_req_stable=132 consume=773 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=4 stall=192 stall_req_stable=117 consume=764 prio_write=197 upt_with_ack=142 upt_in_refill=11 ack_without_grant=1 pointer_wrap=95 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=4 stall=192 stall_req_stable=117 consume=764 prio_write=197 upt_with_ack=142 upt_in_refill=11 ack_without_grant=1 pointer_wrap=95 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [default] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -325,7 +325,7 @@ WRR_SVA_COVER refill_with_req=4 stall=192 stall_req_stable=117 consume=764 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=200 stall_req_stable=125 consume=770 prio_write=203 upt_with_ack=151 upt_in_refill=12 ack_without_grant=2 pointer_wrap=92 grant=970 no_grant=52 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=6 stall=200 stall_req_stable=125 consume=770 prio_write=203 upt_with_ack=151 upt_in_refill=12 ack_without_grant=2 pointer_wrap=92 grant=970 no_grant=52 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [default] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -342,7 +342,7 @@ WRR_SVA_COVER refill_with_req=6 stall=200 stall_req_stable=125 consume=770 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=20 stall=1196 stall_req_stable=558 consume=2253 prio_write=693 upt_with_ack=394 upt_in_refill=78 ack_without_grant=20 pointer_wrap=181 grant=3449 no_grant=518 reset_with_req=35 reset_with_ack=18 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=20 stall=1196 stall_req_stable=558 consume=2253 prio_write=693 upt_with_ack=394 upt_in_refill=78 ack_without_grant=20 pointer_wrap=181 grant=3449 no_grant=518 reset_with_req=35 reset_with_ack=18 reset_with_upt=3 rst_glitch=0
 
 ## [default] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -359,7 +359,7 @@ WRR_SVA_COVER refill_with_req=20 stall=1196 stall_req_stable=558 consume=2253 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=41 stall=1131 stall_req_stable=686 consume=2396 prio_write=448 upt_with_ack=245 upt_in_refill=58 ack_without_grant=25 pointer_wrap=231 grant=3527 no_grant=456 reset_with_req=18 reset_with_ack=13 reset_with_upt=1
+WRR_SVA_COVER refill_with_req=41 stall=1131 stall_req_stable=686 consume=2396 prio_write=448 upt_with_ack=245 upt_in_refill=58 ack_without_grant=25 pointer_wrap=231 grant=3527 no_grant=456 reset_with_req=18 reset_with_ack=13 reset_with_upt=1 rst_glitch=0
 
 ## [default] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -376,7 +376,7 @@ WRR_SVA_COVER refill_with_req=41 stall=1131 stall_req_stable=686 consume=2396 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=31 stall=1348 stall_req_stable=594 consume=2267 prio_write=520 upt_with_ack=342 upt_in_refill=46 ack_without_grant=11 pointer_wrap=225 grant=3615 no_grant=361 reset_with_req=26 reset_with_ack=19 reset_with_upt=5
+WRR_SVA_COVER refill_with_req=31 stall=1348 stall_req_stable=594 consume=2267 prio_write=520 upt_with_ack=342 upt_in_refill=46 ack_without_grant=11 pointer_wrap=225 grant=3615 no_grant=361 reset_with_req=26 reset_with_ack=19 reset_with_upt=5 rst_glitch=0
 
 ## [n4] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -393,7 +393,7 @@ WRR_SVA_COVER refill_with_req=31 stall=1348 stall_req_stable=594 consume=2267 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -410,7 +410,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=13 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=17 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=13 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=17 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -427,7 +427,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=13 prio_write
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -444,7 +444,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=18 stall=4 stall_req_stable=3 consume=177 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=18 grant=181 no_grant=19 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=18 stall=4 stall_req_stable=3 consume=177 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=18 grant=181 no_grant=19 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -461,7 +461,7 @@ WRR_SVA_COVER refill_with_req=18 stall=4 stall_req_stable=3 consume=177 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=84 stall=4 stall_req_stable=3 consume=1140 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=298 grant=1144 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=84 stall=4 stall_req_stable=3 consume=1140 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=298 grant=1144 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -478,7 +478,7 @@ WRR_SVA_COVER refill_with_req=84 stall=4 stall_req_stable=3 consume=1140 prio_wr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=94 stall=4 stall_req_stable=3 consume=1130 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=206 grant=1134 no_grant=118 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=94 stall=4 stall_req_stable=3 consume=1130 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=206 grant=1134 no_grant=118 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -495,7 +495,7 @@ WRR_SVA_COVER refill_with_req=94 stall=4 stall_req_stable=3 consume=1130 prio_wr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=90 stall=4 stall_req_stable=3 consume=1134 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=231 grant=1138 no_grant=114 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=90 stall=4 stall_req_stable=3 consume=1134 prio_write=24 upt_with_ack=0 upt_in_refill=24 ack_without_grant=0 pointer_wrap=231 grant=1138 no_grant=114 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -512,7 +512,7 @@ WRR_SVA_COVER refill_with_req=90 stall=4 stall_req_stable=3 consume=1134 prio_wr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=48 stall=1916 stall_req_stable=1374 consume=360 prio_write=115 upt_with_ack=20 upt_in_refill=10 ack_without_grant=6 pointer_wrap=91 grant=2276 no_grant=246 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=48 stall=1916 stall_req_stable=1374 consume=360 prio_write=115 upt_with_ack=20 upt_in_refill=10 ack_without_grant=6 pointer_wrap=91 grant=2276 no_grant=246 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -529,7 +529,7 @@ WRR_SVA_COVER refill_with_req=48 stall=1916 stall_req_stable=1374 consume=360 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=33 stall=1926 stall_req_stable=1342 consume=364 prio_write=127 upt_with_ack=24 upt_in_refill=11 ack_without_grant=5 pointer_wrap=94 grant=2290 no_grant=232 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=33 stall=1926 stall_req_stable=1342 consume=364 prio_write=127 upt_with_ack=24 upt_in_refill=11 ack_without_grant=5 pointer_wrap=94 grant=2290 no_grant=232 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -546,7 +546,7 @@ WRR_SVA_COVER refill_with_req=33 stall=1926 stall_req_stable=1342 consume=364 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=73 stall=1920 stall_req_stable=1377 consume=351 prio_write=109 upt_with_ack=24 upt_in_refill=10 ack_without_grant=7 pointer_wrap=88 grant=2271 no_grant=251 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=73 stall=1920 stall_req_stable=1377 consume=351 prio_write=109 upt_with_ack=24 upt_in_refill=10 ack_without_grant=7 pointer_wrap=88 grant=2271 no_grant=251 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -563,7 +563,7 @@ WRR_SVA_COVER refill_with_req=73 stall=1920 stall_req_stable=1377 consume=351 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=74 stall=465 stall_req_stable=299 consume=1437 prio_write=2256 upt_with_ack=1072 upt_in_refill=830 ack_without_grant=17 pointer_wrap=438 grant=1902 no_grant=1102 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=74 stall=465 stall_req_stable=299 consume=1437 prio_write=2256 upt_with_ack=1072 upt_in_refill=830 ack_without_grant=17 pointer_wrap=438 grant=1902 no_grant=1102 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -580,7 +580,7 @@ WRR_SVA_COVER refill_with_req=74 stall=465 stall_req_stable=299 consume=1437 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=80 stall=445 stall_req_stable=275 consume=1444 prio_write=2235 upt_with_ack=1079 upt_in_refill=827 ack_without_grant=16 pointer_wrap=433 grant=1889 no_grant=1115 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=80 stall=445 stall_req_stable=275 consume=1444 prio_write=2235 upt_with_ack=1079 upt_in_refill=827 ack_without_grant=16 pointer_wrap=433 grant=1889 no_grant=1115 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -597,7 +597,7 @@ WRR_SVA_COVER refill_with_req=80 stall=445 stall_req_stable=275 consume=1444 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=59 stall=514 stall_req_stable=319 consume=1398 prio_write=2249 upt_with_ack=1043 upt_in_refill=811 ack_without_grant=16 pointer_wrap=432 grant=1912 no_grant=1092 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=59 stall=514 stall_req_stable=319 consume=1398 prio_write=2249 upt_with_ack=1043 upt_in_refill=811 ack_without_grant=16 pointer_wrap=432 grant=1912 no_grant=1092 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -614,7 +614,7 @@ WRR_SVA_COVER refill_with_req=59 stall=514 stall_req_stable=319 consume=1398 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=24 stall=369 stall_req_stable=296 consume=693 prio_write=90 upt_with_ack=23 upt_in_refill=50 ack_without_grant=13 pointer_wrap=219 grant=1062 no_grant=942 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=24 stall=369 stall_req_stable=296 consume=693 prio_write=90 upt_with_ack=23 upt_in_refill=50 ack_without_grant=13 pointer_wrap=219 grant=1062 no_grant=942 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -631,7 +631,7 @@ WRR_SVA_COVER refill_with_req=24 stall=369 stall_req_stable=296 consume=693 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=24 stall=388 stall_req_stable=305 consume=665 prio_write=90 upt_with_ack=27 upt_in_refill=42 ack_without_grant=10 pointer_wrap=204 grant=1053 no_grant=951 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=24 stall=388 stall_req_stable=305 consume=665 prio_write=90 upt_with_ack=27 upt_in_refill=42 ack_without_grant=10 pointer_wrap=204 grant=1053 no_grant=951 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -648,7 +648,7 @@ WRR_SVA_COVER refill_with_req=24 stall=388 stall_req_stable=305 consume=665 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=19 stall=354 stall_req_stable=277 consume=706 prio_write=101 upt_with_ack=37 upt_in_refill=46 ack_without_grant=23 pointer_wrap=244 grant=1060 no_grant=944 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=19 stall=354 stall_req_stable=277 consume=706 prio_write=101 upt_with_ack=37 upt_in_refill=46 ack_without_grant=23 pointer_wrap=244 grant=1060 no_grant=944 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n4] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -665,7 +665,7 @@ WRR_SVA_COVER refill_with_req=19 stall=354 stall_req_stable=277 consume=706 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=65 stall=167 stall_req_stable=88 consume=661 prio_write=206 upt_with_ack=131 upt_in_refill=44 ack_without_grant=4 pointer_wrap=204 grant=828 no_grant=194 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=65 stall=167 stall_req_stable=88 consume=661 prio_write=206 upt_with_ack=131 upt_in_refill=44 ack_without_grant=4 pointer_wrap=204 grant=828 no_grant=194 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n4] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -682,7 +682,7 @@ WRR_SVA_COVER refill_with_req=65 stall=167 stall_req_stable=88 consume=661 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=54 stall=167 stall_req_stable=107 consume=687 prio_write=213 upt_with_ack=125 upt_in_refill=38 ack_without_grant=3 pointer_wrap=194 grant=854 no_grant=168 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=54 stall=167 stall_req_stable=107 consume=687 prio_write=213 upt_with_ack=125 upt_in_refill=38 ack_without_grant=3 pointer_wrap=194 grant=854 no_grant=168 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n4] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -699,7 +699,7 @@ WRR_SVA_COVER refill_with_req=54 stall=167 stall_req_stable=107 consume=687 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=63 stall=183 stall_req_stable=114 consume=647 prio_write=208 upt_with_ack=134 upt_in_refill=30 ack_without_grant=1 pointer_wrap=195 grant=830 no_grant=192 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=63 stall=183 stall_req_stable=114 consume=647 prio_write=208 upt_with_ack=134 upt_in_refill=30 ack_without_grant=1 pointer_wrap=195 grant=830 no_grant=192 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n4] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -716,7 +716,7 @@ WRR_SVA_COVER refill_with_req=63 stall=183 stall_req_stable=114 consume=647 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=124 stall=964 stall_req_stable=502 consume=1906 prio_write=666 upt_with_ack=329 upt_in_refill=183 ack_without_grant=45 pointer_wrap=589 grant=2870 no_grant=1103 reset_with_req=23 reset_with_ack=11 reset_with_upt=6
+WRR_SVA_COVER refill_with_req=124 stall=964 stall_req_stable=502 consume=1906 prio_write=666 upt_with_ack=329 upt_in_refill=183 ack_without_grant=45 pointer_wrap=589 grant=2870 no_grant=1103 reset_with_req=23 reset_with_ack=11 reset_with_upt=6 rst_glitch=0
 
 ## [n4] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -733,7 +733,7 @@ WRR_SVA_COVER refill_with_req=124 stall=964 stall_req_stable=502 consume=1906 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=282 stall=926 stall_req_stable=610 consume=2010 prio_write=460 upt_with_ack=246 upt_in_refill=83 ack_without_grant=72 pointer_wrap=614 grant=2936 no_grant=1036 reset_with_req=26 reset_with_ack=18 reset_with_upt=1
+WRR_SVA_COVER refill_with_req=282 stall=926 stall_req_stable=610 consume=2010 prio_write=460 upt_with_ack=246 upt_in_refill=83 ack_without_grant=72 pointer_wrap=614 grant=2936 no_grant=1036 reset_with_req=26 reset_with_ack=18 reset_with_upt=1 rst_glitch=0
 
 ## [n4] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -750,7 +750,7 @@ WRR_SVA_COVER refill_with_req=282 stall=926 stall_req_stable=610 consume=2010 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=197 stall=1141 stall_req_stable=582 consume=1944 prio_write=511 upt_with_ack=305 upt_in_refill=89 ack_without_grant=56 pointer_wrap=597 grant=3085 no_grant=886 reset_with_req=26 reset_with_ack=14 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=197 stall=1141 stall_req_stable=582 consume=1944 prio_write=511 upt_with_ack=305 upt_in_refill=89 ack_without_grant=56 pointer_wrap=597 grant=3085 no_grant=886 reset_with_req=26 reset_with_ack=14 reset_with_upt=3 rst_glitch=0
 
 ## [n2] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -767,7 +767,7 @@ WRR_SVA_COVER refill_with_req=197 stall=1141 stall_req_stable=582 consume=1944 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -784,7 +784,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=3 stall_req_stable=2 consume=6 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=9 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=3 stall_req_stable=2 consume=6 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=9 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -801,7 +801,7 @@ WRR_SVA_COVER refill_with_req=3 stall=3 stall_req_stable=2 consume=6 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=14 stall=11 stall_req_stable=10 consume=137 prio_write=13 upt_with_ack=2 upt_in_refill=9 ack_without_grant=0 pointer_wrap=27 grant=148 no_grant=23 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=14 stall=11 stall_req_stable=10 consume=137 prio_write=13 upt_with_ack=2 upt_in_refill=9 ack_without_grant=0 pointer_wrap=27 grant=148 no_grant=23 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -818,7 +818,7 @@ WRR_SVA_COVER refill_with_req=14 stall=11 stall_req_stable=10 consume=137 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=22 stall=4 stall_req_stable=3 consume=149 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=22 grant=153 no_grant=23 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=22 stall=4 stall_req_stable=3 consume=149 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=22 grant=153 no_grant=23 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -835,7 +835,7 @@ WRR_SVA_COVER refill_with_req=22 stall=4 stall_req_stable=3 consume=149 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=77 stall=4 stall_req_stable=3 consume=535 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=154 grant=539 no_grant=89 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=77 stall=4 stall_req_stable=3 consume=535 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=154 grant=539 no_grant=89 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -852,7 +852,7 @@ WRR_SVA_COVER refill_with_req=77 stall=4 stall_req_stable=3 consume=535 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=96 stall=4 stall_req_stable=3 consume=516 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=149 grant=520 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=96 stall=4 stall_req_stable=3 consume=516 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=149 grant=520 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -869,7 +869,7 @@ WRR_SVA_COVER refill_with_req=96 stall=4 stall_req_stable=3 consume=516 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=98 stall=4 stall_req_stable=3 consume=514 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=128 grant=518 no_grant=110 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=98 stall=4 stall_req_stable=3 consume=514 prio_write=12 upt_with_ack=0 upt_in_refill=12 ack_without_grant=0 pointer_wrap=128 grant=518 no_grant=110 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -886,7 +886,7 @@ WRR_SVA_COVER refill_with_req=98 stall=4 stall_req_stable=3 consume=514 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=65 stall=1630 stall_req_stable=1284 consume=308 prio_write=133 upt_with_ack=13 upt_in_refill=29 ack_without_grant=21 pointer_wrap=69 grant=1938 no_grant=581 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=65 stall=1630 stall_req_stable=1284 consume=308 prio_write=133 upt_with_ack=13 upt_in_refill=29 ack_without_grant=21 pointer_wrap=69 grant=1938 no_grant=581 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -903,7 +903,7 @@ WRR_SVA_COVER refill_with_req=65 stall=1630 stall_req_stable=1284 consume=308 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=72 stall=1643 stall_req_stable=1267 consume=295 prio_write=117 upt_with_ack=22 upt_in_refill=27 ack_without_grant=19 pointer_wrap=67 grant=1938 no_grant=581 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=72 stall=1643 stall_req_stable=1267 consume=295 prio_write=117 upt_with_ack=22 upt_in_refill=27 ack_without_grant=19 pointer_wrap=67 grant=1938 no_grant=581 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -920,7 +920,7 @@ WRR_SVA_COVER refill_with_req=72 stall=1643 stall_req_stable=1267 consume=295 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=56 stall=1676 stall_req_stable=1272 consume=307 prio_write=99 upt_with_ack=16 upt_in_refill=17 ack_without_grant=19 pointer_wrap=76 grant=1983 no_grant=536 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=56 stall=1676 stall_req_stable=1272 consume=307 prio_write=99 upt_with_ack=16 upt_in_refill=17 ack_without_grant=19 pointer_wrap=76 grant=1983 no_grant=536 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -937,7 +937,7 @@ WRR_SVA_COVER refill_with_req=56 stall=1676 stall_req_stable=1272 consume=307 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=101 stall=357 stall_req_stable=241 consume=1097 prio_write=2285 upt_with_ack=834 upt_in_refill=1173 ack_without_grant=23 pointer_wrap=296 grant=1454 no_grant=1550 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=101 stall=357 stall_req_stable=241 consume=1097 prio_write=2285 upt_with_ack=834 upt_in_refill=1173 ack_without_grant=23 pointer_wrap=296 grant=1454 no_grant=1550 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -954,7 +954,7 @@ WRR_SVA_COVER refill_with_req=101 stall=357 stall_req_stable=241 consume=1097 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=83 stall=387 stall_req_stable=268 consume=1082 prio_write=2230 upt_with_ack=798 upt_in_refill=1156 ack_without_grant=23 pointer_wrap=277 grant=1469 no_grant=1535 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=83 stall=387 stall_req_stable=268 consume=1082 prio_write=2230 upt_with_ack=798 upt_in_refill=1156 ack_without_grant=23 pointer_wrap=277 grant=1469 no_grant=1535 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -971,7 +971,7 @@ WRR_SVA_COVER refill_with_req=83 stall=387 stall_req_stable=268 consume=1082 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=102 stall=405 stall_req_stable=276 consume=1135 prio_write=2251 upt_with_ack=838 upt_in_refill=1098 ack_without_grant=17 pointer_wrap=270 grant=1540 no_grant=1464 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=102 stall=405 stall_req_stable=276 consume=1135 prio_write=2251 upt_with_ack=838 upt_in_refill=1098 ack_without_grant=17 pointer_wrap=270 grant=1540 no_grant=1464 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -988,7 +988,7 @@ WRR_SVA_COVER refill_with_req=102 stall=405 stall_req_stable=276 consume=1135 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=51 stall=358 stall_req_stable=321 consume=644 prio_write=107 upt_with_ack=33 upt_in_refill=55 ack_without_grant=16 pointer_wrap=195 grant=1002 no_grant=1002 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=51 stall=358 stall_req_stable=321 consume=644 prio_write=107 upt_with_ack=33 upt_in_refill=55 ack_without_grant=16 pointer_wrap=195 grant=1002 no_grant=1002 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1005,7 +1005,7 @@ WRR_SVA_COVER refill_with_req=51 stall=358 stall_req_stable=321 consume=644 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=55 stall=333 stall_req_stable=300 consume=656 prio_write=106 upt_with_ack=35 upt_in_refill=57 ack_without_grant=11 pointer_wrap=211 grant=989 no_grant=1015 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=55 stall=333 stall_req_stable=300 consume=656 prio_write=106 upt_with_ack=35 upt_in_refill=57 ack_without_grant=11 pointer_wrap=211 grant=989 no_grant=1015 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1022,7 +1022,7 @@ WRR_SVA_COVER refill_with_req=55 stall=333 stall_req_stable=300 consume=656 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=61 stall=344 stall_req_stable=307 consume=635 prio_write=95 upt_with_ack=30 upt_in_refill=50 ack_without_grant=17 pointer_wrap=208 grant=979 no_grant=1025 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=61 stall=344 stall_req_stable=307 consume=635 prio_write=95 upt_with_ack=30 upt_in_refill=50 ack_without_grant=17 pointer_wrap=208 grant=979 no_grant=1025 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n2] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1039,7 +1039,7 @@ WRR_SVA_COVER refill_with_req=61 stall=344 stall_req_stable=307 consume=635 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=58 stall=151 stall_req_stable=110 consume=551 prio_write=195 upt_with_ack=110 upt_in_refill=56 ack_without_grant=6 pointer_wrap=132 grant=702 no_grant=320 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=58 stall=151 stall_req_stable=110 consume=551 prio_write=195 upt_with_ack=110 upt_in_refill=56 ack_without_grant=6 pointer_wrap=132 grant=702 no_grant=320 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n2] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1056,7 +1056,7 @@ WRR_SVA_COVER refill_with_req=58 stall=151 stall_req_stable=110 consume=551 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=74 stall=143 stall_req_stable=113 consume=532 prio_write=195 upt_with_ack=93 upt_in_refill=71 ack_without_grant=4 pointer_wrap=127 grant=675 no_grant=347 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=74 stall=143 stall_req_stable=113 consume=532 prio_write=195 upt_with_ack=93 upt_in_refill=71 ack_without_grant=4 pointer_wrap=127 grant=675 no_grant=347 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n2] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1073,7 +1073,7 @@ WRR_SVA_COVER refill_with_req=74 stall=143 stall_req_stable=113 consume=532 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=62 stall=142 stall_req_stable=97 consume=540 prio_write=198 upt_with_ack=114 upt_in_refill=56 ack_without_grant=3 pointer_wrap=158 grant=682 no_grant=340 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=62 stall=142 stall_req_stable=97 consume=540 prio_write=198 upt_with_ack=114 upt_in_refill=56 ack_without_grant=3 pointer_wrap=158 grant=682 no_grant=340 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n2] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1090,7 +1090,7 @@ WRR_SVA_COVER refill_with_req=62 stall=142 stall_req_stable=97 consume=540 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=201 stall=841 stall_req_stable=577 consume=1688 prio_write=692 upt_with_ack=288 upt_in_refill=265 ack_without_grant=44 pointer_wrap=494 grant=2529 no_grant=1439 reset_with_req=28 reset_with_ack=18 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=201 stall=841 stall_req_stable=577 consume=1688 prio_write=692 upt_with_ack=288 upt_in_refill=265 ack_without_grant=44 pointer_wrap=494 grant=2529 no_grant=1439 reset_with_req=28 reset_with_ack=18 reset_with_upt=4 rst_glitch=0
 
 ## [n2] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1107,7 +1107,7 @@ WRR_SVA_COVER refill_with_req=201 stall=841 stall_req_stable=577 consume=1688 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=211 stall=795 stall_req_stable=598 consume=1708 prio_write=470 upt_with_ack=211 upt_in_refill=132 ack_without_grant=93 pointer_wrap=455 grant=2503 no_grant=1477 reset_with_req=10 reset_with_ack=5 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=211 stall=795 stall_req_stable=598 consume=1708 prio_write=470 upt_with_ack=211 upt_in_refill=132 ack_without_grant=93 pointer_wrap=455 grant=2503 no_grant=1477 reset_with_req=10 reset_with_ack=5 reset_with_upt=3 rst_glitch=0
 
 ## [n2] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1124,7 +1124,7 @@ WRR_SVA_COVER refill_with_req=211 stall=795 stall_req_stable=598 consume=1708 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=237 stall=863 stall_req_stable=509 consume=1566 prio_write=463 upt_with_ack=232 upt_in_refill=156 ack_without_grant=77 pointer_wrap=478 grant=2429 no_grant=1549 reset_with_req=18 reset_with_ack=13 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=237 stall=863 stall_req_stable=509 consume=1566 prio_write=463 upt_with_ack=232 upt_in_refill=156 ack_without_grant=77 pointer_wrap=478 grant=2429 no_grant=1549 reset_with_req=18 reset_with_ack=13 reset_with_upt=3 rst_glitch=0
 
 ## [n64] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1141,7 +1141,7 @@ WRR_SVA_COVER refill_with_req=237 stall=863 stall_req_stable=509 consume=1566 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1158,7 +1158,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=253 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=257 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=253 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=257 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1175,7 +1175,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=253 prio_writ
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1192,7 +1192,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=903 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=907 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=903 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=907 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1209,7 +1209,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=903 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=114 stall=4 stall_req_stable=3 consume=19470 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=504 grant=19474 no_grant=498 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=114 stall=4 stall_req_stable=3 consume=19470 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=504 grant=19474 no_grant=498 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1226,7 +1226,7 @@ WRR_SVA_COVER refill_with_req=114 stall=4 stall_req_stable=3 consume=19470 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=19463 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=608 grant=19467 no_grant=505 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=19463 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=608 grant=19467 no_grant=505 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1243,7 +1243,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=19463 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=129 stall=4 stall_req_stable=3 consume=19455 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=662 grant=19459 no_grant=513 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=129 stall=4 stall_req_stable=3 consume=19455 prio_write=384 upt_with_ack=0 upt_in_refill=384 ack_without_grant=0 pointer_wrap=662 grant=19459 no_grant=513 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1260,7 +1260,7 @@ WRR_SVA_COVER refill_with_req=129 stall=4 stall_req_stable=3 consume=19455 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=2043 stall_req_stable=1389 consume=379 prio_write=131 upt_with_ack=21 upt_in_refill=0 ack_without_grant=5 pointer_wrap=8 grant=2422 no_grant=100 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=7 stall=2043 stall_req_stable=1389 consume=379 prio_write=131 upt_with_ack=21 upt_in_refill=0 ack_without_grant=5 pointer_wrap=8 grant=2422 no_grant=100 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1277,7 +1277,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2043 stall_req_stable=1389 consume=379 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=2075 stall_req_stable=1423 consume=363 prio_write=131 upt_with_ack=27 upt_in_refill=4 ack_without_grant=1 pointer_wrap=8 grant=2438 no_grant=84 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=6 stall=2075 stall_req_stable=1423 consume=363 prio_write=131 upt_with_ack=27 upt_in_refill=4 ack_without_grant=1 pointer_wrap=8 grant=2438 no_grant=84 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1294,7 +1294,7 @@ WRR_SVA_COVER refill_with_req=6 stall=2075 stall_req_stable=1423 consume=363 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=11 stall=2006 stall_req_stable=1321 consume=391 prio_write=114 upt_with_ack=20 upt_in_refill=10 ack_without_grant=2 pointer_wrap=9 grant=2397 no_grant=125 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=11 stall=2006 stall_req_stable=1321 consume=391 prio_write=114 upt_with_ack=20 upt_in_refill=10 ack_without_grant=2 pointer_wrap=9 grant=2397 no_grant=125 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1311,7 +1311,7 @@ WRR_SVA_COVER refill_with_req=11 stall=2006 stall_req_stable=1321 consume=391 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=551 stall_req_stable=368 consume=1522 prio_write=2251 upt_with_ack=1135 upt_in_refill=705 ack_without_grant=18 pointer_wrap=44 grant=2073 no_grant=931 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=551 stall_req_stable=368 consume=1522 prio_write=2251 upt_with_ack=1135 upt_in_refill=705 ack_without_grant=18 pointer_wrap=44 grant=2073 no_grant=931 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1328,7 +1328,7 @@ WRR_SVA_COVER refill_with_req=0 stall=551 stall_req_stable=368 consume=1522 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=531 stall_req_stable=342 consume=1552 prio_write=2242 upt_with_ack=1162 upt_in_refill=685 ack_without_grant=11 pointer_wrap=46 grant=2083 no_grant=921 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=531 stall_req_stable=342 consume=1552 prio_write=2242 upt_with_ack=1162 upt_in_refill=685 ack_without_grant=11 pointer_wrap=46 grant=2083 no_grant=921 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1345,7 +1345,7 @@ WRR_SVA_COVER refill_with_req=0 stall=531 stall_req_stable=342 consume=1552 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=566 stall_req_stable=352 consume=1666 prio_write=2210 upt_with_ack=1228 upt_in_refill=562 ack_without_grant=14 pointer_wrap=48 grant=2232 no_grant=772 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=566 stall_req_stable=352 consume=1666 prio_write=2210 upt_with_ack=1228 upt_in_refill=562 ack_without_grant=14 pointer_wrap=48 grant=2232 no_grant=772 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1362,7 +1362,7 @@ WRR_SVA_COVER refill_with_req=0 stall=566 stall_req_stable=352 consume=1666 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=11 stall=632 stall_req_stable=29 consume=1118 prio_write=101 upt_with_ack=54 upt_in_refill=17 ack_without_grant=2 pointer_wrap=221 grant=1750 no_grant=254 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=11 stall=632 stall_req_stable=29 consume=1118 prio_write=101 upt_with_ack=54 upt_in_refill=17 ack_without_grant=2 pointer_wrap=221 grant=1750 no_grant=254 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1379,7 +1379,7 @@ WRR_SVA_COVER refill_with_req=11 stall=632 stall_req_stable=29 consume=1118 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=611 stall_req_stable=33 consume=1107 prio_write=100 upt_with_ack=56 upt_in_refill=14 ack_without_grant=5 pointer_wrap=206 grant=1718 no_grant=286 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=6 stall=611 stall_req_stable=33 consume=1107 prio_write=100 upt_with_ack=56 upt_in_refill=14 ack_without_grant=5 pointer_wrap=206 grant=1718 no_grant=286 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1396,7 +1396,7 @@ WRR_SVA_COVER refill_with_req=6 stall=611 stall_req_stable=33 consume=1107 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=610 stall_req_stable=37 consume=1107 prio_write=117 upt_with_ack=64 upt_in_refill=9 ack_without_grant=3 pointer_wrap=223 grant=1717 no_grant=287 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=610 stall_req_stable=37 consume=1107 prio_write=117 upt_with_ack=64 upt_in_refill=9 ack_without_grant=3 pointer_wrap=223 grant=1717 no_grant=287 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n64] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1413,7 +1413,7 @@ WRR_SVA_COVER refill_with_req=12 stall=610 stall_req_stable=37 consume=1107 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=178 stall_req_stable=101 consume=772 prio_write=191 upt_with_ack=141 upt_in_refill=18 ack_without_grant=1 pointer_wrap=26 grant=950 no_grant=72 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=178 stall_req_stable=101 consume=772 prio_write=191 upt_with_ack=141 upt_in_refill=18 ack_without_grant=1 pointer_wrap=26 grant=950 no_grant=72 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n64] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1430,7 +1430,7 @@ WRR_SVA_COVER refill_with_req=0 stall=178 stall_req_stable=101 consume=772 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=186 stall_req_stable=119 consume=780 prio_write=216 upt_with_ack=166 upt_in_refill=10 ack_without_grant=2 pointer_wrap=39 grant=966 no_grant=56 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=3 stall=186 stall_req_stable=119 consume=780 prio_write=216 upt_with_ack=166 upt_in_refill=10 ack_without_grant=2 pointer_wrap=39 grant=966 no_grant=56 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n64] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1447,7 +1447,7 @@ WRR_SVA_COVER refill_with_req=3 stall=186 stall_req_stable=119 consume=780 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=203 stall_req_stable=114 consume=773 prio_write=194 upt_with_ack=146 upt_in_refill=13 ack_without_grant=4 pointer_wrap=26 grant=976 no_grant=46 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=203 stall_req_stable=114 consume=773 prio_write=194 upt_with_ack=146 upt_in_refill=13 ack_without_grant=4 pointer_wrap=26 grant=976 no_grant=46 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n64] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1464,7 +1464,7 @@ WRR_SVA_COVER refill_with_req=0 stall=203 stall_req_stable=114 consume=773 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=1185 stall_req_stable=516 consume=2311 prio_write=705 upt_with_ack=394 upt_in_refill=83 ack_without_grant=25 pointer_wrap=98 grant=3496 no_grant=477 reset_with_req=29 reset_with_ack=20 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=7 stall=1185 stall_req_stable=516 consume=2311 prio_write=705 upt_with_ack=394 upt_in_refill=83 ack_without_grant=25 pointer_wrap=98 grant=3496 no_grant=477 reset_with_req=29 reset_with_ack=20 reset_with_upt=7 rst_glitch=0
 
 ## [n64] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1481,7 +1481,7 @@ WRR_SVA_COVER refill_with_req=7 stall=1185 stall_req_stable=516 consume=2311 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=11 stall=1137 stall_req_stable=715 consume=2488 prio_write=445 upt_with_ack=257 upt_in_refill=36 ack_without_grant=30 pointer_wrap=113 grant=3625 no_grant=349 reset_with_req=25 reset_with_ack=15 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=11 stall=1137 stall_req_stable=715 consume=2488 prio_write=445 upt_with_ack=257 upt_in_refill=36 ack_without_grant=30 pointer_wrap=113 grant=3625 no_grant=349 reset_with_req=25 reset_with_ack=15 reset_with_upt=4 rst_glitch=0
 
 ## [n64] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1498,7 +1498,7 @@ WRR_SVA_COVER refill_with_req=11 stall=1137 stall_req_stable=715 consume=2488 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=8 stall=1311 stall_req_stable=606 consume=2321 prio_write=503 upt_with_ack=345 upt_in_refill=36 ack_without_grant=15 pointer_wrap=111 grant=3632 no_grant=340 reset_with_req=28 reset_with_ack=18 reset_with_upt=2
+WRR_SVA_COVER refill_with_req=8 stall=1311 stall_req_stable=606 consume=2321 prio_write=503 upt_with_ack=345 upt_in_refill=36 ack_without_grant=15 pointer_wrap=111 grant=3632 no_grant=340 reset_with_req=28 reset_with_ack=18 reset_with_upt=2 rst_glitch=0
 
 ## [n128] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1515,7 +1515,7 @@ WRR_SVA_COVER refill_with_req=8 stall=1311 stall_req_stable=606 consume=2321 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1532,7 +1532,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=513 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=513 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1549,7 +1549,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_writ
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1566,7 +1566,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=1671 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=1675 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=1671 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=1675 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1583,7 +1583,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=1671 prio_wr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=39047 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=533 grant=39051 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=39047 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=533 grant=39051 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1600,7 +1600,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=39047 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=133 stall=4 stall_req_stable=3 consume=39035 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=706 grant=39039 no_grant=901 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=133 stall=4 stall_req_stable=3 consume=39035 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=706 grant=39039 no_grant=901 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1617,7 +1617,7 @@ WRR_SVA_COVER refill_with_req=133 stall=4 stall_req_stable=3 consume=39035 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=134 stall=4 stall_req_stable=3 consume=39034 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=718 grant=39038 no_grant=902 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=134 stall=4 stall_req_stable=3 consume=39034 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=718 grant=39038 no_grant=902 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1634,7 +1634,7 @@ WRR_SVA_COVER refill_with_req=134 stall=4 stall_req_stable=3 consume=39034 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=2003 stall_req_stable=1388 consume=378 prio_write=138 upt_with_ack=15 upt_in_refill=5 ack_without_grant=5 pointer_wrap=4 grant=2381 no_grant=141 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=7 stall=2003 stall_req_stable=1388 consume=378 prio_write=138 upt_with_ack=15 upt_in_refill=5 ack_without_grant=5 pointer_wrap=4 grant=2381 no_grant=141 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1651,7 +1651,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2003 stall_req_stable=1388 consume=378 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 prio_write=127 upt_with_ack=20 upt_in_refill=16 ack_without_grant=2 pointer_wrap=4 grant=2335 no_grant=187 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 prio_write=127 upt_with_ack=20 upt_in_refill=16 ack_without_grant=2 pointer_wrap=4 grant=2335 no_grant=187 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1668,7 +1668,7 @@ WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 prio_write=119 upt_with_ack=18 upt_in_refill=6 ack_without_grant=4 pointer_wrap=5 grant=2361 no_grant=161 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 prio_write=119 upt_with_ack=18 upt_in_refill=6 ack_without_grant=4 pointer_wrap=5 grant=2361 no_grant=161 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1685,7 +1685,7 @@ WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio_write=2247 upt_with_ack=1192 upt_in_refill=640 ack_without_grant=16 pointer_wrap=23 grant=2137 no_grant=867 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio_write=2247 upt_with_ack=1192 upt_in_refill=640 ack_without_grant=16 pointer_wrap=23 grant=2137 no_grant=867 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1702,7 +1702,7 @@ WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio_write=2224 upt_with_ack=1181 upt_in_refill=673 ack_without_grant=22 pointer_wrap=22 grant=2082 no_grant=922 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio_write=2224 upt_with_ack=1181 upt_in_refill=673 ack_without_grant=22 pointer_wrap=22 grant=2082 no_grant=922 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1719,7 +1719,7 @@ WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio_write=2224 upt_with_ack=1174 upt_in_refill=667 ack_without_grant=14 pointer_wrap=22 grant=2081 no_grant=923 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio_write=2224 upt_with_ack=1174 upt_in_refill=667 ack_without_grant=14 pointer_wrap=22 grant=2081 no_grant=923 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1736,7 +1736,7 @@ WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=671 stall_req_stable=5 consume=1253 prio_write=106 upt_with_ack=57 upt_in_refill=4 ack_without_grant=1 pointer_wrap=211 grant=1924 no_grant=80 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=7 stall=671 stall_req_stable=5 consume=1253 prio_write=106 upt_with_ack=57 upt_in_refill=4 ack_without_grant=1 pointer_wrap=211 grant=1924 no_grant=80 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1753,7 +1753,7 @@ WRR_SVA_COVER refill_with_req=7 stall=671 stall_req_stable=5 consume=1253 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=680 stall_req_stable=3 consume=1238 prio_write=90 upt_with_ack=55 upt_in_refill=5 ack_without_grant=0 pointer_wrap=203 grant=1918 no_grant=86 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=7 stall=680 stall_req_stable=3 consume=1238 prio_write=90 upt_with_ack=55 upt_in_refill=5 ack_without_grant=0 pointer_wrap=203 grant=1918 no_grant=86 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1770,7 +1770,7 @@ WRR_SVA_COVER refill_with_req=7 stall=680 stall_req_stable=3 consume=1238 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=13 stall=694 stall_req_stable=5 consume=1228 prio_write=100 upt_with_ack=61 upt_in_refill=4 ack_without_grant=0 pointer_wrap=204 grant=1922 no_grant=82 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=13 stall=694 stall_req_stable=5 consume=1228 prio_write=100 upt_with_ack=61 upt_in_refill=4 ack_without_grant=0 pointer_wrap=204 grant=1922 no_grant=82 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1787,7 +1787,7 @@ WRR_SVA_COVER refill_with_req=13 stall=694 stall_req_stable=5 consume=1228 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_write=205 upt_with_ack=143 upt_in_refill=20 ack_without_grant=0 pointer_wrap=13 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_write=205 upt_with_ack=143 upt_in_refill=20 ack_without_grant=0 pointer_wrap=13 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1804,7 +1804,7 @@ WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_write=201 upt_with_ack=148 upt_in_refill=11 ack_without_grant=3 pointer_wrap=17 grant=971 no_grant=51 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_write=201 upt_with_ack=148 upt_in_refill=11 ack_without_grant=3 pointer_wrap=17 grant=971 no_grant=51 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1821,7 +1821,7 @@ WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_write=192 upt_with_ack=148 upt_in_refill=5 ack_without_grant=0 pointer_wrap=21 grant=999 no_grant=23 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_write=192 upt_with_ack=148 upt_in_refill=5 ack_without_grant=0 pointer_wrap=21 grant=999 no_grant=23 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1838,7 +1838,7 @@ WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 prio_write=669 upt_with_ack=362 upt_in_refill=68 ack_without_grant=16 pointer_wrap=39 grant=3499 no_grant=474 reset_with_req=31 reset_with_ack=17 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 prio_write=669 upt_with_ack=362 upt_in_refill=68 ack_without_grant=16 pointer_wrap=39 grant=3499 no_grant=474 reset_with_req=31 reset_with_ack=17 reset_with_upt=4 rst_glitch=0
 
 ## [n128] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1855,7 +1855,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 prio_write=485 upt_with_ack=261 upt_in_refill=24 ack_without_grant=18 pointer_wrap=43 grant=3654 no_grant=331 reset_with_req=17 reset_with_ack=9 reset_with_upt=1
+WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 prio_write=485 upt_with_ack=261 upt_in_refill=24 ack_without_grant=18 pointer_wrap=43 grant=3654 no_grant=331 reset_with_req=17 reset_with_ack=9 reset_with_upt=1 rst_glitch=0
 
 ## [n128] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1872,7 +1872,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=1 stall=1338 stall_req_stable=627 consume=2289 prio_write=493 upt_with_ack=321 upt_in_refill=34 ack_without_grant=11 pointer_wrap=40 grant=3627 no_grant=345 reset_with_req=29 reset_with_ack=20 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=1 stall=1338 stall_req_stable=627 consume=2289 prio_write=493 upt_with_ack=321 upt_in_refill=34 ack_without_grant=11 pointer_wrap=40 grant=3627 no_grant=345 reset_with_req=29 reset_with_ack=20 reset_with_upt=4 rst_glitch=0
 
 ## [pw1] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1889,7 +1889,7 @@ WRR_SVA_COVER refill_with_req=1 stall=1338 stall_req_stable=627 consume=2289 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1906,7 +1906,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=33 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=33 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1923,7 +1923,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=28 stall=33 stall_req_stable=25 consume=132 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=44 grant=165 no_grant=37 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=28 stall=33 stall_req_stable=25 consume=132 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=44 grant=165 no_grant=37 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1940,7 +1940,7 @@ WRR_SVA_COVER refill_with_req=28 stall=33 stall_req_stable=25 consume=132 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=105 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=109 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=105 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=12 grant=109 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -1957,7 +1957,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=105 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=37 stall=4 stall_req_stable=3 consume=395 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=62 grant=399 no_grant=85 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=37 stall=4 stall_req_stable=3 consume=395 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=62 grant=399 no_grant=85 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -1974,7 +1974,7 @@ WRR_SVA_COVER refill_with_req=37 stall=4 stall_req_stable=3 consume=395 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=73 grant=393 no_grant=91 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=73 grant=393 no_grant=91 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -1991,7 +1991,7 @@ WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=74 grant=393 no_grant=91 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=74 grant=393 no_grant=91 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2008,7 +2008,7 @@ WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=81 stall=1973 stall_req_stable=1344 consume=340 prio_write=126 upt_with_ack=20 upt_in_refill=10 ack_without_grant=3 pointer_wrap=63 grant=2313 no_grant=209 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=81 stall=1973 stall_req_stable=1344 consume=340 prio_write=126 upt_with_ack=20 upt_in_refill=10 ack_without_grant=3 pointer_wrap=63 grant=2313 no_grant=209 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2025,7 +2025,7 @@ WRR_SVA_COVER refill_with_req=81 stall=1973 stall_req_stable=1344 consume=340 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=64 stall=1986 stall_req_stable=1340 consume=360 prio_write=133 upt_with_ack=19 upt_in_refill=13 ack_without_grant=1 pointer_wrap=68 grant=2346 no_grant=176 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=64 stall=1986 stall_req_stable=1340 consume=360 prio_write=133 upt_with_ack=19 upt_in_refill=13 ack_without_grant=1 pointer_wrap=68 grant=2346 no_grant=176 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2042,7 +2042,7 @@ WRR_SVA_COVER refill_with_req=64 stall=1986 stall_req_stable=1340 consume=360 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=88 stall=1962 stall_req_stable=1334 consume=379 prio_write=125 upt_with_ack=21 upt_in_refill=10 ack_without_grant=5 pointer_wrap=72 grant=2341 no_grant=181 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=88 stall=1962 stall_req_stable=1334 consume=379 prio_write=125 upt_with_ack=21 upt_in_refill=10 ack_without_grant=5 pointer_wrap=72 grant=2341 no_grant=181 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2059,7 +2059,7 @@ WRR_SVA_COVER refill_with_req=88 stall=1962 stall_req_stable=1334 consume=379 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=87 stall=550 stall_req_stable=334 consume=1441 prio_write=2277 upt_with_ack=1097 upt_in_refill=767 ack_without_grant=18 pointer_wrap=342 grant=1991 no_grant=1013 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=87 stall=550 stall_req_stable=334 consume=1441 prio_write=2277 upt_with_ack=1097 upt_in_refill=767 ack_without_grant=18 pointer_wrap=342 grant=1991 no_grant=1013 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2076,7 +2076,7 @@ WRR_SVA_COVER refill_with_req=87 stall=550 stall_req_stable=334 consume=1441 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=119 stall=493 stall_req_stable=313 consume=1565 prio_write=2217 upt_with_ack=1169 upt_in_refill=676 ack_without_grant=14 pointer_wrap=383 grant=2058 no_grant=946 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=119 stall=493 stall_req_stable=313 consume=1565 prio_write=2217 upt_with_ack=1169 upt_in_refill=676 ack_without_grant=14 pointer_wrap=383 grant=2058 no_grant=946 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2093,7 +2093,7 @@ WRR_SVA_COVER refill_with_req=119 stall=493 stall_req_stable=313 consume=1565 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=99 stall=510 stall_req_stable=310 consume=1590 prio_write=2211 upt_with_ack=1183 upt_in_refill=666 ack_without_grant=16 pointer_wrap=388 grant=2100 no_grant=904 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=99 stall=510 stall_req_stable=310 consume=1590 prio_write=2211 upt_with_ack=1183 upt_in_refill=666 ack_without_grant=16 pointer_wrap=388 grant=2100 no_grant=904 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2110,7 +2110,7 @@ WRR_SVA_COVER refill_with_req=99 stall=510 stall_req_stable=310 consume=1590 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=51 stall=398 stall_req_stable=255 consume=697 prio_write=107 upt_with_ack=40 upt_in_refill=53 ack_without_grant=10 pointer_wrap=134 grant=1095 no_grant=909 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=51 stall=398 stall_req_stable=255 consume=697 prio_write=107 upt_with_ack=40 upt_in_refill=53 ack_without_grant=10 pointer_wrap=134 grant=1095 no_grant=909 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2127,7 +2127,7 @@ WRR_SVA_COVER refill_with_req=51 stall=398 stall_req_stable=255 consume=697 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=50 stall=395 stall_req_stable=246 consume=703 prio_write=91 upt_with_ack=26 upt_in_refill=45 ack_without_grant=9 pointer_wrap=142 grant=1098 no_grant=906 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=50 stall=395 stall_req_stable=246 consume=703 prio_write=91 upt_with_ack=26 upt_in_refill=45 ack_without_grant=9 pointer_wrap=142 grant=1098 no_grant=906 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2144,7 +2144,7 @@ WRR_SVA_COVER refill_with_req=50 stall=395 stall_req_stable=246 consume=703 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=45 stall=409 stall_req_stable=252 consume=700 prio_write=111 upt_with_ack=35 upt_in_refill=48 ack_without_grant=14 pointer_wrap=132 grant=1109 no_grant=895 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=45 stall=409 stall_req_stable=252 consume=700 prio_write=111 upt_with_ack=35 upt_in_refill=48 ack_without_grant=14 pointer_wrap=132 grant=1109 no_grant=895 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw1] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2161,7 +2161,7 @@ WRR_SVA_COVER refill_with_req=45 stall=409 stall_req_stable=252 consume=700 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=85 stall=160 stall_req_stable=83 consume=706 prio_write=213 upt_with_ack=149 upt_in_refill=35 ack_without_grant=1 pointer_wrap=178 grant=866 no_grant=156 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=85 stall=160 stall_req_stable=83 consume=706 prio_write=213 upt_with_ack=149 upt_in_refill=35 ack_without_grant=1 pointer_wrap=178 grant=866 no_grant=156 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw1] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2178,7 +2178,7 @@ WRR_SVA_COVER refill_with_req=85 stall=160 stall_req_stable=83 consume=706 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=81 stall=188 stall_req_stable=116 consume=701 prio_write=206 upt_with_ack=127 upt_in_refill=31 ack_without_grant=5 pointer_wrap=175 grant=889 no_grant=133 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=81 stall=188 stall_req_stable=116 consume=701 prio_write=206 upt_with_ack=127 upt_in_refill=31 ack_without_grant=5 pointer_wrap=175 grant=889 no_grant=133 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw1] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2195,7 +2195,7 @@ WRR_SVA_COVER refill_with_req=81 stall=188 stall_req_stable=116 consume=701 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=78 stall=194 stall_req_stable=111 consume=690 prio_write=222 upt_with_ack=148 upt_in_refill=34 ack_without_grant=2 pointer_wrap=174 grant=884 no_grant=138 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=78 stall=194 stall_req_stable=111 consume=690 prio_write=222 upt_with_ack=148 upt_in_refill=34 ack_without_grant=2 pointer_wrap=174 grant=884 no_grant=138 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw1] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2212,7 +2212,7 @@ WRR_SVA_COVER refill_with_req=78 stall=194 stall_req_stable=111 consume=690 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=188 stall=1095 stall_req_stable=559 consume=1951 prio_write=675 upt_with_ack=316 upt_in_refill=164 ack_without_grant=42 pointer_wrap=409 grant=3046 no_grant=923 reset_with_req=28 reset_with_ack=17 reset_with_upt=2
+WRR_SVA_COVER refill_with_req=188 stall=1095 stall_req_stable=559 consume=1951 prio_write=675 upt_with_ack=316 upt_in_refill=164 ack_without_grant=42 pointer_wrap=409 grant=3046 no_grant=923 reset_with_req=28 reset_with_ack=17 reset_with_upt=2 rst_glitch=0
 
 ## [pw1] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2229,7 +2229,7 @@ WRR_SVA_COVER refill_with_req=188 stall=1095 stall_req_stable=559 consume=1951 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=265 stall=1008 stall_req_stable=641 consume=2111 prio_write=406 upt_with_ack=211 upt_in_refill=56 ack_without_grant=56 pointer_wrap=463 grant=3119 no_grant=861 reset_with_req=18 reset_with_ack=10 reset_with_upt=5
+WRR_SVA_COVER refill_with_req=265 stall=1008 stall_req_stable=641 consume=2111 prio_write=406 upt_with_ack=211 upt_in_refill=56 ack_without_grant=56 pointer_wrap=463 grant=3119 no_grant=861 reset_with_req=18 reset_with_ack=10 reset_with_upt=5 rst_glitch=0
 
 ## [pw1] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2246,7 +2246,7 @@ WRR_SVA_COVER refill_with_req=265 stall=1008 stall_req_stable=641 consume=2111 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=214 stall=1235 stall_req_stable=575 consume=2059 prio_write=510 upt_with_ack=323 upt_in_refill=77 ack_without_grant=26 pointer_wrap=469 grant=3294 no_grant=676 reset_with_req=28 reset_with_ack=19 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=214 stall=1235 stall_req_stable=575 consume=2059 prio_write=510 upt_with_ack=323 upt_in_refill=77 ack_without_grant=26 pointer_wrap=469 grant=3294 no_grant=676 reset_with_req=28 reset_with_ack=19 reset_with_upt=3 rst_glitch=0
 
 ## [pw2] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2263,7 +2263,7 @@ WRR_SVA_COVER refill_with_req=214 stall=1235 stall_req_stable=575 consume=2059 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2280,7 +2280,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=33 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=33 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2297,7 +2297,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=18 stall=33 stall_req_stable=25 consume=142 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=42 grant=175 no_grant=27 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=18 stall=33 stall_req_stable=25 consume=142 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=42 grant=175 no_grant=27 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2314,7 +2314,7 @@ WRR_SVA_COVER refill_with_req=18 stall=33 stall_req_stable=25 consume=142 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=123 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=127 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=123 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=127 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2331,7 +2331,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=123 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=48 stall=4 stall_req_stable=3 consume=672 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=105 grant=676 no_grant=96 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=48 stall=4 stall_req_stable=3 consume=672 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=105 grant=676 no_grant=96 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2348,7 +2348,7 @@ WRR_SVA_COVER refill_with_req=48 stall=4 stall_req_stable=3 consume=672 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=60 stall=4 stall_req_stable=3 consume=660 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=128 grant=664 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=60 stall=4 stall_req_stable=3 consume=660 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=128 grant=664 no_grant=108 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2365,7 +2365,7 @@ WRR_SVA_COVER refill_with_req=60 stall=4 stall_req_stable=3 consume=660 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=49 stall=4 stall_req_stable=3 consume=671 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=135 grant=675 no_grant=97 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=49 stall=4 stall_req_stable=3 consume=671 prio_write=48 upt_with_ack=0 upt_in_refill=48 ack_without_grant=0 pointer_wrap=135 grant=675 no_grant=97 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2382,7 +2382,7 @@ WRR_SVA_COVER refill_with_req=49 stall=4 stall_req_stable=3 consume=671 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=65 stall=1990 stall_req_stable=1355 consume=339 prio_write=126 upt_with_ack=20 upt_in_refill=9 ack_without_grant=2 pointer_wrap=69 grant=2329 no_grant=193 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=65 stall=1990 stall_req_stable=1355 consume=339 prio_write=126 upt_with_ack=20 upt_in_refill=9 ack_without_grant=2 pointer_wrap=69 grant=2329 no_grant=193 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2399,7 +2399,7 @@ WRR_SVA_COVER refill_with_req=65 stall=1990 stall_req_stable=1355 consume=339 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=51 stall=1998 stall_req_stable=1348 consume=361 prio_write=133 upt_with_ack=19 upt_in_refill=14 ack_without_grant=1 pointer_wrap=68 grant=2359 no_grant=163 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=51 stall=1998 stall_req_stable=1348 consume=361 prio_write=133 upt_with_ack=19 upt_in_refill=14 ack_without_grant=1 pointer_wrap=68 grant=2359 no_grant=163 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2416,7 +2416,7 @@ WRR_SVA_COVER refill_with_req=51 stall=1998 stall_req_stable=1348 consume=361 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=43 stall=2000 stall_req_stable=1367 consume=386 prio_write=125 upt_with_ack=21 upt_in_refill=8 ack_without_grant=4 pointer_wrap=77 grant=2386 no_grant=136 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=43 stall=2000 stall_req_stable=1367 consume=386 prio_write=125 upt_with_ack=21 upt_in_refill=8 ack_without_grant=4 pointer_wrap=77 grant=2386 no_grant=136 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2433,7 +2433,7 @@ WRR_SVA_COVER refill_with_req=43 stall=2000 stall_req_stable=1367 consume=386 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=37 stall=559 stall_req_stable=336 consume=1482 prio_write=2277 upt_with_ack=1125 upt_in_refill=731 ack_without_grant=18 pointer_wrap=356 grant=2041 no_grant=963 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=37 stall=559 stall_req_stable=336 consume=1482 prio_write=2277 upt_with_ack=1125 upt_in_refill=731 ack_without_grant=18 pointer_wrap=356 grant=2041 no_grant=963 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2450,7 +2450,7 @@ WRR_SVA_COVER refill_with_req=37 stall=559 stall_req_stable=336 consume=1482 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=58 stall=510 stall_req_stable=325 consume=1609 prio_write=2217 upt_with_ack=1195 upt_in_refill=643 ack_without_grant=15 pointer_wrap=396 grant=2119 no_grant=885 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=58 stall=510 stall_req_stable=325 consume=1609 prio_write=2217 upt_with_ack=1195 upt_in_refill=643 ack_without_grant=15 pointer_wrap=396 grant=2119 no_grant=885 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2467,7 +2467,7 @@ WRR_SVA_COVER refill_with_req=58 stall=510 stall_req_stable=325 consume=1609 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=44 stall=527 stall_req_stable=322 consume=1628 prio_write=2211 upt_with_ack=1211 upt_in_refill=622 ack_without_grant=14 pointer_wrap=403 grant=2155 no_grant=849 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=44 stall=527 stall_req_stable=322 consume=1628 prio_write=2211 upt_with_ack=1211 upt_in_refill=622 ack_without_grant=14 pointer_wrap=403 grant=2155 no_grant=849 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2484,7 +2484,7 @@ WRR_SVA_COVER refill_with_req=44 stall=527 stall_req_stable=322 consume=1628 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=31 stall=399 stall_req_stable=257 consume=716 prio_write=107 upt_with_ack=44 upt_in_refill=49 ack_without_grant=9 pointer_wrap=148 grant=1115 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=31 stall=399 stall_req_stable=257 consume=716 prio_write=107 upt_with_ack=44 upt_in_refill=49 ack_without_grant=9 pointer_wrap=148 grant=1115 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2501,7 +2501,7 @@ WRR_SVA_COVER refill_with_req=31 stall=399 stall_req_stable=257 consume=716 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=27 stall=399 stall_req_stable=251 consume=722 prio_write=91 upt_with_ack=27 upt_in_refill=46 ack_without_grant=10 pointer_wrap=151 grant=1121 no_grant=883 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=27 stall=399 stall_req_stable=251 consume=722 prio_write=91 upt_with_ack=27 upt_in_refill=46 ack_without_grant=10 pointer_wrap=151 grant=1121 no_grant=883 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2518,7 +2518,7 @@ WRR_SVA_COVER refill_with_req=27 stall=399 stall_req_stable=251 consume=722 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=30 stall=415 stall_req_stable=258 consume=709 prio_write=111 upt_with_ack=34 upt_in_refill=49 ack_without_grant=14 pointer_wrap=158 grant=1124 no_grant=880 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=30 stall=415 stall_req_stable=258 consume=709 prio_write=111 upt_with_ack=34 upt_in_refill=49 ack_without_grant=14 pointer_wrap=158 grant=1124 no_grant=880 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw2] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2535,7 +2535,7 @@ WRR_SVA_COVER refill_with_req=30 stall=415 stall_req_stable=258 consume=709 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=53 stall=171 stall_req_stable=90 consume=727 prio_write=213 upt_with_ack=152 upt_in_refill=30 ack_without_grant=1 pointer_wrap=188 grant=898 no_grant=124 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=53 stall=171 stall_req_stable=90 consume=727 prio_write=213 upt_with_ack=152 upt_in_refill=30 ack_without_grant=1 pointer_wrap=188 grant=898 no_grant=124 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw2] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2552,7 +2552,7 @@ WRR_SVA_COVER refill_with_req=53 stall=171 stall_req_stable=90 consume=727 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=53 stall=195 stall_req_stable=119 consume=722 prio_write=206 upt_with_ack=138 upt_in_refill=19 ack_without_grant=5 pointer_wrap=188 grant=917 no_grant=105 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=53 stall=195 stall_req_stable=119 consume=722 prio_write=206 upt_with_ack=138 upt_in_refill=19 ack_without_grant=5 pointer_wrap=188 grant=917 no_grant=105 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw2] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2569,7 +2569,7 @@ WRR_SVA_COVER refill_with_req=53 stall=195 stall_req_stable=119 consume=722 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=51 stall=199 stall_req_stable=112 consume=712 prio_write=222 upt_with_ack=151 upt_in_refill=29 ack_without_grant=2 pointer_wrap=183 grant=911 no_grant=111 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=51 stall=199 stall_req_stable=112 consume=712 prio_write=222 upt_with_ack=151 upt_in_refill=29 ack_without_grant=2 pointer_wrap=183 grant=911 no_grant=111 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw2] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2586,7 +2586,7 @@ WRR_SVA_COVER refill_with_req=51 stall=199 stall_req_stable=112 consume=712 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=126 stall=1108 stall_req_stable=567 consume=2000 prio_write=675 upt_with_ack=328 upt_in_refill=148 ack_without_grant=40 pointer_wrap=439 grant=3108 no_grant=861 reset_with_req=28 reset_with_ack=17 reset_with_upt=2
+WRR_SVA_COVER refill_with_req=126 stall=1108 stall_req_stable=567 consume=2000 prio_write=675 upt_with_ack=328 upt_in_refill=148 ack_without_grant=40 pointer_wrap=439 grant=3108 no_grant=861 reset_with_req=28 reset_with_ack=17 reset_with_upt=2 rst_glitch=0
 
 ## [pw2] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2603,7 +2603,7 @@ WRR_SVA_COVER refill_with_req=126 stall=1108 stall_req_stable=567 consume=2000 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=209 stall=1014 stall_req_stable=645 consume=2161 prio_write=406 upt_with_ack=216 upt_in_refill=52 ack_without_grant=50 pointer_wrap=490 grant=3175 no_grant=805 reset_with_req=18 reset_with_ack=10 reset_with_upt=5
+WRR_SVA_COVER refill_with_req=209 stall=1014 stall_req_stable=645 consume=2161 prio_write=406 upt_with_ack=216 upt_in_refill=52 ack_without_grant=50 pointer_wrap=490 grant=3175 no_grant=805 reset_with_req=18 reset_with_ack=10 reset_with_upt=5 rst_glitch=0
 
 ## [pw2] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2620,7 +2620,7 @@ WRR_SVA_COVER refill_with_req=209 stall=1014 stall_req_stable=645 consume=2161 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=167 stall=1254 stall_req_stable=584 consume=2087 prio_write=510 upt_with_ack=319 upt_in_refill=71 ack_without_grant=25 pointer_wrap=490 grant=3341 no_grant=629 reset_with_req=28 reset_with_ack=19 reset_with_upt=3
+WRR_SVA_COVER refill_with_req=167 stall=1254 stall_req_stable=584 consume=2087 prio_write=510 upt_with_ack=319 upt_in_refill=71 ack_without_grant=25 pointer_wrap=490 grant=3341 no_grant=629 reset_with_req=28 reset_with_ack=19 reset_with_upt=3 rst_glitch=0
 
 ## [pw6] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2637,7 +2637,7 @@ WRR_SVA_COVER refill_with_req=167 stall=1254 stall_req_stable=584 consume=2087 p
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2654,7 +2654,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=61 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=65 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=61 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=65 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2671,7 +2671,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=61 prio_write
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2688,7 +2688,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=19 stall=4 stall_req_stable=3 consume=752 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=20 grant=756 no_grant=20 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=19 stall=4 stall_req_stable=3 consume=752 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=20 grant=756 no_grant=20 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2705,7 +2705,7 @@ WRR_SVA_COVER refill_with_req=19 stall=4 stall_req_stable=3 consume=752 prio_wri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=268 stall=4 stall_req_stable=3 consume=18452 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1678 grant=18456 no_grant=364 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=268 stall=4 stall_req_stable=3 consume=18452 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1678 grant=18456 no_grant=364 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2722,7 +2722,7 @@ WRR_SVA_COVER refill_with_req=268 stall=4 stall_req_stable=3 consume=18452 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=302 stall=4 stall_req_stable=3 consume=18418 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1891 grant=18422 no_grant=398 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=302 stall=4 stall_req_stable=3 consume=18418 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1891 grant=18422 no_grant=398 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2739,7 +2739,7 @@ WRR_SVA_COVER refill_with_req=302 stall=4 stall_req_stable=3 consume=18418 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=274 stall=4 stall_req_stable=3 consume=18446 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1885 grant=18450 no_grant=370 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=274 stall=4 stall_req_stable=3 consume=18446 prio_write=96 upt_with_ack=0 upt_in_refill=96 ack_without_grant=0 pointer_wrap=1885 grant=18450 no_grant=370 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2756,7 +2756,7 @@ WRR_SVA_COVER refill_with_req=274 stall=4 stall_req_stable=3 consume=18446 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=7 stall=2059 stall_req_stable=1400 consume=363 prio_write=118 upt_with_ack=15 upt_in_refill=3 ack_without_grant=4 pointer_wrap=33 grant=2422 no_grant=100 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=7 stall=2059 stall_req_stable=1400 consume=363 prio_write=118 upt_with_ack=15 upt_in_refill=3 ack_without_grant=4 pointer_wrap=33 grant=2422 no_grant=100 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2773,7 +2773,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2059 stall_req_stable=1400 consume=363 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=24 stall=2058 stall_req_stable=1437 consume=363 prio_write=122 upt_with_ack=18 upt_in_refill=5 ack_without_grant=1 pointer_wrap=37 grant=2421 no_grant=101 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=24 stall=2058 stall_req_stable=1437 consume=363 prio_write=122 upt_with_ack=18 upt_in_refill=5 ack_without_grant=1 pointer_wrap=37 grant=2421 no_grant=101 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2790,7 +2790,7 @@ WRR_SVA_COVER refill_with_req=24 stall=2058 stall_req_stable=1437 consume=363 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=2 stall=2058 stall_req_stable=1426 consume=391 prio_write=124 upt_with_ack=23 upt_in_refill=4 ack_without_grant=3 pointer_wrap=45 grant=2449 no_grant=73 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=2 stall=2058 stall_req_stable=1426 consume=391 prio_write=124 upt_with_ack=23 upt_in_refill=4 ack_without_grant=3 pointer_wrap=45 grant=2449 no_grant=73 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2807,7 +2807,7 @@ WRR_SVA_COVER refill_with_req=2 stall=2058 stall_req_stable=1426 consume=391 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=1 stall=507 stall_req_stable=297 consume=1511 prio_write=2226 upt_with_ack=1114 upt_in_refill=742 ack_without_grant=16 pointer_wrap=181 grant=2018 no_grant=986 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=1 stall=507 stall_req_stable=297 consume=1511 prio_write=2226 upt_with_ack=1114 upt_in_refill=742 ack_without_grant=16 pointer_wrap=181 grant=2018 no_grant=986 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2824,7 +2824,7 @@ WRR_SVA_COVER refill_with_req=1 stall=507 stall_req_stable=297 consume=1511 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=518 stall_req_stable=308 consume=1597 prio_write=2192 upt_with_ack=1153 upt_in_refill=644 ack_without_grant=19 pointer_wrap=195 grant=2115 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=518 stall_req_stable=308 consume=1597 prio_write=2192 upt_with_ack=1153 upt_in_refill=644 ack_without_grant=19 pointer_wrap=195 grant=2115 no_grant=889 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2841,7 +2841,7 @@ WRR_SVA_COVER refill_with_req=0 stall=518 stall_req_stable=308 consume=1597 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=506 stall_req_stable=310 consume=1656 prio_write=2248 upt_with_ack=1230 upt_in_refill=626 ack_without_grant=13 pointer_wrap=210 grant=2162 no_grant=842 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=506 stall_req_stable=310 consume=1656 prio_write=2248 upt_with_ack=1230 upt_in_refill=626 ack_without_grant=13 pointer_wrap=210 grant=2162 no_grant=842 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2858,7 +2858,7 @@ WRR_SVA_COVER refill_with_req=0 stall=506 stall_req_stable=310 consume=1656 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=1 stall=447 stall_req_stable=189 consume=825 prio_write=104 upt_with_ack=46 upt_in_refill=40 ack_without_grant=12 pointer_wrap=142 grant=1272 no_grant=732 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=1 stall=447 stall_req_stable=189 consume=825 prio_write=104 upt_with_ack=46 upt_in_refill=40 ack_without_grant=12 pointer_wrap=142 grant=1272 no_grant=732 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2875,7 +2875,7 @@ WRR_SVA_COVER refill_with_req=1 stall=447 stall_req_stable=189 consume=825 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=2 stall=448 stall_req_stable=200 consume=822 prio_write=98 upt_with_ack=42 upt_in_refill=31 ack_without_grant=14 pointer_wrap=171 grant=1270 no_grant=734 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=2 stall=448 stall_req_stable=200 consume=822 prio_write=98 upt_with_ack=42 upt_in_refill=31 ack_without_grant=14 pointer_wrap=171 grant=1270 no_grant=734 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2892,7 +2892,7 @@ WRR_SVA_COVER refill_with_req=2 stall=448 stall_req_stable=200 consume=822 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=2 stall=471 stall_req_stable=190 consume=821 prio_write=116 upt_with_ack=50 upt_in_refill=40 ack_without_grant=10 pointer_wrap=168 grant=1292 no_grant=712 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=2 stall=471 stall_req_stable=190 consume=821 prio_write=116 upt_with_ack=50 upt_in_refill=40 ack_without_grant=10 pointer_wrap=168 grant=1292 no_grant=712 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [pw6] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2909,7 +2909,7 @@ WRR_SVA_COVER refill_with_req=2 stall=471 stall_req_stable=190 consume=821 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=4 stall=196 stall_req_stable=113 consume=755 prio_write=215 upt_with_ack=156 upt_in_refill=12 ack_without_grant=0 pointer_wrap=144 grant=951 no_grant=71 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=4 stall=196 stall_req_stable=113 consume=755 prio_write=215 upt_with_ack=156 upt_in_refill=12 ack_without_grant=0 pointer_wrap=144 grant=951 no_grant=71 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw6] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2926,7 +2926,7 @@ WRR_SVA_COVER refill_with_req=4 stall=196 stall_req_stable=113 consume=755 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=9 stall=198 stall_req_stable=117 consume=761 prio_write=205 upt_with_ack=156 upt_in_refill=9 ack_without_grant=2 pointer_wrap=132 grant=959 no_grant=63 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=9 stall=198 stall_req_stable=117 consume=761 prio_write=205 upt_with_ack=156 upt_in_refill=9 ack_without_grant=2 pointer_wrap=132 grant=959 no_grant=63 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw6] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2943,7 +2943,7 @@ WRR_SVA_COVER refill_with_req=9 stall=198 stall_req_stable=117 consume=761 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=10 stall=178 stall_req_stable=114 consume=780 prio_write=218 upt_with_ack=167 upt_in_refill=13 ack_without_grant=1 pointer_wrap=131 grant=958 no_grant=64 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=10 stall=178 stall_req_stable=114 consume=780 prio_write=218 upt_with_ack=167 upt_in_refill=13 ack_without_grant=1 pointer_wrap=131 grant=958 no_grant=64 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [pw6] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -2960,7 +2960,7 @@ WRR_SVA_COVER refill_with_req=10 stall=178 stall_req_stable=114 consume=780 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=40 stall=1120 stall_req_stable=501 consume=2187 prio_write=721 upt_with_ack=386 upt_in_refill=129 ack_without_grant=23 pointer_wrap=325 grant=3307 no_grant=665 reset_with_req=29 reset_with_ack=18 reset_with_upt=8
+WRR_SVA_COVER refill_with_req=40 stall=1120 stall_req_stable=501 consume=2187 prio_write=721 upt_with_ack=386 upt_in_refill=129 ack_without_grant=23 pointer_wrap=325 grant=3307 no_grant=665 reset_with_req=29 reset_with_ack=18 reset_with_upt=8 rst_glitch=0
 
 ## [pw6] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -2977,7 +2977,7 @@ WRR_SVA_COVER refill_with_req=40 stall=1120 stall_req_stable=501 consume=2187 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=76 stall=1128 stall_req_stable=710 consume=2306 prio_write=444 upt_with_ack=241 upt_in_refill=64 ack_without_grant=31 pointer_wrap=367 grant=3434 no_grant=546 reset_with_req=23 reset_with_ack=12 reset_with_upt=2
+WRR_SVA_COVER refill_with_req=76 stall=1128 stall_req_stable=710 consume=2306 prio_write=444 upt_with_ack=241 upt_in_refill=64 ack_without_grant=31 pointer_wrap=367 grant=3434 no_grant=546 reset_with_req=23 reset_with_ack=12 reset_with_upt=2 rst_glitch=0
 
 ## [pw6] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -2994,7 +2994,7 @@ WRR_SVA_COVER refill_with_req=76 stall=1128 stall_req_stable=710 consume=2306 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=51 stall=1252 stall_req_stable=571 consume=2298 prio_write=504 upt_with_ack=338 upt_in_refill=42 ack_without_grant=21 pointer_wrap=341 grant=3550 no_grant=433 reset_with_req=21 reset_with_ack=11 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=51 stall=1252 stall_req_stable=571 consume=2298 prio_write=504 upt_with_ack=338 upt_in_refill=42 ack_without_grant=21 pointer_wrap=341 grant=3550 no_grant=433 reset_with_req=21 reset_with_ack=11 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3011,7 +3011,7 @@ WRR_SVA_COVER refill_with_req=51 stall=1252 stall_req_stable=571 consume=2298 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=0 grant=0 no_grant=0 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_smoke_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3028,7 +3028,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=513 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_write=0 upt_with_ack=0 upt_in_refill=0 ack_without_grant=0 pointer_wrap=3 grant=513 no_grant=3 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_spec_scenario_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3045,7 +3045,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_writ
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_write=26 upt_with_ack=4 upt_in_refill=9 ack_without_grant=0 pointer_wrap=31 grant=181 no_grant=21 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_refill_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3062,7 +3062,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=2103 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=2107 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=2103 prio_write=5 upt_with_ack=0 upt_in_refill=5 ack_without_grant=0 pointer_wrap=13 grant=2107 no_grant=13 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_weights_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3079,7 +3079,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=2103 prio_wr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=349 stall=4 stall_req_stable=3 consume=149411 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2076 grant=149415 no_grant=1117 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=349 stall=4 stall_req_stable=3 consume=149411 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2076 grant=149415 no_grant=1117 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_weights_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3096,7 +3096,7 @@ WRR_SVA_COVER refill_with_req=349 stall=4 stall_req_stable=3 consume=149411 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=358 stall=4 stall_req_stable=3 consume=149402 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2666 grant=149406 no_grant=1126 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=358 stall=4 stall_req_stable=3 consume=149402 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2666 grant=149406 no_grant=1126 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_weights_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3113,7 +3113,7 @@ WRR_SVA_COVER refill_with_req=358 stall=4 stall_req_stable=3 consume=149402 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=360 stall=4 stall_req_stable=3 consume=149400 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2737 grant=149404 no_grant=1128 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=360 stall=4 stall_req_stable=3 consume=149400 prio_write=768 upt_with_ack=0 upt_in_refill=768 ack_without_grant=0 pointer_wrap=2737 grant=149404 no_grant=1128 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_ack_stall_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3130,7 +3130,7 @@ WRR_SVA_COVER refill_with_req=360 stall=4 stall_req_stable=3 consume=149400 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=3 stall=2007 stall_req_stable=1392 consume=378 prio_write=138 upt_with_ack=15 upt_in_refill=5 ack_without_grant=5 pointer_wrap=4 grant=2385 no_grant=137 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=3 stall=2007 stall_req_stable=1392 consume=378 prio_write=138 upt_with_ack=15 upt_in_refill=5 ack_without_grant=5 pointer_wrap=4 grant=2385 no_grant=137 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_ack_stall_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3147,7 +3147,7 @@ WRR_SVA_COVER refill_with_req=3 stall=2007 stall_req_stable=1392 consume=378 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 prio_write=127 upt_with_ack=20 upt_in_refill=16 ack_without_grant=2 pointer_wrap=4 grant=2335 no_grant=187 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 prio_write=127 upt_with_ack=20 upt_in_refill=16 ack_without_grant=2 pointer_wrap=4 grant=2335 no_grant=187 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_ack_stall_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3164,7 +3164,7 @@ WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 prio_write=119 upt_with_ack=18 upt_in_refill=6 ack_without_grant=4 pointer_wrap=5 grant=2361 no_grant=161 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 prio_write=119 upt_with_ack=18 upt_in_refill=6 ack_without_grant=4 pointer_wrap=5 grant=2361 no_grant=161 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_prio_update_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3181,7 +3181,7 @@ WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 pr
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio_write=2247 upt_with_ack=1192 upt_in_refill=640 ack_without_grant=16 pointer_wrap=23 grant=2137 no_grant=867 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio_write=2247 upt_with_ack=1192 upt_in_refill=640 ack_without_grant=16 pointer_wrap=23 grant=2137 no_grant=867 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_prio_update_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3198,7 +3198,7 @@ WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio_write=2224 upt_with_ack=1181 upt_in_refill=673 ack_without_grant=22 pointer_wrap=22 grant=2082 no_grant=922 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio_write=2224 upt_with_ack=1181 upt_in_refill=673 ack_without_grant=22 pointer_wrap=22 grant=2082 no_grant=922 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_prio_update_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3215,7 +3215,7 @@ WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio_write=2224 upt_with_ack=1174 upt_in_refill=667 ack_without_grant=14 pointer_wrap=22 grant=2081 no_grant=923 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio_write=2224 upt_with_ack=1174 upt_in_refill=667 ack_without_grant=14 pointer_wrap=22 grant=2081 no_grant=923 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_req_churn_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3232,7 +3232,7 @@ WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=671 stall_req_stable=5 consume=1254 prio_write=106 upt_with_ack=57 upt_in_refill=4 ack_without_grant=1 pointer_wrap=208 grant=1925 no_grant=79 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=6 stall=671 stall_req_stable=5 consume=1254 prio_write=106 upt_with_ack=57 upt_in_refill=4 ack_without_grant=1 pointer_wrap=208 grant=1925 no_grant=79 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_req_churn_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3249,7 +3249,7 @@ WRR_SVA_COVER refill_with_req=6 stall=671 stall_req_stable=5 consume=1254 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=6 stall=680 stall_req_stable=3 consume=1239 prio_write=90 upt_with_ack=55 upt_in_refill=5 ack_without_grant=0 pointer_wrap=202 grant=1919 no_grant=85 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=6 stall=680 stall_req_stable=3 consume=1239 prio_write=90 upt_with_ack=55 upt_in_refill=5 ack_without_grant=0 pointer_wrap=202 grant=1919 no_grant=85 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_req_churn_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3266,7 +3266,7 @@ WRR_SVA_COVER refill_with_req=6 stall=680 stall_req_stable=3 consume=1239 prio_w
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=12 stall=694 stall_req_stable=5 consume=1229 prio_write=100 upt_with_ack=61 upt_in_refill=4 ack_without_grant=0 pointer_wrap=204 grant=1923 no_grant=81 reset_with_req=0 reset_with_ack=0 reset_with_upt=0
+WRR_SVA_COVER refill_with_req=12 stall=694 stall_req_stable=5 consume=1229 prio_write=100 upt_with_ack=61 upt_in_refill=4 ack_without_grant=0 pointer_wrap=204 grant=1923 no_grant=81 reset_with_req=0 reset_with_ack=0 reset_with_upt=0 rst_glitch=0
 
 ## [n128pw6] wrr_reset_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3283,7 +3283,7 @@ WRR_SVA_COVER refill_with_req=12 stall=694 stall_req_stable=5 consume=1229 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_write=205 upt_with_ack=143 upt_in_refill=20 ack_without_grant=0 pointer_wrap=13 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_write=205 upt_with_ack=143 upt_in_refill=20 ack_without_grant=0 pointer_wrap=13 grant=956 no_grant=66 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128pw6] wrr_reset_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3300,7 +3300,7 @@ WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_write=201 upt_with_ack=148 upt_in_refill=11 ack_without_grant=3 pointer_wrap=17 grant=971 no_grant=51 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_write=201 upt_with_ack=148 upt_in_refill=11 ack_without_grant=3 pointer_wrap=17 grant=971 no_grant=51 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128pw6] wrr_reset_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3317,7 +3317,7 @@ WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_write=192 upt_with_ack=148 upt_in_refill=5 ack_without_grant=0 pointer_wrap=21 grant=999 no_grant=23 reset_with_req=10 reset_with_ack=9 reset_with_upt=7
+WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_write=192 upt_with_ack=148 upt_in_refill=5 ack_without_grant=0 pointer_wrap=21 grant=999 no_grant=23 reset_with_req=10 reset_with_ack=9 reset_with_upt=7 rst_glitch=0
 
 ## [n128pw6] wrr_random_test seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -3334,7 +3334,7 @@ WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 prio_write=669 upt_with_ack=362 upt_in_refill=68 ack_without_grant=16 pointer_wrap=39 grant=3499 no_grant=474 reset_with_req=31 reset_with_ack=17 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 prio_write=669 upt_with_ack=362 upt_in_refill=68 ack_without_grant=16 pointer_wrap=39 grant=3499 no_grant=474 reset_with_req=31 reset_with_ack=17 reset_with_upt=4 rst_glitch=0
 
 ## [n128pw6] wrr_random_test seed=7
 [WRR_DRV] idle_cycles_no_item=5
@@ -3351,7 +3351,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 prio_write=485 upt_with_ack=261 upt_in_refill=24 ack_without_grant=18 pointer_wrap=43 grant=3654 no_grant=331 reset_with_req=17 reset_with_ack=9 reset_with_upt=1
+WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 prio_write=485 upt_with_ack=261 upt_in_refill=24 ack_without_grant=18 pointer_wrap=43 grant=3654 no_grant=331 reset_with_req=17 reset_with_ack=9 reset_with_upt=1 rst_glitch=0
 
 ## [n128pw6] wrr_random_test seed=42
 [WRR_DRV] idle_cycles_no_item=5
@@ -3368,5 +3368,5 @@ WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 pri
 UVM_WARNING :    0
 UVM_ERROR :    0
 UVM_FATAL :    0
-WRR_SVA_COVER refill_with_req=1 stall=1338 stall_req_stable=627 consume=2289 prio_write=493 upt_with_ack=321 upt_in_refill=34 ack_without_grant=11 pointer_wrap=40 grant=3627 no_grant=345 reset_with_req=29 reset_with_ack=20 reset_with_upt=4
+WRR_SVA_COVER refill_with_req=1 stall=1338 stall_req_stable=627 consume=2289 prio_write=493 upt_with_ack=321 upt_in_refill=34 ack_without_grant=11 pointer_wrap=40 grant=3627 no_grant=345 reset_with_req=29 reset_with_ack=20 reset_with_upt=4 rst_glitch=0
 
