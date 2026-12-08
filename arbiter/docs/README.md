@@ -75,26 +75,26 @@ checked there:
 | --- | --- |
 | Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 2 tracked expected failures below (200 in `regression.txt`); 1,075,440 cycles compared by the scoreboard, 0 mismatches |
 | Tracked expected failures (FD-2, FD-3) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio) and `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer): both XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
-| Checker efficacy | **10/10 mutants detected by the intended checker** (table below) |
+| Checker efficacy | **10/10 mutants detected by the intended checker** (table below); **10/10 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
 | No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 283 / 565 / 1148 / 17 / 27 / 513 / 4219 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255 |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
 | Illegal configurations | both stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 47933067428, commit 9d27f28):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 47970430912, commit ee7e3f1):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 15/15 |
-| n4 | 71/71 | 41/41 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| n64 | 71/71 | 101/101 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| n128 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| pw2 | 71/71 | 45/45 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| pw6 | 71/71 | 53/53 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
-| n128pw6 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 15/15 |
+| default | 71/71 | 69/69 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 16/16 |
+| n4 | 71/71 | 41/41 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| n64 | 71/71 | 101/101 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| n128 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| pw2 | 71/71 | 45/45 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| pw6 | 71/71 | 53/53 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
+| n128pw6 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 16/16 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -295,4 +295,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - `c_wait_total_long`: a cover for `a_wait_total`'s long case (a wait longer than N-1 grants, so it spans a refill). Cover properties become 16.
   - Covergroup instances get unique names (`set_inst_name`, the component path plus the covergroup name).
   - Driver: after a reset glitch `rst` returns to the item's own level, not always 0.
-  - The results tables above (15/15 covers, 10/10 mutants) are from the run before these changes; the next CI evidence run replaces them.
+  - CI run 47970430912 (commit ee7e3f1, `arbiter/tb` unmodified) regenerated `results/`: 200 runs as expected, 16/16 cover properties on all 9 builds, 10/10 mutants by the intended checker, `SCOREBOARD-ALONE: 10/10`, seed sweep 30 runs 0 failed.
