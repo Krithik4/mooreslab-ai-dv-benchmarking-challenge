@@ -60,7 +60,7 @@ VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers
 # --coverage-user: every run writes its covergroup bins and cover-property hits
 # to <test>_s<seed>.dat, merged per configuration by scripts/cov_merge.py.
 TBFLAGS := $(VFLAGS) rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR)
+           +incdir+src +incdir+$(UVM_DIR) +define+WRR_SVA_UVM
 
 TEST    ?= wrr_smoke_test
 SEED    ?= 1
@@ -105,10 +105,11 @@ sweep:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
-# The assertion checker compiled on its own, without UVM (WRR_SVA_STANDALONE):
-# shows it can be reused in a non-UVM bench or a formal tool.
+# The assertion checker compiled on its own, without UVM (its default; the
+# testbench build adds WRR_SVA_UVM): shows it can be reused in a non-UVM
+# bench or a formal tool.
 sva-lint:
-	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style +define+WRR_SVA_STANDALONE \
+	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
 	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
 
 known-bug:
@@ -117,6 +118,7 @@ known-bug:
 	  scripts/run_test.sh $(BUILD)/$$c wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH || exit 1; \
 	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
+	  echo "      $$(grep -m1 -oE 'rst_glitch=[0-9]+' $$log) (reset pulses between clock edges, counted by wrr_sva)"; \
 	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
 	done
 

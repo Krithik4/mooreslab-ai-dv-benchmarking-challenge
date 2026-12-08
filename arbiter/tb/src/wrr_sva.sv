@@ -34,12 +34,13 @@ module wrr_sva #(
   input logic [PRIORITY_W-1:0] prio_reg [N-1:0]
 );
 
-  // Failures go to the UVM report server as UVM_ERROR (id WRR_SVA), so every
-  // checker reports and the test's end-of-test check fails the run. A plain
-  // $error would stop the simulation at the first failure.
-  // Reuse without UVM (formal tools, another testbench): compile with
-  // +define+WRR_SVA_STANDALONE and failures become $error; the checker then
-  // has no package dependency (`make sva-lint` compiles it that way).
+  // Failures are $error by default, so the checker has no package
+  // dependency and can be reused without UVM (formal tools, another
+  // testbench; `make sva-lint` compiles it that way). This testbench's
+  // Makefile adds +define+WRR_SVA_UVM: failures then go to the UVM report
+  // server as UVM_ERROR (id WRR_SVA), so every checker reports (a plain
+  // $error would stop the simulation at the first failure) and the test's
+  // end-of-test check fails the run.
   // +wrr_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
   // are counted (WRR_SVA_SILENCED at the end of a run that completes) but not
   // reported, so a mutant run shows what the scoreboard catches on its own.
@@ -50,10 +51,10 @@ module wrr_sva #(
       n_sva_silenced++;
       return;
     end
-`ifdef WRR_SVA_STANDALONE
-    $error("WRR_SVA %s", msg);
-`else
+`ifdef WRR_SVA_UVM
     uvm_pkg::uvm_report_error("WRR_SVA", msg, uvm_pkg::UVM_NONE);
+`else
+    $error("WRR_SVA %s", msg);
 `endif
   endfunction
 
@@ -247,6 +248,11 @@ module wrr_sva #(
     a_prio_frame: assert property (p_prio_frame)
       else sva_fail($sformatf("%m: prio_reg[%0d] changed %0d -> %0d without an update or a reset edge",
                               i, prio_at($past(prio_vec), i), $sampled(prio_reg[i])));
+    // Antecedent of a_prio_frame doing work: a nonzero programmed weight
+    // held across an edge with no update to it and no reset (a frame
+    // violation would show as a change of a nonzero value).
+    c_prio_held: cover property (@(posedge clk)
+        (!rst && prio_reg[i] != '0 && !(prio_upt && prio_id == ID_BITS'(i))) ##1 !rst);
   end
 
   // ARB-REQ-019 (MAS §4.1 "all requestors will eventually be granted", §14.2
@@ -369,11 +375,21 @@ module wrr_sva #(
     stall_q   <= !rst && gnt_w != '0 && !ack;
   end
 
+  // ARB-REQ-013 (MAS §10.2 synchronous reset): a reset pulse that rises and
+  // falls between two rising clock edges. The edge-sampled monitor cannot
+  // see it, so it is counted here from the pin's own events (rst_glitch= on
+  // the WRR_SVA_COVER line; wrr_reset_glitch_test drives it).
+  bit          rst_rose_since_edge;
+  int unsigned n_rst_glitch;
+  always @(posedge rst) rst_rose_since_edge = 1'b1;
+  always @(posedge clk) rst_rose_since_edge = 1'b0;
+  always @(negedge rst) if (rst_rose_since_edge) n_rst_glitch++;
+
   final if (sva_silent) $display("WRR_SVA_SILENCED failures=%0d (+wrr_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("WRR_SVA_WAIT wait_eligible_max=%0d (bound %0d) wait_total_max=%0d (bound %0d)",
                  n_wait_elig_max, N - 1, n_wait_total_max, WAIT_BOUND);
-  final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d",
+  final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d rst_glitch=%0d",
                  n_refill_with_req, n_stall, n_stall_req_stable, n_consume, n_prio_write,
                  n_upt_with_ack, n_upt_in_refill, n_ack_without_grant, n_pointer_wrap, n_grant,
-                 n_no_grant, n_reset_with_req, n_reset_with_ack, n_reset_with_upt);
+                 n_no_grant, n_reset_with_req, n_reset_with_ack, n_reset_with_upt, n_rst_glitch);
 endmodule

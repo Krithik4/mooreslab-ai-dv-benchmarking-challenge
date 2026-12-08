@@ -23,7 +23,7 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH`; prints the scoreboard summary and the frame-assertion failure counts |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | the random tests on fresh seeds derived from the UTC date (seed policy: testplan, "Seeds"); runs in `build/sweep` so its coverage never mixes with the gating regression's |
-| `make sva-lint` | compiles `wrr_sva` alone with `+define+WRR_SVA_STANDALONE`: the checker has no UVM dependency when reused (failures become `$error`) |
+| `make sva-lint` | compiles `wrr_sva` alone without UVM (its default; the testbench build adds `+define+WRR_SVA_UVM`): the checker has no UVM dependency when reused (failures become `$error`) |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1), `badn` (N = 12, not a power of 2) and `badid` (ID_BITS = 4 for N = 8) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. Then every mutant again with assertion failures silenced and no coverage collector (`+wrr_sva_silent`): `SB-ALONE` / `SVA-ONLY` per mutant and a `SCOREBOARD-ALONE` total |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `pointer_r` alone must fail |
@@ -313,4 +313,8 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - `cfg-check`: new `badid` build (ID_BITS = 4 for N = 8), rejected at time 0; ARB-REQ-014/015 now link to it instead of `wrr_random_test`.
   - Coverage: `cp_skip` measures the distance from the last consumed winner (`after_last`, an observation), not a modelled pointer; `cg_fair` samples once per grant, not on every stalled cycle of it.
   - The regression fails if any of its logs ran with `+wrr_sva_silent` (for `scripts/mutate.py` only).
+- **2026-12-08: remaining minors of the 97.5% entry (same patterns as the bridge and fabric cards).**
+  - `wrr_sva` reports with `$error` by default and needs no UVM; the Makefile adds `+define+WRR_SVA_UVM` to route failures to UVM (was the reverse, `WRR_SVA_STANDALONE`).
+  - New per-index cover `c_prio_held[i]`: the antecedent of `a_prio_frame[i]` (a nonzero weight held across an edge without an update or reset).
+  - ARB-REQ-013 coverage: `wrr_sva` counts reset pulses that rise and fall between two clock edges from the pin's own events (`rst_glitch=` on the `WRR_SVA_COVER` line, printed by `make known-bug`); the edge-sampled monitor cannot see them.
   - CI run 48012809169 (commit 6344dd4) regenerated `results/`: 201 runs as expected (198 pass, 3 tracked XFAIL: FD-2, FD-3, FD-4), 16/16 cover properties on all 9 builds, coverage unchanged, 11/11 mutants by the intended checker and 11/11 by the scoreboard alone, `cfg-check` 3/3 rejected (`badid` new), seed sweep 30/30, `xinit` 15/15 plus the mutant.
