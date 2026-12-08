@@ -3,7 +3,7 @@
 # docs/results/ is written by hand; every file is the captured output of a make
 # target, with a header giving the command, date, simulator and source revision.
 #
-#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep
+#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep xinit
 #                                      checkers (default: all, in that order; cfg-check,
 #                                      plan and sweep only where the Makefile has them)
 #
@@ -16,6 +16,8 @@
 #   cfg_check.txt   make cfg-check: illegal parameter values rejected at elaboration
 #   plan_check.txt  make plan-csv: the plan's tables and the tests' reqs() agree
 #   seed_sweep.txt  make sweep: every test on fresh seeds (seed policy)
+#   xinit.txt       make xinit: tests with every register starting at a random
+#                   value (reset sets all state), and a missing-reset mutant
 #   checkers.txt    make checkers: each mutant caught by its intended checker
 #
 # Local home-directory paths in the output are shown as ~.
@@ -33,6 +35,7 @@ default_steps="regress cov known-bug"
 grep -q '^cfg-check:' Makefile && default_steps="$default_steps cfg-check"
 grep -q '^plan-csv:' Makefile && default_steps="$default_steps plan"
 grep -q '^sweep:' Makefile && default_steps="$default_steps sweep"
+grep -q '^xinit:' Makefile && default_steps="$default_steps xinit"
 steps=${*:-$default_steps checkers}
 
 hdr() {
@@ -91,6 +94,7 @@ for step in $steps; do
     cfg-check) capture cfg_check.txt "Illegal configurations (each must be rejected)" make --no-print-directory cfg-check ;;
     plan)      capture plan_check.txt "Plan traceability: requirement table, test table and reqs() agree" make --no-print-directory plan-csv ;;
     sweep)     capture seed_sweep.txt "Seed sweep: every test on fresh seeds derived from the date" make --no-print-directory sweep ;;
+    xinit)     capture xinit.txt "Uninitialized state: random power-up values (reset sets all state) and a missing-reset mutant" make --no-print-directory xinit ;;
     checkers)  capture checkers.txt "Checker efficacy: mutants of a copy of the RTL" make --no-print-directory checkers ;;
     *) echo "unknown step: $step" >&2; exit 2 ;;
   esac

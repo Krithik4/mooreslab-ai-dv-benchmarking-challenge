@@ -22,7 +22,8 @@ All commands run from `tb/`.
 | `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | every regression test on fresh seeds derived from the UTC date (seed policy: testplan, "Stimulus, timing and completion"); runs in `build/sweep` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired. Then the fix check: the suggested SRX-BUG-001 fix on a copy must make the waiver unused. `python3 scripts/mutate.py <names>` runs a subset (`fix` for the fix check only) |
-| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep and checkers in that order and writes their output to `docs/results/` (below) |
+| `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `state` alone must fail with `a_reset` |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
 `EXTRA` plusargs: `+srx_strict_out_byte` makes `out_byte` moving between `done`
@@ -43,6 +44,7 @@ All results come from one `make evidence` run on the final code. Its captured ou
 | `results/seed_sweep.txt` | `make sweep`: the 13 tests on five fresh seeds, with the seeds used |
 | `results/coverage.txt` | `make cov-summary`: merged coverage, holes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: SRX-BUG-001 reproduction and its first errors |
+| `results/xinit.txt` | `make xinit`: the random-initial-state runs and the missing-reset mutant |
 | `results/checkers.txt` | `make checkers`: each mutant, the error that caught it, every checker that fired, and the SRX-BUG-001 fix check |
 
 | Check | Result |
@@ -175,3 +177,4 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - Test plan and `bugs.md`: the 10-vs-12-cycle timing and the §17 framing are now open discrepancies SRX-DISC-001/002 (candidate RTL defects pending the spec owner), SRX-REQ-012/013 are provisional, and sign-off criterion 7 records them as open. `srx_reset_test` and `srx_invalid_b2b_test` stimulus moved into scenario tables; glossary of the waiver terms.
   - Coverage: unused `out_byte` argument removed from `cg_frame`.
   - Evidence headers: `evidence.sh` ignores file-mode bits when it reports whether the source matched the commit. The CI step `chmod +x scripts/*.sh` had made every CI result say "plus uncommitted changes", although the files were exactly the commit. `docs/results` is now from a full CI rerun at commit 9669a5c (all steps, including the seed sweep; headers read "serial_rx/tb unmodified"). Every count matches the previous results; only per-run seconds differ.
+- **2026-12-08:** `make xinit` (new evidence step, `results/xinit.txt`): every register starts at a random value per seed. Locally `srx_smoke_test`, `srx_reset_test` and `srx_random_test` pass on seeds 1, 7, 42, 1001, 2002 (15/15), and an RTL copy whose reset leaves `state` alone fails with `a_reset` (state 4 after reset). `srx_spec_as_drawn_test` row shortened, its expected bytes moved to a table. `toolchain.md` no longer says the specification is missing.

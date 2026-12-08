@@ -70,16 +70,17 @@ DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_u
 TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
            wrr_reset_test wrr_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug sweep sva-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
+.PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
 
 # ------------------------------------------------------------------ build/run
 # BDIR/RTL_VF are overridden by scripts/mutate.py to build RTL mutants.
 BDIR    ?= $(BUILD)/$(CFG)
+XFLAGS  ?=
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
-	$(VERILATOR) $(TBFLAGS) $(CFG_DEFS_$(CFG)) -Mdir $(BDIR) -o Vtb_top \
+	$(VERILATOR) $(TBFLAGS) $(XFLAGS) $(CFG_DEFS_$(CFG)) -Mdir $(BDIR) -o Vtb_top \
 	  $(UVM_PKG) $(UVM_DPI) $(TB_SRCS) -F $(RTL_VF) > $(BDIR)/compile.log 2>&1 \
 	  || (grep -E '%Error' $(BDIR)/compile.log | head -30; exit 1)
 	@echo "built $(BDIR): $$(grep -cE '^%Warning' $(BDIR)/compile.log) warnings in $(BDIR)/compile.log"
@@ -115,6 +116,27 @@ known-bug:
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
 	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
 	done
+
+# Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
+# with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,
+# starts every register and every X the RTL assigns at a random value per seed
+# instead of 0. The tests must pass on every seed: the reset sets all state.
+# Efficacy: the same flow on an RTL copy whose reset leaves pointer_r alone
+# must fail (the zero-initialized default build cannot notice that defect).
+XI_FLAGS := --x-assign unique --x-initial unique
+XI_TESTS ?= wrr_smoke_test wrr_reset_test wrr_random_test
+XI_SEEDS ?= 1 7 42 1001 2002
+XI_MUT   := $(BUILD)/xinit_mut
+xinit:
+	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
+	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do \
+	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 || exit 1; done; done
+	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp ../ref/rtl/*.sv $(RTL_VF) $(XI_MUT)/rtl/
+	@[ "$$(grep -c "pointer_r <= '0;" $(XI_MUT)/rtl/weighted_round_robin.sv)" = 1 ] || { echo "xinit: mutant edit does not apply"; exit 1; }
+	@sed -i "s|pointer_r <= '0;|// xinit mutant: pointer_r not reset|" $(XI_MUT)/rtl/weighted_round_robin.sv
+	@$(MAKE) --no-print-directory build BDIR=$(XI_MUT)/obj RTL_VF=$(XI_MUT)/rtl/rtl.vf XFLAGS="$(XI_FLAGS)"
+	@echo "efficacy: RTL copy whose reset leaves pointer_r alone (must fail):"
+	@scripts/run_test.sh $(XI_MUT)/obj wrr_smoke_test 1 fail:WRR_SB_MISMATCH +verilator+rand+reset+2
 
 # MAS §15: a CREDIT_W too narrow for MAX_PRIO + 1, and an N that is not a
 # power of 2, must each be reported (WRR_CFG).

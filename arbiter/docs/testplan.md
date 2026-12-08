@@ -124,7 +124,7 @@ not counted as checkers for sign-off, and no mutant targets them.
 ### MAS text behind each requirement
 
 Short excerpts of the MAS (v1.2) that each requirement is derived from, so a row can be
-checked against its source without the document (which is not part of this package).
+checked at a glance; the full MAS is included unchanged as `ref/spec/weighted_round_robin_mas.pdf`.
 Where our reading goes beyond the quoted text, the decision (D-number) says why.
 
 | ID | MAS excerpt (verbatim) |
@@ -348,12 +348,17 @@ reported", not as passing.
 
 ## Known gaps
 
-- Two-state simulation: X/Z on inputs or outputs is not checked, and no X is injected
-  (Verilator is a 2-state simulator; `$isunknown` checks would be vacuous). Closing it
-  needs a 4-state simulator (X on `req`/`ack`/`prio*` must not reach `gnt_w`/`gnt_id`
-  once out of reset) or a formal X-propagation check.
+- Two-state simulation: X/Z driven on the inputs is not checked (Verilator is a 2-state
+  simulator, so `$isunknown` checks would be vacuous; Icarus, the 4-state simulator in
+  the toolchain, cannot compile the RTL's unpacked-array assignments and `break`).
+  Uninitialized state is covered instead: `make xinit` builds with
+  `--x-assign unique --x-initial unique` and runs `wrr_smoke_test`, `wrr_reset_test`
+  and `wrr_random_test` on seeds 1, 7, 42, 1001, 2002 with `+verilator+rand+reset+2`,
+  so every register and every X the RTL assigns starts at a random value: all pass,
+  so the reset sets all state (ARB-REQ-012). An RTL copy whose reset leaves `pointer_r`
+  alone fails the same flow with `WRR_SB_MISMATCH`; the zero-initialized default build
+  cannot notice it (`xinit.txt`). X on the inputs remains open.
 - The RTL's `#2` output delay is not simulated (D8).
-- The MAS is not part of this package (it is marked confidential); requirement rows cite its sections.
 - Spec-owner rulings needed (FD-1..3; each decision is ours until ruled): (1) are the
   §17 scenario tables normative over §6–§8? (2) does a weight of 0 get one grant per
   round (§6.2 formula) or none (§14.2 "does not get replenished")? (3) does a refill

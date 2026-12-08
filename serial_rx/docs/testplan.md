@@ -122,7 +122,7 @@ back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result i
 | `srx_model_selftest` | self-test | five hand-worked bit strings into the reference model (valid 0x4b, bad parity, bad parity then 0 → WAIT_STOP, missing stop, 0x00) | §6, §6.3 | expected values (`SRX_MODEL_SELFTEST`) | — | model | 0 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_smoke_test` | smoke | 10 good frames with gaps, START slot 0 | §4.4, §5.4, §6 | SB, all FSM assertions | `cg_frame.cp_data`, `cp_gap` | 001–004 | 10 | pass 3/3 |
 | `srx_spec_example_test` | directed | MAS §17 frames 0x4b, 0x62 (good), 0x4b, 0x62 (bad parity), re-timed per D1 | §17, §6 | SB, `a_stop_valid`, `a_stop_bad_parity` (waived signature) | `cp_outcome`, `x_prev_outcome` | 002–005, 007, 008 | 3; bad-parity frames ≥ 1 | pass 1/1 (seed-invariant: seed 1 only) |
-| `srx_spec_as_drawn_test` | characterization (D1) | the same §17 waveforms driven exactly as drawn: no START slot, one high cycle between frames. Under the §6 FSM the first drawn data bit falls in the START slot and the parity bit becomes data bit 7, so frame by frame: 0x4b → received 0xa5; 0x62 → parity error, rejected; 0x4b → 0xa5; 0x62 drawn with failing parity → received 0xb1. The test checks exactly this result | §17, §5.4, §9.2 | SB, `a_latency`, all FSM assertions; `SRX_D1` line; `SRX_D1_CHANGED` if the bytes differ from `a5 a5 b1` | `cg_frame.cp_outcome` | 001, 002, 005, 012 | 3; received bytes = `a5 a5 b1` | pass 1/1 (seed-invariant: seed 1 only); received `a5 a5 b1` for the labels `4b 62 / 4b` |
+| `srx_spec_as_drawn_test` | characterization (D1) | the four §17 frames driven exactly as drawn: no START slot, one idle cycle between frames (expected bytes: note below the table) | §17, §5.4, §9.2 | SB, `a_latency`, all FSM assertions; `SRX_D1` line; `SRX_D1_CHANGED` if the bytes differ from `a5 a5 b1` | `cg_frame.cp_outcome` | 001, 002, 005, 012 | 3; received bytes = `a5 a5 b1` | pass 1/1 (seed-invariant: seed 1 only); received `a5 a5 b1` |
 | `srx_all_bytes_test` | directed | all 256 bytes, START slot alternating, gaps 0–4 | §2.1, §3.2, §7.1 | SB, `a_done_byte` | `cp_data` (256), `cp_start_slot` | 003, 004, 008, 010 | 256 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_parity_error_test` | directed + focused random | 0x00/0xFF/0x55/0xAA in all four outcomes after a 6-cycle first gap; then 150 frames, bad parity 60% | §6.3, §8.3, §13.1 | SB, `a_parity_matches`, `a_stop_valid` | `x_class_outcome`, `cp_outcome` | 003, 005, 006, 007 | 30; bad-parity frames ≥ 60 | pass 3/3 |
 | `srx_stop_error_test` | focused random | 150 frames, missing stop 50% (1–6 cycles), bad parity 15% | §6, §8.3, §13.3 | `a_stop_missing`, `a_wait_hold`, `a_wait_exit`, SB | `cg_wait.x_len_cause` | 006, 011 | 30; WAIT_STOP exits ≥ 40 | pass 3/3 |
@@ -133,6 +133,17 @@ back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result i
 | `srx_noise_test` | random | 2000 random line bits (60% ones), then 20 random frames | §4.4, §13.3 | all FSM assertions, SB | `c_idle_hold`, `cg_wait` | 001, 006, 011 | 20; WAIT_STOP exits ≥ 10 | pass 3/3 |
 | `srx_random_test` | constrained random | 6 × 80 frames; knobs drawn by `randomize()` within `c_ranges`, including starts right after invalid frames, mid-frame resets and long gaps (9–40 cycles) | all | SB (every cycle), all `srx_sva` assertions, `cg_cycle` illegal bins | every covergroup: `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, `cg_cycle` | 001–013 | 150; bad-parity frames ≥ 10, WAIT_STOP exits ≥ 10, back-to-back done pairs ≥ 10 | pass 3/3 |
 | `srx_parity_b2b_test` | expected failure | good frame, bad-parity frame, good frame with no gap | §6 | SB, `a_stop_bad_parity` | — | 007 | must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` (SRX-BUG-001, `make known-bug`) | XFAIL as expected (SRX-BUG-001) |
+
+**Expected result of `srx_spec_as_drawn_test`.** Without the START slot, the §6 FSM
+spends the first drawn data bit in START and takes the parity bit as data bit 7.
+Frame by frame:
+
+| Drawn frame | Received |
+| --- | --- |
+| 0x4b | 0xa5 |
+| 0x62 | rejected (parity error) |
+| 0x4b | 0xa5 |
+| 0x62 with failing parity | 0xb1 |
 
 **`srx_reset_test` scenarios** (MAS §10.2, §10.3):
 
@@ -337,6 +348,13 @@ provisional.
 
 ## Known gaps
 
-- Two-state simulation: X on `in` is not modeled.
+- Two-state simulation: X on `in` is not modeled (Verilator is 2-state, so `$isunknown`
+  checks would be vacuous). Uninitialized state is covered instead: `make xinit` builds
+  with `--x-assign unique --x-initial unique` and runs `srx_smoke_test`, `srx_reset_test`
+  and `srx_random_test` on seeds 1, 7, 42, 1001, 2002 with `+verilator+rand+reset+2`, so
+  every register and every X the RTL assigns starts at a random value: all pass, so the
+  synchronous reset sets all state (SRX-REQ-009). An RTL copy whose reset leaves `state`
+  alone fails the same flow with `a_reset`; the zero-initialized default build cannot
+  notice it, since IDLE is 0 (`xinit.txt`).
 - `out_byte` between `done` pulses is checked against both MAS readings; which one is normative waits for the spec owner (FD-4). Bits the MAS leaves open (before the first data bit of a frame, after a rejected frame) are not compared (D2).
 - FD-1..FD-6 are decided here, pending the specification owner.

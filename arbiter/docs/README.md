@@ -26,7 +26,8 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make sva-lint` | compiles `wrr_sva` alone with `+define+WRR_SVA_STANDALONE`: the checker has no UVM dependency when reused (failures become `$error`) |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1) and `badn` (N = 12, not a power of 2) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. Then every mutant again with assertion failures silenced and no coverage collector (`+wrr_sva_silent`): `SB-ALONE` / `SVA-ONLY` per mutant and a `SCOREBOARD-ALONE` total |
-| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check, plan-csv, sweep and checkers in that order and writes their output to `docs/results/` (below) |
+| `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `pointer_r` alone must fail |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, cfg-check, plan-csv, sweep, xinit and checkers in that order and writes their output to `docs/results/` (below) |
 | `make probe` | toolchain probe |
 
 `make checkers` runs its two `+bug` cases in `build/default` and overwrites those
@@ -69,6 +70,7 @@ checked there:
 | `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw` and `badn` builds rejected |
 | `results/plan_check.txt` | `make plan-csv`: the requirement table, test table and every test's `reqs()` agree (50 links) |
 | `results/seed_sweep.txt` | `make sweep`: the random tests on five fresh seeds, with the seeds used |
+| `results/xinit.txt` | `make xinit`: the random-initial-state runs and the missing-reset mutant |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Result |
@@ -204,6 +206,8 @@ Tool limitations, and the coding rules they force on every environment:
 4. Copy a covergroup method result into a variable before passing it to a task.
    Passing it directly crashes the compiler ("internal fault").
 5. Two-state simulation: X/Z are not modeled, so `$isunknown` checks prove nothing here.
+   For uninitialized state use `--x-assign unique --x-initial unique` with
+   `+verilator+rand+reset+2` (`make xinit`): every register starts random per seed.
 6. Avoid `[->n]`, `[=n]` and `strong()`. Use `s_eventually` plus end-of-test drain checks.
 7. Avoid `uvm_field_*` macros. They expand into width-mismatched code; write
    `convert2string`/`do_compare` by hand instead.
@@ -296,3 +300,6 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Covergroup instances get unique names (`set_inst_name`, the component path plus the covergroup name).
   - Driver: after a reset glitch `rst` returns to the item's own level, not always 0.
   - CI run 47970430912 (commit ee7e3f1, `arbiter/tb` unmodified) regenerated `results/`: 200 runs as expected, 16/16 cover properties on all 9 builds, 10/10 mutants by the intended checker, `SCOREBOARD-ALONE: 10/10`, seed sweep 30 runs 0 failed.
+- **2026-12-08: uninitialized state and packaging text.**
+  - `make xinit` (new evidence step, `results/xinit.txt`): every register starts at a random value per seed (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`). Locally `wrr_smoke_test`, `wrr_reset_test` and `wrr_random_test` pass on seeds 1, 7, 42, 1001, 2002 (15/15), and an RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` at cycle 3.
+  - Test plan and `toolchain.md` no longer say the MAS is missing: it is included under `ref/spec/`.
