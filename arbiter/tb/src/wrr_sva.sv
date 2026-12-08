@@ -40,7 +40,16 @@ module wrr_sva #(
   // Reuse without UVM (formal tools, another testbench): compile with
   // +define+WRR_SVA_STANDALONE and failures become $error; the checker then
   // has no package dependency (`make sva-lint` compiles it that way).
+  // +wrr_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
+  // are counted (WRR_SVA_SILENCED at the end of a run that completes) but not
+  // reported, so a mutant run shows what the scoreboard catches on its own.
+  bit          sva_silent = $test$plusargs("wrr_sva_silent");
+  int unsigned n_sva_silenced;
   function automatic void sva_fail(string msg);
+    if (sva_silent) begin
+      n_sva_silenced++;
+      return;
+    end
 `ifdef WRR_SVA_STANDALONE
     $error("WRR_SVA %s", msg);
 `else
@@ -84,6 +93,7 @@ module wrr_sva #(
   int unsigned wait_total [N];
   int unsigned wait_elig  [N];
   int unsigned max_elig_now;          // largest wait_elig this cycle
+  int unsigned max_total_now;         // largest wait_total this cycle
   int unsigned n_wait_elig_max, n_wait_total_max;
   always @(posedge clk) begin
     for (int i = 0; i < N; i++) begin
@@ -101,6 +111,8 @@ module wrr_sva #(
   always_comb begin
     max_elig_now = 0;
     for (int i = 0; i < N; i++) if (wait_elig[i] > max_elig_now) max_elig_now = wait_elig[i];
+    max_total_now = 0;
+    for (int i = 0; i < N; i++) if (wait_total[i] > max_total_now) max_total_now = wait_total[i];
   end
 
   // Expected winner from the visible state (MAS §6.3): first i, scanning
@@ -246,6 +258,9 @@ module wrr_sva #(
                               i, $sampled(wait_total[i]), WAIT_BOUND));
   end
   c_wait_eligible_long: cover property (@(posedge clk) !rst && max_elig_now >= N / 2);
+  // a_wait_total's long case: a wait longer than the with-credit bound N-1,
+  // so it spans a refill (the requestor ran out of credit while waiting).
+  c_wait_total_long:    cover property (@(posedge clk) !rst && max_total_now > N - 1);
 
   // D5 (MAS §6.3): a refill cycle does not move the pointer.
   a_refill_pointer: assert property (@(posedge clk)
@@ -343,6 +358,7 @@ module wrr_sva #(
     stall_q   <= !rst && gnt_w != '0 && !ack;
   end
 
+  final if (sva_silent) $display("WRR_SVA_SILENCED failures=%0d (+wrr_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("WRR_SVA_WAIT wait_eligible_max=%0d (bound %0d) wait_total_max=%0d (bound %0d)",
                  n_wait_elig_max, N - 1, n_wait_total_max, WAIT_BOUND);
   final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d",

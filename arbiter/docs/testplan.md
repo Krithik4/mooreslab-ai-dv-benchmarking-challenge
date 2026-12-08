@@ -206,7 +206,10 @@ and the scoreboard compared at least the minimum number of non-reset cycles list
 
 Checker efficacy is shown separately: `make checkers` injects 10 faults into copies of
 the RTL (or uses its `+bug` path) and requires each to be caught by its intended checker
-(list in `README.md`).
+(list in `README.md`). It then reruns every mutant with all assertion failures silenced
+(`+wrr_sva_silent`), on its own test and on `wrr_random_test` seed 1, and reports which
+ones the scoreboard catches alone (`SB-ALONE`) and which only an assertion sees
+(`SVA-ONLY`), so the scoreboard's own detection is shown, not inferred.
 
 ## Coverage closure
 
@@ -246,7 +249,7 @@ the covergroup was not exercised in that run, whatever the percentage.
 | `cg_reset` | reset with/without traffic, with ack, with update, with programmed/default weights; crosses `x_reset_traffic_prog` (traffic × weights) and `x_reset_traffic_ack` (ack with and without requests pending) | 100% | `wrr_reset_test` |
 | `cg_fair` | per grant: grants to others since this requestor's previous grant (none, within one pass 1..N-2, a full pass N-1, more than N-1 only across a refill), ARB-REQ-019 | 100% | `wrr_weights_test`, `wrr_random_test` |
 | `cg_progress` | progress: illegal bin `no_grant_after_refill` (requests pending with no grant in two consecutive cycles: a refill must be followed by a grant) | 100%, 0 illegal hits | every test with traffic |
-| cover properties | every `c_*` antecedent cover in `wrr_sva` hit, including `c_wait_eligible_long` (a requestor with credit waiting at least N/2 grants to others) | 15/15 | `wrr_random_test`, `wrr_reset_test`, `wrr_weights_test` |
+| cover properties | every `c_*` antecedent cover in `wrr_sva` hit, including `c_wait_eligible_long` (a requestor with credit waiting at least N/2 grants to others) and `c_wait_total_long` (a wait longer than N-1 grants, so it spans a refill: `a_wait_total`'s long case) | 16/16 | `wrr_random_test`, `wrr_reset_test`, `wrr_weights_test` |
 
 Closure rule: a hole in the merged result is closed with stimulus, or recorded in
 `README.md` as unreachable for that build with the reason. The only hole of the first
@@ -332,10 +335,10 @@ by a captured run in `docs/results/` (`make evidence`):
 | --- | --- | --- | --- |
 | 1 | Every requirement ARB-REQ-001..019 has at least one checker and one test that exercises it (table above; `make plan-csv` checks all 50 links) | this plan, `plan_check.txt` | met |
 | 2 | Regression on 9 legal builds: 6 random tests × seeds 1, 7, 42 plus 4 directed tests once = 22 runs per build, 198 in all; all pass with zero UVM_ERROR/FATAL and every test's minimum compared cycles; the FD-2 and FD-3 alternative readings fail as tracked expected failures | `regression.txt`, `runs.txt` | met (198/198, 2 XFAIL as expected) |
-| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 15/15 cover properties hit | `coverage.txt` | met on all 9 builds (bins with an empty range on `n2`/`pw1`, and the one unreachable bin on `n2`, listed as n/a) |
+| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 16/16 cover properties hit | `coverage.txt` | met on all 9 builds (bins with an empty range on `n2`/`pw1`, and the one unreachable bin on `n2`, listed as n/a) |
 | 4 | Every known RTL defect reproduced by a test that fails with its signature, and reported in `bugs.md` | `known_bugs.txt` | met (ARB-BUG-001) |
 | 5 | Illegal configurations rejected at time 0 | `cfg_check.txt` | met (`badcw`, `badn`) |
-| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (10/10) |
+| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (10/10); the scoreboard's own detection with assertions silenced is listed per mutant |
 | 7 | Every ambiguity recorded with a decision (D1–D10); every spec conflict a recorded formal deviation (FD-1..3) | this plan | met, with FD-1..3 open for the spec owner |
 
 A failing criterion blocks sign-off; nothing is waived. ARB-REQ-013 is the only

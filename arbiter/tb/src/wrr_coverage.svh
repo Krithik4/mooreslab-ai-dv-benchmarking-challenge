@@ -307,6 +307,13 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_grant    = new();
     cg_temporal = new();
     cg_reset    = new();
+    // Unique instance names, so a merged report keeps each instance apart.
+    cg_fair.set_inst_name({get_full_name(), ".cg_fair"});
+    cg_progress.set_inst_name({get_full_name(), ".cg_progress"});
+    cg_cycle.set_inst_name({get_full_name(), ".cg_cycle"});
+    cg_grant.set_inst_name({get_full_name(), ".cg_grant"});
+    cg_temporal.set_inst_name({get_full_name(), ".cg_temporal"});
+    cg_reset.set_inst_name({get_full_name(), ".cg_reset"});
     last_consumed_id = -1;
     foreach (quota[i]) quota[i] = 1;
   endfunction

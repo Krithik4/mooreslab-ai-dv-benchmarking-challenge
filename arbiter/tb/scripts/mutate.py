@@ -114,6 +114,26 @@ def main():
         missed += not ok
     total = len(MUTANTS) + len(PLUSARG_MUTANTS)
     print(f"CHECKERS: {total - missed}/{total} mutants detected by the intended checker")
+    # Scoreboard alone: every mutant again with all assertion failures
+    # silenced (+wrr_sva_silent), first on its own test, then on
+    # wrr_random_test seed 1. Informational: a fault that only an assertion
+    # can see (state that never reaches the pins in these tests) is listed,
+    # not counted as a miss.
+    sb_alone = 0
+    runs = [(n, TB / "build" / "mut" / n / "obj", t, s, ()) for n, (_, _, t, s, _, _) in MUTANTS.items()]
+    runs += [(n, TB / "build" / "default", t, s, (p,)) for n, (p, t, s, _, _) in PLUSARG_MUTANTS.items()]
+    for name, bdir, test, seed, extra in runs:
+        hit = None
+        for t, s in ((test, seed), ("wrr_random_test", 1)):
+            ok, _ = judge(bdir, t, s, "WRR_SB_MISMATCH", extra=extra + ("+wrr_sva_silent",))
+            if ok:
+                hit = f"{t} seed {s}"
+                break
+        sb_alone += hit is not None
+        print(f"{'SB-ALONE' if hit else 'SVA-ONLY'} {name}: " +
+              (f"WRR_SB_MISMATCH with every assertion silenced ({hit})" if hit else
+               "no scoreboard mismatch with assertions silenced (own test, wrr_random_test seed 1)"))
+    print(f"SCOREBOARD-ALONE: {sb_alone}/{total} mutants caught by the scoreboard with every assertion silenced")
     sys.exit(missed)
 
 

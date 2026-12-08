@@ -59,7 +59,7 @@ class wrr_driver extends uvm_driver #(wrr_stim_item);
         // Pulse rst strictly between two rising edges. A synchronous reset
         // (MAS §10.2) never samples it, so it must have no effect.
         #2ns vif.rst = 1'b1;
-        #1ns vif.rst = 1'b0;
+        #1ns vif.rst = req.rst;        // back to the item's own reset level
       end
       @(negedge vif.clk);
       case (req.ack_mode)
