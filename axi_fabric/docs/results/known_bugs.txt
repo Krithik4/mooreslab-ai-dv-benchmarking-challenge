@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in axi_fabric/tb)
-# generated: 2026-12-07 23:43 UTC
+# generated: 2026-12-08 06:23 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 4af7624, axi_fabric/tb unmodified
+# source:    git 1ad4f4a, axi_fabric/tb unmodified
 
 XFAIL fab_decerr_test            seed=1    rc=1, signature FAB-BUG-001 found (expected)  log=build/default/fab_decerr_test_s1.log
       UVM_ERROR @ 145000: reporter [FAB_SVA] S[5] a_b_after_w: BVALID (id=b resp=3) with 1 AW and 0 complete W bursts for 0 earlier B (FAB-BUG-001)

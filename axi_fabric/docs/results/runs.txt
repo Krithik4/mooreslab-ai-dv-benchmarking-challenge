@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in axi_fabric/tb)
-# generated: 2026-12-07 23:43 UTC
+# generated: 2026-12-08 06:22 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 4af7624, axi_fabric/tb unmodified
+# source:    git 1ad4f4a, axi_fabric/tb unmodified
 
 ## [default] fab_smoke_test seed=1
 [FAB_COV] FCOV fab_cov.cg_route samples=72 pct=69.3

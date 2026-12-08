@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in dma/tb)
-# generated: 2026-12-07 23:39 UTC
+# generated: 2026-12-08 06:46 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 9d27f28, dma/tb unmodified
+# source:    git 1ad4f4a, dma/tb unmodified
 
 DETECTED M1_read_data_corrupted: read data corrupted on its way into the FIFO (DMA-REQ-008)
          XFAIL dma_smoke_test             seed=1    rc=1, signature write stream byte found (expected)  log=build/mut/M1_read_data_corrupted/obj/dma_smoke_test_s1.log
@@ -66,5 +66,22 @@ DETECTED M16_err_code_reset_nonzero: ERR_CODE nonzero out of reset, before any e
       UVM_ERROR src/dma_scoreboard.svh(145) @ 145000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 010 = 00000050, expected 00000000
       UVM_ERROR src/dma_scoreboard.svh(145) @ 265000: uvm_test_top.env.sb [DMA_SB_MISMATCH] APB read 110 = 00000050, expected 00000000
 CHECKERS: 16/16 mutants detected by the intended checker
+SB-ALONE M1_read_data_corrupted: scoreboard error with every assertion silenced (dma_smoke_test seed 1)
+SB-ALONE M2_read_error_dropped: scoreboard error with every assertion silenced (dma_error_test seed 1)
+SB-ALONE M3_4kb_rule_broken: scoreboard error with every assertion silenced (dma_block_test seed 1)
+SB-ALONE M4_wlast_early: scoreboard error with every assertion silenced (dma_block_test seed 1)
+SB-ALONE M5_length_not_saturated: scoreboard error with every assertion silenced (dma_reg_test seed 1)
+SB-ALONE M6_status_not_cleared_on_read: scoreboard error with every assertion silenced (dma_smoke_test seed 1)
+SB-ALONE M7_external_sync_ignored: scoreboard error with every assertion silenced (dma_sync_test seed 1)
+SB-ALONE M8_arbiter_fixed_priority: scoreboard error with every assertion silenced (dma_arb_test seed 1)
+SB-ALONE M9_ch_irq_ignores_enable: scoreboard error with every assertion silenced (dma_irq_test seed 1)
+SB-ALONE M10_dma_irq_unmasked: scoreboard error with every assertion silenced (dma_irq_test seed 1)
+SB-ALONE M11_error_code_zero: scoreboard error with every assertion silenced (dma_error_test seed 1)
+SB-ALONE M12_start_while_disabled: scoreboard error with every assertion silenced (dma_reg_test seed 1)
+SB-ALONE M13_busy_never_set: scoreboard error with every assertion silenced (dma_irq_test seed 1)
+SB-ALONE M14_bready_withheld: scoreboard error with every assertion silenced (dma_smoke_test seed 1)
+SB-ALONE M15_error_clears_done: scoreboard error with every assertion silenced (dma_error_test seed 1)
+SB-ALONE M16_err_code_reset_nonzero: scoreboard error with every assertion silenced (dma_reg_test seed 1)
+SCOREBOARD-ALONE: 16/16 mutants caught by the scoreboard with every assertion silenced
 
 # exit status: 0

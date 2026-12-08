@@ -53,7 +53,8 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 | Functional coverage | `make cov-summary` | **100% of the bins of all 9 covergroups in both configurations** (`cg_xfer` 104/104, `cg_burst` 38/38, `cg_axi_time` 19/19, `cg_reg` 59/59, `cg_reg_val` 14/14, `cg_arb` 22/22, `cg_start_req` 8/8, `cg_reset` 5/5, `cg_irq` 4/4); 9 illegal bins defined, 0 hit; 0 key clashes |
 | Assertion covers | `make cov-summary` | **14/15 hit** in both configurations (`dma_sva` 12/13, `dma_fifo_sva` 2/2). The one never hit, `c_w_before_aw` (a W beat before its AW), is unreachable on this RTL: that is DMA-BUG-007 |
 | Known defects | `make known-bug` | all 7 reproductions fail with the expected signature (below) |
-| Checker efficacy | `make checkers` | **16/16 mutants detected by the intended checker** |
+| Checker efficacy | `make checkers` | **16/16 mutants detected by the intended checker**; **16/16 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out) |
+| Uninitialized state | `make xinit` | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves the read engine state alone fails with `a_reset_idle` |
 
 Checked over the 102 regression runs (CI run 47933067428, commit 9d27f28):
 - **Transfers:** 2,916 transfers checked end to end (2,617 DONE, 299 ERROR), out of 3,098 started; the other 182 were dropped by a reset. One of them is a 1 MB transfer per run of `dma_max_len_test`.

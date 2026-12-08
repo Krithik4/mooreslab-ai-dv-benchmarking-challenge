@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in dma/tb)
-# generated: 2026-12-07 22:32 UTC
+# generated: 2026-12-08 06:21 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 9d27f28, dma/tb unmodified
+# source:    git 1ad4f4a, dma/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 XFAIL dma_block_test             seed=1    rc=1, signature DMA-BUG-001 found (expected)  log=build/d32/dma_block_test_s1.log

@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in dma/tb)
-# generated: 2026-12-07 22:32 UTC
+# generated: 2026-12-08 06:21 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 9d27f28, dma/tb unmodified
+# source:    git 1ad4f4a, dma/tb unmodified
 
 ## [d32] dma_smoke_test seed=1
 [DMA_COV] cg_xfer=20.2% (3) cg_burst=68.4% (16) cg_reg=39.0% (21) cg_start_req=37.5% (3) cg_arb=36.4% (3) cg_irq=25.0% (3) cg_reset=20.0% (1) cg_reg_val=35.7% cg_axi_time=84.2% (52)
