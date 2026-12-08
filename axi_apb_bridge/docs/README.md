@@ -130,4 +130,5 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - `toolchain.md` no longer says the RTL and spec are left out of the entry: they are included unchanged under `ref/`.
   - Scoreboard-alone mutant pass: `make checkers` reruns every mutant with `+brg_sva_silent` (assertion failures counted, not reported; coverage collector left out, since an illegal bin stops the run) and reports `SCOREBOARD-ALONE`: which mutants the scoreboard catches with no assertion help.
   - `make xinit`: random power-up state (testplan, Known gaps).
+  - The scoreboard-alone pass found a monitor weakness: the APB monitor took PWDATA at SETUP, while the completer writes it at the completing ACCESS edge, so PWDATA changing in ACCESS (mutant M5) reached memory unseen by the scoreboard. The monitor now takes PWDATA at completion (`a_setup_stable` still checks that it was held).
   - The `xinit` mutant is `aw_seen` (seed 7): a missing reset of the FSM state is invisible, since its default branch returns to IDLE.

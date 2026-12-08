@@ -171,6 +171,10 @@ class brg_apb_monitor extends uvm_monitor;
           cur.gap = 999;
         end
         if (tap.mon_cb.pready) begin
+          // PWDATA as the completer takes it: at the completing ACCESS edge
+          // (IHI0024 §3.1), not the SETUP value (a_setup_stable checks that
+          // the two are equal), so the scoreboard sees what was written.
+          cur.wdata = tap.mon_cb.pwdata;
           cur.rdata = tap.mon_cb.prdata; cur.slverr = tap.mon_cb.pslverr; cur.t_end = cycle;
           ap.write(cur);
           cur = null; last_end = cycle; had_transfer = 1;
