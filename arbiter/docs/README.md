@@ -77,6 +77,7 @@ checked there:
 | --- | --- |
 | Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 2 tracked expected failures below (200 in `regression.txt`); 1,075,440 cycles compared by the scoreboard, 0 mismatches |
 | Tracked expected failures (FD-2, FD-3) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio) and `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer): both XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
+| Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
 | Checker efficacy | **10/10 mutants detected by the intended checker** (table below); **10/10 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
 | No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 283 / 565 / 1148 / 17 / 27 / 513 / 4219 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255 |
