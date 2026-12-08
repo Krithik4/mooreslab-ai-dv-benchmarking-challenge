@@ -1,8 +1,8 @@
 # Plan traceability: requirement table, test table and reqs() agree
 # command:   make --no-print-directory plan-csv   (run in serial_rx/tb)
-# generated: 2026-12-08 07:45 UTC
+# generated: 2026-12-08 17:30 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6344dd4, serial_rx/tb unmodified
+# source:    git 30f24f9, serial_rx/tb unmodified
 
 plan_csv: requirement table, test table and tests' reqs() agree (54 links, both directions)
 wrote ~/work/mooreslab-ai-dv-benchmarking-challenge/mooreslab-ai-dv-benchmarking-challenge/serial_rx/docs/testplan_requirements.csv
