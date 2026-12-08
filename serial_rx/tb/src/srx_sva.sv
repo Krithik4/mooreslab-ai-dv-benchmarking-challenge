@@ -18,10 +18,11 @@
 // checked like any other (the scoreboard compares it too). Reset behavior has
 // its own assertion (a_reset).
 //
-// Failures are reported as UVM_ERROR (id SRX_SVA) with the assertion path
-// (%m) and the sampled operands, so the end-of-test check fails the run.
-// Compiled with +define+SRX_SVA_STANDALONE the checker needs no UVM: failures
-// become $error (same text).
+// Failures carry the assertion path (%m) and the sampled operands. By
+// default they are $error, so the checker needs no UVM and can be reused on
+// its own (formal tools, another testbench). This testbench's Makefile adds
+// +define+SRX_SVA_UVM: the same text then goes to the UVM report server as
+// UVM_ERROR (id SRX_SVA), so the end-of-test check fails the run.
 // Multi-term consequents avoid "|=> (a || b)", which this tool never fails
 // (toolchain.md rule 6); conjunctions are safe.
 //
@@ -57,10 +58,10 @@ module srx_sva #(
   initial strict_wait_stop = $test$plusargs("srx_strict_wait_stop");
 
   function automatic void sva_fail(string msg);
-`ifdef SRX_SVA_STANDALONE
-    $error("SRX_SVA %s", msg);
-`else
+`ifdef SRX_SVA_UVM
     uvm_pkg::uvm_report_error("SRX_SVA", msg, uvm_pkg::UVM_NONE);
+`else
+    $error("SRX_SVA %s", msg);
 `endif
   endfunction
   // seen_reset: the first reset edge has happened. Before it the RTL state

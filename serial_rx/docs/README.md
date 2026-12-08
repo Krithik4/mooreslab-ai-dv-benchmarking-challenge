@@ -33,8 +33,8 @@ Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
 `+srx_strict_out_byte` (FD-4, §7.1: `out_byte` held between `done` pulses),
 `+srx_strict_latency` (FD-2/FD-5: 10 cycles), `+srx_strict_start` (FD-6: START
 validates the start bit), `+srx_strict_wait_stop` (FD-7: a bad-parity frame
-waits in WAIT_STOP). The assertions compile without UVM
-with `+define+SRX_SVA_STANDALONE`.
+waits in WAIT_STOP). The assertions need no UVM by default (failures are
+`$error`); the Makefile adds `+define+SRX_SVA_UVM` to report them through UVM.
 
 ## Results (2026-12-08)
 
@@ -178,3 +178,6 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - Removed: the waiver, the scoreboard's second hypothesis, the coverage shadow and blind window, `WAIVER_TOTAL`, `WAIVE=1`. `srx_parity_b2b_test` now runs as a passing regression test.
   - The coverage framer and the scoreboard's model are compared at the end of every test (frames ended, valid frames, bad-parity frames; `SRX_COV_XCHECK`), and the regression requires agreement in every run.
   - CI run 48118347216 (commit 30f24f9) regenerated `results/`: 32 regression runs (28 pass, 4 tracked XFAIL), seed sweep 42 pass plus the same 4, framer and model agree in every run, 100% coverage (`cg_wait` 14 and `cg_reset` 89 bins: the parity-error wait cause cannot occur under D7), 17/17 cover properties, 11/11 mutants by the intended checker and the scoreboard, ALT-CHECK 4/4, `xinit` 15/15 plus the mutant.
+- **2026-12-08: remaining minors of the 98.0% entry.**
+  - Driver (drv-mon minor): with no item ready inside a reset run, the idle cycle now keeps reset high instead of releasing it for one cycle (which split one reset into two); warned (`SRX_DRV_IDLE_IN_RESET`) and counted (`mid_reset=` on the `SRX_DRV` line).
+  - `srx_sva` reports with `$error` by default and needs no UVM; the Makefile adds `+define+SRX_SVA_UVM` to route failures to UVM (was the reverse, `SRX_SVA_STANDALONE`; same convention as the arbiter, bridge and fabric).

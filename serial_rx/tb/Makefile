@@ -34,7 +34,7 @@ VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers
 # --coverage-user: every run writes its covergroup bins and cover-property hits
 # to <test>_s<seed>.dat, merged by scripts/cov_merge.py (make cov-summary).
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR)
+           +incdir+src +incdir+$(UVM_DIR) +define+SRX_SVA_UVM
 
 TEST    ?= srx_smoke_test
 SEED    ?= 1
