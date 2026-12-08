@@ -207,8 +207,9 @@ and the scoreboard compared at least the minimum number of non-reset cycles list
 Checker efficacy is shown separately: `make checkers` injects 10 faults into copies of
 the RTL (or uses its `+bug` path) and requires each to be caught by its intended checker
 (list in `README.md`). It then reruns every mutant with all assertion failures silenced
-(`+wrr_sva_silent`), on its own test and on `wrr_random_test` seed 1, and reports which
-ones the scoreboard catches alone (`SB-ALONE`) and which only an assertion sees
+(`+wrr_sva_silent`) and without the coverage collector (whose illegal bins would otherwise
+stop the simulation first), on its own test and on `wrr_random_test` seed 1, and reports
+which ones the scoreboard catches alone (`SB-ALONE`) and which only an assertion sees
 (`SVA-ONLY`), so the scoreboard's own detection is shown, not inferred.
 
 ## Coverage closure

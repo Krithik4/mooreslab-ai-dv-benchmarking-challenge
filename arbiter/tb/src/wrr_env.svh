@@ -11,11 +11,16 @@ class wrr_env extends uvm_env;
   function void build_phase(uvm_phase phase);
     agent = wrr_agent::type_id::create("agent", this);
     sb    = wrr_scoreboard::type_id::create("sb", this);
-    cov   = wrr_coverage::type_id::create("cov", this);
+    // Scoreboard-alone efficacy runs (+wrr_sva_silent, scripts/mutate.py)
+    // leave out the coverage collector as well: its illegal bins are checks
+    // too, and a hit stops the simulation (Verilator $stop) in the same
+    // cycle, before the scoreboard has compared it.
+    if (!$test$plusargs("wrr_sva_silent"))
+      cov = wrr_coverage::type_id::create("cov", this);
   endfunction
 
   function void connect_phase(uvm_phase phase);
     agent.mon.ap.connect(sb.imp);
-    agent.mon.ap.connect(cov.analysis_export);
+    if (cov != null) agent.mon.ap.connect(cov.analysis_export);
   endfunction
 endclass
