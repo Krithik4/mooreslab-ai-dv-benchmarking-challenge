@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
-# generated: 2026-12-07 23:49 UTC
+# generated: 2026-12-08 08:03 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 9d27f28, axi_apb_bridge/tb unmodified
+# source:    git a1d349c, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
@@ -28,7 +28,7 @@ DETECTED M5_pwdata_dropped_in_access [d32]: PWDATA not held from SETUP into ACCE
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_setup_stable found (expected)  log=build/mut/M5_pwdata_dropped_in_access/obj/brg_apb_rw_test_s1.log
       UVM_ERROR @ 245000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR 00001314->00001314 PWRITE 1->1
       UVM_ERROR @ 325000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR 602c3948->602c3948 PWRITE 1->1
-         checkers that fired: assertions
+         checkers that fired: scoreboard, assertions
 DETECTED M6_csr_strobes_ignored [d32]: CTRL write ignores WSTRB (BRG-REQ-011)
          XFAIL brg_csr_test               seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M6_csr_strobes_ignored/obj/brg_csr_test_s1.log
       UVM_ERROR src/brg_scoreboard.svh(96) @ 1095000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000001, expected 00000000 | READ  addr=00000004 data=00000001 resp=0
@@ -84,6 +84,24 @@ DETECTED M17_rmw_write_leg_skips_setup [d32]: RMW write leg enters ACCESS withou
          XFAIL brg_partial_write_test     seed=1    rc=1, signature cg_apb_fsm found (expected)  log=build/mut/M17_rmw_write_leg_skips_setup/obj/brg_partial_write_test_s1.log
       [105000] %Error: brg_coverage.svh:308: Assertion failed in brg_pkg.brg_coverage.__vlAnonCG_cg_apb_fsm.sample: Illegal bin 'access_again' hit in coverpoint 'cp_trans'
          checkers that fired: assertions, illegal coverage bin
-CHECKERS: 17/17 mutants detected by the intended checker; scoreboard also fired on 14/17
+CHECKERS: 17/17 mutants detected by the intended checker; scoreboard also fired on 15/17
+SB-ALONE M1_rmw_merge_inverted: scoreboard error with every assertion silenced (brg_partial_write_test seed 1)
+SB-ALONE M2_read_pslverr_ignored: scoreboard error with every assertion silenced (brg_error_test seed 1)
+SB-ALONE M3_disabled_write_forwarded: scoreboard error with every assertion silenced (brg_error_test seed 1)
+SB-ALONE M4_timeout_one_late: scoreboard error with every assertion silenced (brg_timeout_test seed 1)
+SB-ALONE M5_pwdata_dropped_in_access: scoreboard error with every assertion silenced (brg_apb_rw_test seed 1)
+SB-ALONE M6_csr_strobes_ignored: scoreboard error with every assertion silenced (brg_csr_test seed 1)
+SB-ALONE M7_timeout_code_wrong: scoreboard error with every assertion silenced (brg_timeout_test seed 1)
+SB-ALONE M8_wready_ignores_captured_w: scoreboard error with every assertion silenced (brg_apb_rw_test seed 1)
+SB-ALONE M9_penable_in_setup: scoreboard error with every assertion silenced (brg_random_test seed 1)
+SB-ALONE M10_timeout_read_exokay: scoreboard error with every assertion silenced (brg_timeout_test seed 1)
+SB-ALONE M11_bvalid_not_held: scoreboard error with every assertion silenced (brg_order_test seed 1)
+SB-ALONE M12_pslverr_read_rdata_zeroed: scoreboard error with every assertion silenced (brg_error_test seed 1)
+SB-ALONE M13_status_busy_zero: scoreboard error with every assertion silenced (brg_csr_test seed 1)
+SB-ALONE M14_abort_without_to_en: scoreboard error with every assertion silenced (brg_timeout_test seed 1)
+SB-ALONE M15_rmw_for_full_strobe: scoreboard error with every assertion silenced (brg_smoke_test seed 1)
+SB-ALONE M16_d64_upper_lanes_not_merged: scoreboard error with every assertion silenced (brg_partial_write_test seed 1)
+SVA-ONLY M17_rmw_write_leg_skips_setup: no scoreboard error with assertions silenced (own test, brg_random_test seed 1)
+SCOREBOARD-ALONE: 16/17 mutants caught by the scoreboard with every assertion silenced
 
 # exit status: 0

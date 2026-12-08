@@ -1,8 +1,8 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in axi_apb_bridge/tb)
-# generated: 2026-12-07 22:31 UTC
+# generated: 2026-12-08 07:14 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 9d27f28, axi_apb_bridge/tb unmodified
+# source:    git a1d349c, axi_apb_bridge/tb unmodified
 
 == d32: 39 runs merged into build/d32/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
