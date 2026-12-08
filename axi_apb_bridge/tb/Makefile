@@ -33,7 +33,7 @@ TB_POST := src/brg_pkg.sv src/brg_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_PRE) $(TB_POST) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR)
+           +incdir+src +incdir+$(UVM_DIR) +define+BRG_SVA_UVM
 
 ALL_WAIVERS := +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003 +waive_BRG_BUG_004
 TEST    ?= brg_smoke_test

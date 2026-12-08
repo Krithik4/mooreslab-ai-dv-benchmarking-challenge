@@ -1,17 +1,17 @@
 Test,Type,Stimulus,Main checkers,Requirements,Min checked,Pass criterion
-brg_smoke_test,smoke,"20 full-strobe accesses, no delays","SB, all SVA","001, 004, 006, 010",all,regression criterion
+brg_smoke_test,smoke,"20 full-strobe accesses, no delays","SB, all SVA","001, 004, 006, 010, 017",all,regression criterion
 brg_csr_test,directed,"Every register in the spec lane placement: reset values, every strobe class, RO/reserved writes, unaligned offsets",SB register model,"006, 011",all,regression criterion
-brg_apb_rw_test,constrained random,"300 aligned reads/writes, 0–3 waits, 30% noisy waits","SB, SVA","001, 004, 006, 010, 012, 016",all,regression criterion
-brg_partial_write_test,directed + random,"Every strobe pattern + read-back, then 200 accesses with 80% partial",SB merge,005,all,regression criterion
+brg_apb_rw_test,constrained random,"300 aligned reads/writes, 0–3 waits, 30% noisy waits","SB, SVA","001, 004, 006, 010, 012, 016, 017",all,regression criterion
+brg_partial_write_test,directed + random,"Every strobe pattern + read-back, then 200 accesses with 80% partial","SB merge, a_latency_wr (RMW +2)","005, 017",all,regression criterion
 brg_error_test,"directed, negative","PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record","SB, register model","007, 008, 010, 014, 016",all,regression criterion
 brg_apb_error_test,"constrained random, negative",200 full and partial accesses with 30% PSLVERR and noisy waits,SB,"005, 007, 016",all,regression criterion
 brg_timeout_test,"directed, negative","TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero, low-half, high-half and other strobes timing out; an abort after noisy wait states; TIMEOUT 0; TO_EN 0","SB check_timing, a_abort_when_armed, a_abort_is_slverr","009, 014",all,regression criterion
 brg_timeout_max_test,directed boundary,TIMEOUT 0xFFFF at 65535 and 65536 waits,SB check_timing,009,all,regression criterion
-brg_order_test,directed + random,"AW first, W first, together; B/R back-pressure; READY before VALID; 30 random","SB, a_*_hold","001, 002, 012",all,regression criterion
+brg_order_test,directed + random,"AW first, W first, together; B/R back-pressure; READY before VALID; 30 random","SB, a_*_hold, a_ready_*","001, 002, 012, 018",all,regression criterion
 brg_reset_test,random reset,"6 rounds: program CTRL/TIMEOUT (enabled, timeout armed, disabled, disabled + armed, 2 random), then 40 random accesses with a reset at a random point","SB, SVA","013, 015",half (cut transactions are not checked),regression criterion
 brg_reset_phase_test,directed reset,"A reset in each of 8 phases (idle, AW only, write captured, SETUP, wait, ACCESS, BVALID waiting, read captured), each followed by a read","SB, reset SVA","013, 015",8,regression criterion
 brg_reset_csr_test,directed reset,"Program CTRL/TIMEOUT, set an error, check DECERR while disabled, reset, read all registers",SB register model,"008, 011, 013, 014",all,regression criterion
-brg_random_test,constrained random,"6 rounds; each solves brg_round_knobs (APB and traffic knobs, CTRL.ENABLE/TO_EN, TIMEOUT class: 1–12, 13–60, 0x1000, 0xFFFF, 0) and programs CTRL/TIMEOUT; knobs printed",all,"001–012, 014, 016",all,regression criterion
+brg_random_test,constrained random,"6 rounds; each solves brg_round_knobs (APB and traffic knobs, CTRL.ENABLE/TO_EN, TIMEOUT class: 1–12, 13–60, 0x1000, 0xFFFF, 0) and programs CTRL/TIMEOUT; knobs printed",all,"001–012, 014, 016, 017",all,regression criterion
 brg_unaligned_test,known bug,Unaligned APB-window addresses,"a_paddr, SB",006,—,fails with a_paddr (BRG-BUG-001)
 brg_unaligned_csr_test,known bug,Unaligned register offsets,SB,"006, 011",—,fails with BRG_SB_MISMATCH (BRG-BUG-001)
 brg_write_first_test,known bug,AW+W+AR together; AR with W late,a_write_first,"002, 003",—,fails with a_write_first (BRG-BUG-002)

@@ -46,16 +46,5 @@ module tb_top;
   end
 endmodule
 
-// Protocol and bridge assertions (brg_sva.sv), bound to the DUT and connected
-// through its own interface ports: every instance of axi2apb_bridge is
-// checked, whatever testbench instantiates it. The RTL is not edited.
-bind axi2apb_bridge brg_sva u_sva (
-  .clk(axi4_lite.ACLK), .aresetn(axi4_lite.ARESETn),
-  .awaddr(axi4_lite.AWADDR), .awvalid(axi4_lite.AWVALID), .awready(axi4_lite.AWREADY),
-  .wdata(axi4_lite.WDATA), .wstrb(axi4_lite.WSTRB), .wvalid(axi4_lite.WVALID), .wready(axi4_lite.WREADY),
-  .bresp(axi4_lite.BRESP), .bvalid(axi4_lite.BVALID), .bready(axi4_lite.BREADY),
-  .araddr(axi4_lite.ARADDR), .arvalid(axi4_lite.ARVALID), .arready(axi4_lite.ARREADY),
-  .rdata(axi4_lite.RDATA), .rresp(axi4_lite.RRESP), .rvalid(axi4_lite.RVALID), .rready(axi4_lite.RREADY),
-  .paddr(apb3.PADDR), .psel(apb3.PSEL), .penable(apb3.PENABLE), .pwrite(apb3.PWRITE),
-  .pwdata(apb3.PWDATA), .prdata(apb3.PRDATA), .pready(apb3.PREADY), .pslverr(apb3.PSLVERR)
-);
+// The assertions (brg_sva.sv) are bound to every axi2apb_bridge by the bind
+// statement at the end of brg_sva.sv.

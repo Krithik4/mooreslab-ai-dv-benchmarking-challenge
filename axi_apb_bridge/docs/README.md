@@ -70,6 +70,7 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 | M15 | Full-strobe write performs a read-modify-write | smoke | `a_paddr` |
 | M16 | DATA_W = 64 RMW merges only lanes 0–3 (d64 build) | partial_write | `RMW PWDATA` |
 | M17 | RMW write leg enters ACCESS without SETUP | partial_write | `cg_apb_fsm` illegal transition bin |
+| M18 | RVALID rises one cycle late (data and protocol unchanged) | apb_rw | `a_latency_rd` |
 
 ## Supplied inputs (`../ref/`)
 
@@ -134,3 +135,12 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - The scoreboard-alone pass found a monitor weakness: the APB monitor took PWDATA at SETUP, while the completer writes it at the completing ACCESS edge, so PWDATA changing in ACCESS (mutant M5) reached memory unseen by the scoreboard. The monitor now takes PWDATA at completion (`a_setup_stable` still checks that it was held).
   - The `xinit` mutant is `aw_seen` (seed 7): a missing reset of the FSM state is invisible, since its default branch returns to IDLE.
   - CI run 48007840588 (commit a1d349c) regenerated `results/`: 78 runs, 0 failed (totals unchanged), 17/17 mutants by the intended checker, scoreboard alone 16/17 (M17 assertion-only; M5 now caught by the scoreboard after the PWDATA monitor fix), `xinit` 15/15 plus the `aw_seen` mutant, cover properties 20/20.
+- **2026-12-08: findings of the 92.8% entry (assertions, §10 latency).**
+  - New requirement BRG-REQ-017 (MAS §10, normative): `a_latency_wr` / `a_latency_rd` check the exact cycle count from AXI acceptance to BVALID/RVALID: 4, plus 2 for a partial write, plus one per APB wait state. Accesses to the control block, with the bridge disabled, overlapping another transaction, aborted by the timeout, or ending with PSLVERR are skipped and counted (`BRG_LATENCY lat_wr= lat_rd= lat_rmw= lat_skipped=`); local regression: d32 2246 writes, 1645 reads, 542 RMW checked; d64 2263, 1590, 555.
+  - New `a_abort_must_fire` (TO_EN = 1: the transfer is abandoned the cycle after TIMEOUT + 1 waits), `a_apb_enabled` (no APB SETUP with CTRL.ENABLE = 0), `a_apb_window` (PADDR never below the APB window).
+  - Cover properties: AW/W handshakes, stalls on AW, W and AR, an abort due, an APB-window request accepted while disabled (the case `a_apb_enabled` guards), a CSR access, an RMW latency check; 29 in all, all hit at d32 and d64.
+  - The `bind` moved to the end of `brg_sva.sv`. Failures are `$error` by default; the Makefile adds `+define+BRG_SVA_UVM` to route them to UVM.
+  - `mutate.py` accepts several edits per mutant. New M18: RVALID rises one cycle late, data and protocol unchanged; caught only by `a_latency_rd` (the scoreboard has no cycle model).
+  - New requirement BRG-REQ-018 (§7.3 IDLE, Fig. 3a "ARREADY is pre-asserted"): `a_ready_idle` (AWREADY, WREADY high in a clean IDLE; ARREADY too unless a write is presented the same cycle), `a_ready_after_aw` / `a_ready_after_w` (with one write channel captured, the other's READY is high, the captured one's and ARREADY low); covers `c_idle_ready`, `c_aw_only_waiting`, `c_w_only_waiting`. New M19 (ARREADY waits for ARVALID: legal AXI, contrary to Fig. 3a) is caught only by `a_ready_idle`.
+  - `cg_txn.cp_region_out`: the outcome is now classified from behaviour (OKAY with no APB transfer = a control-block answer), not from the address, so its illegal cells (`ctrl_not_csr`, `apb_as_csr`) can fire.
+  - Local check: regression 78 runs, 0 failed; coverage unchanged (all covergroups 100% at d32, d64 as before with the `cg_errrec` exception); 32/32 cover properties at both widths; M14, M18 and M19 detected. CI results to follow.

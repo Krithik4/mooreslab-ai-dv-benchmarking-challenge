@@ -368,10 +368,15 @@ class brg_coverage extends uvm_component;
     return TOV_OTHER;
   endfunction
 
-  // Outcome from what was observed (§8.1): control block; DECERR response
-  // with no APB transfer; an abandoned APB transfer; SLVERR; OKAY.
+  // Outcome from what was observed only, never from the address (§8.1,
+  // §9.1): answered OKAY with no APB transfer = a control-block (CSR)
+  // access; an abandoned APB transfer; DECERR; SLVERR; OKAY. cp_region_out
+  // then crosses this with the address region, so its illegal cells are
+  // real checks: a control-block address that produced an APB transfer or
+  // a non-OKAY response (ctrl_not_csr), or an APB-window address answered
+  // without an APB transfer (apb_as_csr).
   static function brg_out_e observed_outcome(brg_axi_item t, brg_apb_item ops[$]);
-    if (brg_model::is_ctrl(t.addr)) return OUT_CSR;
+    if (ops.size() == 0 && t.resp == RESP_OKAY) return OUT_CSR;
     foreach (ops[i]) if (ops[i].aborted) return OUT_TIMEOUT;
     if (t.resp == RESP_DECERR) return OUT_DECERR;
     if (t.resp == RESP_SLVERR) return OUT_SLVERR;
@@ -434,7 +439,7 @@ class brg_coverage extends uvm_component;
     n_order++;
     cg_timing.sample(wr, t.req_stall, int'(t.t_resp - t.t_accept));
     n_timing++;
-    if (o == OUT_CSR) sample_csr(t, wr, unaligned);
+    if (o == OUT_CSR && brg_model::is_ctrl(t.addr)) sample_csr(t, wr, unaligned);
     foreach (ops[i]) sample_timeout(ops[i], sb.model, wr);
     // Partial writes: which leg ended the transaction.
     if (wr && t.strb != '1 && ops.size() != 0) begin

@@ -1,10 +1,13 @@
 `timescale 1ns/1ps
 // Protocol and bridge-contract assertions, bound into axi2apb_bridge (the
-// bind is at the end of tb_top.sv) and connected to the DUT's own interface
-// ports; no DUT internals are used. Failures are UVM_ERRORs (id BRG_SVA) with
-// the assertion path (%m) and the sampled operands. Reuse without UVM (formal
-// tools, another testbench): compile with +define+BRG_SVA_STANDALONE and
-// failures become $error, waived symptoms $warning.
+// bind is at the end of this file, so compiling this file with the RTL is
+// all a reuse needs) and connected to the DUT's own interface ports; no DUT
+// internals are used. Failures are $error reports (waived symptoms
+// $warning) with the assertion path (%m) and the sampled operands, so the
+// checker needs no UVM (formal tools, another testbench). The UVM
+// testbench compiles with +define+BRG_SVA_UVM (Makefile), which routes the
+// same text to the UVM report server as UVM_ERROR (id BRG_SVA) /
+// UVM_WARNING, so each test's error count includes it.
 //
 // Known defects (docs/bugs.md). Only the exact symptom of each defect is
 // routed to known(); with its +waive_BRG_BUG_00n plusarg it becomes a counted
@@ -43,10 +46,10 @@ module brg_sva import brg_params_pkg::*; (
       n_sva_silenced++;
       return;
     end
-`ifdef BRG_SVA_STANDALONE
-    $error("BRG_SVA %s", msg);
-`else
+`ifdef BRG_SVA_UVM
     uvm_pkg::uvm_report_error("BRG_SVA", msg, uvm_pkg::UVM_NONE);
+`else
+    $error("BRG_SVA %s", msg);
 `endif
   endfunction
   // Index 1..3 = BRG-BUG-001..003.
@@ -62,10 +65,10 @@ module brg_sva import brg_params_pkg::*; (
     string id = $sformatf("BRG_BUG_%03d", bug);
     if (waived[bug]) begin
       n_waived[bug]++;
-`ifdef BRG_SVA_STANDALONE
-      $warning("BRG_WAIVED_%s %s", id, msg);
-`else
+`ifdef BRG_SVA_UVM
       uvm_pkg::uvm_report_warning({"BRG_WAIVED_", id}, msg, uvm_pkg::UVM_NONE);
+`else
+      $warning("BRG_WAIVED_%s %s", id, msg);
 `endif
     end else sva_fail({msg, " (", id, ")"});
   endfunction
@@ -218,6 +221,32 @@ module brg_sva import brg_params_pkg::*; (
       (bvalid || rvalid) |-> !psel)
     else sva_fail($sformatf("%m: PSEL with BVALID=%0b RVALID=%0b", $sampled(bvalid), $sampled(rvalid)));
 
+  // BRG-REQ-018 (§7.3 IDLE, Fig. 3a "ARREADY is pre-asserted"): in IDLE the
+  // READYs are asserted by storage availability, without waiting for VALID.
+  // Intent: with nothing captured and no APB transfer or response under way,
+  // AWREADY and WREADY are high, and ARREADY is high unless a write is
+  // presented in the same cycle (write-first lets the bridge hold it low).
+  // With one write channel captured, the other channel's READY is high and
+  // the captured one's is low ("deasserting that channel's READY as each is
+  // accepted"). Failure: a READY low (or high) in such a cycle. Cover:
+  // c_idle_ready, c_aw_only_waiting, c_w_only_waiting.
+  wire idle_clean = !wr_busy && !rd_busy && !bvalid && !rvalid && !psel;
+  a_ready_idle: assert property (@(posedge clk) disable iff (!aresetn)
+      idle_clean |-> awready && wready && (arready || awvalid || wvalid))
+    else sva_fail($sformatf("%m: idle with AWREADY=%0b WREADY=%0b ARREADY=%0b (AWVALID=%0b WVALID=%0b)",
+                            $sampled(awready), $sampled(wready), $sampled(arready), $sampled(awvalid), $sampled(wvalid)));
+  a_ready_after_aw: assert property (@(posedge clk) disable iff (!aresetn)
+      aw_done && !w_done && !rd_busy |-> wready && !awready && !arready)
+    else sva_fail($sformatf("%m: AW captured, W not: WREADY=%0b AWREADY=%0b ARREADY=%0b",
+                            $sampled(wready), $sampled(awready), $sampled(arready)));
+  a_ready_after_w: assert property (@(posedge clk) disable iff (!aresetn)
+      w_done && !aw_done && !rd_busy |-> awready && !wready && !arready)
+    else sva_fail($sformatf("%m: W captured, AW not: AWREADY=%0b WREADY=%0b ARREADY=%0b",
+                            $sampled(awready), $sampled(wready), $sampled(arready)));
+  c_idle_ready:      cover property (@(posedge clk) disable iff (!aresetn) idle_clean && !awvalid && !wvalid && !arvalid);
+  c_aw_only_waiting: cover property (@(posedge clk) disable iff (!aresetn) aw_done && !w_done && !rd_busy && !wvalid);
+  c_w_only_waiting:  cover property (@(posedge clk) disable iff (!aresetn) w_done && !aw_done && !rd_busy && !awvalid);
+
   // BRG-REQ-002/009 (§7.3 FSM): bounded progress. When a request is fully
   // captured and the bridge is otherwise free (no APB transfer, no response
   // presented, no other transaction pending), an APB SETUP follows in the
@@ -265,6 +294,14 @@ module brg_sva import brg_params_pkg::*; (
       (psel && penable && !pready) ##1 !psel |-> sh_to_en && wait_cnt == 32'(sh_to) + 1)
     else sva_fail($sformatf("%m: APB transfer abandoned after %0d wait cycles with TO_EN=%0b TIMEOUT=%0d (expected TO_EN=1 and %0d waits)",
                             $sampled(wait_cnt), $sampled(sh_to_en), $sampled(sh_to), 32'($sampled(sh_to)) + 1));
+  // The other direction (MAS §8.1, §9.4): with CTRL.TO_EN = 1, a transfer
+  // still waiting after TIMEOUT wait cycles is abandoned at the next edge
+  // (TIMEOUT + 1 waits in all, matching a_abort_when_armed). Failure: PSEL
+  // still high one cycle after the last allowed wait. Cover: c_abort_due.
+  a_abort_must_fire: assert property (@(posedge clk) disable iff (!aresetn)
+      psel && penable && !pready && sh_to_en && wait_cnt == 32'(sh_to) |=> !psel)
+    else sva_fail($sformatf("%m: TO_EN=1, TIMEOUT=%0d: transfer not abandoned after %0d wait cycles (PSEL=%0b PREADY=%0b)",
+                            $past(sh_to), $past(wait_cnt) + 1, $sampled(psel), $sampled(pready)));
   a_abort_is_slverr: assert property (@(posedge clk) disable iff (!aresetn)
       (psel && penable && !pready) ##1 !psel |-> ##[0:1] ((bvalid & (bresp == RESP_SLVERR)) | (rvalid & (rresp == RESP_SLVERR))))
     else sva_fail($sformatf("%m: APB transfer abandoned without a SLVERR response (BVALID=%0b BRESP=%0d RVALID=%0b RRESP=%0d)",
@@ -287,6 +324,23 @@ module brg_sva import brg_params_pkg::*; (
                            $sampled(paddr), $sampled(pwrite), aligned($sampled(aw_lat)), $sampled(wr_ready),
                            aligned($sampled(ar_lat)), $sampled(rd_busy)));
     end
+
+  // BRG-REQ-012 (§9.3 CTRL.ENABLE): with the bridge disabled no APB
+  // transfer starts (an APB-window access answers DECERR instead, which the
+  // scoreboard checks). sh_en follows CTRL.ENABLE as written over AXI.
+  // Failure: a SETUP phase while ENABLE = 0. Cover: c_apb_setup_disabled
+  // (an access while disabled) and c_apb_setup.
+  a_apb_enabled: assert property (@(posedge clk) disable iff (!aresetn)
+      psel && !penable |-> sh_en)
+    else sva_fail($sformatf("%m: APB SETUP (PADDR=%08h) with CTRL.ENABLE = 0", $sampled(paddr)));
+  // BRG-REQ-007 (§9.1): the control block (offsets below APB_BASE) is
+  // answered inside the bridge; only the APB window reaches APB. Failure:
+  // PSEL with PADDR below APB_BASE. Cover: c_csr_access (a control-block
+  // access the bridge must keep off APB).
+  a_apb_window: assert property (@(posedge clk) disable iff (!aresetn)
+      psel |-> paddr >= ADDR_W'(APB_BASE))
+    else sva_fail($sformatf("%m: APB transfer to PADDR=%08h, inside the control block (below %08h)",
+                            $sampled(paddr), APB_BASE));
 
   // ------------------------------------------------------------------ reset
   // BRG-REQ-013 (§4.1): while ARESETn is low, AWREADY/WREADY/ARREADY are 0.
@@ -321,6 +375,84 @@ module brg_sva import brg_params_pkg::*; (
                          awready, wready, arready, bvalid, rvalid, psel, penable));
   end
 
+  // --------------------------------------------------------- §10 latency
+  // a_latency_wr / a_latency_rd. Intent (MAS §10, normative): with one
+  // transaction outstanding, the response VALID rises exactly
+  //   4 + 2 x (partial WSTRB: the read-modify-write read leg) + APB waits
+  // cycles after acceptance (a write is accepted in the cycle its later
+  // channel, AW or W, is handshaken; a read at AR). The term for response
+  // back-pressure in §10 counts after VALID, so it does not enter here.
+  // The expected value comes from the spec inputs (the WSTRB of the
+  // request) and the waits the APB completer inserted; the DUT's own
+  // transfer count is not used. Checked for every APB-window transaction
+  // with the bridge enabled. Not checked, and counted (lat_skipped=): a
+  // control-block or disabled access (no APB transfer: §10 gives no
+  // figure), a transfer ended by a timeout or by PSLVERR (the error path:
+  // a failed read leg ends a partial write without its write leg, and §10
+  // gives only the error-free figure), and a transaction accepted
+  // while another was in flight, or overlapped by one (the exact
+  // BRG-BUG-002 symptom; one outstanding transaction is the formula's
+  // premise). Failure: VALID earlier or later than predicted; the message
+  // gives both. Cover: lat_wr= / lat_rd= / lat_rmw= counters, c_lat_rmw.
+  int unsigned lw_cnt, lw_waits, lr_cnt, lr_waits;
+  bit          lw_on, lw_skip, lw_part, lr_on, lr_skip;
+  logic [ADDR_W-1:0] lw_addr;
+  logic [STRB_W-1:0] lw_strb;
+  int unsigned n_lat_wr, n_lat_rd, n_lat_rmw, n_lat_skip;
+  wire acc_w  = (aw_hs || aw_done) && (w_hs || w_done) && !(aw_done && w_done);
+  wire [ADDR_W-1:0] acc_w_addr = aw_hs ? awaddr : aw_lat;
+  wire [STRB_W-1:0] acc_w_strb = w_hs ? wstrb : w_strb_lat;
+  wire apb_wait  = psel && penable && !pready;
+  wire apb_err   = psel && penable && pready && pslverr;   // error path: §10 gives no figure
+  logic        bvalid_q, rvalid_q, wait_q;
+  always_ff @(posedge clk) begin
+    if (!aresetn) begin
+      lw_on <= 0; lr_on <= 0; bvalid_q <= 0; rvalid_q <= 0; wait_q <= 0;
+    end else begin
+      bvalid_q <= bvalid; rvalid_q <= rvalid; wait_q <= apb_wait;
+      // ---- write
+      if (acc_w) begin
+        lw_on <= 1; lw_cnt <= 0; lw_waits <= 0;
+        lw_part <= (acc_w_strb != '1); lw_addr <= acc_w_addr; lw_strb <= acc_w_strb;
+        lw_skip <= (acc_w_addr < ADDR_W'(APB_BASE)) || !sh_en || rd_busy || ar_hs;
+      end else if (lw_on) begin
+        lw_cnt <= lw_cnt + 1;
+        if (apb_wait) lw_waits <= lw_waits + 1;
+        if (ar_hs || (wait_q && !psel) || apb_err) lw_skip <= 1;   // overlap, timeout abort, PSLVERR
+      end
+      if (lw_on && bvalid && !bvalid_q) begin
+        lw_on <= 0;
+        if (lw_skip || (wait_q && !psel)) n_lat_skip++;
+        else begin
+          n_lat_wr++; if (lw_part) n_lat_rmw++;
+          if (lw_cnt + 1 != 4 + (lw_part ? 2 : 0) + lw_waits)
+            sva_fail($sformatf("%m: a_latency_wr: write addr=%08h WSTRB=%h: BVALID %0d cycles after it was accepted; MAS §10 gives %0d (4%s + %0d APB waits)",
+                               lw_addr, lw_strb, lw_cnt + 1, 4 + (lw_part ? 2 : 0) + lw_waits, lw_part ? " + 2 for the partial-write read leg" : "", lw_waits));
+        end
+      end
+      // ---- read
+      if (ar_hs) begin
+        lr_on <= 1; lr_cnt <= 0; lr_waits <= 0;
+        lr_skip <= (araddr < ADDR_W'(APB_BASE)) || !sh_en || wr_busy || aw_hs || w_hs;
+      end else if (lr_on) begin
+        lr_cnt <= lr_cnt + 1;
+        if (apb_wait) lr_waits <= lr_waits + 1;
+        if (aw_hs || w_hs || (wait_q && !psel) || apb_err) lr_skip <= 1;
+      end
+      if (lr_on && rvalid && !rvalid_q) begin
+        lr_on <= 0;
+        if (lr_skip || (wait_q && !psel)) n_lat_skip++;
+        else begin
+          n_lat_rd++;
+          if (lr_cnt + 1 != 4 + lr_waits)
+            sva_fail($sformatf("%m: a_latency_rd: RVALID %0d cycles after the read was accepted; MAS §10 gives %0d (4 + %0d APB waits)",
+                               lr_cnt + 1, 4 + lr_waits, lr_waits));
+        end
+      end
+    end
+  end
+  final $display("BRG_LATENCY lat_wr=%0d lat_rd=%0d lat_rmw=%0d lat_skipped=%0d", n_lat_wr, n_lat_rd, n_lat_rmw, n_lat_skip);
+
   // ------------------------------------------------- antecedent coverage
   // One cover per assertion antecedent (plus handshakes), so no implication
   // passes vacuously unnoticed. Cover action blocks are not executed by this
@@ -345,6 +477,19 @@ module brg_sva import brg_params_pkg::*; (
   c_reset:          cover property (@(posedge clk) !aresetn);
   c_reset_first:    cover property (@(posedge clk) !aresetn && $past(aresetn));
   c_reset_held:     cover property (@(posedge clk) !aresetn && $past(!aresetn));
+  // Handshakes and stalls of the request channels (antecedents of the
+  // a_*_stable / acceptance checks), the timeout that must fire
+  // (a_abort_must_fire), and accesses the bridge must keep off APB
+  // (a_apb_enabled, a_apb_window).
+  c_lat_rmw:        cover property (@(posedge clk) disable iff (!aresetn) lw_on && bvalid && !bvalid_q && lw_part && !lw_skip);
+  c_aw_hs:          cover property (@(posedge clk) disable iff (!aresetn) aw_hs);
+  c_w_hs:           cover property (@(posedge clk) disable iff (!aresetn) w_hs);
+  c_aw_stall:       cover property (@(posedge clk) disable iff (!aresetn) awvalid && !awready);
+  c_w_stall:        cover property (@(posedge clk) disable iff (!aresetn) wvalid && !wready);
+  c_ar_stall:       cover property (@(posedge clk) disable iff (!aresetn) arvalid && !arready);
+  c_abort_due:      cover property (@(posedge clk) disable iff (!aresetn) psel && penable && !pready && sh_to_en && wait_cnt == 32'(sh_to));
+  c_apb_setup_disabled: cover property (@(posedge clk) disable iff (!aresetn) !sh_en && ((aw_hs && awaddr >= ADDR_W'(APB_BASE)) || (ar_hs && araddr >= ADDR_W'(APB_BASE))));
+  c_csr_access:     cover property (@(posedge clk) disable iff (!aresetn) (aw_hs && awaddr < ADDR_W'(APB_BASE)) || (ar_hs && araddr < ADDR_W'(APB_BASE)));
 
   int unsigned n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
                n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
@@ -389,3 +534,17 @@ module brg_sva import brg_params_pkg::*; (
                  n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,
                  n_reset_cycles, n_reset_first, n_reset_held, n_async_resets, n_aw_stall, n_w_stall, n_ar_stall, n_waived[1], n_waived[2], n_waived[3]);
 endmodule
+
+// Bound to the DUT and connected through its own interface ports: every
+// instance of axi2apb_bridge is checked, whatever testbench instantiates
+// it. The RTL is not edited.
+bind axi2apb_bridge brg_sva u_sva (
+  .clk(axi4_lite.ACLK), .aresetn(axi4_lite.ARESETn),
+  .awaddr(axi4_lite.AWADDR), .awvalid(axi4_lite.AWVALID), .awready(axi4_lite.AWREADY),
+  .wdata(axi4_lite.WDATA), .wstrb(axi4_lite.WSTRB), .wvalid(axi4_lite.WVALID), .wready(axi4_lite.WREADY),
+  .bresp(axi4_lite.BRESP), .bvalid(axi4_lite.BVALID), .bready(axi4_lite.BREADY),
+  .araddr(axi4_lite.ARADDR), .arvalid(axi4_lite.ARVALID), .arready(axi4_lite.ARREADY),
+  .rdata(axi4_lite.RDATA), .rresp(axi4_lite.RRESP), .rvalid(axi4_lite.RVALID), .rready(axi4_lite.RREADY),
+  .paddr(apb3.PADDR), .psel(apb3.PSEL), .penable(apb3.PENABLE), .pwrite(apb3.PWRITE),
+  .pwdata(apb3.PWDATA), .prdata(apb3.PRDATA), .pready(apb3.PREADY), .pslverr(apb3.PSLVERR)
+);

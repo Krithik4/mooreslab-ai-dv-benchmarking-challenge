@@ -20,7 +20,7 @@
 | `brg_apb_agent.svh` | APB completer (shared memory `brg_apb_mem`, wait states, PSLVERR, hang, PSLVERR/PRDATA noise during waits, directed plans; idles its outputs while PRESETn is low) and passive monitor (completed and aborted transfers, wait cycles, noise, gap since the previous transfer) |
 | `brg_model.svh` | Reference model of the control block and error record (§9), the address map, alignment (§5) and the 64-bit register lane placement (FD-2) |
 | `brg_scoreboard.svh` | Per-transaction checks: APB operations, PADDR, PWDATA/merge, timeout prediction, response, RDATA (also on PSLVERR reads), write-first ordering, register model |
-| `brg_sva.sv` | AXI/APB protocol, bridge-contract and reset assertions, antecedent covers and counters. Bound to every `axi2apb_bridge` instance (`bind` in `tb_top.sv`, connected through the DUT's own `axi4_lite`/`apb3` interface ports; the RTL is not edited), so messages name `tb_top.dut.u_sva` |
+| `brg_sva.sv` | AXI/APB protocol, bridge-contract and reset assertions, antecedent covers and counters. Bound to every `axi2apb_bridge` instance by the `bind` at the end of `brg_sva.sv` (connected through the DUT's own `axi4_lite`/`apb3` interface ports; the RTL is not edited), so messages name `tb_top.dut.u_sva`. Failures are `$error` (waived symptoms `$warning`); the Makefile adds `+define+BRG_SVA_UVM` to route them to UVM. Bridge-contract checks added for §8.1/§10: `a_ready_idle` / `a_ready_after_aw` / `a_ready_after_w` (BRG-REQ-018), `a_apb_enabled` (no APB SETUP while CTRL.ENABLE = 0), `a_apb_window` (PADDR never below the APB window), `a_abort_must_fire` (with TO_EN = 1, the transfer is abandoned the cycle after TIMEOUT + 1 waits; the converse of `a_abort_when_armed`), `a_latency_wr` / `a_latency_rd` (BRG-REQ-017). Cover properties: 32, all hit at d32 and d64 |
 | `brg_coverage.svh` | Functional coverage (below) of the monitors' items: AXI transactions relayed by the scoreboard after checking (`checked_ap`), so only transactions found correct are sampled; APB transfers and resets directly from the monitors |
 | `brg_seqs.svh`, `brg_env_tests.svh` | Sequences, environment, tests, the constrained-random knob class `brg_round_knobs` |
 
@@ -68,7 +68,7 @@ At DATA_W = 64 each 8-byte beat carries two registers (FD-2): 0x000 = {CTRL, ID}
 
 ## Requirements and traceability
 
-Pri: 1 = core data path and programmer-visible contract (every regression run exercises it); 2 = error, configuration and reset behavior. The Tests column lists the tests whose stimulus targets the requirement; the always-on assertions check 001, 002, 004 and 013 in every test.
+Pri: 1 = core data path and programmer-visible contract (every regression run exercises it); 2 = error, configuration and reset behavior. The Tests column lists the tests whose stimulus targets the requirement; the always-on assertions check 001, 002, 004, 013, 017 and 018 in every test.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Pri: 1 = core data path and programmer-visible contract (every regression run ex
 | BRG-REQ-006 | 1 | PADDR = AXI address with the low log2(DATA_W/8) bits cleared; control-block offsets likewise | §5 | `a_paddr`; SB | `cg_txn.x_kind_unaligned`, `cg_csr.x_dir_unaligned` | smoke, csr, apb_rw, random, unaligned (**fails: BRG-BUG-001**), unaligned_csr (**fails: BRG-BUG-001**) |
 | BRG-REQ-007 | 1 | PSLVERR → SLVERR; on the RMW read leg the write leg is not performed | §2, §5.1, §8.1 | SB | `cg_txn.cp_out`, `cg_leg`, `cg_apb.cp_end` | error, apb_error, random |
 | BRG-REQ-008 | 2 | CTRL.ENABLE = 0: APB-window access → DECERR without an APB transfer; the control block stays reachable | §8.1, §9.3 | SB | `cg_txn.cp_out.decerr`, `cp_region_out` | error, reset_csr, random, csr_lanes (**fails: BRG-BUG-004**) |
-| BRG-REQ-009 | 1 | TO_EN = 1: the bridge tolerates TIMEOUT wait cycles, then aborts with SLVERR (each RMW leg separately); TO_EN = 0: no timeout | §8.1, §9.3, §9.4, Table 7.4 | SB (`check_timing`: predicted vs observed abort and cycle); `a_abort_when_armed` (abort only with TO_EN = 1 after exactly TIMEOUT + 1 waits), `a_abort_is_slverr` | `cg_timeout`, `cg_leg`, `cg_txn.cp_timeout_en` (illegal: timeout with TO_EN = 0) | timeout, timeout_max, random |
+| BRG-REQ-009 | 1 | TO_EN = 1: the bridge tolerates TIMEOUT wait cycles, then aborts with SLVERR (each RMW leg separately); TO_EN = 0: no timeout | §8.1, §9.3, §9.4, Table 7.4 | SB (`check_timing`: predicted vs observed abort and cycle); `a_abort_when_armed` (abort only with TO_EN = 1 after exactly TIMEOUT + 1 waits), `a_abort_must_fire` (and then always), `a_abort_is_slverr` | `cg_timeout`, `cg_leg`, `cg_txn.cp_timeout_en` (illegal: timeout with TO_EN = 0) | timeout, timeout_max, random |
 | BRG-REQ-010 | 1 | Read data returned from PRDATA, captured with PREADY, on OKAY and PSLVERR reads | §6.2, D1 | SB | `cg_txn.x_kind_out` | smoke, apb_rw, error, random |
 | BRG-REQ-011 | 1 | Control block: reset values; CTRL/TIMEOUT RW with byte strobes; RO and reserved RAZ/WI; always OKAY; 64-bit lane placement | §5, §5.2, §9.2–§9.6, XML, FD-1, FD-2 | SB (register model, spec beat) | `cg_csr` | csr, reset_csr, random, unaligned_csr (**fails: BRG-BUG-001**), csr_lanes (**fails: BRG-BUG-004**) |
 | BRG-REQ-012 | 2 | AW and W accepted in either order or together | §4.2, §7.3, §8.2 | SB, `a_one_aw/w` | `cg_order.cp_aw_w`, `x_race_aw_w` | apb_rw, order, random |
@@ -88,6 +88,8 @@ Pri: 1 = core data path and programmer-visible contract (every regression run ex
 | BRG-REQ-014 | 2 | Error record: STATUS.LAST_ERR_VALID/CODE, ERR_ADDR, ERR_INFO flags after PSLVERR/DECERR/TIMEOUT; cleared by reset | §9.5, §9.6 | SB (register reads) | `cg_errrec` (from the DUT's read data; illegal: code 00 with VALID, no or several causes) | error, timeout, reset_csr, random |
 | BRG-REQ-015 | 2 | A reset in any phase of a transaction returns to a clean IDLE; later traffic works; registers return to reset values | §4.1, §8.2 | SB, all assertions | `cg_reset.cp_phase` (8 phases) | reset, reset_phase |
 | BRG-REQ-016 | 2 | PSLVERR and PRDATA during wait states (PREADY = 0) are ignored; only the values with PREADY = 1 count | §6.2, IHI0024 | SB | `cg_apb.cp_noise`, `x_noise_end` | apb_rw, error, apb_error, random |
+| BRG-REQ-017 | 1 | Latency (normative): from the cycle the AXI write is accepted (AW and W both handshaken) to the cycle BVALID rises, a full-word write takes 4 ACLK cycles; a read takes 4 from the AR handshake to RVALID; a partial write adds 2; each APB wait state adds 1. Measured on error-free, non-overlapping APB-window accesses with the bridge enabled | §10 | `a_latency_wr`, `a_latency_rd` (exact cycle count; skips counted on the `BRG_LATENCY` line) | `c_lat_rmw`, `cg_timing` latency × kind | smoke, apb_rw, partial_write, random |
+| BRG-REQ-018 | 2 | READY by storage availability in IDLE: with nothing captured and no transfer or response under way, AWREADY and WREADY are high and ARREADY is high (pre-asserted) unless a write is presented the same cycle; with one write channel captured, the other's READY is high and the captured one's and ARREADY are low | §7.3 (IDLE), Fig. 3a | `a_ready_idle`, `a_ready_after_aw`, `a_ready_after_w` | `c_idle_ready`, `c_aw_only_waiting`, `c_w_only_waiting` | order |
 
 ## Tests
 
@@ -95,19 +97,19 @@ Each test prints its requirement list at start (`reqs()`; `make plan-csv` checks
 
 | Test | Type | Stimulus | Main checkers | Requirements | Min checked | Pass criterion |
 | --- | --- | --- | --- | --- | --- | --- |
-| `brg_smoke_test` | smoke | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 010 | all | regression criterion |
+| `brg_smoke_test` | smoke | 20 full-strobe accesses, no delays | SB, all SVA | 001, 004, 006, 010, 017 | all | regression criterion |
 | `brg_csr_test` | directed | Every register in the spec lane placement: reset values, every strobe class, RO/reserved writes, unaligned offsets | SB register model | 006, 011 | all | regression criterion |
-| `brg_apb_rw_test` | constrained random | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 010, 012, 016 | all | regression criterion |
-| `brg_partial_write_test` | directed + random | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge | 005 | all | regression criterion |
+| `brg_apb_rw_test` | constrained random | 300 aligned reads/writes, 0–3 waits, 30% noisy waits | SB, SVA | 001, 004, 006, 010, 012, 016, 017 | all | regression criterion |
+| `brg_partial_write_test` | directed + random | Every strobe pattern + read-back, then 200 accesses with 80% partial | SB merge, `a_latency_wr` (RMW +2) | 005, 017 | all | regression criterion |
 | `brg_error_test` | directed, negative | PSLVERR on read, write, each RMW leg; noisy waits; DECERR while disabled; error record | SB, register model | 007, 008, 010, 014, 016 | all | regression criterion |
 | `brg_apb_error_test` | constrained random, negative | 200 full and partial accesses with 30% PSLVERR and noisy waits | SB | 005, 007, 016 | all | regression criterion |
 | `brg_timeout_test` | directed, negative | TIMEOUT 3, 8, 100 and 0x1000 at N/2, N and N+1 waits; hang; each RMW leg; zero, low-half, high-half and other strobes timing out; an abort after noisy wait states; TIMEOUT 0; TO_EN 0 | SB `check_timing`, `a_abort_when_armed`, `a_abort_is_slverr` | 009, 014 | all | regression criterion |
 | `brg_timeout_max_test` | directed boundary | TIMEOUT 0xFFFF at 65535 and 65536 waits | SB `check_timing` | 009 | all | regression criterion |
-| `brg_order_test` | directed + random | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold` | 001, 002, 012 | all | regression criterion |
+| `brg_order_test` | directed + random | AW first, W first, together; B/R back-pressure; READY before VALID; 30 random | SB, `a_*_hold`, `a_ready_*` | 001, 002, 012, 018 | all | regression criterion |
 | `brg_reset_test` | random reset | 6 rounds: program CTRL/TIMEOUT (enabled, timeout armed, disabled, disabled + armed, 2 random), then 40 random accesses with a reset at a random point | SB, SVA | 013, 015 | half (cut transactions are not checked) | regression criterion |
 | `brg_reset_phase_test` | directed reset | A reset in each of 8 phases (idle, AW only, write captured, SETUP, wait, ACCESS, BVALID waiting, read captured), each followed by a read | SB, reset SVA | 013, 015 | 8 | regression criterion |
 | `brg_reset_csr_test` | directed reset | Program CTRL/TIMEOUT, set an error, check DECERR while disabled, reset, read all registers | SB register model | 008, 011, 013, 014 | all | regression criterion |
-| `brg_random_test` | constrained random | 6 rounds; each solves `brg_round_knobs` (APB and traffic knobs, CTRL.ENABLE/TO_EN, TIMEOUT class: 1–12, 13–60, 0x1000, 0xFFFF, 0) and programs CTRL/TIMEOUT; knobs printed | all | 001–012, 014, 016 | all | regression criterion |
+| `brg_random_test` | constrained random | 6 rounds; each solves `brg_round_knobs` (APB and traffic knobs, CTRL.ENABLE/TO_EN, TIMEOUT class: 1–12, 13–60, 0x1000, 0xFFFF, 0) and programs CTRL/TIMEOUT; knobs printed | all | 001–012, 014, 016, 017 | all | regression criterion |
 | `brg_unaligned_test` | known bug | Unaligned APB-window addresses | `a_paddr`, SB | 006 | — | fails with `a_paddr` (BRG-BUG-001) |
 | `brg_unaligned_csr_test` | known bug | Unaligned register offsets | SB | 006, 011 | — | fails with `BRG_SB_MISMATCH` (BRG-BUG-001) |
 | `brg_write_first_test` | known bug | AW+W+AR together; AR with W late | `a_write_first` | 002, 003 | — | fails with `a_write_first` (BRG-BUG-002) |
@@ -128,7 +130,7 @@ Coverage is merged over the regression (`make cov-summary`), per configuration. 
 
 | Covergroup | Sampled from | Content |
 | --- | --- | --- |
-| `cg_txn` | Each checked AXI transaction | kind × outcome; raw response (illegal EXOKAY); strobe class (full, zero, one byte, low half, high half, other) × APB outcome; waits × kind; TO_EN × outcome (illegal: timeout with TO_EN = 0); alignment × kind; address region (registers, reserved, APB bottom/middle/top) × kind; region × outcome (illegal: a register access forwarded to APB, an APB-window access answered by the control block) |
+| `cg_txn` | Each checked AXI transaction | kind × outcome; raw response (illegal EXOKAY); strobe class (full, zero, one byte, low half, high half, other) × APB outcome; waits × kind; TO_EN × outcome (illegal: timeout with TO_EN = 0); alignment × kind; address region (registers, reserved, APB bottom/middle/top) × kind; region × outcome (illegal: a register access forwarded to APB, an APB-window access answered by the control block). The outcome is classified from behaviour, not the address: OKAY with no APB transfer counts as a control-block answer, so both illegal cells can fire; they back up the scoreboard (transactions it flags are not sampled) |
 | `cg_lane` | Partial writes | Each byte lane as the only lane of a single-byte write; each lane enabled in a partial write |
 | `cg_order` | Each AXI transaction | AW/W order × race kind (write alone, AR in the same cycle, AR after AW or W only, AR after the write was captured; illegal: AR after AW or W only, with AW and W accepted in the same cycle, which is contradictory); back-pressure × kind; READY before VALID × kind |
 | `cg_timing` | Each AXI transaction | Request stall (cycles VALID waited for READY) × kind; latency from acceptance to response × kind |

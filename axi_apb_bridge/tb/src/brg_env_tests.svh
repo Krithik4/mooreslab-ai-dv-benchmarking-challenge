@@ -115,7 +115,7 @@ endclass
 class brg_smoke_test extends brg_base_test;
   `uvm_component_utils(brg_smoke_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "001,004,006,010"; endfunction
+  function string reqs(); return "001,004,006,010,017"; endfunction
   task body();
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
     t.n = 20; t.partial_pct = 0; t.max_delay = 0; t.ready_first_pct = 0;
@@ -136,7 +136,7 @@ endclass
 class brg_apb_rw_test extends brg_base_test;
   `uvm_component_utils(brg_apb_rw_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "001,004,006,010,012,016"; endfunction
+  function string reqs(); return "001,004,006,010,012,016,017"; endfunction
   task body();
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
     rcfg.wait_max = 3; rcfg.noisy_pct = 30;
@@ -148,7 +148,7 @@ endclass
 class brg_partial_write_test extends brg_base_test;
   `uvm_component_utils(brg_partial_write_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "005"; endfunction
+  function string reqs(); return "005,017"; endfunction
   task body();
     brg_partial_seq p = brg_partial_seq::type_id::create("p");
     brg_traffic_seq t = brg_traffic_seq::type_id::create("t");
@@ -209,7 +209,7 @@ endclass
 class brg_order_test extends brg_base_test;
   `uvm_component_utils(brg_order_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "001,002,012"; endfunction
+  function string reqs(); return "001,002,012,018"; endfunction
   task body();
     brg_order_seq s = brg_order_seq::type_id::create("s");
     rcfg.wait_max = 2;
@@ -381,7 +381,7 @@ endclass
 class brg_random_test extends brg_base_test;
   `uvm_component_utils(brg_random_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
-  function string reqs(); return "001-012,014,016"; endfunction
+  function string reqs(); return "001-012,014,016,017"; endfunction
   task body();
     brg_round_knobs k = brg_round_knobs::type_id::create("k");
     repeat (6) begin

@@ -20,6 +20,7 @@ RTL = TB.parent / "ref" / "rtl"
 WAIVERS = ["+waive_BRG_BUG_001", "+waive_BRG_BUG_002", "+waive_BRG_BUG_003", "+waive_BRG_BUG_004"]
 
 # name: (file, original text, mutated text, test, expected signature, what it breaks[, config])
+# (original and mutated text may be tuples: several edits to the same file.)
 MUTANTS = {
     "M1_rmw_merge_inverted": (
         "axi2apb_bridge.sv",
@@ -123,6 +124,23 @@ MUTANTS = {
         "to_cnt <= 16'd0;            // restart timeout for the write leg\n              state  <= ST_APB_ENABLE_W;",
         "brg_partial_write_test", "cg_apb_fsm",
         "RMW write leg enters ACCESS without SETUP (BRG-REQ-004; illegal APB transition bin)"),
+    "M18_read_response_one_cycle_late": (
+        "axi2apb_bridge.sv",
+        ("  state_t state;\n",
+         "      ST_AXI_RRESP: begin\n        axi4_lite.RVALID = 1'b1;",
+         "  // Sequential FSM and state latches\n"),
+        ("  state_t state;\n  logic rresp_dly;\n",
+         "      ST_AXI_RRESP: begin\n        axi4_lite.RVALID = rresp_dly;",
+         "  always_ff @(posedge axi4_lite.ACLK) rresp_dly <= (state == ST_AXI_RRESP) && !(axi4_lite.RVALID && axi4_lite.RREADY);\n"
+         "  // Sequential FSM and state latches\n"),
+        "brg_apb_rw_test", "a_latency_rd",
+        "RVALID rises one cycle after the read data is ready (MAS §10 latency; data and protocol unchanged)"),
+    "M19_arready_waits_for_arvalid": (
+        "axi2apb_bridge.sv",
+        "        if (!aw_seen && !w_seen && !ar_seen) axi4_lite.ARREADY = 1'b1;",
+        "        if (!aw_seen && !w_seen && !ar_seen && axi4_lite.ARVALID) axi4_lite.ARREADY = 1'b1;",
+        "brg_smoke_test", "a_ready_idle",
+        "ARREADY raised only once ARVALID is seen, not pre-asserted in IDLE (BRG-REQ-018, Fig. 3a; legal AXI)"),
 }
 
 
@@ -147,11 +165,16 @@ def main():
                 shutil.copy2(f, rtl_copy / f.name)
         src = rtl_copy / fname
         text = src.read_text()
-        if text.count(orig) != 1:
-            print(f"BROKEN   {name}: edit applies {text.count(orig)} times (need 1)")
+        # One edit, or a tuple of edits applied in order (each must match once).
+        edits = list(zip(orig, mut)) if isinstance(orig, tuple) else [(orig, mut)]
+        bad = [o for o, _ in edits if text.count(o) != 1]
+        if bad:
+            print(f"BROKEN   {name}: an edit applies {text.count(bad[0])} times (need 1)")
             missed += 1
             continue
-        src.write_text(text.replace(orig, mut))
+        for o, m in edits:
+            text = text.replace(o, m)
+        src.write_text(text)
         b = run(["make", "--no-print-directory", "build", f"CFG={cfg}", "JOBS=4",
                  f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
         if b.returncode != 0:
