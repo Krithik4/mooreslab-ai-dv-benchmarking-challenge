@@ -33,7 +33,16 @@ module brg_sva import brg_params_pkg::*; (
 );
   localparam logic [1:0] RESP_EXOKAY = 2'b01;
 
+  // +brg_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
+  // are counted (BRG_SVA_SILENCED at the end of a run that completes) but not
+  // reported, so a mutant run shows what the scoreboard catches on its own.
+  bit          sva_silent = $test$plusargs("brg_sva_silent");
+  int unsigned n_sva_silenced;
   function automatic void sva_fail(string msg);
+    if (sva_silent) begin
+      n_sva_silenced++;
+      return;
+    end
 `ifdef BRG_SVA_STANDALONE
     $error("BRG_SVA %s", msg);
 `else
@@ -374,6 +383,7 @@ module brg_sva import brg_params_pkg::*; (
     end
   end
   // One literal format string: this tool mangles a concatenated one.
+  final if (sva_silent) $display("BRG_SVA_SILENCED failures=%0d (+brg_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("BRG_SVA_COVER b_hs=%0d r_hs=%0d b_backpressure=%0d r_backpressure=%0d aw_only=%0d w_only=%0d rd_busy=%0d ar_hs=%0d write_waiting=%0d read_waiting=%0d apb_setup=%0d apb_access=%0d apb_wait=%0d apb_complete=%0d apb_final=%0d apb_abort=%0d ar_with_write=%0d reset_cycles=%0d reset_first=%0d reset_held=%0d async_resets=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d waived001=%0d waived002=%0d waived003=%0d",
                  n_b_hs, n_r_hs, n_b_bp, n_r_bp, n_aw_only, n_w_only, n_rd_busy, n_ar_hs, n_wr_cap, n_rd_cap,
                  n_setup, n_access, n_wait, n_complete, n_final, n_abort, n_ar_with_write,

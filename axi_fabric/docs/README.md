@@ -28,6 +28,7 @@ All commands run from `tb/`.
 | `make regress [SEEDS="1 7 42"] [JOBS=6]` | 14 tests × seeds, waivers on; nonzero exit on any failure |
 | `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
+| `make xinit` | Random power-up state (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`): 3 tests × 5 seeds must pass, and an RTL copy with one reset removed must fail (testplan, Known gaps) |
 | `make checkers [ONLY=M5_slverr_dropped]` | 14 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 | `make run ... EXTRA=+fab_signoff` | sign-off mode: every waiver is off and any waived event is an error (`FAB_SB_SIGNOFF`), the gate for a fixed RTL |
@@ -136,6 +137,12 @@ victim port never waited for more than 5).
   - Assertions: intent/failure/cover comments on every property; an elaboration-time check that all 9 port checkers are bound; the FAB-BUG-003 waiver limited to the window between a DECERR and the next normal response on that port.
   - Decisions D12–D14 (orphan requests at reset, request spacing, §9 WRAP/FIXED characterization).
   - Build speed: ccache and bounded parallel mutant builds (above).
+
+- **2026-12-08:** carried over from the arbiter and serial entries.
+  - `toolchain.md` no longer says the RTL and spec are left out of the entry: they are included unchanged under `ref/`.
+  - Scoreboard-alone mutant pass: `make checkers` reruns every mutant with `+fab_sva_silent` (assertion failures counted, not reported; coverage collector left out, since an illegal bin stops the run) and reports `SCOREBOARD-ALONE`: which mutants the scoreboard catches with no assertion help.
+  - `make xinit`: random power-up state (testplan, Known gaps).
+  - Random power-up reaches only data registers here: the upstream RTL declares a power-up value for its control registers, so the `xinit` mutant is caught by `fab_reset_test` (mid-traffic reset).
 
 ## Supplied inputs (`../ref/`)
 

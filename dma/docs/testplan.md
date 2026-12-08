@@ -152,6 +152,12 @@ Assertion antecedents and covers (`c_*`, counted on the `DMA_SVA_COVER` line):
 - Not applicable: AxLOCK, AxCACHE, AxPROT and AxQOS. The DMA's AXI interface (`ref/rtl/axi4_if.sv`) has none of these signals, so nothing is tapped or asserted for them; burst type and size, which it does drive, are asserted (`a_aw_shape`, `a_ar_shape`: INCR, full bus width) and covered.
 - Long-run fairness is checked as a bounded wait (`dma_fairness_test`: every channel re-requests right after it completes), not as a bandwidth-share measurement. Re-requesting before completion (D7) is not exercised.
 - Re-start while busy (D7) and unaligned addresses (D8) are not exercised.
-- Two-state simulation.
+- Two-state simulation: X and Z on the inputs are not checked. Uninitialized state is (`make xinit`,
+  DMA-REQ-014): every register and every X the RTL assigns starts at a random value per seed, and
+  `dma_smoke_test`, `dma_reset_test` and `dma_random_test` must pass on seeds 1, 7, 42, 1001 and 2002.
+  An RTL copy whose reset leaves the read engine state alone must fail (`a_reset_idle`). This run also
+  showed that the power-on reset needs a falling edge: the RTL's flops reset on `negedge rstn`, and a
+  2-state simulator sees no edge on a reset that starts at 0, so `tb_top` now drives it 1 → 0 at 1 ps
+  (as a 4-state simulator sees X → 0). Nothing in the testbench samples reset before the first clock.
 - Destination placement is rarely compared on multi-burst transfers while DMA-BUG-001 is present (see D9); the write stream is.
 - No APB protocol checker on the DMA's completer side: PREADY is tied high in the RTL, and APB_if has no PSLVERR.

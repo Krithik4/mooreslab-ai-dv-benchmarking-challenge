@@ -28,7 +28,12 @@ class fab_env extends uvm_env;
       m_mon[m].port = m; m_mon[m].is_mgr = 1;
     end
     sb  = fab_scoreboard::type_id::create("sb", this);
-    cov = fab_coverage::type_id::create("cov", this);
+    // Scoreboard-alone efficacy runs (+fab_sva_silent, scripts/mutate.py)
+    // leave out the coverage collector as well: its illegal bins are checks
+    // too, and a hit stops the simulation (Verilator $stop) before the
+    // scoreboard has compared that transaction.
+    if (!$test$plusargs("fab_sva_silent"))
+      cov = fab_coverage::type_id::create("cov", this);
   endfunction
   function void connect_phase(uvm_phase phase);
     for (int p = 0; p < S_COUNT; p++) begin
@@ -442,7 +447,7 @@ class fab_base_test extends uvm_test;
   task pulse_reset(int unsigned cycles);
     int unsigned rd = 0, wr = 0;
     foreach (env.s_mon[p]) begin rd += env.s_mon[p].out_rd(); wr += env.s_mon[p].out_wr(); end
-    env.cov.sample_reset((rd != 0 ? 1 : 0) + (wr != 0 ? 2 : 0));
+    if (env.cov != null) env.cov.sample_reset((rd != 0 ? 1 : 0) + (wr != 0 ? 2 : 0));
     `uvm_info("FAB_TEST", $sformatf("reset for %0d cycles with %0d reads and %0d writes outstanding", cycles, rd, wr), UVM_LOW)
     cfg.rst_epoch++;
     cfg.ctl.reset(cycles);

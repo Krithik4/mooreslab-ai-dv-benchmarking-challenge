@@ -19,6 +19,7 @@ All commands run from `tb/`.
 | `make cov-summary` | Merges the per-run coverage files of the last regression per config (`build/<cfg>/merged_cov.dat`); prints per-covergroup bins, holes, illegal-bin hits and cover-property hits |
 | `make known-bug` | BRG-BUG-001..004 reproductions (5 tests; BRG-BUG-004 at d64); each must fail with its own check |
 | `make plan-csv` | writes the CSV copies of the plan tables; fails if the requirement table, the test table and the tests' `reqs()` disagree |
+| `make xinit` | Random power-up state (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`): 3 tests × 5 seeds must pass, and an RTL copy with one reset removed must fail (testplan, Known gaps) |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. `python3 scripts/mutate.py <names>` runs a subset |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
@@ -124,3 +125,9 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - Evidence headers name the simulator again (`evidence.sh` puts the OSS CAD Suite on PATH); stale arbiter references removed from the Makefile and `run_test.sh`.
   - `make regress` ends with `WAIVED_TOTAL`, the per-defect sum of every `waived0NN=` counter (scoreboard and assertions) over the regression, so each waiver's use is visible in one line.
   - Evidence headers: `evidence.sh` ignores file-mode bits when it reports whether the source matched the commit. The CI step `chmod +x scripts/*.sh` had made every CI result say "plus uncommitted changes", although the files were exactly the commit.
+
+- **2026-12-08:** carried over from the arbiter and serial entries.
+  - `toolchain.md` no longer says the RTL and spec are left out of the entry: they are included unchanged under `ref/`.
+  - Scoreboard-alone mutant pass: `make checkers` reruns every mutant with `+brg_sva_silent` (assertion failures counted, not reported; coverage collector left out, since an illegal bin stops the run) and reports `SCOREBOARD-ALONE`: which mutants the scoreboard catches with no assertion help.
+  - `make xinit`: random power-up state (testplan, Known gaps).
+  - The `xinit` mutant is `aw_seen` (seed 7): a missing reset of the FSM state is invisible, since its default branch returns to IDLE.

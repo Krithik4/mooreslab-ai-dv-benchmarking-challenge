@@ -29,6 +29,7 @@ out=../docs/results
 mkdir -p "$out"
 default_steps="regress cov known-bug"
 grep -q '^cfg-check:' Makefile && default_steps="$default_steps cfg-check"
+grep -q '^xinit:' Makefile && default_steps="$default_steps xinit"
 steps=${*:-$default_steps checkers}
 
 hdr() {
@@ -84,6 +85,7 @@ for step in $steps; do
     regress)   capture regression.txt "Regression" make --no-print-directory regress; runs_summary ;;
     cov)       capture coverage.txt "Merged functional coverage over the regression" make --no-print-directory cov-summary ;;
     known-bug) capture known_bugs.txt "Known-bug reproductions (each must fail with its bug's signature)" make --no-print-directory known-bug ;;
+    xinit) capture xinit.txt "Uninitialized state: random power-up values (reset sets all state) and a missing-reset mutant" make --no-print-directory xinit ;;
     cfg-check) capture cfg_check.txt "Illegal configurations (each must be rejected)" make --no-print-directory cfg-check ;;
     checkers)  capture checkers.txt "Checker efficacy: mutants of a copy of the RTL" make --no-print-directory checkers ;;
     *) echo "unknown step: $step" >&2; exit 2 ;;

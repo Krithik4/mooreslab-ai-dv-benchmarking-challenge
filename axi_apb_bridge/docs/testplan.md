@@ -173,6 +173,11 @@ D4 (STATUS.BUSY) and D5 (64-bit control block, previously N/A at d64) were repla
 
 ## Known gaps
 
-- Two-state simulation (no X checks).
+- Two-state simulation: X and Z on the inputs are not checked. Uninitialized state is (`make xinit`,
+  BRG-REQ-013): every register and every X the RTL assigns starts at a random value per seed, and
+  `brg_smoke_test`, `brg_reset_test` and `brg_random_test` must pass on seeds 1, 7, 42, 1001 and 2002.
+  An RTL copy whose reset leaves `aw_seen` alone must fail (`a_b_after_aw_and_w`, seed 7, where it
+  powers up at 1). Leaving the FSM state out of reset is not visible: its default branch returns any
+  undefined encoding to IDLE.
 - At DATA_W = 64 the error record cannot be read back through this RTL (BRG-BUG-004), so `cg_errrec` closes at 32 only.
 - While BRG-BUG-002 is waived, the progress assertions (`a_write_starts`, `a_read_starts`) start their timers only once the bridge is free of other transactions.

@@ -11,7 +11,12 @@ class brg_env extends uvm_env;
     axi = brg_axi_agent::type_id::create("axi", this);
     apb = brg_apb_agent::type_id::create("apb", this);
     sb  = brg_scoreboard::type_id::create("sb", this);
-    cov = brg_coverage::type_id::create("cov", this);
+    // Scoreboard-alone efficacy runs (+brg_sva_silent, scripts/mutate.py)
+    // leave out the coverage collector as well: its illegal bins are checks
+    // too, and a hit stops the simulation (Verilator $stop) before the
+    // scoreboard has compared that transaction.
+    if (!$test$plusargs("brg_sva_silent"))
+      cov = brg_coverage::type_id::create("cov", this);
   endfunction
   // The coverage collector takes AXI transactions from the scoreboard's
   // checked_ap, after each has been checked (an analysis port calls its
@@ -22,10 +27,12 @@ class brg_env extends uvm_env;
     axi.mon.ap.connect(sb.axi_imp);
     axi.mon.rst_ap.connect(sb.rst_imp);
     apb.mon.ap.connect(sb.apb_imp);
-    sb.checked_ap.connect(cov.axi_imp);
-    axi.mon.rst_ap.connect(cov.rst_imp);
-    apb.mon.ap.connect(cov.apb_imp);
-    cov.sb = sb;
+    if (cov != null) begin
+      sb.checked_ap.connect(cov.axi_imp);
+      axi.mon.rst_ap.connect(cov.rst_imp);
+      apb.mon.ap.connect(cov.apb_imp);
+      cov.sb = sb;
+    end
   endfunction
 endclass
 

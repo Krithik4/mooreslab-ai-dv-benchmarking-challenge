@@ -19,7 +19,7 @@ The same flow and rules are used for every design in this series.
    `git clone https://github.com/verilator/verilator ~/tools/verilator-src && git -C ~/tools/verilator-src checkout 0bad0fac`,
    or pass `UVM_DIR=<dir>` to make.
 3. Put the supplied RTL in `ref/rtl/` next to `tb/` and `docs/` (the Makefile reads
-   `../ref/rtl/rtl.vf`; the RTL and specification are not part of this package).
+   `../ref/rtl/rtl.vf`; the entry includes them unchanged under `ref/`).
 4. Run the commands in `README.md` from `tb/`. Generated output goes to `tb/build/`.
 
 ## Verilator limitations and the coding rules they force

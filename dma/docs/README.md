@@ -19,6 +19,7 @@ All commands run from `tb/`.
 | `make regress [CFGS="d32 d64"] [SEEDS="1 7 42"]` | 17 tests × 2 configurations × 3 seeds; nonzero exit on any failure |
 | `make cov-summary` | merges the functional and assertion coverage of the last regression, per configuration, and lists every hole |
 | `make known-bug` | each DMA-BUG reproduction must fail with its own signature |
+| `make xinit` | Random power-up state (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`): 3 tests × 5 seeds must pass, and an RTL copy with one reset removed must fail (testplan, Known gaps) |
 | `make checkers` | 16 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 
@@ -169,6 +170,12 @@ Resets with bursts in flight are covered by `dma_reset_test`.
   - **Scoreboard:** every move of the round-robin reference (D13) is logged (`DMA_SB_REANCHOR`) and counted (`reanchored=`). A first version that failed a re-anchor without a preceding service-order report was wrong (the model's last grant also advances on zero-length and sync-path grants) and was removed before the evidence run.
   - **Test plan:** D14 (packet mode with LENGTH_BYTES = 0), pass criteria for every P2 row, `min_transfers` on the known-bug tests, smoke subset, bin rationale.
   - **Evidence:** 96/96 runs; 9 covergroups at 100% on both widths; 14/15 covers; 7/7 reproductions; 16/16 mutants rerun on the final code.
+
+- **2026-12-08:** carried over from the arbiter and serial entries.
+  - `toolchain.md` no longer says the RTL and spec are left out of the entry: they are included unchanged under `ref/`.
+  - Scoreboard-alone mutant pass: `make checkers` reruns every mutant with `+dma_sva_silent` (assertion failures counted, not reported; coverage collector left out, since an illegal bin stops the run) and reports `SCOREBOARD-ALONE`: which mutants the scoreboard catches with no assertion help.
+  - `make xinit`: random power-up state (testplan, Known gaps).
+  - `xinit` first failed `a_reset_idle` on the unmodified RTL: with no falling reset edge at power-up, the asynchronous-reset flops kept their random values until the first clock. `tb_top` now drives the power-on reset 1 → 0 at 1 ps (testplan, Known gaps).
 
 ## Supplied inputs (`../ref/`)
 

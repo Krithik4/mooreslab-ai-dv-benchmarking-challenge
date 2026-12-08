@@ -31,11 +31,16 @@ class dma_env extends uvm_env;
     sync = dma_sync_driver::type_id::create("sync", this);
     mon  = dma_monitor::type_id::create("mon", this);
     sb   = dma_scoreboard::type_id::create("sb", this);
-    cov  = dma_coverage::type_id::create("cov", this);
+    // Scoreboard-alone efficacy runs (+dma_sva_silent, scripts/mutate.py)
+    // leave out the coverage collector as well: its illegal bins are checks
+    // too, and a hit stops the simulation (Verilator $stop) before the
+    // scoreboard has compared that transaction.
+    if (!$test$plusargs("dma_sva_silent"))
+      cov  = dma_coverage::type_id::create("cov", this);
   endfunction
   function void connect_phase(uvm_phase phase);
     mon.ap.connect(sb.imp);
-    mon.ap.connect(cov.mon_imp);
+    if (cov != null) mon.ap.connect(cov.mon_imp);
     sb.mem = mem;
     sb.cov = cov;
   endfunction

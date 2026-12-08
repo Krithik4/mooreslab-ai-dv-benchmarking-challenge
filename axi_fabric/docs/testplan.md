@@ -236,6 +236,13 @@ Known-defect reproductions (`make known-bug`, the defect's waiver off): `fab_dec
 - With the FAB-BUG-004 waiver, target interleaving across source ports runs only in
   `fab_r_interleave_test`.
 - Exact round-robin order is not modeled; only the starvation bound (D10).
+- Two-state simulation: X and Z on the inputs are not checked. Uninitialized state is (`make xinit`,
+  FAB-REQ-009): registers without a declared initial value, and every X the RTL assigns, start at a
+  random value per seed, and `fab_smoke_test`, `fab_reset_test` and `fab_random_test` must pass on
+  seeds 1, 7, 42, 1001 and 2002. The upstream RTL declares a power-up value for its control registers
+  (e.g. `reg m_axi_avalid_reg = 1'b0`), so random power-up reaches only data registers; a missing
+  reset of a control register shows after a mid-traffic reset instead. An RTL copy whose reset leaves
+  the crossbar address stage's request valid alone must fail `fab_reset_test` (`a_w_beats`).
 - A response with an ID the subordinate port never issued is caught by the monitor
   and SVA. A corrupted response that matches another outstanding read of the same
   port and ID is caught only through the data/response checks.

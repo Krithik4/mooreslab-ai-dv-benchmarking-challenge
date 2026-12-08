@@ -48,8 +48,17 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   // Reports. In the UVM testbench a failure is a UVM_ERROR (id FAB_SVA),
   // counted by the report server; compiled with +define+FAB_SVA_STANDALONE
   // (no UVM) it is a plain $error / $warning. n_err counts either way.
+  // +fab_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
+  // are counted (FAB_SVA_SILENCED at the end of a run that completes) but not
+  // reported, so a mutant run shows what the scoreboard catches on its own.
+  bit          sva_silent = $test$plusargs("fab_sva_silent");
+  int unsigned n_sva_silenced;
   function automatic void sva_fail(string msg);
     n_err++;
+    if (sva_silent) begin
+      n_sva_silenced++;
+      return;
+    end
 `ifdef FAB_SVA_STANDALONE
     $error("FAB_SVA %s %s", side, msg);
 `else
@@ -374,6 +383,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   c_b_p:        cover property (@(posedge p.clk) disable iff (p.rst) b_hs);
   c_reset_p:    cover property (@(posedge p.clk) p.rst && !$past(p.rst));
 
+  final if (sva_silent) $display("FAB_SVA_SILENCED %s failures=%0d (+fab_sva_silent: assertion failures counted, not reported)", side, n_sva_silenced);
   final $display("FAB_SVA_COVER %s aw=%0d w=%0d b=%0d ar=%0d r=%0d aw_stall=%0d w_stall=%0d ar_stall=%0d b_stall=%0d r_stall=%0d w_first=%0d r_interleave=%0d exokay=%0d decerr=%0d rd_out_ge4=%0d wr_out_ge4=%0d max_rd_out=%0d max_wr_out=%0d reset_cycles=%0d reset_busy=%0d waived001=%0d waived003=%0d waived005=%0d errors=%0d",
                  side, c_aw, c_w, c_b, c_ar, c_r, c_aw_stall, c_w_stall, c_ar_stall, c_b_stall, c_r_stall, c_w_first,
                  c_r_interleave, c_exokay, c_decerr, c_rd_out4, c_wr_out4, max_rd_out, max_wr_out, c_reset_cycles,

@@ -27,7 +27,16 @@ module dma_sva import dma_params_pkg::*; (
   // Failure report. Inside the UVM testbench it is a UVM_ERROR (id DMA_SVA),
   // counted by the report server and failing the run; compiled with
   // +define+DMA_SVA_STANDALONE (no UVM) it is a plain $error.
+  // +dma_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
+  // are counted (DMA_SVA_SILENCED at the end of a run that completes) but not
+  // reported, so a mutant run shows what the scoreboard catches on its own.
+  bit          sva_silent = $test$plusargs("dma_sva_silent");
+  int unsigned n_sva_silenced;
   function automatic void sva_fail(string msg);
+    if (sva_silent) begin
+      n_sva_silenced++;
+      return;
+    end
 `ifdef DMA_SVA_STANDALONE
     $error("DMA_SVA %s", msg);
 `else
@@ -249,6 +258,7 @@ module dma_sva import dma_params_pkg::*; (
       if (b_hs) n_b_hs <= n_b_hs + 1;
     end
   end
+  final if (sva_silent) $display("DMA_SVA_SILENCED failures=%0d (+dma_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("DMA_SVA_COVER ar_stall=%0d aw_stall=%0d w_stall=%0d wlast=%0d w_mid=%0d ar_while_outstanding=%0d aw_while_outstanding=%0d r_hs=%0d b_hs=%0d w_before_aw=%0d reset_cycles=%0d reset_with_bursts=%0d waived007=%0d",
                  n_ar_stall, n_aw_stall, n_w_stall, n_wlast, n_w_mid, n_multi_rd, n_multi_wr,
                  n_r_hs, n_b_hs, n_w_ahead, n_reset_cycles, n_reset_busy, n_waived7);

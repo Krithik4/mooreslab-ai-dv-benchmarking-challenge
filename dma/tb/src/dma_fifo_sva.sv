@@ -22,8 +22,11 @@ module dma_fifo_sva #(parameter int DEPTH = 64) (
   input logic [$clog2(DEPTH+1)-1:0] count
 );
   int unsigned n_err;
+  // +dma_sva_silent: as in dma_sva (scripts/mutate.py scoreboard-alone runs).
+  bit          sva_silent = $test$plusargs("dma_sva_silent");
   function automatic void sva_fail(string msg);
     n_err++;
+    if (sva_silent) return;
 `ifdef DMA_SVA_STANDALONE
     $error("DMA_FIFO_SVA %s", msg);
 `else

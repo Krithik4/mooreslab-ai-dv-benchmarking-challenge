@@ -169,6 +169,30 @@ def main():
         missed += not ok
     print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker; "
           f"scoreboard also fired on {sb_hits}/{len(todo)}")
+    # Scoreboard alone: every mutant again with all assertion failures
+    # silenced (+brg_sva_silent, which also leaves out the coverage
+    # collector), first on its own test, then on brg_random_test seed 1. A scoreboard
+    # error (BRG_SB_MISMATCH, or BRG_SB_NOCHECK from its end-of-test completion
+    # check) must be reported. Informational: a fault that only an assertion
+    # can see in these tests is listed, not counted as a miss.
+    sb_sig = r"UVM_ERROR.*\[BRG_SB_\(MISMATCH\|NOCHECK\)\]"
+    sb_alone = 0
+    for name in todo:
+        bdir = TB / "build" / "mut" / name / "obj"
+        if not (bdir / "Vtb_top").exists():
+            print(f"SVA-ONLY {name}: not built (see above)")
+            continue
+        hit = None
+        for t in dict.fromkeys((todo[name][3], "brg_random_test")):
+            r = run(["scripts/run_test.sh", str(bdir), t, "1", f"fail:{sb_sig}", *WAIVERS, "+brg_sva_silent"])
+            if r.returncode == 0:
+                hit = t
+                break
+        sb_alone += hit is not None
+        print(f"{'SB-ALONE' if hit else 'SVA-ONLY'} {name}: " +
+              (f"scoreboard error with every assertion silenced ({hit} seed 1)" if hit else
+               "no scoreboard error with assertions silenced (own test, brg_random_test seed 1)"))
+    print(f"SCOREBOARD-ALONE: {sb_alone}/{len(todo)} mutants caught by the scoreboard with every assertion silenced")
     sys.exit(missed)
 
 

@@ -9,7 +9,12 @@ module tb_top;
   always #5ns clk = ~clk;
 
   dma_sync_if ctl (clk);
-  initial begin ctl.rstn = 1'b0; ctl.ch_sync = '0; end
+  // Power-on reset as a falling edge at 1 ps: the RTL's flops reset on
+  // `negedge rstn` (asynchronous), and a 2-state simulator sees no edge on a
+  // signal that starts at 0 (a 4-state one sees X->0). Without the edge, state
+  // keeps its power-up value until the first clock (make xinit shows this:
+  // a_reset_idle at the first edge). Nothing samples rstn before that edge.
+  initial begin ctl.rstn = 1'b1; ctl.ch_sync = '0; #1ps ctl.rstn = 1'b0; end
 
   AXI4_if #(.ADDR_W(ADDR_W), .DATA_W(DATA_W), .ID_W(ID_W)) axi ();
   APB_if apb ();

@@ -19,6 +19,7 @@ UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
+XFLAGS    ?=
 # Build speed: all cores, and a compiler cache when one is installed (a mutant
 # rebuild then recompiles only the C++ of the modules that changed). Verilator's
 # generated makefile prefixes every compile with $(OBJCACHE). Set OBJCACHE= to
@@ -46,11 +47,11 @@ WAIVERS ?= +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_B
 TESTS   ?= fab_smoke_test fab_routing_test fab_burst_test fab_error_test fab_concurrency_test fab_ordering_test fab_same_id_test \
            fab_outstanding_test fab_exclusive_test fab_reset_test fab_perf_test fab_fairness_test fab_random_test fab_recovery_test
 
-.PHONY: evidence build run regress known-bug checkers cov-summary clean
+.PHONY: xinit evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.v) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
-	$(VERILATOR) $(TBFLAGS) -Mdir $(BDIR) -o Vtb_top \
+	$(VERILATOR) $(TBFLAGS) $(XFLAGS) -Mdir $(BDIR) -o Vtb_top \
 	  $(UVM_PKG) $(UVM_DPI) $(TB_PRE) -F $(RTL_VF) $(TB_POST) > $(BDIR)/compile.log 2>&1 \
 	  || (grep -E '%Error' $(BDIR)/compile.log | head -30; exit 1)
 	@echo "built $(BDIR): $$(grep -cE '^%Warning' $(BDIR)/compile.log) warnings in $(BDIR)/compile.log"
@@ -69,6 +70,28 @@ known-bug: build
 	@scripts/run_test.sh $(BDIR) fab_recovery_test 1 fail:FAB-BUG-003 +waive_FAB_BUG_001 +waive_FAB_BUG_004
 	@scripts/run_test.sh $(BDIR) fab_r_interleave_test 1 "fail:with no outstanding read"
 	@scripts/run_test.sh $(BDIR) fab_outstanding_test 1 fail:FAB-BUG-005 +waive_FAB_BUG_001 +waive_FAB_BUG_002 +waive_FAB_BUG_003 +waive_FAB_BUG_004
+
+# Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
+# with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,
+# starts every register without a declared initial value, and every X the RTL
+# assigns, at a random value per seed instead of 0. The tests must pass on
+# every seed. Note: the upstream verilog-axi RTL gives its control registers
+# a declared power-up value (e.g. `reg m_axi_avalid_reg = 1'b0`), so random
+# power-up reaches only its data registers; a missing reset of a control
+# register shows only after a reset in mid-traffic. Efficacy: an RTL copy
+# whose reset leaves the crossbar address stage's request valid alone must
+# fail fab_reset_test (resets with requests in flight).
+XI_FLAGS := --x-assign unique --x-initial unique
+XI_TESTS ?= fab_smoke_test fab_reset_test fab_random_test
+XI_SEEDS ?= 1 7 42 1001 2002
+XI_MUT   := $(BUILD)/xinit_mut
+xinit:
+	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
+	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do 	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass $(WAIVERS) +verilator+rand+reset+2 || exit 1; done; done
+	@python3 -I scripts/xinit_mut.py $(XI_MUT)/rtl axi_crossbar_addr.v "        m_axi_avalid_reg <= 1'b0;"
+	@$(MAKE) --no-print-directory build BDIR=$(XI_MUT)/obj RTL_VF=$(XI_MUT)/rtl/rtl.vf XFLAGS="$(XI_FLAGS)"
+	@echo "efficacy: RTL copy whose reset leaves the address stage's request valid alone (must fail):"
+	@scripts/run_test.sh $(XI_MUT)/obj fab_reset_test 1 fail:a_w_beats $(WAIVERS) +verilator+rand+reset+2
 
 checkers:
 	@python3 -I scripts/mutate.py $(ONLY)

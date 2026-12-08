@@ -19,6 +19,7 @@ UVM_PKG   ?= $(UVM_DIR)/uvm_pkg_all_v2020_3_2_dpi.svh
 UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
+XFLAGS    ?=
 JOBS      ?= 8
 RTL_VF    ?= ../ref/rtl/rtl.vf
 CFG       ?= d32
@@ -43,11 +44,11 @@ TESTS   ?= brg_smoke_test brg_csr_test brg_apb_rw_test brg_partial_write_test br
            brg_apb_error_test brg_timeout_test brg_timeout_max_test brg_order_test brg_reset_test \
            brg_reset_phase_test brg_reset_csr_test brg_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug checkers cov-summary clean
+.PHONY: xinit plan-csv evidence build run regress known-bug checkers cov-summary clean
 
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
-	$(VERILATOR) $(TBFLAGS) $(CFG_DEFS_$(CFG)) -Mdir $(BDIR) -o Vtb_top \
+	$(VERILATOR) $(TBFLAGS) $(XFLAGS) $(CFG_DEFS_$(CFG)) -Mdir $(BDIR) -o Vtb_top \
 	  $(UVM_PKG) $(UVM_DPI) $(TB_PRE) -F $(RTL_VF) $(TB_POST) > $(BDIR)/compile.log 2>&1 \
 	  || (grep -E '%Error' $(BDIR)/compile.log | head -30; exit 1)
 	@echo "built $(BDIR): $$(grep -cE '^%Warning' $(BDIR)/compile.log) warnings in $(BDIR)/compile.log"
@@ -71,6 +72,27 @@ known-bug:
 	@scripts/run_test.sh $(BUILD)/d32 brg_write_first_test 1 fail:a_write_first +waive_BRG_BUG_001 +waive_BRG_BUG_003
 	@scripts/run_test.sh $(BUILD)/d32 brg_reset_outputs_test 1 fail:a_reset_ready_low +waive_BRG_BUG_001 +waive_BRG_BUG_002
 	@scripts/run_test.sh $(BUILD)/d64 brg_csr_lanes_test 1 fail:BRG_SB_MISMATCH +waive_BRG_BUG_001 +waive_BRG_BUG_002 +waive_BRG_BUG_003
+
+# Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
+# with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,
+# starts every register and every X the RTL assigns at a random value per seed
+# instead of 0. The tests must pass on every seed: the reset sets all the state
+# that matters. Efficacy: the same flow on an RTL copy whose reset leaves
+# the write-address flag aw_seen alone must fail (the zero-initialized default build
+# cannot notice that defect, since its reset value is 0). Seed 7 is one where
+# aw_seen powers up at 1. Leaving the FSM state out of reset is not visible:
+# its default branch returns any undefined encoding to ST_IDLE.
+XI_FLAGS := --x-assign unique --x-initial unique
+XI_TESTS ?= brg_smoke_test brg_reset_test brg_random_test
+XI_SEEDS ?= 1 7 42 1001 2002
+XI_MUT   := $(BUILD)/xinit_mut
+xinit:
+	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
+	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do 	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass $(ALL_WAIVERS) +verilator+rand+reset+2 || exit 1; done; done
+	@python3 -I scripts/xinit_mut.py $(XI_MUT)/rtl axi2apb_bridge.sv "      aw_seen         <= 1'b0;"
+	@$(MAKE) --no-print-directory build BDIR=$(XI_MUT)/obj RTL_VF=$(XI_MUT)/rtl/rtl.vf XFLAGS="$(XI_FLAGS)"
+	@echo "efficacy: RTL copy whose reset leaves aw_seen alone (must fail, seed 7):"
+	@scripts/run_test.sh $(XI_MUT)/obj brg_smoke_test 7 fail:a_b_after_aw_and_w $(ALL_WAIVERS) +verilator+rand+reset+2
 
 checkers:
 	@python3 -I scripts/mutate.py
