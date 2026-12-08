@@ -1,8 +1,8 @@
 # Uninitialized state: random power-up values (reset sets all state) and a missing-reset mutant
 # command:   make --no-print-directory xinit   (run in arbiter/tb)
-# generated: 2026-12-08 05:20 UTC
+# generated: 2026-12-08 08:24 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 79dab86, arbiter/tb unmodified
+# source:    git 6344dd4, arbiter/tb unmodified
 
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm --x-assign unique --x-initial unique +define+WRR_N=32 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 -Mdir build/xinit -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/xinit/compile.log 2>&1 \
@@ -29,7 +29,7 @@ PASS  wrr_random_test            seed=2002   2s  checked=3968 grants=3508 consum
 built build/xinit_mut/obj: 104 warnings in build/xinit_mut/obj/compile.log
 efficacy: RTL copy whose reset leaves pointer_r alone (must fail):
 XFAIL wrr_smoke_test             seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/xinit_mut/obj/wrr_smoke_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(55) @ 35000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=3 rst=0 req=ffffffff ack=1 gnt_w=00000100 gnt_id=8 upt=0 id=28 prio=13 | expected gnt_w=00000001 gnt_id=0 (ptr=0 credit[exp]=1)
-      UVM_ERROR src/wrr_scoreboard.svh(55) @ 45000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=4 rst=0 req=ffffffff ack=1 gnt_w=00000200 gnt_id=9 upt=0 id=23 prio=0 | expected gnt_w=00000002 gnt_id=1 (ptr=1 credit[exp]=1)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 35000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=3 rst=0 req=ffffffff ack=1 gnt_w=00000100 gnt_id=8 upt=0 id=28 prio=13 | expected gnt_w=00000001 gnt_id=0 (ptr=0 credit[exp]=1)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 45000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=4 rst=0 req=ffffffff ack=1 gnt_w=00000200 gnt_id=9 upt=0 id=23 prio=0 | expected gnt_w=00000002 gnt_id=1 (ptr=1 credit[exp]=1)
 
 # exit status: 0

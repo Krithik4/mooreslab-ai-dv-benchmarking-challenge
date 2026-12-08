@@ -76,17 +76,17 @@ checked there:
 
 | Check | Result |
 | --- | --- |
-| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 2 tracked expected failures below (200 in `regression.txt`); 1,075,440 cycles compared by the scoreboard, 0 mismatches |
-| Tracked expected failures (FD-2, FD-3) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio) and `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer): both XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
+| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 3 tracked expected failures below (201 in `regression.txt`); 1,075,440 cycles compared by the scoreboard, 0 mismatches |
+| Tracked expected failures (FD-2, FD-3, FD-4) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio), `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer) and `wrr_ack_stall_test` seed 1003 with `+wrr_alt_fd4` (a grant without ack moves the pointer): all three XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
-| Checker efficacy | **10/10 mutants detected by the intended checker** (table below); **10/10 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
+| Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
 | No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. The longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 283 / 565 / 1148 / 17 / 27 / 513 / 4219 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255 |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
-| Illegal configurations | both stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)` |
+| Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 47970430912, commit ee7e3f1):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48012809169, commit 6344dd4):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -313,3 +313,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - `cfg-check`: new `badid` build (ID_BITS = 4 for N = 8), rejected at time 0; ARB-REQ-014/015 now link to it instead of `wrr_random_test`.
   - Coverage: `cp_skip` measures the distance from the last consumed winner (`after_last`, an observation), not a modelled pointer; `cg_fair` samples once per grant, not on every stalled cycle of it.
   - The regression fails if any of its logs ran with `+wrr_sva_silent` (for `scripts/mutate.py` only).
+  - CI run 48012809169 (commit 6344dd4) regenerated `results/`: 201 runs as expected (198 pass, 3 tracked XFAIL: FD-2, FD-3, FD-4), 16/16 cover properties on all 9 builds, coverage unchanged, 11/11 mutants by the intended checker and 11/11 by the scoreboard alone, `cfg-check` 3/3 rejected (`badid` new), seed sweep 30/30, `xinit` 15/15 plus the mutant.

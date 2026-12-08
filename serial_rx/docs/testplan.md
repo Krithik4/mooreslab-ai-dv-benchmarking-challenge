@@ -340,7 +340,7 @@ by captured output in `docs/results/` (`make evidence`):
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
 | 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 17/17 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
-| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (10/10, scoreboard also 10/10; fix check 3/3) |
+| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (11/11, scoreboard also 11/11; fix check 3/3) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-2/FD-4/FD-5 run as tracked expected failures; sign-off is final only after that disposition |
 
 | 7 | Open discrepancies with the MAS are reported, not hidden: the RTL misses the stated 10-cycle latency and throughput by 2 cycles (SRX-DISC-001, FD-2/FD-5) and does not receive the §17 waveforms as drawn (SRX-DISC-002, FD-1); both run as tracked checks in every regression | `bugs.md`, `regression.txt` (`srx_smoke_test` seed 1002 XFAIL, `SRX_D1`) | **open**: spec-literal behavior not met; SRX-REQ-012/013 are provisional until the spec owner rules |

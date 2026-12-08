@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in serial_rx/tb)
-# generated: 2026-12-08 04:43 UTC
+# generated: 2026-12-08 07:45 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 79dab86, serial_rx/tb unmodified
+# source:    git 6344dd4, serial_rx/tb unmodified
 
 ## [default] srx_model_selftest seed=1
 [SRX_TEST] srx_model_selftest reqs=model min_frames=0
@@ -23,7 +23,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=0 latency_ok=0 done_period_min=0 state_checked=7 idle_start=0 idle_hold=4 start=0 data_continue=0 data_last=0 parity=0 stop_valid=0 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 out_byte_hold=4 sva_waived_bug001=0
 
 ## [default] srx_smoke_test seed=1
-[SRX_TEST] srx_smoke_test reqs=001,002,003,004 min_frames=10
+[SRX_TEST] srx_smoke_test reqs=001,002,003,004,014 min_frames=10
 [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=188 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_frame samples=10 pct=8.4
@@ -41,7 +41,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=10 latency_ok=10 done_period_min=0 state_checked=193 idle_start=10 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 out_byte_hold=90 sva_waived_bug001=0
 
 ## [default] srx_smoke_test seed=7
-[SRX_TEST] srx_smoke_test reqs=001,002,003,004 min_frames=10
+[SRX_TEST] srx_smoke_test reqs=001,002,003,004,014 min_frames=10
 [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=188 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_frame samples=10 pct=8.4
@@ -59,7 +59,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=10 latency_ok=10 done_period_min=0 state_checked=193 idle_start=10 idle_hold=70 start=10 data_continue=70 data_last=10 parity=10 stop_valid=10 stop_missing=0 bad_parity=0 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 out_byte_hold=90 sva_waived_bug001=0
 
 ## [default] srx_smoke_test seed=42
-[SRX_TEST] srx_smoke_test reqs=001,002,003,004 min_frames=10
+[SRX_TEST] srx_smoke_test reqs=001,002,003,004,014 min_frames=10
 [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=166 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_frame samples=10 pct=8.9
@@ -115,7 +115,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=3 latency_ok=3 done_period_min=1 state_checked=70 idle_start=4 idle_hold=19 start=4 data_continue=28 data_last=4 parity=4 stop_valid=3 stop_missing=0 bad_parity=1 wait_exit=0 wait_hold=0 reset=4 reset_in_frame=0 out_byte_hold=28 sva_waived_bug001=1
 
 ## [default] srx_all_bytes_test seed=1
-[SRX_TEST] srx_all_bytes_test reqs=003,004,008,010 min_frames=256
+[SRX_TEST] srx_all_bytes_test reqs=003,004,008,010,014 min_frames=256
 [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=3502 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.cov.cg_frame samples=256 pct=75.3
@@ -460,7 +460,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=67 latency_ok=67 done_period_min=9 state_checked=2324 idle_start=163 idle_hold=289 start=163 data_continue=1141 data_last=163 parity=163 stop_valid=67 stop_missing=48 bad_parity=48 wait_exit=48 wait_hold=28 reset=4 reset_in_frame=0 out_byte_hold=787 sva_waived_bug001=48
 
 ## [default] srx_random_test seed=1
-[SRX_TEST] srx_random_test reqs=001-013 min_frames=150
+[SRX_TEST] srx_random_test reqs=001-014 min_frames=150
 [SRX_TEST_EVENTS] bad-parity frames: 64 (>= 10)
 [SRX_TEST_EVENTS] completed WAIT_STOP exits: 139 (>= 10)
 [SRX_TEST_EVENTS] back-to-back done pairs: 135 (>= 10)
@@ -481,7 +481,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=342 latency_ok=342 done_period_min=135 state_checked=6999 idle_start=480 idle_hold=1047 start=479 data_continue=3319 data_last=469 parity=469 stop_valid=342 stop_missing=61 bad_parity=63 wait_exit=61 wait_hold=157 reset=53 reset_in_frame=14 out_byte_hold=2338 sva_waived_bug001=63
 
 ## [default] srx_random_test seed=7
-[SRX_TEST] srx_random_test reqs=001-013 min_frames=150
+[SRX_TEST] srx_random_test reqs=001-014 min_frames=150
 [SRX_TEST_EVENTS] bad-parity frames: 64 (>= 10)
 [SRX_TEST_EVENTS] completed WAIT_STOP exits: 175 (>= 10)
 [SRX_TEST_EVENTS] back-to-back done pairs: 89 (>= 10)
@@ -502,7 +502,7 @@ UVM_FATAL :    0
 SRX_SVA_COVER done=294 latency_ok=294 done_period_min=89 state_checked=7628 idle_start=478 idle_hold=1543 start=477 data_continue=3319 data_last=471 parity=471 stop_valid=294 stop_missing=107 bad_parity=68 wait_exit=107 wait_hold=261 reset=33 reset_in_frame=9 out_byte_hold=3035 sva_waived_bug001=68
 
 ## [default] srx_random_test seed=42
-[SRX_TEST] srx_random_test reqs=001-013 min_frames=150
+[SRX_TEST] srx_random_test reqs=001-014 min_frames=150
 [SRX_TEST_EVENTS] bad-parity frames: 78 (>= 10)
 [SRX_TEST_EVENTS] completed WAIT_STOP exits: 180 (>= 10)
 [SRX_TEST_EVENTS] back-to-back done pairs: 73 (>= 10)

@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in arbiter/tb)
-# generated: 2026-12-08 05:12 UTC
+# generated: 2026-12-08 08:14 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 79dab86, arbiter/tb unmodified
+# source:    git 6344dd4, arbiter/tb unmodified
 
 ## [default] wrr_model_selftest seed=1
 [WRR_DRV] idle_cycles_no_item=5
@@ -27,7 +27,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=125 pct=72.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=125 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=129 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=126 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=132 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=72.5% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=132 grants=129 consumed=125 refills=3 resets=3 mismatches=0
@@ -44,7 +44,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=125 prio_writ
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=40.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=40.6% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -61,7 +61,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=519 pct=85.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=519 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=523 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=520 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=536 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=85.5% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=536 grants=523 consumed=519 refills=13 resets=11 mismatches=0
@@ -78,7 +78,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=519 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=9679 pct=98.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=9679 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9683 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9680 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=9988 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.6% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=9988 grants=9683 consumed=9679 refills=305 resets=3 mismatches=0
@@ -95,7 +95,7 @@ WRR_SVA_COVER refill_with_req=113 stall=4 stall_req_stable=3 consume=9679 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=9671 pct=97.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=9671 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9675 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9672 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=9988 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=97.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=9988 grants=9675 consumed=9671 refills=313 resets=3 mismatches=0
@@ -112,7 +112,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=9671 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=9677 pct=98.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=9677 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9681 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9678 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=9988 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.6% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=9988 grants=9681 consumed=9677 refills=307 resets=3 mismatches=0
@@ -129,7 +129,7 @@ WRR_SVA_COVER refill_with_req=115 stall=4 stall_req_stable=3 consume=9677 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=371 pct=97.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1040 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2377 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=797 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=97.1% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2377 consumed=371 refills=145 resets=29 mismatches=0
@@ -146,7 +146,7 @@ WRR_SVA_COVER refill_with_req=30 stall=2006 stall_req_stable=1375 consume=371 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=355 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1023 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2329 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=797 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=93.0% cg_grant=95.7% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2329 consumed=355 refills=193 resets=29 mismatches=0
@@ -163,7 +163,7 @@ WRR_SVA_COVER refill_with_req=73 stall=1974 stall_req_stable=1298 consume=355 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=381 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1071 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2389 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=814 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=95.7% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2389 consumed=381 refills=133 resets=29 mismatches=0
@@ -180,7 +180,7 @@ WRR_SVA_COVER refill_with_req=5 stall=2008 stall_req_stable=1378 consume=381 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1555 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1960 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2065 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1712 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=95.7% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2065 consumed=1555 refills=939 resets=3 mismatches=0
@@ -197,7 +197,7 @@ WRR_SVA_COVER refill_with_req=0 stall=510 stall_req_stable=315 consume=1555 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1628 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2064 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2167 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1768 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=95.7% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2167 consumed=1628 refills=837 resets=3 mismatches=0
@@ -214,7 +214,7 @@ WRR_SVA_COVER refill_with_req=0 stall=539 stall_req_stable=352 consume=1628 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1594 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1996 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2086 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1742 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=95.7% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2086 consumed=1594 refills=918 resets=3 mismatches=0
@@ -231,7 +231,7 @@ WRR_SVA_COVER refill_with_req=0 stall=492 stall_req_stable=283 consume=1594 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=961 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1360 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1487 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1155 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=88.7% cg_grant=95.7% cg_temporal=76.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1487 consumed=961 refills=517 resets=3 mismatches=0
@@ -248,7 +248,7 @@ WRR_SVA_COVER refill_with_req=9 stall=526 stall_req_stable=100 consume=961 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=964 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1325 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1458 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1115 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=81.7% cg_grant=95.7% cg_temporal=76.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1458 consumed=964 refills=546 resets=3 mismatches=0
@@ -265,7 +265,7 @@ WRR_SVA_COVER refill_with_req=4 stall=494 stall_req_stable=88 consume=964 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=982 pct=94.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1382 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1473 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1143 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=94.2% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1473 consumed=982 refills=531 resets=3 mismatches=0
@@ -282,7 +282,7 @@ WRR_SVA_COVER refill_with_req=6 stall=491 stall_req_stable=109 consume=982 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=773 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=943 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=974 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=821 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=81.7% cg_grant=95.7% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=974 consumed=773 refills=48 resets=17 mismatches=0
@@ -299,7 +299,7 @@ WRR_SVA_COVER refill_with_req=3 stall=201 stall_req_stable=132 consume=773 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=764 pct=98.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=923 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=956 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=820 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=98.6% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=956 consumed=764 refills=66 resets=17 mismatches=0
@@ -316,7 +316,7 @@ WRR_SVA_COVER refill_with_req=4 stall=192 stall_req_stable=117 consume=764 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=770 pct=97.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=943 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=970 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=821 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=97.1% cg_temporal=50.0% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=970 consumed=770 refills=52 resets=17 mismatches=0
@@ -333,7 +333,7 @@ WRR_SVA_COVER refill_with_req=6 stall=200 stall_req_stable=125 consume=770 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2253 pct=97.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3120 pct=83.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=40 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3449 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2621 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3967 pct=100.0
 [WRR_COV] cg_cycle=94.4% cg_grant=97.1% cg_temporal=83.3% cg_reset=91.7%
 [WRR_SB] checked=3967 grants=3449 consumed=2253 refills=518 resets=40 mismatches=0
@@ -350,7 +350,7 @@ WRR_SVA_COVER refill_with_req=20 stall=1196 stall_req_stable=558 consume=2253 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2396 pct=95.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3201 pct=90.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=24 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3527 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2679 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3983 pct=100.0
 [WRR_COV] cg_cycle=93.0% cg_grant=95.7% cg_temporal=90.0% cg_reset=91.7%
 [WRR_SB] checked=3983 grants=3527 consumed=2396 refills=456 resets=24 mismatches=0
@@ -367,7 +367,7 @@ WRR_SVA_COVER refill_with_req=41 stall=1131 stall_req_stable=686 consume=2396 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2267 pct=97.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3236 pct=83.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=31 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3615 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2783 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3976 pct=100.0
 [WRR_COV] cg_cycle=97.2% cg_grant=97.1% cg_temporal=83.3% cg_reset=91.7%
 [WRR_SB] checked=3976 grants=3615 consumed=2267 refills=361 resets=31 mismatches=0
@@ -401,7 +401,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=13 pct=53.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=13 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=17 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=14 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=20 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=53.7% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=20 grants=17 consumed=13 refills=3 resets=3 mismatches=0
@@ -418,7 +418,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=13 prio_write
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=70.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=70.7% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -435,7 +435,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=177 pct=78.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=177 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=178 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=200 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=78.0% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=200 grants=181 consumed=177 refills=19 resets=11 mismatches=0
@@ -452,7 +452,7 @@ WRR_SVA_COVER refill_with_req=18 stall=4 stall_req_stable=3 consume=177 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1140 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1140 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1144 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1141 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1252 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=97.6% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=1252 grants=1144 consumed=1140 refills=108 resets=3 mismatches=0
@@ -469,7 +469,7 @@ WRR_SVA_COVER refill_with_req=84 stall=4 stall_req_stable=3 consume=1140 prio_wr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1130 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1130 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1134 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1131 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1252 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=100.0% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=1252 grants=1134 consumed=1130 refills=118 resets=3 mismatches=0
@@ -486,7 +486,7 @@ WRR_SVA_COVER refill_with_req=94 stall=4 stall_req_stable=3 consume=1130 prio_wr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1134 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1134 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1138 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1135 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1252 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=100.0% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=1252 grants=1138 consumed=1134 refills=114 resets=3 mismatches=0
@@ -503,7 +503,7 @@ WRR_SVA_COVER refill_with_req=90 stall=4 stall_req_stable=3 consume=1134 prio_wr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=360 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=997 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2276 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=751 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=97.6% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2276 consumed=360 refills=246 resets=29 mismatches=0
@@ -520,7 +520,7 @@ WRR_SVA_COVER refill_with_req=48 stall=1916 stall_req_stable=1374 consume=360 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=364 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=999 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2290 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=761 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=87.3% cg_grant=97.6% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2290 consumed=364 refills=232 resets=29 mismatches=0
@@ -537,7 +537,7 @@ WRR_SVA_COVER refill_with_req=33 stall=1926 stall_req_stable=1342 consume=364 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=351 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=971 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2271 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=732 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=93.0% cg_grant=97.6% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2271 consumed=351 refills=251 resets=29 mismatches=0
@@ -554,7 +554,7 @@ WRR_SVA_COVER refill_with_req=73 stall=1920 stall_req_stable=1377 consume=351 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1437 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1824 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1902 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1565 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=97.6% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1902 consumed=1437 refills=1102 resets=3 mismatches=0
@@ -571,7 +571,7 @@ WRR_SVA_COVER refill_with_req=74 stall=465 stall_req_stable=299 consume=1437 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1444 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1810 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1889 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1578 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=97.6% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1889 consumed=1444 refills=1115 resets=3 mismatches=0
@@ -588,7 +588,7 @@ WRR_SVA_COVER refill_with_req=80 stall=445 stall_req_stable=275 consume=1444 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1398 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1818 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1912 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1544 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1912 consumed=1398 refills=1092 resets=3 mismatches=0
@@ -605,7 +605,7 @@ WRR_SVA_COVER refill_with_req=59 stall=514 stall_req_stable=319 consume=1398 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=693 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=944 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1062 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=736 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=100.0% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1062 consumed=693 refills=942 resets=3 mismatches=0
@@ -622,7 +622,7 @@ WRR_SVA_COVER refill_with_req=24 stall=369 stall_req_stable=296 consume=693 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=665 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=920 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1053 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=696 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=93.0% cg_grant=100.0% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1053 consumed=665 refills=951 resets=3 mismatches=0
@@ -639,7 +639,7 @@ WRR_SVA_COVER refill_with_req=24 stall=388 stall_req_stable=305 consume=665 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=706 pct=95.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=950 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1060 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=745 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=88.7% cg_grant=95.1% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1060 consumed=706 refills=944 resets=3 mismatches=0
@@ -656,7 +656,7 @@ WRR_SVA_COVER refill_with_req=19 stall=354 stall_req_stable=277 consume=706 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=661 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=809 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=828 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=713 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=73.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=828 consumed=661 refills=194 resets=17 mismatches=0
@@ -673,7 +673,7 @@ WRR_SVA_COVER refill_with_req=65 stall=167 stall_req_stable=88 consume=661 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=687 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=829 pct=80.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=854 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=728 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=80.0% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=854 consumed=687 refills=168 resets=17 mismatches=0
@@ -690,7 +690,7 @@ WRR_SVA_COVER refill_with_req=54 stall=167 stall_req_stable=107 consume=687 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=647 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=801 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=830 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=699 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=94.4% cg_grant=97.6% cg_temporal=66.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=830 consumed=647 refills=192 resets=17 mismatches=0
@@ -707,7 +707,7 @@ WRR_SVA_COVER refill_with_req=63 stall=183 stall_req_stable=114 consume=647 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1906 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2621 pct=90.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=34 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2870 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2214 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3973 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=90.0% cg_reset=91.7%
 [WRR_SB] checked=3973 grants=2870 consumed=1906 refills=1103 resets=34 mismatches=0
@@ -724,7 +724,7 @@ WRR_SVA_COVER refill_with_req=124 stall=964 stall_req_stable=502 consume=1906 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2010 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2650 pct=90.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=35 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2936 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2238 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3972 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=90.0% cg_reset=100.0%
 [WRR_SB] checked=3972 grants=2936 consumed=2010 refills=1036 resets=35 mismatches=0
@@ -741,7 +741,7 @@ WRR_SVA_COVER refill_with_req=282 stall=926 stall_req_stable=610 consume=2010 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1944 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2733 pct=93.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=36 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3085 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2322 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3971 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=97.6% cg_temporal=93.3% cg_reset=91.7%
 [WRR_SB] checked=3971 grants=3085 consumed=1944 refills=886 resets=36 mismatches=0
@@ -775,7 +775,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=6 pct=41.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=6 pct=6.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=9 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=7 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=12 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=41.0% cg_temporal=6.7% cg_reset=25.0%
 [WRR_SB] checked=12 grants=9 consumed=6 refills=3 resets=3 mismatches=0
@@ -792,7 +792,7 @@ WRR_SVA_COVER refill_with_req=3 stall=3 stall_req_stable=2 consume=6 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=137 pct=64.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=143 pct=40.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=13 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=148 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=138 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=171 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=64.1% cg_temporal=40.0% cg_reset=41.7%
 [WRR_SB] checked=171 grants=148 consumed=137 refills=23 resets=13 mismatches=0
@@ -809,7 +809,7 @@ WRR_SVA_COVER refill_with_req=14 stall=11 stall_req_stable=10 consume=137 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=149 pct=64.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=149 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=153 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=150 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=176 pct=100.0
 [WRR_COV] cg_cycle=40.8% cg_grant=64.1% cg_temporal=10.0% cg_reset=41.7%
 [WRR_SB] checked=176 grants=153 consumed=149 refills=23 resets=11 mismatches=0
@@ -826,7 +826,7 @@ WRR_SVA_COVER refill_with_req=22 stall=4 stall_req_stable=3 consume=149 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=535 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=535 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=539 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=536 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=628 pct=100.0
 [WRR_COV] cg_cycle=47.9% cg_grant=82.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=628 grants=539 consumed=535 refills=89 resets=3 mismatches=0
@@ -843,7 +843,7 @@ WRR_SVA_COVER refill_with_req=77 stall=4 stall_req_stable=3 consume=535 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=516 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=516 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=520 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=517 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=628 pct=100.0
 [WRR_COV] cg_cycle=47.9% cg_grant=82.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=628 grants=520 consumed=516 refills=108 resets=3 mismatches=0
@@ -860,7 +860,7 @@ WRR_SVA_COVER refill_with_req=96 stall=4 stall_req_stable=3 consume=516 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=514 pct=79.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=514 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=518 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=515 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=628 pct=100.0
 [WRR_COV] cg_cycle=47.9% cg_grant=79.5% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=628 grants=518 consumed=514 refills=110 resets=3 mismatches=0
@@ -877,7 +877,7 @@ WRR_SVA_COVER refill_with_req=98 stall=4 stall_req_stable=3 consume=514 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=308 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=799 pct=96.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1938 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=579 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2519 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=82.1% cg_temporal=96.7% cg_reset=41.7%
 [WRR_SB] checked=2519 grants=1938 consumed=308 refills=581 resets=27 mismatches=0
@@ -894,7 +894,7 @@ WRR_SVA_COVER refill_with_req=65 stall=1630 stall_req_stable=1284 consume=308 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=295 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=796 pct=96.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1938 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=592 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2519 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=96.7% cg_reset=25.0%
 [WRR_SB] checked=2519 grants=1938 consumed=295 refills=581 resets=27 mismatches=0
@@ -911,7 +911,7 @@ WRR_SVA_COVER refill_with_req=72 stall=1643 stall_req_stable=1267 consume=295 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=307 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=835 pct=96.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1983 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=625 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2519 pct=100.0
 [WRR_COV] cg_cycle=81.7% cg_grant=82.1% cg_temporal=96.7% cg_reset=41.7%
 [WRR_SB] checked=2519 grants=1983 consumed=307 refills=536 resets=27 mismatches=0
@@ -928,7 +928,7 @@ WRR_SVA_COVER refill_with_req=56 stall=1676 stall_req_stable=1272 consume=307 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1097 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1391 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1454 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1198 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1454 consumed=1097 refills=1550 resets=3 mismatches=0
@@ -945,7 +945,7 @@ WRR_SVA_COVER refill_with_req=101 stall=357 stall_req_stable=241 consume=1097 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1082 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1393 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1469 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1185 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=63.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1469 consumed=1082 refills=1535 resets=3 mismatches=0
@@ -962,7 +962,7 @@ WRR_SVA_COVER refill_with_req=83 stall=387 stall_req_stable=268 consume=1082 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1135 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1458 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1540 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1241 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1540 consumed=1135 refills=1464 resets=3 mismatches=0
@@ -979,7 +979,7 @@ WRR_SVA_COVER refill_with_req=102 stall=405 stall_req_stable=276 consume=1135 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=644 pct=84.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=877 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1002 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=671 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=88.7% cg_grant=84.6% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1002 consumed=644 refills=1002 resets=3 mismatches=0
@@ -996,7 +996,7 @@ WRR_SVA_COVER refill_with_req=51 stall=358 stall_req_stable=321 consume=644 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=656 pct=84.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=872 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=989 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=679 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=90.1% cg_grant=84.6% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=989 consumed=656 refills=1015 resets=3 mismatches=0
@@ -1013,7 +1013,7 @@ WRR_SVA_COVER refill_with_req=55 stall=333 stall_req_stable=300 consume=656 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=635 pct=84.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=868 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=979 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=663 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=85.9% cg_grant=84.6% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=979 consumed=635 refills=1025 resets=3 mismatches=0
@@ -1030,7 +1030,7 @@ WRR_SVA_COVER refill_with_req=61 stall=344 stall_req_stable=307 consume=635 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=551 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=677 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=702 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=588 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=70.0% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=702 consumed=551 refills=320 resets=17 mismatches=0
@@ -1047,7 +1047,7 @@ WRR_SVA_COVER refill_with_req=58 stall=151 stall_req_stable=110 consume=551 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=532 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=648 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=675 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=554 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=76.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=675 consumed=532 refills=347 resets=17 mismatches=0
@@ -1064,7 +1064,7 @@ WRR_SVA_COVER refill_with_req=74 stall=143 stall_req_stable=113 consume=532 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=540 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=658 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=682 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=571 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=63.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=682 consumed=540 refills=340 resets=17 mismatches=0
@@ -1081,7 +1081,7 @@ WRR_SVA_COVER refill_with_req=62 stall=142 stall_req_stable=97 consume=540 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1688 pct=84.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2284 pct=83.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=39 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2529 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1881 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3968 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=84.6% cg_temporal=83.3% cg_reset=100.0%
 [WRR_SB] checked=3968 grants=2529 consumed=1688 refills=1439 resets=39 mismatches=0
@@ -1098,7 +1098,7 @@ WRR_SVA_COVER refill_with_req=201 stall=841 stall_req_stable=577 consume=1688 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1708 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2233 pct=86.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2503 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1862 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3980 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=86.7% cg_reset=91.7%
 [WRR_SB] checked=3980 grants=2503 consumed=1708 refills=1477 resets=27 mismatches=0
@@ -1115,7 +1115,7 @@ WRR_SVA_COVER refill_with_req=211 stall=795 stall_req_stable=598 consume=1708 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1566 pct=82.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2172 pct=83.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2429 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1844 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3978 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=82.1% cg_temporal=83.3% cg_reset=91.7%
 [WRR_SB] checked=3978 grants=2429 consumed=1566 refills=1549 resets=29 mismatches=0
@@ -1149,7 +1149,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=253 pct=81.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=253 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=257 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=254 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=260 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=81.2% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=260 grants=257 consumed=253 refills=3 resets=3 mismatches=0
@@ -1166,7 +1166,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=253 prio_writ
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=27.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=27.7% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -1183,7 +1183,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=903 pct=90.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=903 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=907 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=904 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=920 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=90.1% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=920 grants=907 consumed=903 refills=13 resets=11 mismatches=0
@@ -1200,7 +1200,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=903 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=19470 pct=99.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=19470 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19474 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19471 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=19972 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.0% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=19972 grants=19474 consumed=19470 refills=498 resets=3 mismatches=0
@@ -1217,7 +1217,7 @@ WRR_SVA_COVER refill_with_req=114 stall=4 stall_req_stable=3 consume=19470 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=19463 pct=98.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=19463 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19467 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19464 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=19972 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.0% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=19972 grants=19467 consumed=19463 refills=505 resets=3 mismatches=0
@@ -1234,7 +1234,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=19463 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=19455 pct=99.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=19455 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19459 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=19456 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=19972 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.0% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=19972 grants=19459 consumed=19455 refills=513 resets=3 mismatches=0
@@ -1251,7 +1251,7 @@ WRR_SVA_COVER refill_with_req=129 stall=4 stall_req_stable=3 consume=19455 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=379 pct=99.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1074 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2422 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=831 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=69.0% cg_grant=99.0% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2422 consumed=379 refills=100 resets=29 mismatches=0
@@ -1268,7 +1268,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2043 stall_req_stable=1389 consume=379 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=363 pct=95.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1035 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2438 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=783 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=95.0% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2438 consumed=363 refills=84 resets=29 mismatches=0
@@ -1285,7 +1285,7 @@ WRR_SVA_COVER refill_with_req=6 stall=2075 stall_req_stable=1423 consume=363 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=391 pct=95.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1100 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2397 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=835 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=95.0% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2397 consumed=391 refills=125 resets=29 mismatches=0
@@ -1302,7 +1302,7 @@ WRR_SVA_COVER refill_with_req=11 stall=2006 stall_req_stable=1321 consume=391 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1522 pct=96.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1964 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2073 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1656 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=96.0% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2073 consumed=1522 refills=931 resets=3 mismatches=0
@@ -1319,7 +1319,7 @@ WRR_SVA_COVER refill_with_req=0 stall=551 stall_req_stable=368 consume=1522 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1552 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1976 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2083 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1702 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=97.0% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2083 consumed=1552 refills=921 resets=3 mismatches=0
@@ -1336,7 +1336,7 @@ WRR_SVA_COVER refill_with_req=0 stall=531 stall_req_stable=342 consume=1552 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1666 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2138 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2232 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1829 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=97.0% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2232 consumed=1666 refills=772 resets=3 mismatches=0
@@ -1353,7 +1353,7 @@ WRR_SVA_COVER refill_with_req=0 stall=566 stall_req_stable=352 consume=1666 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1118 pct=95.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1621 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1750 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1405 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=95.0% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1750 consumed=1118 refills=254 resets=3 mismatches=0
@@ -1370,7 +1370,7 @@ WRR_SVA_COVER refill_with_req=11 stall=632 stall_req_stable=29 consume=1118 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1107 pct=95.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1598 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1718 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1390 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=95.0% cg_temporal=76.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1718 consumed=1107 refills=286 resets=3 mismatches=0
@@ -1387,7 +1387,7 @@ WRR_SVA_COVER refill_with_req=6 stall=611 stall_req_stable=33 consume=1107 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1107 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1581 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1717 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1375 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=97.0% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1717 consumed=1107 refills=287 resets=3 mismatches=0
@@ -1404,7 +1404,7 @@ WRR_SVA_COVER refill_with_req=12 stall=610 stall_req_stable=37 consume=1107 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=772 pct=94.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=922 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=950 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=825 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=71.8% cg_grant=94.1% cg_temporal=63.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=950 consumed=772 refills=72 resets=17 mismatches=0
@@ -1421,7 +1421,7 @@ WRR_SVA_COVER refill_with_req=0 stall=178 stall_req_stable=101 consume=772 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=780 pct=96.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=935 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=966 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=827 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=74.6% cg_grant=96.0% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=966 consumed=780 refills=56 resets=17 mismatches=0
@@ -1438,7 +1438,7 @@ WRR_SVA_COVER refill_with_req=3 stall=186 stall_req_stable=119 consume=780 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=773 pct=98.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=938 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=976 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=818 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=74.6% cg_grant=98.0% cg_temporal=63.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=976 consumed=773 refills=46 resets=17 mismatches=0
@@ -1455,7 +1455,7 @@ WRR_SVA_COVER refill_with_req=0 stall=203 stall_req_stable=114 consume=773 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2311 pct=98.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3203 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=34 pct=83.3
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3496 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2739 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3973 pct=100.0
 [WRR_COV] cg_cycle=85.9% cg_grant=98.0% cg_temporal=76.7% cg_reset=83.3%
 [WRR_SB] checked=3973 grants=3496 consumed=2311 refills=477 resets=34 mismatches=0
@@ -1472,7 +1472,7 @@ WRR_SVA_COVER refill_with_req=7 stall=1185 stall_req_stable=516 consume=2311 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2488 pct=96.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3277 pct=80.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=33 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3625 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2779 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3974 pct=100.0
 [WRR_COV] cg_cycle=87.3% cg_grant=96.0% cg_temporal=80.0% cg_reset=91.7%
 [WRR_SB] checked=3974 grants=3625 consumed=2488 refills=349 resets=33 mismatches=0
@@ -1489,7 +1489,7 @@ WRR_SVA_COVER refill_with_req=11 stall=1137 stall_req_stable=715 consume=2488 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2321 pct=98.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3259 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=35 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3632 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2806 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3972 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=98.0% cg_temporal=63.3% cg_reset=91.7%
 [WRR_SB] checked=3972 grants=3632 consumed=2321 refills=340 resets=35 mismatches=0
@@ -1523,7 +1523,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=509 pct=88.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=509 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=513 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=510 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=516 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=88.5% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=516 grants=513 consumed=509 refills=3 resets=3 mismatches=0
@@ -1540,7 +1540,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_writ
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=17.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=17.0% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -1557,7 +1557,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1671 pct=93.9
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1671 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1675 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1672 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1688 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=93.9% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=1688 grants=1675 consumed=1671 refills=13 resets=11 mismatches=0
@@ -1574,7 +1574,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=1671 prio_wr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=39047 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=39047 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39051 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39048 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=39940 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=39940 grants=39051 consumed=39047 refills=889 resets=3 mismatches=0
@@ -1591,7 +1591,7 @@ WRR_SVA_COVER refill_with_req=121 stall=4 stall_req_stable=3 consume=39047 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=39035 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=39035 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39039 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39036 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=39940 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=39940 grants=39039 consumed=39035 refills=901 resets=3 mismatches=0
@@ -1608,7 +1608,7 @@ WRR_SVA_COVER refill_with_req=133 stall=4 stall_req_stable=3 consume=39035 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=39034 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=39034 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39038 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=39035 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=39940 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=39940 grants=39038 consumed=39034 refills=902 resets=3 mismatches=0
@@ -1625,7 +1625,7 @@ WRR_SVA_COVER refill_with_req=134 stall=4 stall_req_stable=3 consume=39034 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=378 pct=93.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1049 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2381 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=809 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=71.8% cg_grant=93.3% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2381 consumed=378 refills=141 resets=29 mismatches=0
@@ -1642,7 +1642,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2003 stall_req_stable=1388 consume=378 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=327 pct=89.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=992 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2335 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=773 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=88.7% cg_grant=89.1% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2335 consumed=327 refills=187 resets=29 mismatches=0
@@ -1659,7 +1659,7 @@ WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=364 pct=91.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1051 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2361 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=797 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=91.5% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2361 consumed=364 refills=161 resets=29 mismatches=0
@@ -1676,7 +1676,7 @@ WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1575 pct=98.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2041 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2137 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1745 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=98.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0
@@ -1693,7 +1693,7 @@ WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1598 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1996 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2082 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1732 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=97.6% cg_temporal=50.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0
@@ -1710,7 +1710,7 @@ WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1549 pct=98.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1989 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2081 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1715 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=98.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2081 consumed=1549 refills=923 resets=3 mismatches=0
@@ -1727,7 +1727,7 @@ WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1253 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1804 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1924 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1588 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=96.4% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1924 consumed=1253 refills=80 resets=3 mismatches=0
@@ -1744,7 +1744,7 @@ WRR_SVA_COVER refill_with_req=7 stall=671 stall_req_stable=5 consume=1253 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1238 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1801 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1918 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1581 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=96.4% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1918 consumed=1238 refills=86 resets=3 mismatches=0
@@ -1761,7 +1761,7 @@ WRR_SVA_COVER refill_with_req=7 stall=680 stall_req_stable=3 consume=1238 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1228 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1805 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1922 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1586 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=96.4% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1922 consumed=1228 refills=82 resets=3 mismatches=0
@@ -1778,7 +1778,7 @@ WRR_SVA_COVER refill_with_req=13 stall=694 stall_req_stable=5 consume=1228 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=777 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=934 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=956 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=825 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=96.4% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=956 consumed=777 refills=66 resets=17 mismatches=0
@@ -1795,7 +1795,7 @@ WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=789 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=952 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=971 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=845 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=97.6% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0
@@ -1812,7 +1812,7 @@ WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=784 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=967 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=999 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=833 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=67.6% cg_grant=96.4% cg_temporal=63.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=999 consumed=784 refills=23 resets=17 mismatches=0
@@ -1829,7 +1829,7 @@ WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2285 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3170 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=34 pct=83.3
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3499 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2710 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3973 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=97.0% cg_temporal=63.3% cg_reset=83.3%
 [WRR_SB] checked=3973 grants=3499 consumed=2285 refills=474 resets=34 mismatches=0
@@ -1846,7 +1846,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2450 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3281 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=22 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3654 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2767 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3985 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=97.6% cg_temporal=70.0% cg_reset=91.7%
 [WRR_SB] checked=3985 grants=3654 consumed=2450 refills=331 resets=22 mismatches=0
@@ -1863,7 +1863,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2289 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3228 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=35 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3627 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2773 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3972 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=97.6% cg_temporal=70.0% cg_reset=100.0%
 [WRR_SB] checked=3972 grants=3627 consumed=2289 refills=345 resets=35 mismatches=0
@@ -1897,7 +1897,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=29 pct=57.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=29 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=33 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=30 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=36 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=57.8% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=36 grants=33 consumed=29 refills=3 resets=3 mismatches=0
@@ -1914,7 +1914,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=132 pct=62.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=148 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=165 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=138 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=62.2% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=165 consumed=132 refills=37 resets=23 mismatches=0
@@ -1931,7 +1931,7 @@ WRR_SVA_COVER refill_with_req=28 stall=33 stall_req_stable=25 consume=132 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=105 pct=80.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=105 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=109 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=106 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=122 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=80.0% cg_temporal=10.0% cg_reset=41.7%
 [WRR_SB] checked=122 grants=109 consumed=105 refills=13 resets=11 mismatches=0
@@ -1948,7 +1948,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=105 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=395 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=395 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=399 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=396 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=484 pct=100.0
 [WRR_COV] cg_cycle=45.1% cg_grant=82.2% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=484 grants=399 consumed=395 refills=85 resets=3 mismatches=0
@@ -1965,7 +1965,7 @@ WRR_SVA_COVER refill_with_req=37 stall=4 stall_req_stable=3 consume=395 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=389 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=389 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=393 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=390 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=484 pct=100.0
 [WRR_COV] cg_cycle=45.1% cg_grant=82.2% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=484 grants=393 consumed=389 refills=91 resets=3 mismatches=0
@@ -1982,7 +1982,7 @@ WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=389 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=389 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=393 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=390 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=484 pct=100.0
 [WRR_COV] cg_cycle=45.1% cg_grant=82.2% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=484 grants=393 consumed=389 refills=91 resets=3 mismatches=0
@@ -1999,7 +1999,7 @@ WRR_SVA_COVER refill_with_req=43 stall=4 stall_req_stable=3 consume=389 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=340 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1004 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2313 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=760 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=82.2% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2313 consumed=340 refills=209 resets=29 mismatches=0
@@ -2016,7 +2016,7 @@ WRR_SVA_COVER refill_with_req=81 stall=1973 stall_req_stable=1344 consume=340 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=360 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1023 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2346 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=792 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=82.2% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2346 consumed=360 refills=176 resets=29 mismatches=0
@@ -2033,7 +2033,7 @@ WRR_SVA_COVER refill_with_req=64 stall=1986 stall_req_stable=1340 consume=360 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=379 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1061 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2341 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=803 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=82.2% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2341 consumed=379 refills=181 resets=29 mismatches=0
@@ -2050,7 +2050,7 @@ WRR_SVA_COVER refill_with_req=88 stall=1962 stall_req_stable=1334 consume=379 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1441 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1875 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1991 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1597 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=76.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=1991 consumed=1441 refills=1013 resets=3 mismatches=0
@@ -2067,7 +2067,7 @@ WRR_SVA_COVER refill_with_req=87 stall=550 stall_req_stable=334 consume=1441 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1565 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1966 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2058 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1697 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2058 consumed=1565 refills=946 resets=3 mismatches=0
@@ -2084,7 +2084,7 @@ WRR_SVA_COVER refill_with_req=119 stall=493 stall_req_stable=313 consume=1565 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1590 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2009 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2100 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1731 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2100 consumed=1590 refills=904 resets=3 mismatches=0
@@ -2101,7 +2101,7 @@ WRR_SVA_COVER refill_with_req=99 stall=510 stall_req_stable=310 consume=1590 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=697 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=975 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1095 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=770 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=82.2% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1095 consumed=697 refills=909 resets=3 mismatches=0
@@ -2118,7 +2118,7 @@ WRR_SVA_COVER refill_with_req=51 stall=398 stall_req_stable=255 consume=697 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=703 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=982 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1098 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=768 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=82.2% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1098 consumed=703 refills=906 resets=3 mismatches=0
@@ -2135,7 +2135,7 @@ WRR_SVA_COVER refill_with_req=50 stall=395 stall_req_stable=246 consume=703 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=700 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=989 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1109 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=773 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=82.2% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1109 consumed=700 refills=895 resets=3 mismatches=0
@@ -2152,7 +2152,7 @@ WRR_SVA_COVER refill_with_req=45 stall=409 stall_req_stable=252 consume=700 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=706 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=845 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=866 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=764 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=82.2% cg_temporal=73.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=866 consumed=706 refills=156 resets=17 mismatches=0
@@ -2169,7 +2169,7 @@ WRR_SVA_COVER refill_with_req=85 stall=160 stall_req_stable=83 consume=706 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=701 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=850 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=889 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=751 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=70.0% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=889 consumed=701 refills=133 resets=17 mismatches=0
@@ -2186,7 +2186,7 @@ WRR_SVA_COVER refill_with_req=81 stall=188 stall_req_stable=116 consume=701 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=690 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=850 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=884 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=746 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=70.0% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=884 consumed=690 refills=138 resets=17 mismatches=0
@@ -2203,7 +2203,7 @@ WRR_SVA_COVER refill_with_req=78 stall=194 stall_req_stable=111 consume=690 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1951 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2717 pct=86.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=38 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3046 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2246 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3969 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=86.7% cg_reset=91.7%
 [WRR_SB] checked=3969 grants=3046 consumed=1951 refills=923 resets=38 mismatches=0
@@ -2220,7 +2220,7 @@ WRR_SVA_COVER refill_with_req=188 stall=1095 stall_req_stable=559 consume=1951 p
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2111 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2810 pct=96.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3119 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2350 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3980 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=96.7% cg_reset=91.7%
 [WRR_SB] checked=3980 grants=3119 consumed=2111 refills=861 resets=27 mismatches=0
@@ -2237,7 +2237,7 @@ WRR_SVA_COVER refill_with_req=265 stall=1008 stall_req_stable=641 consume=2111 p
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2059 pct=82.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2950 pct=90.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=37 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3294 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2517 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3970 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=82.2% cg_temporal=90.0% cg_reset=91.7%
 [WRR_SB] checked=3970 grants=3294 consumed=2059 refills=676 resets=37 mismatches=0
@@ -2271,7 +2271,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=29 pct=57.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=29 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=33 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=30 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=36 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=57.8% cg_temporal=10.0% cg_reset=25.0%
 [WRR_SB] checked=36 grants=33 consumed=29 refills=3 resets=3 mismatches=0
@@ -2288,7 +2288,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=29 prio_write
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=142 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=158 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=175 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=148 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=59.2% cg_grant=73.3% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=175 consumed=142 refills=27 resets=23 mismatches=0
@@ -2305,7 +2305,7 @@ WRR_SVA_COVER refill_with_req=18 stall=33 stall_req_stable=25 consume=142 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=123 pct=80.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=123 pct=10.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=127 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=124 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=140 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=80.0% cg_temporal=10.0% cg_reset=41.7%
 [WRR_SB] checked=140 grants=127 consumed=123 refills=13 resets=11 mismatches=0
@@ -2322,7 +2322,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=123 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=672 pct=95.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=672 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=676 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=673 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=772 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=95.6% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=772 grants=676 consumed=672 refills=96 resets=3 mismatches=0
@@ -2339,7 +2339,7 @@ WRR_SVA_COVER refill_with_req=48 stall=4 stall_req_stable=3 consume=672 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=660 pct=95.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=660 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=664 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=661 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=772 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=95.6% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=772 grants=664 consumed=660 refills=108 resets=3 mismatches=0
@@ -2356,7 +2356,7 @@ WRR_SVA_COVER refill_with_req=60 stall=4 stall_req_stable=3 consume=660 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=671 pct=93.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=671 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=675 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=672 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=772 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=93.3% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=772 grants=675 consumed=671 refills=97 resets=3 mismatches=0
@@ -2373,7 +2373,7 @@ WRR_SVA_COVER refill_with_req=49 stall=4 stall_req_stable=3 consume=671 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=339 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1019 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2329 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=772 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=100.0% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2329 consumed=339 refills=193 resets=29 mismatches=0
@@ -2390,7 +2390,7 @@ WRR_SVA_COVER refill_with_req=65 stall=1990 stall_req_stable=1355 consume=339 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=361 pct=97.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1029 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2359 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=796 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=97.8% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2359 consumed=361 refills=163 resets=29 mismatches=0
@@ -2407,7 +2407,7 @@ WRR_SVA_COVER refill_with_req=51 stall=1998 stall_req_stable=1348 consume=361 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=386 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1064 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2386 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=800 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=100.0% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2386 consumed=386 refills=136 resets=29 mismatches=0
@@ -2424,7 +2424,7 @@ WRR_SVA_COVER refill_with_req=43 stall=2000 stall_req_stable=1367 consume=386 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1482 pct=97.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1926 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2041 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1647 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=97.8% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2041 consumed=1482 refills=963 resets=3 mismatches=0
@@ -2441,7 +2441,7 @@ WRR_SVA_COVER refill_with_req=37 stall=559 stall_req_stable=336 consume=1482 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1609 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2020 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2119 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1739 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=100.0% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2119 consumed=1609 refills=885 resets=3 mismatches=0
@@ -2458,7 +2458,7 @@ WRR_SVA_COVER refill_with_req=58 stall=510 stall_req_stable=325 consume=1609 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1628 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2062 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2155 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1775 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=100.0% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2155 consumed=1628 refills=849 resets=3 mismatches=0
@@ -2475,7 +2475,7 @@ WRR_SVA_COVER refill_with_req=44 stall=527 stall_req_stable=322 consume=1628 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=716 pct=95.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1003 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1115 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=802 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=91.5% cg_grant=95.6% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1115 consumed=716 refills=889 resets=3 mismatches=0
@@ -2492,7 +2492,7 @@ WRR_SVA_COVER refill_with_req=31 stall=399 stall_req_stable=257 consume=716 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=722 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1005 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1121 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=788 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=90.1% cg_grant=100.0% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1121 consumed=722 refills=883 resets=3 mismatches=0
@@ -2509,7 +2509,7 @@ WRR_SVA_COVER refill_with_req=27 stall=399 stall_req_stable=251 consume=722 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=709 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1001 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1124 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=786 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=94.4% cg_grant=100.0% cg_temporal=66.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1124 consumed=709 refills=880 resets=3 mismatches=0
@@ -2526,7 +2526,7 @@ WRR_SVA_COVER refill_with_req=30 stall=415 stall_req_stable=258 consume=709 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=727 pct=97.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=875 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=898 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=789 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=97.2% cg_grant=97.8% cg_temporal=76.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=898 consumed=727 refills=124 resets=17 mismatches=0
@@ -2543,7 +2543,7 @@ WRR_SVA_COVER refill_with_req=53 stall=171 stall_req_stable=90 consume=727 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=722 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=878 pct=66.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=917 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=770 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=100.0% cg_temporal=66.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=917 consumed=722 refills=105 resets=17 mismatches=0
@@ -2560,7 +2560,7 @@ WRR_SVA_COVER refill_with_req=53 stall=195 stall_req_stable=119 consume=722 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=712 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=875 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=911 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=770 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=100.0% cg_temporal=73.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=911 consumed=712 refills=111 resets=17 mismatches=0
@@ -2577,7 +2577,7 @@ WRR_SVA_COVER refill_with_req=51 stall=199 stall_req_stable=112 consume=712 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2000 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2762 pct=86.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=38 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3108 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2291 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3969 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=100.0% cg_temporal=86.7% cg_reset=91.7%
 [WRR_SB] checked=3969 grants=3108 consumed=2000 refills=861 resets=38 mismatches=0
@@ -2594,7 +2594,7 @@ WRR_SVA_COVER refill_with_req=126 stall=1108 stall_req_stable=567 consume=2000 p
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2161 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2859 pct=96.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3175 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2396 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3980 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=100.0% cg_temporal=96.7% cg_reset=91.7%
 [WRR_SB] checked=3980 grants=3175 consumed=2161 refills=805 resets=27 mismatches=0
@@ -2611,7 +2611,7 @@ WRR_SVA_COVER refill_with_req=209 stall=1014 stall_req_stable=645 consume=2161 p
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2087 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2991 pct=90.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=37 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3341 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2552 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3970 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=100.0% cg_temporal=90.0% cg_reset=91.7%
 [WRR_SB] checked=3970 grants=3341 consumed=2087 refills=629 resets=37 mismatches=0
@@ -2645,7 +2645,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=61 pct=64.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=61 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=65 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=62 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=68 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=64.2% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=68 grants=65 consumed=61 refills=3 resets=3 mismatches=0
@@ -2662,7 +2662,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=61 prio_write
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=52.8
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=52.8% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -2679,7 +2679,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=752 pct=81.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=752 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=756 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=753 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=776 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=81.1% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=776 grants=756 consumed=752 refills=20 resets=11 mismatches=0
@@ -2696,7 +2696,7 @@ WRR_SVA_COVER refill_with_req=19 stall=4 stall_req_stable=3 consume=752 prio_wri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=18452 pct=98.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=18452 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18456 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18453 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=18820 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=18820 grants=18456 consumed=18452 refills=364 resets=3 mismatches=0
@@ -2713,7 +2713,7 @@ WRR_SVA_COVER refill_with_req=268 stall=4 stall_req_stable=3 consume=18452 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=18418 pct=98.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=18418 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18422 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18419 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=18820 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=18820 grants=18422 consumed=18418 refills=398 resets=3 mismatches=0
@@ -2730,7 +2730,7 @@ WRR_SVA_COVER refill_with_req=302 stall=4 stall_req_stable=3 consume=18418 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=18446 pct=98.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=18446 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18450 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=18447 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=18820 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=98.1% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=18820 grants=18450 consumed=18446 refills=370 resets=3 mismatches=0
@@ -2747,7 +2747,7 @@ WRR_SVA_COVER refill_with_req=274 stall=4 stall_req_stable=3 consume=18446 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=363 pct=94.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1059 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2422 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=806 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=81.7% cg_grant=94.3% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2422 consumed=363 refills=100 resets=29 mismatches=0
@@ -2764,7 +2764,7 @@ WRR_SVA_COVER refill_with_req=7 stall=2059 stall_req_stable=1400 consume=363 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=363 pct=98.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1029 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2421 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=790 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=90.1% cg_grant=98.1% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2421 consumed=363 refills=101 resets=29 mismatches=0
@@ -2781,7 +2781,7 @@ WRR_SVA_COVER refill_with_req=24 stall=2058 stall_req_stable=1437 consume=363 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=391 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1073 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2449 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=807 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=96.2% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2449 consumed=391 refills=73 resets=29 mismatches=0
@@ -2798,7 +2798,7 @@ WRR_SVA_COVER refill_with_req=2 stall=2058 stall_req_stable=1426 consume=391 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1511 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1920 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2018 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1666 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=85.9% cg_grant=96.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2018 consumed=1511 refills=986 resets=3 mismatches=0
@@ -2815,7 +2815,7 @@ WRR_SVA_COVER refill_with_req=1 stall=507 stall_req_stable=297 consume=1511 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1597 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2032 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2115 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1751 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=96.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2115 consumed=1597 refills=889 resets=3 mismatches=0
@@ -2832,7 +2832,7 @@ WRR_SVA_COVER refill_with_req=0 stall=518 stall_req_stable=308 consume=1597 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1656 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2087 pct=53.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2162 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1811 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=77.5% cg_grant=96.2% cg_temporal=53.3% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2162 consumed=1656 refills=842 resets=3 mismatches=0
@@ -2849,7 +2849,7 @@ WRR_SVA_COVER refill_with_req=0 stall=506 stall_req_stable=310 consume=1656 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=825 pct=94.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1159 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1272 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=939 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=94.3% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1272 consumed=825 refills=732 resets=3 mismatches=0
@@ -2866,7 +2866,7 @@ WRR_SVA_COVER refill_with_req=1 stall=447 stall_req_stable=189 consume=825 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=822 pct=94.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1141 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1270 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=916 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=94.3% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1270 consumed=822 refills=734 resets=3 mismatches=0
@@ -2883,7 +2883,7 @@ WRR_SVA_COVER refill_with_req=2 stall=448 stall_req_stable=200 consume=822 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=821 pct=94.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1147 pct=76.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1292 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=925 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=85.9% cg_grant=94.3% cg_temporal=76.7% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1292 consumed=821 refills=712 resets=3 mismatches=0
@@ -2900,7 +2900,7 @@ WRR_SVA_COVER refill_with_req=2 stall=471 stall_req_stable=190 consume=821 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=755 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=923 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=951 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=814 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=84.5% cg_grant=96.2% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=951 consumed=755 refills=71 resets=17 mismatches=0
@@ -2917,7 +2917,7 @@ WRR_SVA_COVER refill_with_req=4 stall=196 stall_req_stable=113 consume=755 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=761 pct=94.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=934 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=959 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=816 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=94.3% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=959 consumed=761 refills=63 resets=17 mismatches=0
@@ -2934,7 +2934,7 @@ WRR_SVA_COVER refill_with_req=9 stall=198 stall_req_stable=117 consume=761 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=780 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=930 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=958 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=825 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=87.3% cg_grant=96.2% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=958 consumed=780 refills=64 resets=17 mismatches=0
@@ -2951,7 +2951,7 @@ WRR_SVA_COVER refill_with_req=10 stall=178 stall_req_stable=114 consume=780 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2187 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3016 pct=83.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=35 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3307 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2568 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3972 pct=100.0
 [WRR_COV] cg_cycle=100.0% cg_grant=96.2% cg_temporal=83.3% cg_reset=91.7%
 [WRR_SB] checked=3972 grants=3307 consumed=2187 refills=665 resets=35 mismatches=0
@@ -2968,7 +2968,7 @@ WRR_SVA_COVER refill_with_req=40 stall=1120 stall_req_stable=501 consume=2187 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2306 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3096 pct=93.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=27 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3434 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2594 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3980 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=96.2% cg_temporal=93.3% cg_reset=91.7%
 [WRR_SB] checked=3980 grants=3434 consumed=2306 refills=546 resets=27 mismatches=0
@@ -2985,7 +2985,7 @@ WRR_SVA_COVER refill_with_req=76 stall=1128 stall_req_stable=710 consume=2306 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2298 pct=96.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3223 pct=86.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=24 pct=75.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3550 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2772 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3983 pct=100.0
 [WRR_COV] cg_cycle=98.6% cg_grant=96.2% cg_temporal=86.7% cg_reset=75.0%
 [WRR_SB] checked=3983 grants=3550 consumed=2298 refills=433 resets=24 mismatches=0
@@ -3019,7 +3019,7 @@ WRR_SVA_COVER refill_with_req=0 stall=0 stall_req_stable=0 consume=0 prio_write=
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=509 pct=88.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=509 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=513 pct=75.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=510 pct=75.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=516 pct=100.0
 [WRR_COV] cg_cycle=21.1% cg_grant=88.5% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=516 grants=513 consumed=509 refills=3 resets=3 mismatches=0
@@ -3036,7 +3036,7 @@ WRR_SVA_COVER refill_with_req=3 stall=4 stall_req_stable=3 consume=509 prio_writ
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=148 pct=17.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=164 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=23 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=181 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=154 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=202 pct=100.0
 [WRR_COV] cg_cycle=50.7% cg_grant=17.0% cg_temporal=63.3% cg_reset=41.7%
 [WRR_SB] checked=202 grants=181 consumed=148 refills=21 resets=23 mismatches=0
@@ -3053,7 +3053,7 @@ WRR_SVA_COVER refill_with_req=12 stall=33 stall_req_stable=25 consume=148 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2103 pct=93.9
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2103 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=11 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2107 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2104 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2120 pct=100.0
 [WRR_COV] cg_cycle=42.3% cg_grant=93.9% cg_temporal=13.3% cg_reset=41.7%
 [WRR_SB] checked=2120 grants=2107 consumed=2103 refills=13 resets=11 mismatches=0
@@ -3070,7 +3070,7 @@ WRR_SVA_COVER refill_with_req=12 stall=4 stall_req_stable=3 consume=2103 prio_wr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=149411 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=149411 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149415 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149412 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=150532 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=150532 grants=149415 consumed=149411 refills=1117 resets=3 mismatches=0
@@ -3087,7 +3087,7 @@ WRR_SVA_COVER refill_with_req=349 stall=4 stall_req_stable=3 consume=149411 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=149402 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=149402 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149406 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149403 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=150532 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=150532 grants=149406 consumed=149402 refills=1126 resets=3 mismatches=0
@@ -3104,7 +3104,7 @@ WRR_SVA_COVER refill_with_req=358 stall=4 stall_req_stable=3 consume=149402 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=149400 pct=99.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=149400 pct=13.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149404 pct=100.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=149401 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=150532 pct=100.0
 [WRR_COV] cg_cycle=49.3% cg_grant=99.4% cg_temporal=13.3% cg_reset=25.0%
 [WRR_SB] checked=150532 grants=149404 consumed=149400 refills=1128 resets=3 mismatches=0
@@ -3121,7 +3121,7 @@ WRR_SVA_COVER refill_with_req=360 stall=4 stall_req_stable=3 consume=149400 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=378 pct=93.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1049 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2385 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=809 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=71.8% cg_grant=93.3% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2385 consumed=378 refills=137 resets=29 mismatches=0
@@ -3138,7 +3138,7 @@ WRR_SVA_COVER refill_with_req=3 stall=2007 stall_req_stable=1392 consume=378 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=327 pct=89.1
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=992 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2335 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=773 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=88.7% cg_grant=89.1% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2335 consumed=327 refills=187 resets=29 mismatches=0
@@ -3155,7 +3155,7 @@ WRR_SVA_COVER refill_with_req=72 stall=2008 stall_req_stable=1334 consume=327 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=364 pct=91.5
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1051 pct=100.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=29 pct=41.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2361 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=797 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2522 pct=100.0
 [WRR_COV] cg_cycle=83.1% cg_grant=91.5% cg_temporal=100.0% cg_reset=41.7%
 [WRR_SB] checked=2522 grants=2361 consumed=364 refills=161 resets=29 mismatches=0
@@ -3172,7 +3172,7 @@ WRR_SVA_COVER refill_with_req=70 stall=1997 stall_req_stable=1361 consume=364 pr
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1575 pct=98.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=2041 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2137 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1745 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=98.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2137 consumed=1575 refills=867 resets=3 mismatches=0
@@ -3189,7 +3189,7 @@ WRR_SVA_COVER refill_with_req=0 stall=562 stall_req_stable=329 consume=1575 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1598 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1996 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2082 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1732 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=97.6% cg_temporal=50.0% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2082 consumed=1598 refills=922 resets=3 mismatches=0
@@ -3206,7 +3206,7 @@ WRR_SVA_COVER refill_with_req=0 stall=484 stall_req_stable=309 consume=1598 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1549 pct=98.2
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1989 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2081 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1715 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=98.2% cg_temporal=56.7% cg_reset=25.0%
 [WRR_SB] checked=3004 grants=2081 consumed=1549 refills=923 resets=3 mismatches=0
@@ -3223,7 +3223,7 @@ WRR_SVA_COVER refill_with_req=0 stall=532 stall_req_stable=311 consume=1549 prio
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1254 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1810 pct=73.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1925 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1598 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=80.3% cg_grant=96.4% cg_temporal=73.3% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1925 consumed=1254 refills=79 resets=3 mismatches=0
@@ -3240,7 +3240,7 @@ WRR_SVA_COVER refill_with_req=6 stall=671 stall_req_stable=5 consume=1254 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1239 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1799 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1919 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1576 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=71.8% cg_grant=96.4% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1919 consumed=1239 refills=85 resets=3 mismatches=0
@@ -3257,7 +3257,7 @@ WRR_SVA_COVER refill_with_req=6 stall=680 stall_req_stable=3 consume=1239 prio_w
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=1229 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=1805 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=3 pct=25.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1923 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=1584 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=2004 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=96.4% cg_temporal=70.0% cg_reset=25.0%
 [WRR_SB] checked=2004 grants=1923 consumed=1229 refills=81 resets=3 mismatches=0
@@ -3274,7 +3274,7 @@ WRR_SVA_COVER refill_with_req=12 stall=694 stall_req_stable=5 consume=1229 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=777 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=934 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=956 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=825 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=96.4% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=956 consumed=777 refills=66 resets=17 mismatches=0
@@ -3291,7 +3291,7 @@ WRR_SVA_COVER refill_with_req=0 stall=179 stall_req_stable=104 consume=777 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=789 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=952 pct=56.7
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=971 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=844 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=97.0% cg_temporal=56.7% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=971 consumed=789 refills=51 resets=17 mismatches=0
@@ -3308,7 +3308,7 @@ WRR_SVA_COVER refill_with_req=0 stall=182 stall_req_stable=106 consume=789 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=784 pct=96.4
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=967 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=17 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=999 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=833 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=1022 pct=100.0
 [WRR_COV] cg_cycle=67.6% cg_grant=96.4% cg_temporal=63.3% cg_reset=100.0%
 [WRR_SB] checked=1022 grants=999 consumed=784 refills=23 resets=17 mismatches=0
@@ -3325,7 +3325,7 @@ WRR_SVA_COVER refill_with_req=0 stall=215 stall_req_stable=133 consume=784 prio_
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2285 pct=97.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3170 pct=63.3
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=34 pct=83.3
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3499 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2710 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3973 pct=100.0
 [WRR_COV] cg_cycle=76.1% cg_grant=97.0% cg_temporal=63.3% cg_reset=83.3%
 [WRR_SB] checked=3973 grants=3499 consumed=2285 refills=474 resets=34 mismatches=0
@@ -3342,7 +3342,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1214 stall_req_stable=559 consume=2285 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2450 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3281 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=22 pct=91.7
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3654 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2767 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3985 pct=100.0
 [WRR_COV] cg_cycle=66.2% cg_grant=97.6% cg_temporal=70.0% cg_reset=91.7%
 [WRR_SB] checked=3985 grants=3654 consumed=2450 refills=331 resets=22 mismatches=0
@@ -3359,7 +3359,7 @@ WRR_SVA_COVER refill_with_req=0 stall=1204 stall_req_stable=734 consume=2450 pri
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_grant samples=2289 pct=97.6
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_temporal samples=3227 pct=70.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_reset samples=35 pct=100.0
-[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=3627 pct=50.0
+[WRR_COV] FCOV uvm_test_top.env.cov.cg_fair samples=2772 pct=50.0
 [WRR_COV] FCOV uvm_test_top.env.cov.cg_progress samples=3972 pct=100.0
 [WRR_COV] cg_cycle=78.9% cg_grant=97.6% cg_temporal=70.0% cg_reset=100.0%
 [WRR_SB] checked=3972 grants=3627 consumed=2289 refills=345 resets=35 mismatches=0
