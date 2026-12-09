@@ -86,19 +86,19 @@ checked there:
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48012809169, commit 6344dd4):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48201711349, commit 6058081):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 69/69 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| n2 | 65/65 (6 n/a) | 33/33 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 1/1 | 0 | 0 of 5 | 17/17 |
-| n4 | 71/71 | 41/41 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| n64 | 71/71 | 101/101 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| n128 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| pw1 | 60/60 (11 n/a) | 37/37 (8 n/a) | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| pw2 | 71/71 | 45/45 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| pw6 | 71/71 | 53/53 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
-| n128pw6 | 71/71 | 165/165 | 30/30 | 12/12 | 4/4 | 1/1 | 0 | 0 of 5 | 17/17 |
+| default | 71/71 | 68/68 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| n2 | 65/65 (6 n/a) | 32/32 (6 n/a) | 29/29 (1 n/a) | 12/12 | 3/3 (1 n/a) | 3/3 | 0 | 0 of 3 | 17/17 |
+| n4 | 71/71 | 40/40 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| n64 | 71/71 | 100/100 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| n128 | 71/71 | 164/164 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| pw1 | 60/60 (11 n/a) | 36/36 (8 n/a) | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| pw2 | 71/71 | 44/44 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| pw6 | 71/71 | 52/52 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
+| n128pw6 | 71/71 | 164/164 | 30/30 | 12/12 | 4/4 | 3/3 | 0 | 0 of 3 | 17/17 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -323,3 +323,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Coverage: the round-quota bound (`quota`/`used`) and its illegal bin `cp_quota_overrun.overrun` are removed, and so is the `cg_progress` illegal bin `no_grant_after_refill`: both repeated checks the assertions already make (`a_gnt_has_credit`, `a_consume`, `a_progress_after_refill`) and the scoreboard's cycle-exact comparison. `cg_progress` now records what follows a refill (grant consumed, grant held, no request). `cp_upt_mid_quota` becomes `cp_upt_in_round` (an update to a requestor already granted since the last no-grant cycle, observed). `cp_skip` is computed from the previous consumed winner only (same bins). The three illegal bins left read one cycle's pins and need no state.
   - Test plan: FD-1..4 were sent to MooresLab on 2026-12-09 through the benchmark feedback channel; the FD section records that and the reason for each chosen reading (FD-3 noted as the closest call: §7.1 and §14.2 lean the other way).
   - Local check: regression 201 runs (3 tracked XFAIL), coverage 100% in every configuration except the documented n/a bins, 3 illegal bins 0 hit, 17/17 cover properties, known bug reproduced (`rst_glitch=1`). CI results to follow.
+  - CI run 48201711349 (commit 6058081) regenerated `results/`: regression 201 runs (3 tracked XFAIL), coverage table above (3 illegal bins, 0 hit; 17/17 cover properties in every configuration), 11/11 mutants (11/11 scoreboard alone), xinit and cfg-check as before, known bug reproduced.

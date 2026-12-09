@@ -55,7 +55,7 @@ All results come from one `make evidence` run on the final code (CI run 48118347
 | --- | --- |
 | Regression (7 tests × seeds 1, 7, 42 and the 7 seed-invariant tests × seed 1; no waiver) | **28 runs passed**, each with its minimum frames and target events; 67,372 cycles compared, 2,851 frames received, 0 mismatches |
 | Assertion antecedents over the regression | every counter non-zero (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
-| Coverage framer vs model (`SRX_COV_XCHECK`) | agreed in all 28 passing runs (frames ended, valid frames, bad-parity frames); the regression fails on any disagreement or a missing line |
+| Monitor framer vs model (`SRX_COV_XCHECK`) | agreed in all 28 passing runs (frames ended, valid frames, bad-parity frames); the regression fails on any disagreement or a missing line |
 | Bad-parity frames (D7) | 699 with a good stop bit, each discarded with no `done` and checked by `a_stop_bad_parity`; 114 were followed at once by a start bit and that frame was received and checked (`BAD_PARITY_TOTAL`) |
 | Seed sweep (7 tests × 5 fresh seeds, the 7 seed-invariant tests × 1) | **42 runs passed** (seeds in `seed_sweep.txt`), plus the four tracked expected failures |
 | Tracked expected failures | `srx_parity_b2b_test` seed 1004 with `+srx_strict_wait_stop` (FD-7): XFAIL, `SRX_SB_MISMATCH` at cyc=44, and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4). `srx_smoke_test` seed 1002 with `+srx_strict_latency`: XFAIL, `SRX_SB_LATENCY` "done 12 cycles after the start bit" (FD-2/FD-5). `srx_all_bytes_test` seed 1003 with `+srx_strict_start`: XFAIL, `SRX_SB_MISMATCH` (FD-6) |
@@ -67,8 +67,8 @@ All results come from one `make evidence` run on the final code (CI run 48118347
 | `out_byte` between done pulses (D2, FD-4) | Checked against both MAS readings in **53,550 cycles** over the regression (`out_byte_checked=`; 7,886 of them in the window after a rejected frame), 0 errors: 6,399 matched the §7.1 latched byte and 47,151 the §4.2 shift register. It moved away from the last delivered byte in 32,216 cycles: an error only with `+srx_strict_out_byte` (the §7.1 reading alone), shown by the tracked run above |
 | Checker efficacy | **11/11 mutants detected by the intended checker**; the scoreboard also fired on **11/11**. M11 (a wrong value written into `out_byte` at the verified stop bit) is caught by `a_out_byte_stop`. M10 (`out_byte` drifting while idle) is caught by the between-dones prediction and by `a_out_byte_hold` |
 | FD-7 alternative-reading check (`ALT-CHECK`) | **4/4**: on an RTL copy edited to the §6 diagram's WAIT_STOP edge, `srx_invalid_b2b_test`, `srx_random_test` and `srx_parity_b2b_test` pass with `+srx_strict_wait_stop`, and `srx_parity_b2b_test` fails without it (`SRX_SB_MISMATCH`): both readings are checked, neither is assumed |
-| Merged functional coverage (28 runs) | `cg_cycle` 2/2, `cg_frame` 380/380, `cg_out` 24/24, `cg_wait` 14/14, `cg_reset` 89/89, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged) |
-| Illegal bins | 2 defined (`cg_cycle`), 0 hit |
+| Merged functional coverage (28 runs) | `cg_frame` 380/380, `cg_out` 24/24, `cg_wait` 14/14, `cg_reset` 89/89, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged) |
+| Illegal bins | none defined: coverage only records; `done` timing is checked by the scoreboard and the assertions |
 | Cover properties | **17/17 hit** |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
@@ -77,14 +77,14 @@ Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=342, lat
 | Mutant | Fault | Test | Caught by | Other checkers that fired |
 | --- | --- | --- | --- | --- |
 | M1 | Data shifted MSB first | all_bytes | `SRX_SB_MISMATCH` | assertions |
-| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard, illegal bin |
-| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard, illegal bin |
-| M4 | Only 7 data bits | smoke | `a_data_continue` | scoreboard, illegal bin |
-| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard, illegal bin |
-| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard, illegal bin |
-| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard, illegal bin |
+| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard |
+| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard |
+| M4 | Only 7 data bits | smoke | `a_data_continue` | scoreboard |
+| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard |
+| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard |
+| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard |
 | M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard |
-| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard, illegal bin |
+| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard |
 | M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | `a_out_byte_hold` (SVA) |
 | M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-014) | smoke | `a_out_byte_stop` | scoreboard |
 
@@ -187,3 +187,4 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - Coverage: samples those transactions only, keeps no model state and has no illegal bins. `cg_cycle` (the `done` slot illegal bins) is removed: `done` timing is the scoreboard's per-cycle comparison and `a_latency`, `a_done_one_cycle`, `a_done_after_valid_stop`.
   - Test plan: the FD section records the spec-owner query of 2026-12-08 and the reason for each chosen reading.
   - Local check: regression 32 runs (28 pass, 4 tracked XFAIL), framer and model agree in all 28; merged coverage identical bin for bin to before for the five remaining covergroups (`cg_frame` 380, `cg_out` 24, `cg_wait` 14, `cg_reset` 89, `cg_hazard` 3: 100%), 17/17 cover properties. CI results to follow.
+  - CI run 48201711349 (commit 6058081) regenerated `results/`: regression 32 runs (28 pass, 4 tracked XFAIL), seed sweep 46 runs as expected, framer and model agree in every passing run, coverage as above (17/17 cover properties), 11/11 mutants (the scoreboard also fires on all 11; with no illegal bins left, the mutant table lists the scoreboard and assertions only), xinit as before, known bug reproduced.
