@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in serial_rx/tb)
-# generated: 2026-12-08 07:45 UTC
+# generated: 2026-12-09 19:18 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6344dd4, serial_rx/tb unmodified
+# source:    git 21ff115, serial_rx/tb unmodified
 
 ## [default] srx_model_selftest seed=1
 [SRX_TEST] srx_model_selftest reqs=model min_frames=0

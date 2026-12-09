@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-08 08:06 UTC
+# generated: 2026-12-09 19:45 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6344dd4, serial_rx/tb unmodified
+# source:    git 21ff115, serial_rx/tb unmodified
 
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003)
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
