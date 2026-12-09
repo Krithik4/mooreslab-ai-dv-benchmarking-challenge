@@ -6,7 +6,10 @@
 // expected value: the only state kept here is the sample counters. Pass/fail
 // is the scoreboard's and the assertions' (done timing and value: the
 // scoreboard's per-cycle comparison, a_latency, a_done_one_cycle,
-// a_done_after_valid_stop, a_done_byte). There are no illegal bins.
+// a_done_after_valid_stop, a_done_byte). Illegal bins mark outcomes the MAS
+// forbids, as observed: done after a frame the line made invalid, or no
+// done after a valid one (cp_done; §5.2, §5.4, §8.3). They classify what the
+// monitor saw and use no predicted value.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_frame   per frame: data, outcome, gaps, start slot, done     SRX-REQ-001..008, 010
@@ -94,13 +97,14 @@ class srx_coverage extends uvm_subscriber #(srx_line_item);
     }
     // SRX-REQ-004..007: done after a frame, by the line's verdict: both the
     // delivering and the discarding path were observed. Sampled in the cycle
-    // after each frame's stop bit. A wrong done is not judged here (it is a
-    // scoreboard mismatch and an assertion failure), so those two values
-    // are ignored, not counted.
+    // after each frame's stop bit. A done that disagrees with the line's
+    // verdict is forbidden (MAS §5.2 "done: a complete and valid data byte",
+    // §8.3 "data is discarded"): illegal bin done_mismatch, which the
+    // scoreboard and a_done_after_valid_stop also report.
     cp_done : coverpoint s_done {
       bins valid_done          = {D_VALID_DONE};
       bins invalid_no_done     = {D_INVALID_NO_DONE};
-      ignore_bins judged_elsewhere = {D_VALID_NO_DONE, D_INVALID_DONE};
+      illegal_bins done_mismatch = {D_VALID_NO_DONE, D_INVALID_DONE};
     }
     // Each verdict at each spacing: an error frame followed closely by the
     // next start bit is where a recovery bug would show.
@@ -171,7 +175,12 @@ class srx_coverage extends uvm_subscriber #(srx_line_item);
       bins many = {[4:15]};
       bins line_break = {[16:$]};
     }
-    // Bins: each invalid-frame verdict that enters WAIT_STOP.
+    // Bins: each invalid-frame verdict that enters WAIT_STOP on this RTL.
+    // MAS §6 (D7) also sends a parity error with a good stop bit there; this
+    // RTL does not (SRX-BUG-001), so such a bin could only be a hole while the
+    // bug is waived. That edge is checked instead by a_stop_bad_parity in the
+    // known-bug run and on the fixed RTL (make checkers, ALT-CHECK). Add
+    // bins parity_err = {OUT_PARITY_ERR} here when the waiver is retired.
     cp_cause : coverpoint s_cause {
       bins stop_err   = {OUT_STOP_ERR};
       bins both_err   = {OUT_BOTH_ERR};
@@ -251,7 +260,7 @@ class srx_coverage extends uvm_subscriber #(srx_line_item);
 
   // SRX-REQ-006/007 (D6): a start bit immediately after an invalid frame.
   // Bins: each invalid-frame verdict (parity error with a good stop bit:
-  // the start bit follows the stop bit directly, D7/FD-7; stop error with
+  // the start bit follows the stop bit directly, SRX-BUG-001; stop error with
   // good parity, both errors: it follows the WAIT_STOP exit). Sampled only
   // on that event.
   covergroup cg_hazard with function sample(srx_hazard_e s_h);

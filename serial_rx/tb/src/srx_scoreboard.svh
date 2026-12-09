@@ -7,13 +7,14 @@
 // (out_byte_moves=, reported in every run). With +srx_strict_out_byte the
 // §7.1 reading is enforced: each such move is an SRX_SB_OUT_BYTE error.
 //
-// Bad-parity frame with a good stop bit (D7, FD-7): the model discards the
-// byte and returns to IDLE, since the line is already high (MAS §8.3, §13.3,
-// §17; §6 WAIT_STOP "Wait until line goes high"). bp_restart= counts the
-// cases where the next bit is at once a start bit, the only case in which
-// the §6 diagram's literal edge (STOP -> WAIT_STOP) would give other
-// outputs. +srx_strict_wait_stop selects that reading in the model (FD-7);
-// the regression runs it as a tracked expected failure.
+// Bad-parity frame with a good stop bit (D7): the model follows the MAS §6
+// diagram, STOP -> WAIT_STOP, and discards the byte. The RTL returns to IDLE
+// (SRX-BUG-001), so a start bit right after such a frame is received when
+// the MAS says it is not. bp_restart= counts those cases (the only ones in
+// which the outputs differ). Under +waive_SRX_BUG_001 the model takes the
+// RTL's edge for this case only; the regression applies the waiver to the
+// tests that send bad-parity frames, and runs srx_parity_b2b_test without
+// it as the bug's tracked expected failure.
 //
 // Latency (FD-2, FD-5): the §6 FSM gives done 12 cycles after the start bit
 // (a_latency). MAS §5.4, §9.2, §12.1 and §12.2 state 10. With
@@ -26,7 +27,7 @@ class srx_scoreboard extends uvm_scoreboard;
 
   uvm_analysis_imp #(srx_cycle_item, srx_scoreboard) imp;
   srx_cfg       cfg;
-  srx_ref_model model;           // MAS §6 FSM (D7 reading unless +srx_strict_wait_stop)
+  srx_ref_model model;           // MAS §6 FSM (D7; the STOP edge of SRX-BUG-001 only under its waiver)
   bit           checking;        // set once the first reset has been processed
   bit           bp_window;       // the previous edge was a bad-parity STOP with a good stop bit
 
@@ -38,7 +39,7 @@ class srx_scoreboard extends uvm_scoreboard;
   bit           have_byte;
 
   longint unsigned n_checked, n_done, n_mismatch, n_resets, n_bad_parity_stops;
-  longint unsigned n_bp_restart;      // start bit right after a bad-parity frame (D7/FD-7)
+  longint unsigned n_bp_restart;      // start bit right after a bad-parity frame (SRX-BUG-001)
   longint unsigned n_frames_ended, n_model_valid;   // STOP decisions, valid ones (coverage cross-check)
   longint unsigned n_out_byte_moves;
   longint unsigned n_ob_checked, n_ob_held, n_ob_shreg;   // out_byte between dones (D2)
@@ -71,7 +72,9 @@ class srx_scoreboard extends uvm_scoreboard;
     strict_out_byte = $test$plusargs("srx_strict_out_byte");
     strict_latency  = $test$plusargs("srx_strict_latency");
     model.strict_start     = $test$plusargs("srx_strict_start");       // FD-6 alternative (srx_ref_model)
-    model.strict_wait_stop = $test$plusargs("srx_strict_wait_stop");   // FD-7 alternative (srx_ref_model)
+    model.strict_wait_stop = !$test$plusargs("waive_SRX_BUG_001");   // SRX-BUG-001 waiver (srx_ref_model)
+    if (!model.strict_wait_stop)
+      `uvm_warning("SRX_WAIVED_BUG_001", "waiver active: a bad-parity frame may end in IDLE (the RTL edge) instead of WAIT_STOP (MAS §6); count: bad_parity_stops= in the summary")
   endfunction
 
   function bit outputs_match(srx_ref_model m, srx_cycle_item t);
@@ -151,7 +154,7 @@ class srx_scoreboard extends uvm_scoreboard;
         last_byte = t.out_byte;
       end
     end
-    // 2) A start bit right after a bad-parity frame (D7/FD-7), counted.
+    // 2) A start bit right after a bad-parity frame (SRX-BUG-001), counted.
     if (bp_window && !t.reset && !t.in) n_bp_restart++;
     // 3) Advance the model with the inputs the DUT samples at this edge.
     if (!t.reset && model.state == S_IDLE && !t.in) start_cycle = t.cycle;

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Regression: every test x seed must pass, with no waiver: the model follows
-# the testplan decisions (D1-D12), and every alternative reading of a spec
-# conflict runs as a tracked expected failure that must keep failing with its
-# own signature (FD-2/5, FD-4, FD-6, FD-7).
+# Regression: every test x seed must pass. The model follows the testplan
+# decisions (D1-D12). One waiver: the tests listed in waived_bug001.txt run
+# with +waive_SRX_BUG_001 (the RTL's STOP -> IDLE after a bad-parity frame is
+# accepted instead of the MAS §6 STOP -> WAIT_STOP); its uses are counted
+# below, and srx_parity_b2b_test runs without it as the bug's tracked expected
+# failure. Every alternative reading of a spec conflict also runs as a
+# tracked expected failure with its own signature (FD-2/5, FD-4, FD-6).
 # After the runs, the SRX_SVA_COVER counters of all passing runs are summed:
 # every assertion antecedent must have been hit somewhere in the regression
 # (a total of 0 fails it).
@@ -13,7 +16,7 @@
 set -u
 cd "$(dirname "$0")/.."
 tests=$1; seeds=$2; bdir=${3:-build/default}
-fails=0; runs=0; logs=()
+fails=0; runs=0; logs=(); wlogs=()
 once_tests=${ONCE_TESTS:-"srx_model_selftest srx_invalid_b2b_test srx_line_break_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test srx_parity_b2b_test"}
 # Coverage of this regression only: a .dat left from an earlier run (another
 # test list or an older build) must not be merged by cov-summary.
@@ -24,16 +27,17 @@ for t in $tests; do
   case " $once_tests " in *" $t "*) read -r tseeds _ <<< "$(echo $seeds)" ;; esac
   for s in $tseeds; do
     runs=$((runs + 1))
-    scripts/run_test.sh "$bdir" "$t" "$s" pass || fails=$((fails + 1))
+    w=""; grep -qx "$t" scripts/waived_bug001.txt && { w="+waive_SRX_BUG_001"; wlogs+=("$bdir/${t}_s${s}.log"); }
+    scripts/run_test.sh "$bdir" "$t" "$s" pass $w || fails=$((fails + 1))
     logs+=("$bdir/${t}_s${s}.log")
   done
 done
-# FD-7 characterization: the §6 diagram's edge STOP -> WAIT_STOP on bad parity
-# even with the line high. This RTL returns to IDLE (D7), so under that
-# reading the frame right after a bad-parity frame must keep failing, in the
+# SRX-BUG-001 (tracked expected failure): without the waiver, the MAS §6 edge
+# STOP -> WAIT_STOP on bad parity is required. This RTL returns to IDLE, so
+# the frame right after a bad-parity frame must keep failing, in the
 # scoreboard and in a_stop_bad_parity. (seed 1004: its own log.)
 runs=$((runs + 1))
-if scripts/run_test.sh "$bdir" srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH +srx_strict_wait_stop; then
+if scripts/run_test.sh "$bdir" srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH; then
   if grep -q "a_stop_bad_parity" "$bdir/srx_parity_b2b_test_s1004.log"; then
     echo "      a_stop_bad_parity also fired (required)"
   else
@@ -77,9 +81,13 @@ nx=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_COV_XCHECK\] framer and model a
 if [ "$nx" -ne "${#logs[@]}" ]; then
   echo "COV_XCHECK: $nx agreement lines for ${#logs[@]} runs"; fails=$((fails + 1))
 fi
-# Bad-parity frames followed at once by a start bit (the D7/FD-7 case).
+# Bad-parity frames followed at once by a start bit (the SRX-BUG-001 case).
 cat "${logs[@]}" 2>/dev/null | grep -E '\[SRX_SB\] checked=' | awk '
   { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "bad_parity_stops") a += kv[2]; else if (kv[1] == "bp_restart") b += kv[2] } }
-  END { print "BAD_PARITY_TOTAL bad_parity_stops=" a + 0 " bp_restart=" b + 0 " (D7: received; FD-7 tracked run above)" }'
-echo "REGRESSION: $runs runs (4 expected failures: FD-7 strict WAIT_STOP, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), $fails not as expected"
+  END { print "BAD_PARITY_TOTAL bad_parity_stops=" a + 0 " bp_restart=" b + 0 }'
+# Waiver uses: every bad-parity frame of a waived run took the RTL's edge.
+cat "${wlogs[@]}" 2>/dev/null | grep -E '\[SRX_SB\] checked=' | awk -v n="${#wlogs[@]}" '
+  { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] == "bad_parity_stops") a += kv[2]; else if (kv[1] == "bp_restart") b += kv[2] } }
+  END { print "WAIVER SRX-BUG-001: " n " runs waived; " a + 0 " bad-parity frames took the RTL edge STOP -> IDLE, " b + 0 " of them followed at once by a start bit (received; lost under MAS §6)" }'
+echo "REGRESSION: $runs runs (4 expected failures: SRX-BUG-001 unwaived, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), $fails not as expected"
 [ "$fails" -eq 0 ]

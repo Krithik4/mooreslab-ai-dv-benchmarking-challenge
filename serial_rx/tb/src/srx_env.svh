@@ -22,7 +22,7 @@ class srx_env extends uvm_env;
   // The monitor's framer and the scoreboard's model read the same line
   // independently; they must agree on how many frames ended, how many were
   // valid and how many had bad parity with a good stop bit. Both follow
-  // +srx_strict_wait_stop (FD-7); skipped only under +srx_strict_start
+  // the SRX-BUG-001 waiver; skipped only under +srx_strict_start
   // (FD-6), which the framer does not follow.
   function void check_phase(uvm_phase phase);
     srx_line_framer f = agent.mon.framer;

@@ -53,9 +53,10 @@ module srx_sva #(
              RTL_IDLE, RTL_START, RTL_DATA, RTL_PARITY, RTL_STOP, RTL_WAIT_STOP);
   end
 
-  // FD-7 alternative reading (+srx_strict_wait_stop, tracked expected failure).
+  // MAS §6 diagram STOP -> WAIT_STOP on bad parity (D7); cleared only by the
+  // SRX-BUG-001 waiver (+waive_SRX_BUG_001), which accepts the RTL's IDLE.
   bit strict_wait_stop;
-  initial strict_wait_stop = $test$plusargs("srx_strict_wait_stop");
+  initial strict_wait_stop = !$test$plusargs("waive_SRX_BUG_001");
 
   function automatic void sva_fail(string msg);
 `ifdef SRX_SVA_UVM
@@ -257,17 +258,17 @@ module srx_sva #(
       !reset && state == STOP && !in |=> state == WAIT_STOP && !done)
     else sva_fail($sformatf("%m: stop bit 0: now state=%0d done=%0b", $sampled(state), $sampled(done)));
 
-  // a_stop_bad_parity. SRX-REQ-007 (MAS §8.3, §13.3, §17: the byte of a
-  // bad-parity frame is discarded). With a good stop bit the line is already
-  // high, which is what WAIT_STOP waits for (§6), so the frame ends in IDLE
-  // without done (D7). With +srx_strict_wait_stop the §6 diagram's edge to
-  // WAIT_STOP is required instead (FD-7, tracked expected failure).
+  // a_stop_bad_parity. SRX-REQ-007 (MAS §6 diagram: STOP -> WAIT_STOP on
+  // "in == 0 or odd_parity == 0"; §8.3, §13.3, §17: the byte is discarded).
+  // A bad-parity frame ends in WAIT_STOP without done (D7). This RTL goes to
+  // IDLE instead (SRX-BUG-001): under +waive_SRX_BUG_001 that edge, and only
+  // it, is accepted, still without done.
   // Fails if: done rises for the bad frame, or it ends anywhere else.
   // Cover: c_bad_parity.
   a_stop_bad_parity: assert property (@(posedge clk)
       !reset && state == STOP && in && !tb_par |=> !done && state == (strict_wait_stop ? WAIT_STOP : IDLE))
     else sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, expected %s without done",
-                            $sampled(state), $sampled(done), strict_wait_stop ? "WAIT_STOP (FD-7)" : "IDLE (D7)"));
+                            $sampled(state), $sampled(done), strict_wait_stop ? "WAIT_STOP (MAS §6)" : "IDLE (SRX-BUG-001 waived)"));
 
   // a_wait_exit. SRX-REQ-006/011 (MAS §6): WAIT_STOP exits as soon as the line is high ...
   // Fails if: the receiver stays stuck after the line recovers.

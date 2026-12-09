@@ -2,9 +2,10 @@
 #
 #   make build                                    compile
 #   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests (no waivers), plus the tracked expected
-#                                                  failures of the alternative readings FD-2/4/6/7
-#   make known-bug                                 RTL/MAS discrepancy SRX-DISC-003 (FD-7 reading): must fail
+#   make regress  [SEEDS="1 7 42"]                 all tests (SRX-BUG-001 waiver on the tests in
+#                                                  scripts/waived_bug001.txt, counted), plus the tracked
+#                                                  expected failures (SRX-BUG-001 unwaived, FD-2/4/6)
+#   make known-bug                                 SRX-BUG-001 without its waiver: must fail
 #   make cov-summary                               coverage merged over all runs, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
@@ -57,16 +58,16 @@ build: $(BDIR)/Vtb_top
 run: build
 	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
 
-# Regression: every test strict (no waiver), plus the tracked expected failures.
+# Regression: every test (SRX-BUG-001 waiver on the listed tests), plus the tracked expected failures.
 regress: build
 	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
 
-# SRX-DISC-003 (docs/bugs.md; no RTL bug claimed): under the §6 diagram's
-# reading (FD-7) a frame right after a bad-parity frame is lost, while the RTL
-# receives it (D7). Must fail with the scoreboard and the FSM assertion.
+# SRX-BUG-001 (docs/bugs.md): under the MAS §6 diagram (D7) a frame right
+# after a bad-parity frame is lost, while the RTL receives it. Run without the
+# waiver; must fail with the scoreboard and the FSM assertion.
 known-bug: build
-	@echo "SRX-DISC-003: the FD-7 reading (+srx_strict_wait_stop) on the RTL; an RTL/MAS discrepancy, not a claimed bug"
-	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH +srx_strict_wait_stop
+	@echo "SRX-BUG-001: srx_parity_b2b_test without +waive_SRX_BUG_001 (MAS §6 STOP -> WAIT_STOP on bad parity)"
+	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH
 	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1004.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
@@ -85,7 +86,8 @@ XI_MUT   := $(BUILD)/xinit_mut
 xinit:
 	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
 	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do \
-	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 || exit 1; done; done
+	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 \
+	    $$(grep -qx $$t scripts/waived_bug001.txt && echo +waive_SRX_BUG_001) || exit 1; done; done
 	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp ../ref/rtl/*.sv $(RTL_VF) $(XI_MUT)/rtl/
 	@[ "$$(grep -c 'state       <= IDLE;' $(XI_MUT)/rtl/serial_dp.sv)" = 1 ] || { echo "xinit: mutant edit does not apply"; exit 1; }
 	@sed -i 's|state       <= IDLE;|// xinit mutant: state not reset|' $(XI_MUT)/rtl/serial_dp.sv

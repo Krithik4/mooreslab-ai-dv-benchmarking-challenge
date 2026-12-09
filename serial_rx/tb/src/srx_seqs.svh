@@ -107,7 +107,7 @@ class srx_frames_seq extends srx_base_seq;
       if (!random_slot) f.start_slot = 0;
       // D6: without b2b_after_invalid, keep one idle cycle after an invalid
       // frame (with a bad-parity frame, a start bit right after it is the
-      // D7/FD-7 case).
+      // SRX-BUG-001 case).
       if (!b2b_after_invalid && (f.bad_parity || f.stop_low != 0) && f.idle_after == 0)
         f.idle_after = 1;
       if (srx_chance(reset_pct)) begin
@@ -316,8 +316,8 @@ endclass
 // SRX-REQ-006/007 (D6): a start bit right after each kind of invalid frame.
 // After a stop error the line goes high for one cycle (WAIT_STOP -> IDLE),
 // then the next start bit follows. After a bad-parity frame with a good stop
-// bit, the next start bit follows the stop bit directly: the frame is
-// received (D7); under the §6 diagram's reading it would be lost (FD-7).
+// bit, the next start bit follows the stop bit directly: under MAS §6 (D7)
+// the frame is lost; the RTL receives it (SRX-BUG-001, waived in the regression).
 class srx_invalid_b2b_seq extends srx_base_seq;
   `uvm_object_utils(srx_invalid_b2b_seq)
   function new(string name = "srx_invalid_b2b_seq");
@@ -359,9 +359,9 @@ class srx_line_break_seq extends srx_base_seq;
   endtask
 endclass
 
-// D7/FD-7: a frame with failing parity (good stop bit) followed immediately
-// by a good frame, which is received (D7); the §6 diagram's edge to
-// WAIT_STOP would hold WAIT_STOP while its start bit is on the line (FD-7).
+// SRX-BUG-001: a frame with failing parity (good stop bit) followed
+// immediately by a good frame. MAS §6 (D7): WAIT_STOP holds while its start
+// bit is on the line, so it is lost; the RTL goes to IDLE and receives it.
 class srx_parity_b2b_seq extends srx_base_seq;
   `uvm_object_utils(srx_parity_b2b_seq)
   function new(string name = "srx_parity_b2b_seq");

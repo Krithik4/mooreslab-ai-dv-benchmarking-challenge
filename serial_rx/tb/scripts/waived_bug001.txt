@@ -1,0 +1,18 @@
+# Tests that run with the SRX-BUG-001 waiver (+waive_SRX_BUG_001) in the
+# regression, the seed sweep, make xinit and make checkers: the tests whose
+# stimulus contains bad-parity frames with a good stop bit (bad_parity_stops
+# > 0 in docs/results/runs.txt). Under the waiver the model, a_stop_bad_parity
+# and the monitor's framer accept the RTL's STOP -> IDLE for that frame (no
+# done, still checked) instead of the MAS §6 STOP -> WAIT_STOP; nothing else
+# changes. srx_parity_b2b_test also runs without it, as the bug's tracked
+# expected failure. Remove a line (or this file) when the RTL is fixed.
+srx_invalid_b2b_test
+srx_line_break_test
+srx_noise_test
+srx_parity_b2b_test
+srx_parity_error_test
+srx_random_test
+srx_reset_test
+srx_spec_as_drawn_test
+srx_spec_example_test
+srx_stop_error_test

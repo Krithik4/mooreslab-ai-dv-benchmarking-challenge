@@ -4,7 +4,7 @@
 Every mutant is one exact text edit applied to a COPY of the supplied RTL in
 build/mut/<name>/ref/rtl/ (the original in ../ref is never touched). The copy
 is built with the normal testbench, the listed test is run (as in the
-regression, no waiver), and the run must exit nonzero with
+regression, with the SRX-BUG-001 waiver on the listed tests), and the run must exit nonzero with
 the listed signature in its log. Exit status: number of mutants not detected.
 
 Each line also records which other checkers fired in the same run (scoreboard
@@ -75,20 +75,21 @@ MUTANTS = {
 }
 
 
-# Alternative-reading check (not a mutant): the RTL edited to follow the §6
-# diagram's edge STOP -> WAIT_STOP on bad parity (FD-7; docs/bugs.md
-# SRX-DISC-003). With +srx_strict_wait_stop the model and a_stop_bad_parity
-# follow that reading, and these tests must pass on the edited RTL. This
-# shows the FD-7 reading is complete in the environment (a ruling for it
-# is a one-plusarg change), and that the default run of the same tests
-# fails on it (the D7 reading is really checked, not assumed).
-FIX = ("F1_fd7_wait_stop",
+# Fix check (not a mutant): the RTL edited with the SRX-BUG-001 fix (STOP ->
+# WAIT_STOP on bad parity, MAS §6; docs/bugs.md). Without the waiver these
+# tests must pass on the fixed RTL, so the environment needs no waiver once
+# the bug is fixed; with the waiver srx_parity_b2b_test must fail on it, so
+# the waiver accepts only the RTL's edge and cannot hide a correct DUT.
+FIX = ("F1_bug001_fix",
        "if (in == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle",
        "if (in == 1'b1 && odd_parity == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle")
-FIX_RUNS = [("srx_invalid_b2b_test", ["+srx_strict_wait_stop"], True),
-            ("srx_random_test", ["+srx_strict_wait_stop"], True),
-            ("srx_parity_b2b_test", ["+srx_strict_wait_stop"], True),
-            ("srx_parity_b2b_test", [], False)]
+FIX_RUNS = [("srx_invalid_b2b_test", [], True),
+            ("srx_random_test", [], True),
+            ("srx_parity_b2b_test", [], True),
+            ("srx_parity_b2b_test", ["+waive_SRX_BUG_001"], False)]
+# Mutant runs use the same waiver as the regression for the listed tests.
+WAIVED = {l.strip() for l in (TB / "scripts" / "waived_bug001.txt").read_text().splitlines()
+          if l.strip() and not l.startswith("#")}
 
 def run(cmd):
     return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
@@ -127,9 +128,9 @@ def fix_check():
                  "pass" if must_pass else "fail:SRX_SB_MISMATCH"] + args)
         ok = r.returncode == 0
         bad += not ok
-        print(f"{'OK  ' if ok else 'FAIL'}      {name} {test} {' '.join(args) or 'default (D7) reading'}: "
+        print(f"{'OK  ' if ok else 'FAIL'}      {name} {test} {' '.join(args) or 'no waiver'}: "
               f"{'must pass' if must_pass else 'must fail'}\n         {r.stdout.strip()}")
-    print(f"ALT-CHECK: {len(FIX_RUNS) - bad}/{len(FIX_RUNS)} runs as expected on the RTL edited to the FD-7 reading")
+    print(f"ALT-CHECK: {len(FIX_RUNS) - bad}/{len(FIX_RUNS)} runs as expected on the RTL with the SRX-BUG-001 fix")
     return bad
 
 def main():
@@ -143,7 +144,8 @@ def main():
             print(f"BROKEN   {name}: {err}")
             missed += 1
             continue
-        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}"])
+        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}"]
+                + (["+waive_SRX_BUG_001"] if test in WAIVED else []))
         ok = r.returncode == 0
         log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
         text = log.read_text(errors="replace") if log.exists() else ""

@@ -103,7 +103,7 @@ class srx_line_framer extends uvm_object;
   `uvm_object_utils(srx_line_framer)
   srx_state_e   f_state;
   bit           f_valid;          // a reset has been seen
-  bit           strict_wait_stop; // +srx_strict_wait_stop: the FD-7 reading (bad parity waits)
+  bit           strict_wait_stop; // MAS §6: bad parity waits in WAIT_STOP; 0 only under +waive_SRX_BUG_001
   int unsigned  f_nbits;
   bit [7:0]     f_shreg;
   bit           f_par;            // XOR of data + parity bits (1 = odd = valid)
@@ -125,7 +125,7 @@ class srx_line_framer extends uvm_object;
 
   function new(string name = "srx_line_framer");
     super.new(name);
-    strict_wait_stop = $test$plusargs("srx_strict_wait_stop");
+    strict_wait_stop = !$test$plusargs("waive_SRX_BUG_001");
   endfunction
 
   function srx_phase_e phase_of(bit in);
@@ -231,8 +231,8 @@ class srx_line_framer extends uvm_object;
           f_state = S_IDLE;
           f_just_done = 1;
         end else if (last_outcome == OUT_PARITY_ERR && !strict_wait_stop) begin
-          f_state = S_IDLE;            // discarded; the line is already high (D7)
-        end else begin               // stop error, or bad parity under FD-7
+          f_state = S_IDLE;            // SRX-BUG-001 waived: the RTL's edge
+        end else begin               // stop error, or bad parity (MAS §6, D7)
           f_state = S_WAIT_STOP;
           wait_cause = last_outcome;
           wait_len = 0;
@@ -250,9 +250,10 @@ class srx_line_framer extends uvm_object;
       end
     endcase
     // A start bit right after a bad-parity frame (the cycle after its stop
-    // bit: D7/FD-7), or in the first IDLE cycle after leaving WAIT_STOP on a
-    // stop error. Under FD-7 the framer waits in WAIT_STOP at that cycle; the
-    // line event is the same.
+    // bit: the SRX-BUG-001 case), or in the first IDLE cycle after leaving
+    // WAIT_STOP on a stop error. Under MAS §6 (no waiver) the framer waits in
+    // WAIT_STOP at that cycle; under the waiver it is in IDLE; the line event
+    // is the same.
     if ((s == S_IDLE && !t.in && gap_before == 0 && !was_just_done && prev_outcome == OUT_PARITY_ERR) ||
         (s == S_WAIT_STOP && !t.in && wait_len == 1 && wait_cause == OUT_PARITY_ERR)) begin
       srx_line_item e = new_item(LE_HAZARD, t.cycle);

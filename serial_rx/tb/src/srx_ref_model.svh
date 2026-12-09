@@ -6,11 +6,12 @@
 //   DATA      shift in LSB first; after 8 bits-> PARITY  (§3.2, §6.2)
 //   PARITY    parity bit sampled -->             STOP
 //   STOP      in==1 && odd parity --> IDLE, done pulses with the byte (§5.4)
-//             in==1 && even parity --> IDLE, no done: the byte is discarded
-//                (§8.3, §13.3, §17); the line is already high, which is all
-//                WAIT_STOP waits for (§6 "Wait until line goes high"). D7;
-//                the §6 diagram's WAIT_STOP edge is FD-7 (+srx_strict_wait_stop)
-//             in==0 --> WAIT_STOP (invalid frame, §8.3)
+//             in==0 || even parity --> WAIT_STOP (invalid frame; §6 diagram
+//                "in == 0 or odd_parity == 0", §8.3). The RTL instead goes to
+//                IDLE on bad parity with the line high: SRX-BUG-001. Only
+//                under the waiver (+waive_SRX_BUG_001) does the model take
+//                that edge (no done, IDLE), so the regression still checks
+//                every other output of those frames.
 //   WAIT_STOP --in==1-->                         IDLE
 //   reset (synchronous, §10.2/§10.3): IDLE, done = 0.
 //
@@ -34,13 +35,14 @@ class srx_ref_model extends uvm_object;
   bit          exp_done;
   bit [7:0]    exp_byte;
   // Set by step() when a frame ended with a good stop bit but even parity
-  // (counted by the scoreboard; the D7/FD-7 case).
+  // (counted by the scoreboard; the SRX-BUG-001 case).
   bit          bad_parity_stop;
-  // FD-7 alternative reading (+srx_strict_wait_stop, tracked expected
-  // failure): the §6 diagram's edge STOP -> WAIT_STOP on "odd_parity == 0"
-  // even with the line high, so a start bit right after a bad-parity frame
-  // is not taken. Off by default (D7).
-  bit          strict_wait_stop;
+  // MAS §6 diagram edge STOP -> WAIT_STOP on "odd_parity == 0", even with
+  // the line high, so a start bit right after a bad-parity frame is not
+  // taken (D7). On by default; cleared only by the SRX-BUG-001 waiver
+  // (+waive_SRX_BUG_001, set by the scoreboard), which accepts the RTL's
+  // STOP -> IDLE instead.
+  bit          strict_wait_stop = 1;
   // FD-6 alternative reading (+srx_strict_start, tracked expected failure):
   // START "validates start bit" (§6.1), so a line already high again in the
   // START slot is a false start and returns to IDLE. Off by default: the §6
