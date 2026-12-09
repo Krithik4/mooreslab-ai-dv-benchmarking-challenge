@@ -1,13 +1,13 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_fabric/tb)
-# generated: 2026-12-08 20:40 UTC
+# generated: 2026-12-09 00:57 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c1872f7, axi_fabric/tb unmodified
+# source:    git 2c69083, axi_fabric/tb unmodified
 
 DETECTED M1_window_shrunk: manager 1 decodes only half its window (FAB-REQ-001)
          XFAIL fab_routing_test           seed=1    rc=1, signature never reached its manager found (expected)  log=build/mut/M1_window_shrunk/obj/fab_routing_test_s1.log
-      UVM_ERROR src/fab_scoreboard.svh(87) @ 13655000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[2] WR id=e addr=7ffffd15c4 len=15 size=0 burst=1 lock=0 cache=2 prot=6 qos=1 beats=16
-      UVM_ERROR src/fab_scoreboard.svh(87) @ 13825000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[2] WR id=6 addr=7ffffd9605 len=5 size=0 burst=1 lock=0 cache=3 prot=5 qos=6 beats=6
+      UVM_ERROR src/fab_scoreboard.svh(87) @ 785000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[0] WR id=0 addr=7fffffffc0 len=0 size=6 burst=1 lock=0 cache=2 prot=4 qos=9 beats=1
+      UVM_ERROR src/fab_scoreboard.svh(87) @ 875000: uvm_test_top.env.sb [FAB_SB_MISMATCH] completed, but the request never reached its manager | S[0] RD id=0 addr=7fffffffc0 len=0 size=6 burst=1 lock=0 cache=2 prot=3 qos=d beats=1
 DETECTED M2_id_not_zero_extended: manager-side ARID upper bits not zero (FAB-REQ-005)
          XFAIL fab_smoke_test             seed=1    rc=1, signature a_id_extend found (expected)  log=build/mut/M2_id_not_zero_extended/obj/fab_smoke_test_s1.log
       UVM_ERROR @ 235000: reporter [FAB_SVA] M[0] a_id_extend: manager ID not zero-extended from 7 bits

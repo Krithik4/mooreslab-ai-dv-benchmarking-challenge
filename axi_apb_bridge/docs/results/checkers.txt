@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
-# generated: 2026-12-08 22:10 UTC
+# generated: 2026-12-09 00:55 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 7675bde, axi_apb_bridge/tb unmodified
+# source:    git 2c69083, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
@@ -82,7 +82,7 @@ DETECTED M16_d64_upper_lanes_not_merged [d64]: DATA_W = 64 read-modify-write mer
          checkers that fired: scoreboard
 DETECTED M17_rmw_write_leg_skips_setup [d32]: RMW write leg enters ACCESS without SETUP (BRG-REQ-004; illegal APB transition bin)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature cg_apb_fsm found (expected)  log=build/mut/M17_rmw_write_leg_skips_setup/obj/brg_partial_write_test_s1.log
-      [105000] %Error: brg_coverage.svh:308: Assertion failed in brg_pkg.brg_coverage.__vlAnonCG_cg_apb_fsm.sample: Illegal bin 'access_again' hit in coverpoint 'cp_trans'
+      [105000] %Error: brg_coverage.svh:362: Assertion failed in brg_pkg.brg_coverage.__vlAnonCG_cg_apb_fsm.sample: Illegal bin 'access_again' hit in coverpoint 'cp_trans'
          checkers that fired: assertions, illegal coverage bin
 DETECTED M18_read_response_one_cycle_late [d32]: RVALID rises one cycle after the read data is ready (MAS §10 latency; data and protocol unchanged)
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_latency_rd found (expected)  log=build/mut/M18_read_response_one_cycle_late/obj/brg_apb_rw_test_s1.log

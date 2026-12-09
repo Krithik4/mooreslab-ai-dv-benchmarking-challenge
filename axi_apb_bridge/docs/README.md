@@ -43,12 +43,12 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,700 AXI transactions and 14,224 APB transfers (261 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 363, -002 2,507, -004 417 (d64 only) (scoreboard counts) |
+| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,706 AXI transactions and 14,230 APB transfers (261 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 366, -002 2,507, -004 417 (d64 only) (scoreboard counts) |
 | Known defects | `make known-bug` | All 5 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low`, `BRG_SB_MISMATCH` (64-bit register lanes, d64) |
 | Checker efficacy | `make checkers` | **19/19 mutants caught by their intended checker**; the scoreboard also fired on 15 of them. Scoreboard alone (every assertion silenced, no coverage collector): **16/19**; M17 (RMW write leg skips SETUP), M18 (read response one cycle late) and M19 (ARREADY waits for ARVALID) are protocol or timing faults only the assertions see |
 | Uninitialized state | `make xinit` | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `aw_seen` alone fails with `a_b_after_aw_and_w` (seed 7) |
-| Merged coverage, d32 (39 runs) | `make cov-summary` | All 11 covergroups at 100%: `cg_txn` 101/101, `cg_order` 35/35, `cg_timing` 26/26, `cg_csr` 43/43, `cg_timeout` 29/29, `cg_errrec` 17/17, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 8/8. 16 illegal bins, 0 hit. Cover properties **32/32**. 0 key clashes |
-| Merged coverage, d64 (39 runs) | `make cov-summary` | 10 of 11 covergroups at 100% (`cg_lane` 16/16). `cg_errrec` 0/17: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 16 illegal bins, 0 hit. Cover properties 32/32 |
+| Merged coverage, d32 (39 runs) | `make cov-summary` | All 12 covergroups at 100%: `cg_txn` 107/107, `cg_order` 37/37, `cg_timing` 26/26, `cg_csr` 43/43, `cg_ctrl` 6/6, `cg_timeout` 29/29, `cg_errrec` 19/19, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 9/9. 17 illegal bins, 0 hit. Cover properties **32/32**. 0 key clashes |
+| Merged coverage, d64 (39 runs) | `make cov-summary` | 11 of 12 covergroups at 100% (`cg_lane` 16/16). `cg_errrec` 0/19: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 17 illegal bins, 0 hit. Cover properties 32/32 |
 | Plan traceability | `make plan-csv` | Requirement table, test table and each test's `reqs()` agree in both directions (62 links); CSV copies written |
 
 | Mutant | Fault | Test | Caught by |
@@ -152,3 +152,4 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - Stimulus: `brg_reset_phase_test` adds a reset in the read leg of a partial write (9 phases).
   - Test plan: Spec and Coverage-target columns in the test table (and its CSV), `n/a` on the known-bug rows; D1 records the §11 checklist reading of PRDATA on PSLVERR as an open question; a stimulus-method rationale (directed vs random, seeds); reset release (§4.1 synchronizer) listed as a known gap.
   - Local check: regression 78/0; coverage 100% at d32 (12 covergroups, 17 illegal bins, 0 hit, 32/32 cover properties) and at d64 except the `cg_errrec` exception (BRG-BUG-004); known bugs 5/5. CI results to follow.
+  - CI run 48194066106 (commit 2c69083) regenerated `results/` with the same results: regression 78/0, coverage as listed above, 19/19 mutants (16/19 scoreboard alone), xinit 15/15, known bugs 5/5.

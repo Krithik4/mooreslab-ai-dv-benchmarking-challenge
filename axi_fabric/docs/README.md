@@ -1,8 +1,8 @@
 # AXI4 NIC Fabric
 
-Status (2026-12-07): third iteration complete, from the round-2 scorecard (86.4%).
+Status (2026-12-08): fourth iteration complete, from the 93.3% scorecard.
 All evidence was rerun on the final code: 42/42 regression runs pass, 5/5 defect
-reproductions fail as expected, 14/14 mutants are caught by their intended checker
+reproductions fail as expected, 15/15 mutants are caught by their intended checker
 (`docs/results/`).
 
 Second iteration (2026-12-05): It addresses the first scorecard
@@ -29,7 +29,7 @@ All commands run from `tb/`.
 | `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
 | `make xinit` | Random power-up state (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`): 3 tests × 5 seeds must pass, and an RTL copy with one reset removed must fail (testplan, Known gaps) |
-| `make checkers [ONLY=M5_slverr_dropped]` | 14 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make checkers [ONLY=M5_slverr_dropped]` | 15 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 | `make run ... EXTRA=+fab_signoff` | sign-off mode: every waiver is off and any waived event is an error (`FAB_SB_SIGNOFF`), the gate for a fixed RTL |
 
@@ -60,10 +60,10 @@ number below can be checked there:
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 14 tests × seeds 1, 7, 42, all waivers) | **42 runs, 0 failed**, 0 mismatches. Waived symptoms over the 42 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 11 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 19; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
-| Merged coverage (`make cov-summary`, same 42 runs) | 15 of 17 covergroups at 100% (`cg_route` 75/75, `cg_attr` 51/51, `cg_convert` 43/43, `cg_resp` 20/20, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 92/92, `cg_wstrb` 59/59, `cg_wlanes` 116/116, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 23 defined, 0 hit. Cover properties: 81/81 hit. 0 key clashes. |
+| Regression (`make regress`, 14 tests × seeds 1, 7, 42, all waivers) | **42 runs, 0 failed**, 0 mismatches. Waived symptoms over the 42 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 10 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 21; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
+| Merged coverage (`make cov-summary`, same 42 runs) | 14 of 16 covergroups at 100% (`cg_route` 86/86, `cg_attr` 51/51, `cg_convert` 43/43, `cg_resp` 32/32, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 111/111, `cg_wstrb` 59/59, `cg_wlanes` 116/116, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 24 defined, 0 hit. Cover properties: 162/162 hit. 0 key clashes. |
 | Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
-| Checker efficacy (`make checkers`, 14 mutants) | **14/14 mutants detected by the intended checker** on the final code. In an earlier iteration M12 and M13 were missed; both exposed weak checks, fixed then (see notes below). **14/14 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out). |
+| Checker efficacy (`make checkers`, 15 mutants) | **15/15 mutants detected by the intended checker** on the final code. In an earlier iteration M12 and M13 were missed; both exposed weak checks, fixed then (see notes below). **15/15 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out). |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with random power-up values (3 tests × seeds 1, 7, 42, 1001, 2002; the RTL declares power-up values for its control registers, so this reaches its data registers); the RTL copy whose reset leaves the crossbar address stage's request valid alone fails `fab_reset_test` with `a_w_beats` |
 
 Development notes: the first runs of the new environment failed for testbench
@@ -213,3 +213,4 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - SVA: Intent/Failure/Cover comment on `a_r_exokay`.
   - Test plan: Spec and Priority/status columns in the test table, coverage targets on the reproduction rows; D15 puts illegal AXI stimulus out of scope; D13 and D9 mark the implementation-derived bounds as enforced; the AxQOS note on the starvation bound; `+fab_signoff` named as the release gate; smoke listed under FAB-REQ-001/003.
   - Local check: regression 42/42; coverage 100% except the 9 FAB-BUG-002 shape bins (24 illegal bins, 0 hit; 162/162 cover properties); known bugs 5/5. CI results to follow.
+  - CI run 48194066106 (commit 2c69083) regenerated `results/` with the same results: regression 42/0, coverage as listed above (24 illegal bins, 0 hit; 162/162 cover properties), 15/15 mutants (15/15 scoreboard alone), xinit 15/15, known bugs 5/5.

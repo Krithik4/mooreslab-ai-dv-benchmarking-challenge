@@ -1,29 +1,31 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in axi_apb_bridge/tb)
-# generated: 2026-12-08 21:35 UTC
+# generated: 2026-12-09 00:19 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 7675bde, axi_apb_bridge/tb unmodified
+# source:    git 2c69083, axi_apb_bridge/tb unmodified
 
 == d32: 39 runs merged into build/d32/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
    cg_apb_fsm      9/9    bins hit  100.0%
    cg_csr         43/43   bins hit  100.0%
-   cg_errrec      17/17   bins hit  100.0%
+   cg_ctrl         6/6    bins hit  100.0%
+   cg_errrec      19/19   bins hit  100.0%
    cg_lane         8/8    bins hit  100.0%
    cg_leg          5/5    bins hit  100.0%
-   cg_order       35/35   bins hit  100.0%
-   cg_reset        8/8    bins hit  100.0%
+   cg_order       37/37   bins hit  100.0%
+   cg_reset        9/9    bins hit  100.0%
    cg_timeout     29/29   bins hit  100.0%
    cg_timing      26/26   bins hit  100.0%
-   cg_txn        101/101  bins hit  100.0%
+   cg_txn        107/107  bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 16 defined, 0 hit
+   illegal bins: 17 defined, 0 hit
    cover properties: 32/32 hit
 == d64: 39 runs merged into build/d64/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
    cg_apb_fsm      9/9    bins hit  100.0%
    cg_csr         43/43   bins hit  100.0%
-   cg_errrec       0/17   bins hit    0.0%
+   cg_ctrl         6/6    bins hit  100.0%
+   cg_errrec       0/19   bins hit    0.0%
       HOLE cg_errrec.cp_cause.decode
       HOLE cg_errrec.cp_cause.pslverr
       HOLE cg_errrec.cp_cause.timeout
@@ -31,6 +33,8 @@
       HOLE cg_errrec.cp_code.decerr
       HOLE cg_errrec.cp_code.pslverr
       HOLE cg_errrec.cp_code.timeout
+      HOLE cg_errrec.cp_code_change.overwritten
+      HOLE cg_errrec.cp_code_change.same
       HOLE cg_errrec.cp_is_write.read
       HOLE cg_errrec.cp_is_write.write
       HOLE cg_errrec.cp_valid.clear
@@ -43,13 +47,13 @@
       HOLE cg_errrec.x_cause_dir.timeout_x_write
    cg_lane        16/16   bins hit  100.0%
    cg_leg          5/5    bins hit  100.0%
-   cg_order       35/35   bins hit  100.0%
-   cg_reset        8/8    bins hit  100.0%
+   cg_order       37/37   bins hit  100.0%
+   cg_reset        9/9    bins hit  100.0%
    cg_timeout     29/29   bins hit  100.0%
    cg_timing      26/26   bins hit  100.0%
-   cg_txn        101/101  bins hit  100.0%
+   cg_txn        107/107  bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 16 defined, 0 hit
+   illegal bins: 17 defined, 0 hit
    cover properties: 32/32 hit
 
 # exit status: 0

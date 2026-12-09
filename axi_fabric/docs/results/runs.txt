@@ -1,26 +1,26 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in axi_fabric/tb)
-# generated: 2026-12-08 19:53 UTC
+# generated: 2026-12-09 00:18 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c1872f7, axi_fabric/tb unmodified
+# source:    git 2c69083, axi_fabric/tb unmodified
 
 ## [default] fab_smoke_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=69.3
+[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=60.5
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=12 pct=33.3
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=24 pct=39.1
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=36 pct=40.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=72 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=36 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=72 pct=44.0
 [FAB_COV] FCOV fab_cov.cg_id samples=72 pct=44.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=72 pct=63.5
 [FAB_COV] FCOV fab_cov.cg_arb samples=72 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=189 pct=91.5
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=189 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=1190 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=36 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=46.7
+[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=46.8
 [FAB_SB] checked=72 read_beats=97 write_bytes=2058 mgr_requests=72 linked=72 merged=16 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=72 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_smoke_test
 UVM_WARNING :    0
@@ -37,22 +37,22 @@ FAB_SVA_COVER S[1] aw=6 w=16 b=6 ar=6 r=16 aw_stall=18 w_stall=19 ar_stall=18 b_
 FAB_SVA_COVER S[0] aw=6 w=17 b=6 ar=6 r=17 aw_stall=18 w_stall=19 ar_stall=18 b_stall=1 r_stall=6 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=1 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=17 wstrb_early=0 b_matched=6 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_smoke_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=69.3
+[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=60.5
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=12 pct=28.6
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=24 pct=37.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=36 pct=40.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=72 pct=88.2
 [FAB_COV] FCOV fab_cov.cg_convert samples=36 pct=93.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=72 pct=44.0
 [FAB_COV] FCOV fab_cov.cg_id samples=72 pct=46.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=72 pct=58.1
 [FAB_COV] FCOV fab_cov.cg_arb samples=72 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=171 pct=86.4
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=171 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=1170 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=36 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=47.8
+[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=47.7
 [FAB_SB] checked=72 read_beats=89 write_bytes=2097 mgr_requests=72 linked=72 merged=22 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=72 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_smoke_test
 UVM_WARNING :    0
@@ -69,22 +69,22 @@ FAB_SVA_COVER S[1] aw=6 w=19 b=6 ar=6 r=19 aw_stall=18 w_stall=17 ar_stall=18 b_
 FAB_SVA_COVER S[0] aw=6 w=12 b=6 ar=6 r=12 aw_stall=18 w_stall=18 ar_stall=18 b_stall=1 r_stall=3 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=1 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=12 wstrb_early=0 b_matched=6 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_smoke_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=61.3
+[FAB_COV] FCOV fab_cov.cg_route samples=72 pct=53.5
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=12 pct=23.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=24 pct=28.3
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=36 pct=30.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=72 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=36 pct=93.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=72 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=72 pct=44.0
 [FAB_COV] FCOV fab_cov.cg_id samples=72 pct=45.4
 [FAB_COV] FCOV fab_cov.cg_mgr samples=72 pct=50.0
 [FAB_COV] FCOV fab_cov.cg_arb samples=72 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=167 pct=86.4
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=167 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=1096 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=36 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=45.7
+[FAB_COV] FCOV fab_cov.cg_time samples=72 pct=45.9
 [FAB_SB] checked=72 read_beats=90 write_bytes=1978 mgr_requests=72 linked=72 merged=18 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=72 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_smoke_test
 UVM_WARNING :    0
@@ -101,118 +101,118 @@ FAB_SVA_COVER S[1] aw=6 w=12 b=6 ar=6 r=12 aw_stall=18 w_stall=19 ar_stall=18 b_
 FAB_SVA_COVER S[0] aw=6 w=16 b=6 ar=6 r=16 aw_stall=18 w_stall=18 ar_stall=18 b_stall=2 r_stall=6 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=1 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=16 wstrb_early=0 b_matched=6 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_routing_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=376 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_shape_128 samples=62 pct=69.0
+[FAB_COV] FCOV fab_cov.cg_route samples=394 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_shape_128 samples=64 pct=78.6
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=128 pct=78.3
-[FAB_COV] FCOV fab_cov.cg_shape_512 samples=186 pct=90.0
-[FAB_COV] FCOV fab_cov.cg_attr samples=376 pct=94.1
-[FAB_COV] FCOV fab_cov.cg_convert samples=190 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=376 pct=40.0
-[FAB_COV] FCOV fab_cov.cg_conc samples=376 pct=78.0
-[FAB_COV] FCOV fab_cov.cg_id samples=364 pct=86.5
-[FAB_COV] FCOV fab_cov.cg_mgr samples=364 pct=89.2
-[FAB_COV] FCOV fab_cov.cg_arb samples=134 pct=41.7
+[FAB_COV] FCOV fab_cov.cg_shape_512 samples=202 pct=90.0
+[FAB_COV] FCOV fab_cov.cg_attr samples=394 pct=94.1
+[FAB_COV] FCOV fab_cov.cg_convert samples=192 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=394 pct=40.6
+[FAB_COV] FCOV fab_cov.cg_conc samples=394 pct=80.0
+[FAB_COV] FCOV fab_cov.cg_id samples=382 pct=83.7
+[FAB_COV] FCOV fab_cov.cg_mgr samples=382 pct=89.2
+[FAB_COV] FCOV fab_cov.cg_arb samples=168 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_wstrb samples=1969 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=1969 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp_mix samples=182 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=376 pct=89.1
-[FAB_SB] checked=376 read_beats=1025 write_bytes=14480 mgr_requests=364 linked=364 merged=18 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=134 max_others=0 waived001=1 waived002=0 waived003=0 mismatches=0
-[FAB_TEST] TEST PASSED: fab_routing_test
-UVM_WARNING :    4
-UVM_ERROR :    0
-UVM_FATAL :    0
-FAB_SVA_COVER M[2] aw=71 w=363 b=71 ar=71 r=363 aw_stall=13 w_stall=99 ar_stall=18 b_stall=72 r_stall=224 w_first=2 r_interleave=3 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=363 wstrb_early=2 b_matched=71 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[1] aw=56 w=316 b=56 ar=56 r=316 aw_stall=11 w_stall=93 ar_stall=14 b_stall=57 r_stall=132 w_first=2 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=316 wstrb_early=2 b_matched=56 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[0] aw=55 w=279 b=55 ar=55 r=279 aw_stall=10 w_stall=78 ar_stall=20 b_stall=57 r_stall=90 w_first=1 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=279 wstrb_early=1 b_matched=55 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[5] aw=31 w=183 b=31 ar=31 r=196 aw_stall=179 w_stall=105 ar_stall=100 b_stall=8 r_stall=50 w_first=0 r_interleave=3 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=183 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[4] aw=33 w=131 b=33 ar=33 r=128 aw_stall=237 w_stall=234 ar_stall=187 b_stall=12 r_stall=21 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=131 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[3] aw=31 w=136 b=31 ar=31 r=136 aw_stall=249 w_stall=235 ar_stall=169 b_stall=7 r_stall=33 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=136 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[2] aw=31 w=164 b=31 ar=31 r=164 aw_stall=226 w_stall=219 ar_stall=249 b_stall=6 r_stall=37 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=164 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[1] aw=31 w=208 b=31 ar=31 r=215 aw_stall=204 w_stall=92 ar_stall=123 b_stall=8 r_stall=44 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=208 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[0] aw=31 w=189 b=31 ar=31 r=186 aw_stall=156 w_stall=105 ar_stall=116 b_stall=4 r_stall=39 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=189 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
-
-## [default] fab_routing_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=388 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_shape_128 samples=66 pct=76.2
-[FAB_COV] FCOV fab_cov.cg_shape_256 samples=132 pct=82.6
-[FAB_COV] FCOV fab_cov.cg_shape_512 samples=190 pct=90.0
-[FAB_COV] FCOV fab_cov.cg_attr samples=388 pct=94.1
-[FAB_COV] FCOV fab_cov.cg_convert samples=198 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=388 pct=40.0
-[FAB_COV] FCOV fab_cov.cg_conc samples=388 pct=70.0
-[FAB_COV] FCOV fab_cov.cg_id samples=376 pct=83.7
-[FAB_COV] FCOV fab_cov.cg_mgr samples=376 pct=89.2
-[FAB_COV] FCOV fab_cov.cg_arb samples=154 pct=41.7
-[FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_wstrb samples=2072 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2072 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp_mix samples=188 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=388 pct=87.0
-[FAB_SB] checked=388 read_beats=1069 write_bytes=16690 mgr_requests=376 linked=376 merged=42 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=154 max_others=0 waived001=3 waived002=0 waived003=0 mismatches=0
+[FAB_COV] FCOV fab_cov.cg_wstrb samples=1992 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=12443 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp_mix samples=191 pct=42.3
+[FAB_COV] FCOV fab_cov.cg_time samples=394 pct=90.1
+[FAB_SB] checked=394 read_beats=1056 write_bytes=16456 mgr_requests=382 linked=382 merged=32 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=168 max_others=0 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_routing_test
 UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-FAB_SVA_COVER M[2] aw=60 w=319 b=60 ar=60 r=319 aw_stall=12 w_stall=98 ar_stall=18 b_stall=61 r_stall=183 w_first=1 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=319 wstrb_early=1 b_matched=60 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[1] aw=72 w=380 b=72 ar=72 r=380 aw_stall=17 w_stall=90 ar_stall=27 b_stall=72 r_stall=187 w_first=4 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=380 wstrb_early=4 b_matched=72 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[0] aw=56 w=299 b=56 ar=56 r=299 aw_stall=18 w_stall=77 ar_stall=15 b_stall=59 r_stall=128 w_first=1 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=299 wstrb_early=1 b_matched=56 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[5] aw=31 w=190 b=31 ar=31 r=184 aw_stall=139 w_stall=101 ar_stall=123 b_stall=9 r_stall=54 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=190 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[4] aw=33 w=164 b=33 ar=33 r=165 aw_stall=270 w_stall=223 ar_stall=255 b_stall=4 r_stall=40 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=164 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[3] aw=33 w=161 b=33 ar=33 r=161 aw_stall=258 w_stall=218 ar_stall=227 b_stall=9 r_stall=31 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=161 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[2] aw=33 w=120 b=33 ar=33 r=120 aw_stall=225 w_stall=213 ar_stall=162 b_stall=8 r_stall=27 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=120 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[1] aw=33 w=219 b=33 ar=33 r=223 aw_stall=187 w_stall=102 ar_stall=125 b_stall=7 r_stall=53 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=219 wstrb_early=0 b_matched=33 waived001=1 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[0] aw=31 w=220 b=31 ar=31 r=216 aw_stall=206 w_stall=100 ar_stall=167 b_stall=9 r_stall=52 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=220 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[2] aw=55 w=297 b=55 ar=55 r=297 aw_stall=19 w_stall=59 ar_stall=13 b_stall=55 r_stall=129 w_first=3 r_interleave=1 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=297 wstrb_early=3 b_matched=55 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[1] aw=73 w=338 b=73 ar=73 r=338 aw_stall=15 w_stall=82 ar_stall=16 b_stall=75 r_stall=219 w_first=1 r_interleave=3 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=338 wstrb_early=1 b_matched=73 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[0] aw=63 w=330 b=63 ar=63 r=330 aw_stall=13 w_stall=79 ar_stall=14 b_stall=65 r_stall=121 w_first=3 r_interleave=2 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=330 wstrb_early=4 b_matched=63 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[5] aw=31 w=245 b=31 ar=31 r=253 aw_stall=190 w_stall=103 ar_stall=153 b_stall=13 r_stall=54 w_first=0 r_interleave=3 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=245 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[4] aw=32 w=115 b=32 ar=32 r=130 aw_stall=224 w_stall=200 ar_stall=199 b_stall=7 r_stall=44 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=115 wstrb_early=0 b_matched=32 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[3] aw=32 w=133 b=32 ar=32 r=140 aw_stall=257 w_stall=238 ar_stall=246 b_stall=8 r_stall=39 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=133 wstrb_early=0 b_matched=32 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[2] aw=32 w=132 b=32 ar=32 r=133 aw_stall=169 w_stall=163 ar_stall=130 b_stall=13 r_stall=30 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=132 wstrb_early=0 b_matched=32 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[1] aw=32 w=170 b=32 ar=32 r=171 aw_stall=165 w_stall=96 ar_stall=121 b_stall=13 r_stall=48 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=170 wstrb_early=0 b_matched=32 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[0] aw=38 w=232 b=38 ar=38 r=229 aw_stall=220 w_stall=122 ar_stall=160 b_stall=13 r_stall=59 w_first=0 r_interleave=3 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=232 wstrb_early=0 b_matched=38 waived001=1 waived003=0 waived005=0 errors=0
 
-## [default] fab_routing_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=378 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_shape_128 samples=62 pct=61.9
-[FAB_COV] FCOV fab_cov.cg_shape_256 samples=128 pct=84.8
-[FAB_COV] FCOV fab_cov.cg_shape_512 samples=188 pct=86.0
-[FAB_COV] FCOV fab_cov.cg_attr samples=378 pct=94.1
-[FAB_COV] FCOV fab_cov.cg_convert samples=190 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=378 pct=40.0
-[FAB_COV] FCOV fab_cov.cg_conc samples=378 pct=76.0
-[FAB_COV] FCOV fab_cov.cg_id samples=366 pct=84.4
-[FAB_COV] FCOV fab_cov.cg_mgr samples=366 pct=89.2
-[FAB_COV] FCOV fab_cov.cg_arb samples=140 pct=41.7
+## [default] fab_routing_test seed=7
+[FAB_COV] FCOV fab_cov.cg_route samples=402 pct=98.8
+[FAB_COV] FCOV fab_cov.cg_shape_128 samples=62 pct=64.3
+[FAB_COV] FCOV fab_cov.cg_shape_256 samples=134 pct=84.8
+[FAB_COV] FCOV fab_cov.cg_shape_512 samples=206 pct=88.0
+[FAB_COV] FCOV fab_cov.cg_attr samples=402 pct=94.1
+[FAB_COV] FCOV fab_cov.cg_convert samples=196 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=402 pct=43.8
+[FAB_COV] FCOV fab_cov.cg_conc samples=402 pct=78.0
+[FAB_COV] FCOV fab_cov.cg_id samples=390 pct=83.0
+[FAB_COV] FCOV fab_cov.cg_mgr samples=390 pct=89.2
+[FAB_COV] FCOV fab_cov.cg_arb samples=168 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_wstrb samples=2035 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2035 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp_mix samples=183 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=378 pct=88.0
-[FAB_SB] checked=378 read_beats=1057 write_bytes=14436 mgr_requests=366 linked=366 merged=30 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=140 max_others=0 waived001=2 waived002=0 waived003=0 mismatches=0
+[FAB_COV] FCOV fab_cov.cg_wstrb samples=2229 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=13700 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp_mix samples=195 pct=42.3
+[FAB_COV] FCOV fab_cov.cg_time samples=402 pct=90.1
+[FAB_SB] checked=402 read_beats=1162 write_bytes=18763 mgr_requests=390 linked=390 merged=22 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=168 max_others=0 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_routing_test
-UVM_WARNING :    4
+UVM_WARNING :    6
 UVM_ERROR :    0
 UVM_FATAL :    0
-FAB_SVA_COVER M[2] aw=53 w=291 b=53 ar=53 r=291 aw_stall=12 w_stall=62 ar_stall=21 b_stall=54 r_stall=150 w_first=1 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=291 wstrb_early=2 b_matched=53 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[1] aw=67 w=293 b=67 ar=67 r=293 aw_stall=21 w_stall=65 ar_stall=13 b_stall=70 r_stall=176 w_first=2 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=293 wstrb_early=3 b_matched=67 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER M[0] aw=63 w=400 b=63 ar=63 r=400 aw_stall=11 w_stall=117 ar_stall=31 b_stall=65 r_stall=162 w_first=2 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=400 wstrb_early=2 b_matched=63 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[5] aw=32 w=223 b=32 ar=32 r=224 aw_stall=147 w_stall=106 ar_stall=146 b_stall=12 r_stall=56 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=223 wstrb_early=0 b_matched=32 waived001=1 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[4] aw=33 w=150 b=33 ar=33 r=135 aw_stall=246 w_stall=209 ar_stall=183 b_stall=10 r_stall=34 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=150 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[3] aw=31 w=137 b=31 ar=31 r=143 aw_stall=287 w_stall=223 ar_stall=253 b_stall=10 r_stall=32 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=137 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[2] aw=31 w=143 b=31 ar=31 r=153 aw_stall=261 w_stall=214 ar_stall=227 b_stall=7 r_stall=34 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=143 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[1] aw=31 w=190 b=31 ar=31 r=193 aw_stall=196 w_stall=98 ar_stall=135 b_stall=3 r_stall=67 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=190 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
-FAB_SVA_COVER S[0] aw=31 w=208 b=31 ar=31 r=209 aw_stall=165 w_stall=106 ar_stall=141 b_stall=5 r_stall=58 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=208 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[2] aw=68 w=316 b=68 ar=68 r=316 aw_stall=20 w_stall=86 ar_stall=17 b_stall=69 r_stall=147 w_first=2 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=316 wstrb_early=3 b_matched=68 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[1] aw=66 w=350 b=66 ar=66 r=350 aw_stall=18 w_stall=93 ar_stall=10 b_stall=66 r_stall=149 w_first=4 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=350 wstrb_early=4 b_matched=66 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[0] aw=61 w=415 b=61 ar=61 r=415 aw_stall=16 w_stall=115 ar_stall=11 b_stall=64 r_stall=214 w_first=2 r_interleave=2 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=415 wstrb_early=2 b_matched=61 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[5] aw=31 w=202 b=31 ar=31 r=201 aw_stall=179 w_stall=107 ar_stall=104 b_stall=13 r_stall=38 w_first=0 r_interleave=1 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=202 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[4] aw=33 w=145 b=33 ar=33 r=138 aw_stall=286 w_stall=230 ar_stall=218 b_stall=9 r_stall=32 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=145 wstrb_early=0 b_matched=33 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[3] aw=34 w=183 b=34 ar=34 r=195 aw_stall=283 w_stall=246 ar_stall=224 b_stall=12 r_stall=49 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=183 wstrb_early=0 b_matched=34 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[2] aw=31 w=150 b=31 ar=31 r=154 aw_stall=246 w_stall=218 ar_stall=229 b_stall=9 r_stall=38 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=150 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[1] aw=33 w=232 b=33 ar=33 r=241 aw_stall=210 w_stall=112 ar_stall=124 b_stall=10 r_stall=53 w_first=0 r_interleave=1 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=232 wstrb_early=0 b_matched=33 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[0] aw=39 w=236 b=39 ar=39 r=233 aw_stall=206 w_stall=125 ar_stall=146 b_stall=5 r_stall=56 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=236 wstrb_early=0 b_matched=39 waived001=1 waived003=0 waived005=0 errors=0
+
+## [default] fab_routing_test seed=42
+[FAB_COV] FCOV fab_cov.cg_route samples=402 pct=98.8
+[FAB_COV] FCOV fab_cov.cg_shape_128 samples=64 pct=76.2
+[FAB_COV] FCOV fab_cov.cg_shape_256 samples=130 pct=82.6
+[FAB_COV] FCOV fab_cov.cg_shape_512 samples=208 pct=88.0
+[FAB_COV] FCOV fab_cov.cg_attr samples=402 pct=94.1
+[FAB_COV] FCOV fab_cov.cg_convert samples=194 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=402 pct=40.6
+[FAB_COV] FCOV fab_cov.cg_conc samples=402 pct=80.0
+[FAB_COV] FCOV fab_cov.cg_id samples=390 pct=84.4
+[FAB_COV] FCOV fab_cov.cg_mgr samples=390 pct=89.2
+[FAB_COV] FCOV fab_cov.cg_arb samples=172 pct=41.7
+[FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
+[FAB_COV] FCOV fab_cov.cg_wstrb samples=2224 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=13457 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp_mix samples=195 pct=42.3
+[FAB_COV] FCOV fab_cov.cg_time samples=402 pct=89.2
+[FAB_SB] checked=402 read_beats=1150 write_bytes=18038 mgr_requests=390 linked=390 merged=30 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=172 max_others=0 waived001=3 waived002=0 waived003=0 mismatches=0
+[FAB_TEST] TEST PASSED: fab_routing_test
+UVM_WARNING :    6
+UVM_ERROR :    0
+UVM_FATAL :    0
+FAB_SVA_COVER M[2] aw=68 w=350 b=68 ar=68 r=350 aw_stall=17 w_stall=100 ar_stall=20 b_stall=68 r_stall=180 w_first=3 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=350 wstrb_early=3 b_matched=68 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[1] aw=60 w=353 b=60 ar=60 r=353 aw_stall=12 w_stall=105 ar_stall=8 b_stall=60 r_stall=161 w_first=1 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=353 wstrb_early=1 b_matched=60 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER M[0] aw=67 w=381 b=67 ar=67 r=381 aw_stall=16 w_stall=91 ar_stall=24 b_stall=70 r_stall=219 w_first=2 r_interleave=1 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=381 wstrb_early=2 b_matched=67 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[5] aw=33 w=235 b=33 ar=33 r=232 aw_stall=203 w_stall=110 ar_stall=134 b_stall=13 r_stall=62 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=235 wstrb_early=0 b_matched=33 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[4] aw=31 w=109 b=31 ar=31 r=124 aw_stall=237 w_stall=214 ar_stall=173 b_stall=9 r_stall=26 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=109 wstrb_early=0 b_matched=31 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[3] aw=34 w=216 b=34 ar=34 r=219 aw_stall=285 w_stall=221 ar_stall=244 b_stall=4 r_stall=45 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=216 wstrb_early=0 b_matched=34 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[2] aw=32 w=139 b=32 ar=32 r=137 aw_stall=253 w_stall=206 ar_stall=228 b_stall=1 r_stall=26 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=139 wstrb_early=0 b_matched=32 waived001=0 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[1] aw=33 w=230 b=33 ar=33 r=229 aw_stall=152 w_stall=107 ar_stall=153 b_stall=7 r_stall=70 w_first=0 r_interleave=1 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=230 wstrb_early=0 b_matched=33 waived001=1 waived003=0 waived005=0 errors=0
+FAB_SVA_COVER S[0] aw=38 w=211 b=38 ar=38 r=209 aw_stall=219 w_stall=109 ar_stall=139 b_stall=4 r_stall=41 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=211 wstrb_early=0 b_matched=38 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_burst_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=376 pct=76.0
+[FAB_COV] FCOV fab_cov.cg_route samples=376 pct=66.3
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=60 pct=69.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=126 pct=87.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=190 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=376 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=186 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=376 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=376 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=376 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=376 pct=84.4
 [FAB_COV] FCOV fab_cov.cg_mgr samples=376 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=156 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=14751 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=14751 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=60862 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=188 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=376 pct=98.9
+[FAB_COV] FCOV fab_cov.cg_time samples=376 pct=99.1
 [FAB_SB] checked=376 read_beats=7893 write_bytes=94976 mgr_requests=376 linked=376 merged=24 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=156 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_burst_test
 UVM_WARNING :    0
@@ -229,22 +229,22 @@ FAB_SVA_COVER S[1] aw=32 w=797 b=32 ar=32 r=797 aw_stall=458 w_stall=248 ar_stal
 FAB_SVA_COVER S[0] aw=30 w=1249 b=30 ar=30 r=1249 aw_stall=1129 w_stall=313 ar_stall=792 b_stall=5 r_stall=311 w_first=0 r_interleave=5 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=1249 wstrb_early=0 b_matched=30 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_burst_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=370 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=370 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=62 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=120 pct=80.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=188 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=370 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=182 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=370 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=370 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=370 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_id samples=370 pct=85.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=370 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=164 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=12302 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=12302 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=61008 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=185 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=370 pct=96.7
+[FAB_COV] FCOV fab_cov.cg_time samples=370 pct=96.4
 [FAB_SB] checked=370 read_beats=6630 write_bytes=97969 mgr_requests=370 linked=370 merged=28 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=164 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_burst_test
 UVM_WARNING :    0
@@ -261,22 +261,22 @@ FAB_SVA_COVER S[1] aw=30 w=855 b=30 ar=30 r=855 aw_stall=470 w_stall=249 ar_stal
 FAB_SVA_COVER S[0] aw=32 w=1035 b=32 ar=32 r=1035 aw_stall=1109 w_stall=271 ar_stall=164 b_stall=6 r_stall=277 w_first=0 r_interleave=1 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=1035 wstrb_early=0 b_matched=32 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_burst_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=374 pct=76.0
+[FAB_COV] FCOV fab_cov.cg_route samples=374 pct=66.3
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=64 pct=73.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=124 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=186 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=374 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=188 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=374 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=374 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=374 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=374 pct=83.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=374 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=156 pct=41.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=13495 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=13495 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=65778 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=187 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=374 pct=96.7
+[FAB_COV] FCOV fab_cov.cg_time samples=374 pct=97.3
 [FAB_SB] checked=374 read_beats=7176 write_bytes=107285 mgr_requests=374 linked=374 merged=32 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=156 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_burst_test
 UVM_WARNING :    0
@@ -293,22 +293,22 @@ FAB_SVA_COVER S[1] aw=30 w=691 b=30 ar=30 r=691 aw_stall=314 w_stall=209 ar_stal
 FAB_SVA_COVER S[0] aw=30 w=896 b=30 ar=30 r=896 aw_stall=836 w_stall=242 ar_stall=518 b_stall=7 r_stall=227 w_first=0 r_interleave=11 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=896 wstrb_early=0 b_matched=30 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_error_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=380 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_route samples=380 pct=87.2
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=66 pct=73.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=128 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=186 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=380 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=194 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=380 pct=85.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=380 pct=62.5
 [FAB_COV] FCOV fab_cov.cg_conc samples=380 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=368 pct=85.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=368 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=138 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3641 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3641 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=17301 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=184 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_time samples=380 pct=93.5
+[FAB_COV] FCOV fab_cov.cg_time samples=380 pct=94.6
 [FAB_SB] checked=380 read_beats=2368 write_bytes=25570 mgr_requests=368 linked=368 merged=24 decerr=12 target_decerr=94 slverr=106 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=6970 starve_checked=138 max_others=3 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_error_test
 UVM_WARNING :    7
@@ -325,22 +325,22 @@ FAB_SVA_COVER S[1] aw=31 w=326 b=31 ar=31 r=438 aw_stall=422 w_stall=300 ar_stal
 FAB_SVA_COVER S[0] aw=31 w=324 b=31 ar=31 r=331 aw_stall=499 w_stall=428 ar_stall=159 b_stall=6 r_stall=100 w_first=0 r_interleave=1 exokay=0 decerr=18 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=324 wstrb_early=0 b_matched=31 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_error_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=390 pct=98.7
+[FAB_COV] FCOV fab_cov.cg_route samples=390 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=64 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=130 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=196 pct=98.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=390 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=194 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=390 pct=85.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=390 pct=62.5
 [FAB_COV] FCOV fab_cov.cg_conc samples=390 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=378 pct=85.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=378 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=138 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3565 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3565 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=14765 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=189 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_time samples=390 pct=97.8
+[FAB_COV] FCOV fab_cov.cg_time samples=390 pct=98.2
 [FAB_SB] checked=390 read_beats=2303 write_bytes=24113 mgr_requests=378 linked=378 merged=32 decerr=12 target_decerr=103 slverr=88 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=6661 starve_checked=138 max_others=4 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_error_test
 UVM_WARNING :   10
@@ -357,22 +357,22 @@ FAB_SVA_COVER S[1] aw=34 w=507 b=34 ar=34 r=438 aw_stall=461 w_stall=347 ar_stal
 FAB_SVA_COVER S[0] aw=32 w=419 b=32 ar=32 r=499 aw_stall=492 w_stall=373 ar_stall=197 b_stall=6 r_stall=140 w_first=0 r_interleave=4 exokay=0 decerr=26 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=419 wstrb_early=0 b_matched=32 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_error_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=382 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_route samples=382 pct=87.2
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=66 pct=73.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=124 pct=80.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=192 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=382 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=190 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=382 pct=85.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=382 pct=62.5
 [FAB_COV] FCOV fab_cov.cg_conc samples=382 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=370 pct=88.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=370 pct=87.8
 [FAB_COV] FCOV fab_cov.cg_arb samples=150 pct=95.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3397 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3397 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=17527 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=185 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_time samples=382 pct=97.8
+[FAB_COV] FCOV fab_cov.cg_time samples=382 pct=98.2
 [FAB_SB] checked=382 read_beats=2411 write_bytes=27113 mgr_requests=370 linked=370 merged=28 decerr=12 target_decerr=99 slverr=118 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=8698 starve_checked=150 max_others=3 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_error_test
 UVM_WARNING :   10
@@ -389,22 +389,22 @@ FAB_SVA_COVER S[1] aw=32 w=492 b=32 ar=32 r=490 aw_stall=416 w_stall=357 ar_stal
 FAB_SVA_COVER S[0] aw=32 w=481 b=32 ar=32 r=442 aw_stall=354 w_stall=315 ar_stall=168 b_stall=9 r_stall=113 w_first=1 r_interleave=0 exokay=0 decerr=30 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=481 wstrb_early=1 b_matched=32 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_concurrency_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=522 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_route samples=522 pct=87.2
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=88 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=172 pct=87.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=262 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=522 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=260 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=522 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=522 pct=53.1
 [FAB_COV] FCOV fab_cov.cg_conc samples=522 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=510 pct=37.6
 [FAB_COV] FCOV fab_cov.cg_mgr samples=510 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=142 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4825 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4825 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=28067 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=255 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=522 pct=97.8
+[FAB_COV] FCOV fab_cov.cg_time samples=522 pct=98.2
 [FAB_SB] checked=522 read_beats=2504 write_bytes=42610 mgr_requests=510 linked=510 merged=32 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=142 max_others=3 waived001=1 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_concurrency_test
 UVM_WARNING :   23
@@ -421,22 +421,22 @@ FAB_SVA_COVER S[1] aw=43 w=471 b=43 ar=43 r=450 aw_stall=1106 w_stall=930 ar_sta
 FAB_SVA_COVER S[0] aw=42 w=383 b=42 ar=42 r=393 aw_stall=1358 w_stall=1126 ar_stall=539 b_stall=24 r_stall=256 w_first=1 r_interleave=9 exokay=0 decerr=2 rd_out_ge4=65 wr_out_ge4=0 max_rd_out=5 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=383 wstrb_early=1 b_matched=42 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_concurrency_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=516 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_route samples=516 pct=87.2
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=84 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=176 pct=84.8
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=256 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=516 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=260 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=516 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=516 pct=46.9
 [FAB_COV] FCOV fab_cov.cg_conc samples=516 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=504 pct=37.6
 [FAB_COV] FCOV fab_cov.cg_mgr samples=504 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=140 pct=87.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4662 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4662 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=31983 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=252 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=516 pct=98.9
+[FAB_COV] FCOV fab_cov.cg_time samples=516 pct=99.1
 [FAB_SB] checked=516 read_beats=2468 write_bytes=48145 mgr_requests=504 linked=504 merged=40 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=140 max_others=3 waived001=3 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_concurrency_test
 UVM_WARNING :   13
@@ -453,20 +453,20 @@ FAB_SVA_COVER S[1] aw=42 w=408 b=42 ar=42 r=417 aw_stall=1419 w_stall=1308 ar_st
 FAB_SVA_COVER S[0] aw=43 w=496 b=43 ar=43 r=491 aw_stall=1261 w_stall=1115 ar_stall=501 b_stall=35 r_stall=322 w_first=3 r_interleave=1 exokay=0 decerr=2 rd_out_ge4=64 wr_out_ge4=0 max_rd_out=4 max_wr_out=3 reset_cycles=4 reset_busy=0 wstrb_checked=496 wstrb_early=5 b_matched=43 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_concurrency_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=510 pct=98.7
+[FAB_COV] FCOV fab_cov.cg_route samples=510 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=82 pct=76.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=170 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=258 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=510 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=252 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=510 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=510 pct=50.0
 [FAB_COV] FCOV fab_cov.cg_conc samples=510 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_id samples=498 pct=37.6
 [FAB_COV] FCOV fab_cov.cg_mgr samples=498 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=142 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4838 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4838 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=28529 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=249 pct=42.3
 [FAB_COV] FCOV fab_cov.cg_time samples=510 pct=100.0
 [FAB_SB] checked=510 read_beats=2497 write_bytes=43617 mgr_requests=498 linked=498 merged=30 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=142 max_others=5 waived001=3 waived002=0 waived003=0 mismatches=0
@@ -485,22 +485,22 @@ FAB_SVA_COVER S[1] aw=42 w=465 b=42 ar=42 r=465 aw_stall=1741 w_stall=1446 ar_st
 FAB_SVA_COVER S[0] aw=44 w=577 b=44 ar=44 r=560 aw_stall=1609 w_stall=1386 ar_stall=536 b_stall=35 r_stall=406 w_first=2 r_interleave=3 exokay=0 decerr=2 rd_out_ge4=29 wr_out_ge4=0 max_rd_out=4 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=577 wstrb_early=3 b_matched=44 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_ordering_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=564 pct=45.3
+[FAB_COV] FCOV fab_cov.cg_route samples=564 pct=39.5
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=86 pct=76.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=190 pct=80.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=288 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=564 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=276 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=564 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=564 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=564 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_id samples=564 pct=28.4
 [FAB_COV] FCOV fab_cov.cg_mgr samples=564 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=68 pct=66.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3930 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3930 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=24732 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=282 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=564 pct=91.3
+[FAB_COV] FCOV fab_cov.cg_time samples=564 pct=92.8
 [FAB_SB] checked=564 read_beats=1996 write_bytes=35538 mgr_requests=564 linked=564 merged=32 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=68 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_ordering_test
 UVM_WARNING :   34
@@ -517,22 +517,22 @@ FAB_SVA_COVER S[1] aw=44 w=392 b=44 ar=44 r=392 aw_stall=670 w_stall=334 ar_stal
 FAB_SVA_COVER S[0] aw=45 w=363 b=45 ar=45 r=363 aw_stall=506 w_stall=206 ar_stall=368 b_stall=12 r_stall=82 w_first=1 r_interleave=46 exokay=0 decerr=0 rd_out_ge4=368 wr_out_ge4=0 max_rd_out=5 max_wr_out=3 reset_cycles=4 reset_busy=0 wstrb_checked=363 wstrb_early=1 b_matched=45 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_ordering_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=538 pct=46.7
+[FAB_COV] FCOV fab_cov.cg_route samples=538 pct=40.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=100 pct=81.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=176 pct=84.8
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=262 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=538 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=276 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=538 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=538 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=538 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=538 pct=27.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=538 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=80 pct=58.3
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3457 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3457 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=20722 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=269 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=538 pct=92.4
+[FAB_COV] FCOV fab_cov.cg_time samples=538 pct=93.7
 [FAB_SB] checked=538 read_beats=1775 write_bytes=28950 mgr_requests=538 linked=538 merged=46 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=80 max_others=2 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_ordering_test
 UVM_WARNING :   39
@@ -549,22 +549,22 @@ FAB_SVA_COVER S[1] aw=47 w=347 b=47 ar=47 r=347 aw_stall=868 w_stall=569 ar_stal
 FAB_SVA_COVER S[0] aw=42 w=334 b=42 ar=42 r=334 aw_stall=811 w_stall=571 ar_stall=420 b_stall=12 r_stall=99 w_first=0 r_interleave=23 exokay=0 decerr=0 rd_out_ge4=127 wr_out_ge4=0 max_rd_out=4 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=334 wstrb_early=0 b_matched=42 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_ordering_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=564 pct=41.3
+[FAB_COV] FCOV fab_cov.cg_route samples=564 pct=36.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=86 pct=73.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=192 pct=84.8
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=286 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=564 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=278 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=564 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=564 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=564 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_id samples=564 pct=27.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=564 pct=66.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=58 pct=70.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3859 pct=89.8
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3859 pct=86.2
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=23888 pct=86.2
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=282 pct=34.6
-[FAB_COV] FCOV fab_cov.cg_time samples=564 pct=91.3
+[FAB_COV] FCOV fab_cov.cg_time samples=564 pct=92.8
 [FAB_SB] checked=564 read_beats=1988 write_bytes=32135 mgr_requests=564 linked=564 merged=50 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=58 max_others=3 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_ordering_test
 UVM_WARNING :  104
@@ -581,22 +581,22 @@ FAB_SVA_COVER S[1] aw=49 w=391 b=49 ar=49 r=391 aw_stall=1694 w_stall=1346 ar_st
 FAB_SVA_COVER S[0] aw=50 w=339 b=50 ar=50 r=339 aw_stall=1718 w_stall=1420 ar_stall=682 b_stall=19 r_stall=90 w_first=3 r_interleave=33 exokay=0 decerr=0 rd_out_ge4=233 wr_out_ge4=0 max_rd_out=5 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=339 wstrb_early=3 b_matched=50 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_same_id_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=508 pct=77.3
+[FAB_COV] FCOV fab_cov.cg_route samples=508 pct=67.4
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=90 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=166 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=252 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=508 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=256 pct=95.3
-[FAB_COV] FCOV fab_cov.cg_resp samples=508 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=508 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=508 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=508 pct=29.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=508 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=118 pct=87.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3012 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3012 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=17540 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=254 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=508 pct=92.4
+[FAB_COV] FCOV fab_cov.cg_time samples=508 pct=93.7
 [FAB_SB] checked=508 read_beats=1525 write_bytes=21473 mgr_requests=508 linked=508 merged=40 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=118 max_others=3 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_same_id_test
 UVM_WARNING :    4
@@ -613,22 +613,22 @@ FAB_SVA_COVER S[1] aw=42 w=252 b=42 ar=42 r=252 aw_stall=571 w_stall=382 ar_stal
 FAB_SVA_COVER S[0] aw=43 w=323 b=43 ar=43 r=323 aw_stall=784 w_stall=549 ar_stall=595 b_stall=15 r_stall=85 w_first=0 r_interleave=3 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=323 wstrb_early=0 b_matched=43 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_same_id_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=514 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=514 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=90 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=166 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=258 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=514 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=256 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=514 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=514 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=514 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=514 pct=29.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=514 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=100 pct=87.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3262 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3262 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=17476 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=257 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=514 pct=91.3
+[FAB_COV] FCOV fab_cov.cg_time samples=514 pct=92.8
 [FAB_SB] checked=514 read_beats=1659 write_bytes=22402 mgr_requests=514 linked=514 merged=42 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=100 max_others=4 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_same_id_test
 UVM_WARNING :   14
@@ -645,22 +645,22 @@ FAB_SVA_COVER S[1] aw=40 w=276 b=40 ar=40 r=276 aw_stall=699 w_stall=488 ar_stal
 FAB_SVA_COVER S[0] aw=45 w=339 b=45 ar=45 r=339 aw_stall=891 w_stall=625 ar_stall=631 b_stall=20 r_stall=82 w_first=1 r_interleave=12 exokay=0 decerr=0 rd_out_ge4=27 wr_out_ge4=0 max_rd_out=4 max_wr_out=3 reset_cycles=4 reset_busy=0 wstrb_checked=339 wstrb_early=1 b_matched=45 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_same_id_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=510 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=510 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=86 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=170 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=254 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=510 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=256 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=510 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=510 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=510 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_id samples=510 pct=29.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=510 pct=89.2
 [FAB_COV] FCOV fab_cov.cg_arb samples=116 pct=75.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2466 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2466 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=15522 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=255 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=510 pct=88.0
+[FAB_COV] FCOV fab_cov.cg_time samples=510 pct=90.1
 [FAB_SB] checked=510 read_beats=1255 write_bytes=18752 mgr_requests=510 linked=510 merged=46 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=116 max_others=2 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_same_id_test
 UVM_WARNING :    6
@@ -677,22 +677,22 @@ FAB_SVA_COVER S[1] aw=45 w=239 b=45 ar=45 r=239 aw_stall=632 w_stall=462 ar_stal
 FAB_SVA_COVER S[0] aw=40 w=278 b=40 ar=40 r=278 aw_stall=569 w_stall=371 ar_stall=489 b_stall=8 r_stall=67 w_first=1 r_interleave=6 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=278 wstrb_early=1 b_matched=40 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_outstanding_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=1694 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=1694 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=265 pct=42.9
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=562 pct=45.7
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=867 pct=46.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=1694 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=827 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=1694 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=1694 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=1694 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=1694 pct=97.2
 [FAB_COV] FCOV fab_cov.cg_mgr samples=1694 pct=70.3
 [FAB_COV] FCOV fab_cov.cg_arb samples=132 pct=83.3
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2711 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2711 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=15612 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1012 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=1694 pct=66.3
+[FAB_COV] FCOV fab_cov.cg_time samples=1694 pct=63.1
 [FAB_SB] checked=1694 read_beats=2271 write_bytes=27238 mgr_requests=1694 linked=1694 merged=399 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=132 max_others=3 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_outstanding_test
 UVM_WARNING :    1
@@ -709,22 +709,22 @@ FAB_SVA_COVER S[1] aw=103 w=207 b=103 ar=164 r=370 aw_stall=1113 w_stall=1010 ar
 FAB_SVA_COVER S[0] aw=130 w=260 b=130 ar=183 r=389 aw_stall=1331 w_stall=1187 ar_stall=694 b_stall=43 r_stall=104 w_first=6 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=221 wr_out_ge4=398 max_rd_out=8 max_wr_out=8 reset_cycles=4 reset_busy=0 wstrb_checked=260 wstrb_early=11 b_matched=130 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_outstanding_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=1766 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=1766 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=293 pct=45.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=583 pct=45.7
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=890 pct=46.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=1766 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=876 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=1766 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=1766 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=1766 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_id samples=1766 pct=97.9
 [FAB_COV] FCOV fab_cov.cg_mgr samples=1766 pct=70.3
 [FAB_COV] FCOV fab_cov.cg_arb samples=155 pct=75.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2839 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2839 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=16230 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1045 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=1766 pct=65.2
+[FAB_COV] FCOV fab_cov.cg_time samples=1766 pct=62.2
 [FAB_SB] checked=1766 read_beats=2304 write_bytes=28294 mgr_requests=1766 linked=1766 merged=397 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=155 max_others=2 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_outstanding_test
 UVM_WARNING :    0
@@ -741,22 +741,22 @@ FAB_SVA_COVER S[1] aw=114 w=228 b=114 ar=171 r=365 aw_stall=1266 w_stall=1166 ar
 FAB_SVA_COVER S[0] aw=123 w=235 b=123 ar=173 r=360 aw_stall=1382 w_stall=1249 ar_stall=726 b_stall=24 r_stall=95 w_first=7 r_interleave=1 exokay=0 decerr=0 rd_out_ge4=172 wr_out_ge4=316 max_rd_out=6 max_wr_out=8 reset_cycles=4 reset_busy=0 wstrb_checked=235 wstrb_early=9 b_matched=123 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_outstanding_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=1703 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=1703 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=299 pct=42.9
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=548 pct=45.7
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=856 pct=46.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=1703 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=847 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=1703 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=1703 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=1703 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_id samples=1703 pct=95.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=1703 pct=70.3
 [FAB_COV] FCOV fab_cov.cg_arb samples=138 pct=70.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2680 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2680 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=15516 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1008 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=1703 pct=65.2
+[FAB_COV] FCOV fab_cov.cg_time samples=1703 pct=62.2
 [FAB_SB] checked=1703 read_beats=2175 write_bytes=26743 mgr_requests=1703 linked=1703 merged=405 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=138 max_others=2 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_outstanding_test
 UVM_WARNING :    0
@@ -773,22 +773,22 @@ FAB_SVA_COVER S[1] aw=123 w=266 b=123 ar=173 r=398 aw_stall=1205 w_stall=1072 ar
 FAB_SVA_COVER S[0] aw=106 w=203 b=106 ar=155 r=317 aw_stall=997 w_stall=900 ar_stall=618 b_stall=28 r_stall=78 w_first=7 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=195 wr_out_ge4=340 max_rd_out=8 max_wr_out=8 reset_cycles=4 reset_busy=0 wstrb_checked=203 wstrb_early=12 b_matched=106 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_exclusive_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=549 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=549 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=91 pct=76.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=188 pct=76.1
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=270 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=549 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=279 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=549 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=549 pct=25.0
 [FAB_COV] FCOV fab_cov.cg_conc samples=549 pct=84.0
 [FAB_COV] FCOV fab_cov.cg_id samples=549 pct=92.9
 [FAB_COV] FCOV fab_cov.cg_mgr samples=549 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=203 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3087 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3087 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=13610 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=309 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=549 pct=89.1
+[FAB_COV] FCOV fab_cov.cg_time samples=549 pct=91.0
 [FAB_SB] checked=549 read_beats=1957 write_bytes=19274 mgr_requests=549 linked=549 merged=20 decerr=0 target_decerr=0 slverr=0 exokay=125 excl_fail=32 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=203 max_others=3 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_exclusive_test
 UVM_WARNING :   13
@@ -805,22 +805,22 @@ FAB_SVA_COVER S[1] aw=41 w=294 b=41 ar=49 r=342 aw_stall=501 w_stall=401 ar_stal
 FAB_SVA_COVER S[0] aw=41 w=272 b=41 ar=50 r=329 aw_stall=459 w_stall=372 ar_stall=356 b_stall=8 r_stall=73 w_first=2 r_interleave=1 exokay=65 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=272 wstrb_early=2 b_matched=41 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_exclusive_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=551 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=551 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=94 pct=71.4
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=181 pct=80.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=276 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=551 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=275 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=551 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=551 pct=25.0
 [FAB_COV] FCOV fab_cov.cg_conc samples=551 pct=82.0
 [FAB_COV] FCOV fab_cov.cg_id samples=551 pct=90.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=551 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=193 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2855 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2855 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=16178 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=308 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=551 pct=91.3
+[FAB_COV] FCOV fab_cov.cg_time samples=551 pct=92.8
 [FAB_SB] checked=551 read_beats=1733 write_bytes=23254 mgr_requests=551 linked=551 merged=28 decerr=0 target_decerr=0 slverr=0 exokay=125 excl_fail=19 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=193 max_others=4 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_exclusive_test
 UVM_WARNING :   13
@@ -837,22 +837,22 @@ FAB_SVA_COVER S[1] aw=41 w=271 b=41 ar=51 r=314 aw_stall=535 w_stall=365 ar_stal
 FAB_SVA_COVER S[0] aw=40 w=280 b=40 ar=50 r=324 aw_stall=504 w_stall=400 ar_stall=392 b_stall=6 r_stall=93 w_first=0 r_interleave=3 exokay=53 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=280 wstrb_early=0 b_matched=40 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_exclusive_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=566 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=566 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=99 pct=78.6
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=183 pct=78.3
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=284 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=566 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=282 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=566 pct=40.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=566 pct=25.0
 [FAB_COV] FCOV fab_cov.cg_conc samples=566 pct=82.0
 [FAB_COV] FCOV fab_cov.cg_id samples=566 pct=92.2
 [FAB_COV] FCOV fab_cov.cg_mgr samples=566 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=187 pct=87.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3333 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3333 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=15780 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=321 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=566 pct=91.3
+[FAB_COV] FCOV fab_cov.cg_time samples=566 pct=92.8
 [FAB_SB] checked=566 read_beats=2130 write_bytes=21138 mgr_requests=566 linked=566 merged=18 decerr=0 target_decerr=0 slverr=0 exokay=140 excl_fail=28 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=187 max_others=3 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_exclusive_test
 UVM_WARNING :    3
@@ -869,22 +869,22 @@ FAB_SVA_COVER S[1] aw=42 w=327 b=42 ar=56 r=401 aw_stall=522 w_stall=358 ar_stal
 FAB_SVA_COVER S[0] aw=42 w=302 b=42 ar=53 r=374 aw_stall=508 w_stall=384 ar_stall=390 b_stall=12 r_stall=110 w_first=1 r_interleave=0 exokay=80 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=302 wstrb_early=1 b_matched=42 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_reset_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=494 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=494 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=73 pct=76.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=161 pct=82.6
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=260 pct=94.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=494 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=234 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=494 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=494 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=494 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=525 pct=56.0
 [FAB_COV] FCOV fab_cov.cg_mgr samples=525 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=143 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=8 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4933 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4933 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=31700 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=226 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=494 pct=96.7
+[FAB_COV] FCOV fab_cov.cg_time samples=494 pct=97.3
 [FAB_SB] checked=494 read_beats=2195 write_bytes=46566 mgr_requests=526 linked=525 merged=49 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=77 orphan_dropped=1 undef_skipped=0 starve_checked=143 max_others=6 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_reset_test
 UVM_WARNING :    8
@@ -901,22 +901,22 @@ FAB_SVA_COVER S[1] aw=50 w=438 b=45 ar=45 r=337 aw_stall=4119 w_stall=3966 ar_st
 FAB_SVA_COVER S[0] aw=54 w=561 b=50 ar=45 r=447 aw_stall=4037 w_stall=3768 ar_stall=586 b_stall=15 r_stall=130 w_first=2 r_interleave=7 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=31 reset_busy=6 wstrb_checked=561 wstrb_early=2 b_matched=50 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_reset_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=539 pct=78.7
+[FAB_COV] FCOV fab_cov.cg_route samples=539 pct=68.6
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=74 pct=76.2
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=188 pct=87.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=277 pct=96.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=539 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=262 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=539 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=539 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=539 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=570 pct=56.0
 [FAB_COV] FCOV fab_cov.cg_mgr samples=570 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=148 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=8 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=5671 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=5671 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=36656 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=226 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=539 pct=98.9
+[FAB_COV] FCOV fab_cov.cg_time samples=539 pct=99.1
 [FAB_SB] checked=539 read_beats=2130 write_bytes=52654 mgr_requests=573 linked=570 merged=48 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=86 orphan_dropped=3 undef_skipped=0 starve_checked=148 max_others=4 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_reset_test
 UVM_WARNING :    4
@@ -933,22 +933,22 @@ FAB_SVA_COVER S[1] aw=61 w=609 b=57 ar=50 r=473 aw_stall=4722 w_stall=4421 ar_st
 FAB_SVA_COVER S[0] aw=61 w=679 b=58 ar=47 r=465 aw_stall=4637 w_stall=4268 ar_stall=519 b_stall=12 r_stall=109 w_first=3 r_interleave=6 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=31 reset_busy=5 wstrb_checked=679 wstrb_early=4 b_matched=58 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_reset_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=511 pct=76.0
+[FAB_COV] FCOV fab_cov.cg_route samples=511 pct=66.3
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=78 pct=73.8
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=162 pct=84.8
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=271 pct=96.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=511 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=240 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=511 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=511 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=511 pct=88.0
 [FAB_COV] FCOV fab_cov.cg_id samples=544 pct=57.4
 [FAB_COV] FCOV fab_cov.cg_mgr samples=544 pct=94.6
 [FAB_COV] FCOV fab_cov.cg_arb samples=146 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=8 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=5306 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=5306 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=31824 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=217 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=511 pct=97.8
+[FAB_COV] FCOV fab_cov.cg_time samples=511 pct=98.2
 [FAB_SB] checked=511 read_beats=2043 write_bytes=45545 mgr_requests=545 linked=544 merged=28 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=82 orphan_dropped=1 undef_skipped=128 starve_checked=146 max_others=4 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_reset_test
 UVM_WARNING :    0
@@ -978,22 +978,22 @@ FAB_SVA_COVER S[0] aw=61 w=577 b=58 ar=51 r=480 aw_stall=4650 w_stall=4306 ar_st
 [FAB_PERF] flow 4 S[3] -> M[1] writes: 1728 B in 271 cycles (19.9% of port)
 [FAB_PERF] flow 5 S[4] -> M[1] reads: 1536 B in 218 cycles (22.0% of port)
 [FAB_PERF] flow 6 S[5] -> M[2] reads: 98368 B in 1570 cycles (97.9% of port)
-[FAB_COV] FCOV fab_cov.cg_route samples=373 pct=38.7
+[FAB_COV] FCOV fab_cov.cg_route samples=373 pct=33.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=80 pct=19.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=121 pct=17.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=172 pct=18.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=373 pct=39.2
 [FAB_COV] FCOV fab_cov.cg_convert samples=201 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=373 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=373 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=373 pct=78.0
 [FAB_COV] FCOV fab_cov.cg_id samples=373 pct=25.5
 [FAB_COV] FCOV fab_cov.cg_mgr samples=373 pct=40.5
 [FAB_COV] FCOV fab_cov.cg_arb samples=19 pct=58.3
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=17149 pct=32.2
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=17149 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=201920 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=174 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=373 pct=51.1
+[FAB_COV] FCOV fab_cov.cg_time samples=373 pct=50.5
 [FAB_SB] checked=373 read_beats=12008 write_bytes=403840 mgr_requests=373 linked=373 merged=201 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=19 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_perf_test
 UVM_WARNING :    0
@@ -1023,22 +1023,22 @@ FAB_SVA_COVER S[0] aw=40 w=1202 b=40 ar=17 r=1025 aw_stall=1341 w_stall=249 ar_s
 [FAB_PERF] flow 4 S[3] -> M[1] writes: 1792 B in 278 cycles (20.1% of port)
 [FAB_PERF] flow 5 S[4] -> M[1] reads: 1728 B in 245 cycles (22.0% of port)
 [FAB_PERF] flow 6 S[5] -> M[2] reads: 90176 B in 1440 cycles (97.8% of port)
-[FAB_COV] FCOV fab_cov.cg_route samples=380 pct=38.7
+[FAB_COV] FCOV fab_cov.cg_route samples=380 pct=33.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=78 pct=19.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=119 pct=17.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=183 pct=18.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=380 pct=39.2
 [FAB_COV] FCOV fab_cov.cg_convert samples=197 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=380 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=380 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=380 pct=78.0
 [FAB_COV] FCOV fab_cov.cg_id samples=380 pct=25.5
 [FAB_COV] FCOV fab_cov.cg_mgr samples=380 pct=40.5
 [FAB_COV] FCOV fab_cov.cg_arb samples=19 pct=62.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=17766 pct=32.2
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=17766 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=211872 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=178 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=380 pct=53.3
+[FAB_COV] FCOV fab_cov.cg_time samples=380 pct=52.3
 [FAB_SB] checked=380 read_beats=12198 write_bytes=423744 mgr_requests=380 linked=380 merged=197 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=19 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_perf_test
 UVM_WARNING :    0
@@ -1068,22 +1068,22 @@ FAB_SVA_COVER S[0] aw=44 w=1402 b=44 ar=20 r=1217 aw_stall=1525 w_stall=237 ar_s
 [FAB_PERF] flow 4 S[3] -> M[1] writes: 1280 B in 203 cycles (19.7% of port)
 [FAB_PERF] flow 5 S[4] -> M[1] reads: 1280 B in 182 cycles (22.0% of port)
 [FAB_PERF] flow 6 S[5] -> M[2] reads: 102464 B in 1635 cycles (97.9% of port)
-[FAB_COV] FCOV fab_cov.cg_route samples=350 pct=38.7
+[FAB_COV] FCOV fab_cov.cg_route samples=350 pct=33.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=80 pct=19.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=112 pct=17.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=158 pct=18.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=350 pct=39.2
 [FAB_COV] FCOV fab_cov.cg_convert samples=192 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=350 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=350 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=350 pct=78.0
 [FAB_COV] FCOV fab_cov.cg_id samples=350 pct=24.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=350 pct=40.5
 [FAB_COV] FCOV fab_cov.cg_arb samples=19 pct=54.2
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=17860 pct=32.2
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=17860 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=200288 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=167 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=350 pct=53.3
+[FAB_COV] FCOV fab_cov.cg_time samples=350 pct=52.3
 [FAB_SB] checked=350 read_beats=12880 write_bytes=400576 mgr_requests=350 linked=350 merged=192 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=19 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_perf_test
 UVM_WARNING :    0
@@ -1100,22 +1100,22 @@ FAB_SVA_COVER S[1] aw=41 w=1322 b=41 ar=19 r=1153 aw_stall=1433 w_stall=222 ar_s
 FAB_SVA_COVER S[0] aw=34 w=986 b=34 ar=14 r=833 aw_stall=1101 w_stall=219 ar_stall=581 b_stall=0 r_stall=0 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=630 wr_out_ge4=0 max_rd_out=4 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=986 wstrb_early=0 b_matched=34 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_fairness_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=73.3
+[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=64.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=360 pct=14.3
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=720 pct=13.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=960 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=2040 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=1080 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=2040 pct=74.0
 [FAB_COV] FCOV fab_cov.cg_id samples=2040 pct=45.4
 [FAB_COV] FCOV fab_cov.cg_mgr samples=2040 pct=87.8
 [FAB_COV] FCOV fab_cov.cg_arb samples=270 pct=95.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4352 pct=66.1
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4352 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=41330 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1020 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=84.8
+[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=85.6
 [FAB_SB] checked=2040 read_beats=2626 write_bytes=72103 mgr_requests=2040 linked=2040 merged=1080 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=270 max_others=5 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_fairness_test
 UVM_WARNING :    0
@@ -1132,22 +1132,22 @@ FAB_SVA_COVER S[1] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2466 w_stall=2466 ar
 FAB_SVA_COVER S[0] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2460 w_stall=2460 ar_stall=786 b_stall=52 r_stall=52 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=3 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=180 wstrb_early=0 b_matched=180 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_fairness_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=73.3
+[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=64.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=360 pct=14.3
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=720 pct=13.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=960 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=2040 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=1080 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=2040 pct=70.0
 [FAB_COV] FCOV fab_cov.cg_id samples=2040 pct=44.0
 [FAB_COV] FCOV fab_cov.cg_mgr samples=2040 pct=87.8
 [FAB_COV] FCOV fab_cov.cg_arb samples=270 pct=95.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=3958 pct=66.1
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=3958 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=38334 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1020 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=85.9
+[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=86.5
 [FAB_SB] checked=2040 read_beats=2429 write_bytes=69317 mgr_requests=2040 linked=2040 merged=1080 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=270 max_others=5 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_fairness_test
 UVM_WARNING :    0
@@ -1164,22 +1164,22 @@ FAB_SVA_COVER S[1] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2227 w_stall=2227 ar
 FAB_SVA_COVER S[0] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2221 w_stall=2221 ar_stall=763 b_stall=41 r_stall=47 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=180 wstrb_early=0 b_matched=180 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_fairness_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=73.3
+[FAB_COV] FCOV fab_cov.cg_route samples=2040 pct=64.0
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=360 pct=14.3
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=720 pct=13.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=960 pct=92.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=2040 pct=94.1
 [FAB_COV] FCOV fab_cov.cg_convert samples=1080 pct=53.5
-[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=25.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=2040 pct=15.6
 [FAB_COV] FCOV fab_cov.cg_conc samples=2040 pct=66.0
 [FAB_COV] FCOV fab_cov.cg_id samples=2040 pct=44.0
 [FAB_COV] FCOV fab_cov.cg_mgr samples=2040 pct=86.5
 [FAB_COV] FCOV fab_cov.cg_arb samples=270 pct=95.8
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=4254 pct=66.1
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=4254 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=40936 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=1020 pct=42.3
-[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=83.7
+[FAB_COV] FCOV fab_cov.cg_time samples=2040 pct=84.7
 [FAB_SB] checked=2040 read_beats=2577 write_bytes=70071 mgr_requests=2040 linked=2040 merged=1080 decerr=0 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=270 max_others=5 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_fairness_test
 UVM_WARNING :    0
@@ -1196,20 +1196,20 @@ FAB_SVA_COVER S[1] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2402 w_stall=2402 ar
 FAB_SVA_COVER S[0] aw=180 w=180 b=180 ar=180 r=180 aw_stall=2396 w_stall=2396 ar_stall=763 b_stall=44 r_stall=47 w_first=0 r_interleave=0 exokay=0 decerr=0 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=2 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=180 wstrb_early=0 b_matched=180 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_random_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=434 pct=88.0
+[FAB_COV] FCOV fab_cov.cg_route samples=434 pct=76.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=50 pct=66.7
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=165 pct=89.1
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=219 pct=98.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=434 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=215 pct=97.7
-[FAB_COV] FCOV fab_cov.cg_resp samples=434 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=434 pct=81.2
 [FAB_COV] FCOV fab_cov.cg_conc samples=434 pct=96.0
 [FAB_COV] FCOV fab_cov.cg_id samples=430 pct=70.2
 [FAB_COV] FCOV fab_cov.cg_mgr samples=430 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_arb samples=139 pct=62.5
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=6820 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=6820 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=40166 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=220 pct=88.5
 [FAB_COV] FCOV fab_cov.cg_time samples=434 pct=100.0
 [FAB_SB] checked=434 read_beats=3597 write_bytes=65308 mgr_requests=430 linked=430 merged=26 decerr=4 target_decerr=19 slverr=15 exokay=18 excl_fail=1 dropped=0 orphan_dropped=0 undef_skipped=31298 starve_checked=139 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
@@ -1228,20 +1228,20 @@ FAB_SVA_COVER S[1] aw=27 w=814 b=27 ar=27 r=814 aw_stall=1868 w_stall=1272 ar_st
 FAB_SVA_COVER S[0] aw=54 w=817 b=54 ar=59 r=860 aw_stall=1331 w_stall=1329 ar_stall=642 b_stall=39 r_stall=842 w_first=0 r_interleave=5 exokay=47 decerr=2 rd_out_ge4=63 wr_out_ge4=0 max_rd_out=5 max_wr_out=3 reset_cycles=4 reset_busy=0 wstrb_checked=817 wstrb_early=0 b_matched=54 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_random_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=268 pct=68.0
+[FAB_COV] FCOV fab_cov.cg_route samples=268 pct=59.3
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=59 pct=69.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=52 pct=71.7
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=157 pct=90.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=268 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=111 pct=72.1
-[FAB_COV] FCOV fab_cov.cg_resp samples=268 pct=85.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=268 pct=53.1
 [FAB_COV] FCOV fab_cov.cg_conc samples=268 pct=86.0
 [FAB_COV] FCOV fab_cov.cg_id samples=268 pct=56.7
 [FAB_COV] FCOV fab_cov.cg_mgr samples=268 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_arb samples=55 pct=58.3
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=2540 pct=89.8
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=2540 pct=93.1
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=15978 pct=93.1
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=138 pct=76.9
 [FAB_COV] FCOV fab_cov.cg_time samples=268 pct=100.0
 [FAB_SB] checked=268 read_beats=1343 write_bytes=24511 mgr_requests=268 linked=268 merged=12 decerr=0 target_decerr=10 slverr=9 exokay=15 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=7520 starve_checked=55 max_others=1 waived001=0 waived002=0 waived003=0 mismatches=0
@@ -1260,20 +1260,20 @@ FAB_SVA_COVER S[1] aw=25 w=311 b=25 ar=26 r=312 aw_stall=722 w_stall=510 ar_stal
 FAB_SVA_COVER S[0] aw=25 w=249 b=25 ar=27 r=254 aw_stall=775 w_stall=677 ar_stall=506 b_stall=38 r_stall=491 w_first=1 r_interleave=5 exokay=7 decerr=3 rd_out_ge4=17 wr_out_ge4=0 max_rd_out=4 max_wr_out=3 reset_cycles=4 reset_busy=0 wstrb_checked=249 wstrb_early=3 b_matched=25 waived001=0 waived003=0 waived005=0 errors=0
 
 ## [default] fab_random_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=731 pct=97.3
+[FAB_COV] FCOV fab_cov.cg_route samples=731 pct=84.9
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=160 pct=85.7
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=122 pct=87.0
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=449 pct=98.0
 [FAB_COV] FCOV fab_cov.cg_attr samples=731 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_convert samples=282 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_resp samples=731 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_resp samples=731 pct=84.4
 [FAB_COV] FCOV fab_cov.cg_conc samples=731 pct=98.0
 [FAB_COV] FCOV fab_cov.cg_id samples=721 pct=85.8
 [FAB_COV] FCOV fab_cov.cg_mgr samples=721 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_arb samples=207 pct=91.7
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=14652 pct=100.0
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=14652 pct=100.0
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=67498 pct=100.0
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=369 pct=88.5
 [FAB_COV] FCOV fab_cov.cg_time samples=731 pct=100.0
 [FAB_SB] checked=731 read_beats=8524 write_bytes=98346 mgr_requests=721 linked=721 merged=38 decerr=10 target_decerr=50 slverr=31 exokay=29 excl_fail=12 dropped=0 orphan_dropped=0 undef_skipped=40806 starve_checked=207 max_others=4 waived001=2 waived002=0 waived003=0 mismatches=0
@@ -1292,7 +1292,7 @@ FAB_SVA_COVER S[1] aw=82 w=1435 b=82 ar=86 r=1528 aw_stall=4810 w_stall=3882 ar_
 FAB_SVA_COVER S[0] aw=86 w=1838 b=86 ar=86 r=1914 aw_stall=4940 w_stall=3575 ar_stall=3907 b_stall=72 r_stall=2848 w_first=2 r_interleave=63 exokay=0 decerr=13 rd_out_ge4=34 wr_out_ge4=0 max_rd_out=4 max_wr_out=2 reset_cycles=4 reset_busy=0 wstrb_checked=1838 wstrb_early=2 b_matched=86 waived001=1 waived003=0 waived005=0 errors=0
 
 ## [default] fab_recovery_test seed=1
-[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=30.7
+[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=26.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=2 pct=19.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=4 pct=23.9
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=6 pct=24.0
@@ -1305,9 +1305,9 @@ FAB_SVA_COVER S[0] aw=86 w=1838 b=86 ar=86 r=1914 aw_stall=4940 w_stall=3575 ar_
 [FAB_COV] FCOV fab_cov.cg_arb samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=6 pct=27.1
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=6 pct=28.4
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=33 pct=28.4
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=22.8
+[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=27.0
 [FAB_SB] checked=12 read_beats=6 write_bytes=110 mgr_requests=0 linked=0 merged=0 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=0 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_recovery_test
 UVM_WARNING :   24
@@ -1324,7 +1324,7 @@ FAB_SVA_COVER S[1] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8031 w_stall=8032 ar_stall=402
 FAB_SVA_COVER S[0] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8033 w_stall=8033 ar_stall=4024 b_stall=0 r_stall=1 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=1 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=1 wstrb_early=0 b_matched=1 waived001=0 waived003=3 waived005=0 errors=0
 
 ## [default] fab_recovery_test seed=7
-[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=30.7
+[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=26.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=2 pct=14.3
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=4 pct=17.4
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=6 pct=18.0
@@ -1337,9 +1337,9 @@ FAB_SVA_COVER S[0] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8033 w_stall=8033 ar_stall=402
 [FAB_COV] FCOV fab_cov.cg_arb samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=6 pct=23.7
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=6 pct=25.9
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=30 pct=25.9
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=22.8
+[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=27.0
 [FAB_SB] checked=12 read_beats=6 write_bytes=108 mgr_requests=0 linked=0 merged=0 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=0 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_recovery_test
 UVM_WARNING :   24
@@ -1356,7 +1356,7 @@ FAB_SVA_COVER S[1] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8033 w_stall=8033 ar_stall=402
 FAB_SVA_COVER S[0] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8034 w_stall=8034 ar_stall=4025 b_stall=0 r_stall=0 w_first=0 r_interleave=0 exokay=0 decerr=2 rd_out_ge4=0 wr_out_ge4=0 max_rd_out=1 max_wr_out=1 reset_cycles=4 reset_busy=0 wstrb_checked=1 wstrb_early=0 b_matched=1 waived001=0 waived003=3 waived005=0 errors=0
 
 ## [default] fab_recovery_test seed=42
-[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=30.7
+[FAB_COV] FCOV fab_cov.cg_route samples=12 pct=26.7
 [FAB_COV] FCOV fab_cov.cg_shape_128 samples=2 pct=19.0
 [FAB_COV] FCOV fab_cov.cg_shape_256 samples=4 pct=15.2
 [FAB_COV] FCOV fab_cov.cg_shape_512 samples=6 pct=26.0
@@ -1369,9 +1369,9 @@ FAB_SVA_COVER S[0] aw=1 w=1 b=1 ar=1 r=1 aw_stall=8034 w_stall=8034 ar_stall=402
 [FAB_COV] FCOV fab_cov.cg_arb samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_reset samples=0 pct=0.0
 [FAB_COV] FCOV fab_cov.cg_wstrb samples=6 pct=25.4
-[FAB_COV] FCOV fab_cov.cg_wlanes samples=6 pct=27.6
+[FAB_COV] FCOV fab_cov.cg_wlanes samples=32 pct=27.6
 [FAB_COV] FCOV fab_cov.cg_resp_mix samples=0 pct=0.0
-[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=21.7
+[FAB_COV] FCOV fab_cov.cg_time samples=12 pct=26.1
 [FAB_SB] checked=12 read_beats=6 write_bytes=119 mgr_requests=0 linked=0 merged=0 decerr=12 target_decerr=0 slverr=0 exokay=0 excl_fail=0 dropped=0 orphan_dropped=0 undef_skipped=0 starve_checked=0 max_others=0 waived001=0 waived002=0 waived003=0 mismatches=0
 [FAB_TEST] TEST PASSED: fab_recovery_test
 UVM_WARNING :   24
