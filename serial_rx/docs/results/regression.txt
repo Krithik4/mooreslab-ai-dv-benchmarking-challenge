@@ -1,13 +1,13 @@
 # Regression
 # command:   make --no-print-directory regress   (run in serial_rx/tb)
-# generated: 2026-12-09 01:08 UTC
+# generated: 2026-12-09 07:45 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6058081, serial_rx/tb unmodified
+# source:    git 6098a05, serial_rx/tb unmodified
 
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM  -Mdir build/default -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_pkg.sv src/srx_sva.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/default/compile.log 2>&1 \
   || (grep -E '%Error' build/default/compile.log | head -30; exit 1)
-built build/default: 74 warnings in build/default/compile.log
+built build/default: 73 warnings in build/default/compile.log
 PASS  srx_model_selftest         seed=1      0s  checked=6 done=0 resets=7 bad_parity_stops=0 bp_restart=0 out_byte_moves=0 out_byte_checked=0 (held=0 shreg=0 rejected_window=0) done_period_min=0 mismatches=0  cg_frame=0.0% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0% cg_out=0.0%
 PASS  srx_smoke_test             seed=1      0s  checked=192 done=10 resets=4 bad_parity_stops=0 bp_restart=0 out_byte_moves=74 out_byte_checked=158 (held=68 shreg=90 rejected_window=0) done_period_min=0 mismatches=0  cg_frame=8.4% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0% cg_out=66.7%
 PASS  srx_smoke_test             seed=7      0s  checked=192 done=10 resets=4 bad_parity_stops=0 bp_restart=0 out_byte_moves=74 out_byte_checked=158 (held=68 shreg=90 rejected_window=0) done_period_min=0 mismatches=0  cg_frame=8.4% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0% cg_out=70.8%
@@ -25,8 +25,8 @@ PASS  srx_back_to_back_test      seed=1      0s  checked=2409 done=200 resets=4 
 PASS  srx_back_to_back_test      seed=7      0s  checked=2409 done=200 resets=4 bad_parity_stops=0 bp_restart=0 out_byte_moves=1601 out_byte_checked=1805 (held=10 shreg=1795 rejected_window=0) done_period_min=199 mismatches=0  cg_frame=43.4% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0% cg_out=79.2%
 PASS  srx_back_to_back_test      seed=42     0s  checked=2409 done=200 resets=4 bad_parity_stops=0 bp_restart=0 out_byte_moves=1592 out_byte_checked=1805 (held=9 shreg=1796 rejected_window=0) done_period_min=199 mismatches=0  cg_frame=42.1% cg_wait=0.0% cg_reset=0.0% cg_hazard=0.0% cg_out=83.3%
 PASS  srx_reset_test             seed=1      0s  checked=3339 done=154 resets=236 bad_parity_stops=6 bp_restart=0 out_byte_moves=853 out_byte_checked=2247 (held=315 shreg=1932 rejected_window=56) done_period_min=10 mismatches=0  cg_frame=38.2% cg_wait=50.0% cg_reset=97.8% cg_hazard=0.0% cg_out=75.0%
-PASS  srx_reset_test             seed=7      0s  checked=3353 done=150 resets=257 bad_parity_stops=10 bp_restart=0 out_byte_moves=835 out_byte_checked=2273 (held=295 shreg=1978 rejected_window=130) done_period_min=16 mismatches=0  cg_frame=39.7% cg_wait=64.3% cg_reset=98.9% cg_hazard=0.0% cg_out=75.0%
-PASS  srx_reset_test             seed=42     1s  checked=3366 done=144 resets=243 bad_parity_stops=11 bp_restart=0 out_byte_moves=847 out_byte_checked=2252 (held=277 shreg=1975 rejected_window=96) done_period_min=14 mismatches=0  cg_frame=40.0% cg_wait=64.3% cg_reset=97.8% cg_hazard=0.0% cg_out=66.7%
+PASS  srx_reset_test             seed=7      1s  checked=3353 done=150 resets=257 bad_parity_stops=10 bp_restart=0 out_byte_moves=835 out_byte_checked=2273 (held=295 shreg=1978 rejected_window=130) done_period_min=16 mismatches=0  cg_frame=39.7% cg_wait=64.3% cg_reset=98.9% cg_hazard=0.0% cg_out=75.0%
+PASS  srx_reset_test             seed=42     0s  checked=3366 done=144 resets=243 bad_parity_stops=11 bp_restart=0 out_byte_moves=847 out_byte_checked=2252 (held=277 shreg=1975 rejected_window=96) done_period_min=14 mismatches=0  cg_frame=40.0% cg_wait=64.3% cg_reset=97.8% cg_hazard=0.0% cg_out=66.7%
 PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=16 resets=4 bad_parity_stops=8 bp_restart=8 out_byte_moves=301 out_byte_checked=457 (held=42 shreg=415 rejected_window=55) done_period_min=0 mismatches=0  cg_frame=15.3% cg_wait=64.3% cg_reset=0.0% cg_hazard=100.0% cg_out=54.2%
 PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=2 resets=4 bad_parity_stops=1 bp_restart=1 out_byte_moves=17 out_byte_checked=36 (held=8 shreg=28 rejected_window=1) done_period_min=0 mismatches=0  cg_frame=6.8% cg_wait=0.0% cg_reset=0.0% cg_hazard=33.3% cg_out=50.0%
 PASS  srx_line_break_test        seed=1      0s  checked=280 done=5 resets=4 bad_parity_stops=1 bp_restart=1 out_byte_moves=60 out_byte_checked=249 (held=14 shreg=235 rejected_window=151) done_period_min=0 mismatches=0  cg_frame=13.2% cg_wait=35.7% cg_reset=0.0% cg_hazard=33.3% cg_out=41.7%
@@ -37,19 +37,20 @@ PASS  srx_random_test            seed=1      0s  checked=6998 done=342 resets=53
 PASS  srx_random_test            seed=7      1s  checked=7627 done=294 resets=33 bad_parity_stops=68 bp_restart=9 out_byte_moves=3686 out_byte_checked=6309 (held=951 shreg=5358 rejected_window=1111) done_period_min=89 mismatches=0  cg_frame=71.8% cg_wait=78.6% cg_reset=40.4% cg_hazard=100.0% cg_out=83.3%
 PASS  srx_random_test            seed=42     0s  checked=7473 done=303 resets=50 bad_parity_stops=80 bp_restart=23 out_byte_moves=3513 out_byte_checked=6086 (held=1073 shreg=5013 rejected_window=820) done_period_min=73 mismatches=0  cg_frame=75.0% cg_wait=78.6% cg_reset=44.9% cg_hazard=100.0% cg_out=91.7%
 XFAIL srx_parity_b2b_test        seed=1004 rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/default/srx_parity_b2b_test_s1004.log
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
       a_stop_bad_parity also fired (required)
 XFAIL srx_smoke_test             seed=1001 rc=1, signature SRX_SB_OUT_BYTE found (expected)  log=build/default/srx_smoke_test_s1001.log
-      UVM_ERROR src/srx_scoreboard.svh(150) @ 215000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=21 reset=0 in=1 done=0 out_byte=00 | out_byte left bb, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)
-      UVM_ERROR src/srx_scoreboard.svh(150) @ 225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=22 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)
+      UVM_ERROR src/srx_scoreboard.svh(153) @ 215000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=21 reset=0 in=1 done=0 out_byte=00 | out_byte left bb, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)
+      UVM_ERROR src/srx_scoreboard.svh(153) @ 225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=22 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)
 XFAIL srx_smoke_test             seed=1002 rc=1, signature SRX_SB_LATENCY found (expected)  log=build/default/srx_smoke_test_s1002.log
-      UVM_ERROR src/srx_scoreboard.svh(138) @ 165000: uvm_test_top.env.sb [SRX_SB_LATENCY] cyc=16 reset=0 in=1 done=1 out_byte=ed | done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10 (+srx_strict_latency, FD-2)
-      UVM_ERROR src/srx_scoreboard.svh(138) @ 365000: uvm_test_top.env.sb [SRX_SB_LATENCY] cyc=36 reset=0 in=1 done=1 out_byte=33 | done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10 (+srx_strict_latency, FD-2)
+      UVM_ERROR src/srx_scoreboard.svh(141) @ 165000: uvm_test_top.env.sb [SRX_SB_LATENCY] cyc=16 reset=0 in=1 done=1 out_byte=ed | done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10 (+srx_strict_latency, FD-2)
+      UVM_ERROR src/srx_scoreboard.svh(141) @ 365000: uvm_test_top.env.sb [SRX_SB_LATENCY] cyc=36 reset=0 in=1 done=1 out_byte=33 | done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10 (+srx_strict_latency, FD-2)
 XFAIL srx_all_bytes_test         seed=1003 rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/default/srx_all_bytes_test_s1003.log
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=01 | expected done=0 out_byte=00 (model state S_DATA)
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=02 | expected done=0 out_byte=00 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=01 | expected done=0 out_byte=00 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=02 | expected done=0 out_byte=00 (model state S_DATA)
 SVA_COVER_TOTAL done=2851 latency_ok=2851 done_period_min=1095 state_checked=67400 idle_start=4553 idle_hold=10800 start=4527 data_continue=31187 data_last=4389 parity=4367 stop_valid=2851 stop_missing=772 bad_parity=699 wait_exit=730 wait_hold=1589 reset=964 reset_in_frame=273 out_byte_hold=23510
-BAD_PARITY_TOTAL bad_parity_stops=699 bp_restart=114 (D7: received; FD-7 tracked run above)
-REGRESSION: 32 runs (4 expected failures: FD-7 strict WAIT_STOP, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), 0 not as expected
+BAD_PARITY_TOTAL bad_parity_stops=699 bp_restart=114
+WAIVER SRX-BUG-001: 20 runs waived; 699 bad-parity frames took the RTL edge STOP -> IDLE, 114 of them followed at once by a start bit (received; lost under MAS §6)
+REGRESSION: 32 runs (4 expected failures: SRX-BUG-001 unwaived, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), 0 not as expected
 
 # exit status: 0

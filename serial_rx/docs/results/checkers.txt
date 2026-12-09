@@ -1,29 +1,26 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-09 01:28 UTC
+# generated: 2026-12-09 08:04 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6058081, serial_rx/tb unmodified
+# source:    git 6098a05, serial_rx/tb unmodified
 
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003)
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=80 | expected done=1 out_byte=01 (model state S_IDLE)
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=40 | expected done=1 out_byte=02 (model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=80 | expected done=1 out_byte=01 (model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=40 | expected done=1 out_byte=02 (model state S_IDLE)
          checkers that fired: scoreboard, assertions
 DETECTED M2_even_parity: accepts even parity instead of odd (SRX-REQ-005)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_stop_valid found (expected)  log=build/mut/M2_even_parity/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_stop_valid: valid frame: now state=0 done=0
-      UVM_ERROR @ 335000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_stop_valid: valid frame: now state=0 done=0
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M3_stop_bit_ignored: done raised although the stop bit is 0 (SRX-REQ-006)
          XFAIL srx_stop_error_test        seed=1    rc=1, signature a_stop_missing found (expected)  log=build/mut/M3_stop_bit_ignored/obj/srx_stop_error_test_s1.log
       UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_stop_missing: stop bit 0: now state=5 done=1
-      UVM_ERROR @ 885000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_stop_missing: stop bit 0: now state=5 done=1
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M4_seven_data_bits: DATA ends after 7 bits (SRX-REQ-002)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_data_continue found (expected)  log=build/mut/M4_seven_data_bits/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_data_continue: DATA left after 7 bits (now state=3)
-      UVM_ERROR @ 305000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_data_continue: DATA left after 7 bits (now state=3)
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M5_done_sticks: done is never cleared after a frame (SRX-REQ-004)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_done_one_cycle found (expected)  log=build/mut/M5_done_sticks/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_done_one_cycle: done high for two cycles (out_byte=c8)
@@ -33,12 +30,11 @@ DETECTED M6_wait_stop_exits_early: WAIT_STOP left while the line is still low (S
          XFAIL srx_stop_error_test        seed=1    rc=1, signature a_wait_hold found (expected)  log=build/mut/M6_wait_stop_exits_early/obj/srx_stop_error_test_s1.log
       UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_wait_hold: WAIT_STOP left while the line is low (now state=0)
       UVM_ERROR @ 895000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_wait_hold: WAIT_STOP left while the line is low (now state=0)
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M7_parity_not_restarted: parity accumulator not cleared at the start bit (SRX-REQ-005)
          XFAIL srx_random_test            seed=1    rc=1, signature a_parity_matches found (expected)  log=build/mut/M7_parity_not_restarted/obj/srx_random_test_s1.log
       UVM_ERROR @ 325000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_parity_matches: odd_parity=0, tracked parity over data+parity=1
-      UVM_ERROR @ 745000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_parity_matches: odd_parity=0, tracked parity over data+parity=1
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M8_shift_in_parity: the parity bit is shifted into out_byte as well (SRX-REQ-003)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_done_byte found (expected)  log=build/mut/M8_shift_in_parity/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_done_byte: out_byte=64, received c8
@@ -48,11 +44,11 @@ DETECTED M9_reset_ignored_in_stop: a reset in the STOP cycle is ignored (SRX-REQ
          XFAIL srx_reset_test             seed=1    rc=1, signature a_reset found (expected)  log=build/mut/M9_reset_ignored_in_stop/obj/srx_reset_test_s1.log
       UVM_ERROR @ 1405000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_reset: after reset state=5 done=0
       UVM_ERROR @ 2265000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_reset: after reset state=0 done=1
-         checkers that fired: scoreboard, assertions
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M10_out_byte_drifts_in_idle: out_byte changes while idle between frames; the delivered byte stays right (D2)
          XFAIL srx_smoke_test             seed=1    rc=1, signature SRX_SB_OUT_BYTE_VALUE found (expected)  log=build/mut/M10_out_byte_drifts_in_idle/obj/srx_smoke_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(126) @ 175000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=17 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
-      UVM_ERROR src/srx_scoreboard.svh(126) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=19 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(129) @ 175000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=17 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(129) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=19 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
          checkers that fired: scoreboard, assertions
 DETECTED M11_out_byte_corrupted_at_stop: the verified stop bit writes a wrong value into out_byte (SRX-REQ-014)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_out_byte_stop found (expected)  log=build/mut/M11_out_byte_corrupted_at_stop/obj/srx_smoke_test_s1.log
@@ -60,15 +56,15 @@ DETECTED M11_out_byte_corrupted_at_stop: the verified stop bit writes a wrong va
       UVM_ERROR @ 335000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_out_byte_stop: out_byte 52 -> ad at the verified stop bit, received 52
          checkers that fired: scoreboard, assertions
 CHECKERS: 11/11 mutants detected by the intended checker; scoreboard also fired on 11/11
-OK        F1_fd7_wait_stop srx_invalid_b2b_test +srx_strict_wait_stop: must pass
+OK        F1_bug001_fix srx_invalid_b2b_test no waiver: must pass
          PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=8 resets=4 bad_parity_stops=12 bp_restart=12 out_byte_moves=283 out_byte_checked=469 (held=11 shreg=458 rejected_window=116) done_period_min=0 mismatches=0  cg_frame=20.8% cg_wait=71.4% cg_reset=0.0% cg_hazard=100.0% cg_out=70.8%
-OK        F1_fd7_wait_stop srx_random_test +srx_strict_wait_stop: must pass
+OK        F1_bug001_fix srx_random_test no waiver: must pass
          PASS  srx_random_test            seed=1      0s  checked=6998 done=319 resets=53 bad_parity_stops=71 bp_restart=26 out_byte_moves=3570 out_byte_checked=5641 (held=644 shreg=4997 rejected_window=847) done_period_min=127 mismatches=0  cg_frame=74.5% cg_wait=78.6% cg_reset=55.1% cg_hazard=100.0% cg_out=87.5%
-OK        F1_fd7_wait_stop srx_parity_b2b_test +srx_strict_wait_stop: must pass
+OK        F1_bug001_fix srx_parity_b2b_test no waiver: must pass
          PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 bp_restart=1 out_byte_moves=15 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) done_period_min=0 mismatches=0  cg_frame=7.1% cg_wait=14.3% cg_reset=0.0% cg_hazard=33.3% cg_out=33.3%
-OK        F1_fd7_wait_stop srx_parity_b2b_test default (D7) reading: must fail
-         XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/F1_fd7_wait_stop/obj/srx_parity_b2b_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=0 out_byte=d0 | expected done=1 out_byte=4b (model state S_IDLE)
-ALT-CHECK: 4/4 runs as expected on the RTL edited to the FD-7 reading
+OK        F1_bug001_fix srx_parity_b2b_test +waive_SRX_BUG_001: must fail
+         XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/F1_bug001_fix/obj/srx_parity_b2b_test_s1.log
+      UVM_ERROR src/srx_scoreboard.svh(93) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=0 out_byte=d0 | expected done=1 out_byte=4b (model state S_IDLE)
+ALT-CHECK: 4/4 runs as expected on the RTL with the SRX-BUG-001 fix
 
 # exit status: 0
