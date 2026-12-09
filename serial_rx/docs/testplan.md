@@ -7,11 +7,11 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | File | Role |
 | --- | --- |
 | `tb/src/srx_if.sv` | pin interface, driver/monitor clocking blocks, timing contract |
-| `tb/src/srx_agent.svh` | driver (one line bit per cycle, line idles high when no item is pending), passive monitor |
+| `tb/src/srx_agent.svh` | driver (one line bit per cycle, line idles high when no item is pending); passive monitor publishing every cycle (`ap`, to the scoreboard) and line-level transactions from its MAS §6 framer (`line_ap`: frames, WAIT_STOP exits, resets, hazards; `srx_line_item`) |
 | `tb/src/srx_ref_model.svh` | reference model: transcription of the MAS §6 FSM, from the spec only |
 | `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); no waivers; the alternative readings FD-4/6/7 and the strict latency behind plusargs |
 | `tb/src/srx_sva.sv` | FSM-diagram, output (incl. the `out_byte` hold outside START/DATA), parity and latency assertions with antecedent covers; binds itself to `serial_dp` |
-| `tb/src/srx_coverage.svh` | six covergroups `cg_cycle`, `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, with a private MAS §6 framer, cross-checked against the scoreboard's model at the end of every test (`srx_env.svh`, `SRX_COV_XCHECK`, D8) |
+| `tb/src/srx_coverage.svh` | five covergroups `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, sampled from the monitor's line-level transactions only (no model, no expected values, no illegal bins); the monitor's framer is cross-checked against the scoreboard's model at the end of every test (`srx_env.svh`, `SRX_COV_XCHECK`, D8) |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
 | `tb/scripts/mutate.py` | checker efficacy (11 RTL mutants) and the FD-7 alternative-reading check |
 | `tb/scripts/regress.sh`, `sweep.sh` | gating regression (fixed seeds) and the seed sweep (fresh seeds) |
@@ -40,10 +40,11 @@ How each requirement is closed:
 2. Assertions bound into the DUT check every FSM transition, the received byte,
    the parity and the start-to-done latency. They use trackers built from the
    `in` pin only, and each assertion has an antecedent cover against vacuity.
-3. Covergroups sampled by an independent framer (MAS §6, not the reference model)
-   measure each data value sent and delivered, outcome, spacing, reset phase
-   and hazard. One per-cycle covergroup (`cg_cycle`) has illegal bins for a
-   `done` outside its slot or missing from it.
+3. Covergroups sampled from the monitor's frame-level transactions (its
+   framer reads the line by MAS §6, not the reference model) measure each
+   data value sent and delivered, outcome, spacing, reset phase and hazard.
+   Coverage only records: it has no expected values and no illegal bins;
+   `done` timing is judged by the scoreboard and the assertions.
 4. Directed tests pin down the spec examples and corners; constrained-random
    tests explore the rest. Every regression test runs on the three fixed
    gating seeds 1, 7, 42, and every evidence run adds a sweep on five fresh
@@ -64,7 +65,7 @@ How each requirement is closed:
 | `clk` | in | 1 | `tb_top` (10 ns) | — |
 | `reset` | in | 1 | driver (sync, any length, any line value) | `a_reset`, scoreboard model reset, `cg_reset` |
 | `in` | in | 1 | driver, one bit per cycle, idles high | trackers, every FSM assertion, scoreboard model |
-| `done` | out | 1 | monitor | scoreboard (every cycle), `a_done_*`, `a_latency`, `a_done_spacing`, `cg_cycle` |
+| `done` | out | 1 | monitor | scoreboard (every cycle), `a_done_*`, `a_latency`, `a_done_spacing` |
 | `out_byte` | out | 8 | monitor | scoreboard and `a_done_byte` on done cycles; between dones the scoreboard checks it against both MAS readings (`SRX_SB_OUT_BYTE_VALUE`), counts moves away from the delivered byte (`out_byte_moves=`), and with `+srx_strict_out_byte` requires the §7.1 reading alone (D2, FD-4); `a_out_byte_hold` (no change across an IDLE, PARITY or WAIT_STOP edge or a rejecting STOP edge, both readings) and `a_out_byte_stop` (at a verified stop bit: unchanged or the received byte); `cg_out.cp_bit0..7`, `cg_out.cp_one_hot` |
 | `state`, `odd_parity` | internal | 3, 1 | assertions via `bind` (§14.1: FSM state is observable) | FSM assertions, `a_parity_matches` |
 
@@ -87,7 +88,7 @@ recovery or timing, but not the data of a valid frame.
 | SRX-REQ-001 | P1 | A low line in IDLE is a start bit (IDLE → START); a high line keeps IDLE | §4.4, §6 FSM | `a_idle_to_start`, `a_idle_hold`; SB | `c_idle_start`, `c_idle_hold`; `cg_frame.cp_gap` | smoke, spec_as_drawn, noise, random |
 | SRX-REQ-002 | P1 | START lasts one cycle, then 8 DATA cycles, PARITY, STOP; only the six §6.1 states are ever entered | §5.4, §6 FSM, §6.1 | `a_state_legal` (from the first reset, `c_state_checked`), `a_start_to_data`, `a_data_continue`, `a_data_to_parity`, `a_parity_to_stop`; SB | `c_start_state`, `c_data_continue`, `c_data_last`, `c_parity` | smoke, spec_example, spec_as_drawn, random |
 | SRX-REQ-003 | P1 | Data is received LSB first into `out_byte` | §2.1, §3.2, §4.1, §7.1 | `a_done_byte` (tracker from `in`); SB | `cg_frame.cp_data` (256 values sent), `cg_out.cp_bit0..7` (each output bit delivered at 0 and 1), `cp_data_class`, `x_class_outcome` | smoke, spec_example, all_bytes, parity_error, random |
-| SRX-REQ-004 | P1 | `done` is a one-cycle pulse carrying the valid byte, in the cycle after the stop bit, and never elsewhere | §4.1, §5.2, §5.4, §17 | `a_done_one_cycle`, `a_done_after_valid_stop`; SB | `c_done`; `cg_cycle.cp_done_slot` (illegal bins); `cg_frame.cp_done` | smoke, spec_example, all_bytes, random |
+| SRX-REQ-004 | P1 | `done` is a one-cycle pulse carrying the valid byte, in the cycle after the stop bit, and never elsewhere | §4.1, §5.2, §5.4, §17 | `a_done_one_cycle`, `a_done_after_valid_stop`; SB | `c_done`; `cg_frame.cp_done` | smoke, spec_example, all_bytes, random |
 | SRX-REQ-005 | P1 | Odd parity over data + parity bit; a parity failure gives no `done` | §4.4, §6.3, §8.3, §13.1 | `a_stop_valid`, `a_parity_matches` (DUT parity vs tracker), `a_done_after_valid_stop`; SB | `c_stop_valid`, `c_bad_parity`; `cg_frame.cp_outcome.parity_err`, `x_class_outcome` | spec_example, spec_as_drawn, parity_error, random |
 | SRX-REQ-006 | P2 | Stop bit 0: no `done`; wait in WAIT_STOP until the line is high, then IDLE | §4.4, §6 FSM, §8.3, §13.3 | `a_stop_missing`, `a_wait_hold`, `a_wait_exit`; SB | `c_stop_missing`, `c_wait_hold`, `c_wait_exit`; `cg_wait.x_len_cause`; `cg_hazard.stop_err_then_start`, `both_err_then_start` | parity_error, stop_error, invalid_b2b, line_break, noise, random |
 | SRX-REQ-007 | P2 | A bad-parity frame with a good stop bit is discarded (no `done`) and the receiver is ready for the next start bit at once, since the line is already high (D7; the §6 diagram's WAIT_STOP edge is FD-7) | §8.3, §13.3, §17 ("Parity Error ... byte discarded"); §6 FSM (FD-7) | `a_stop_bad_parity`; SB | `c_bad_parity`; `cg_hazard.parity_err_then_start` | spec_example, parity_error, invalid_b2b, parity_b2b, line_break, random |
@@ -109,7 +110,7 @@ Every test starts in reset: the driver holds reset from time 0, then
 `srx_reset_seq` adds 2 reset cycles, so the scoreboard's `resets=` (reset
 cycles) is 4 in a test with no other reset. Pass criterion for every
 regression test: the run exits 0 with "TEST PASSED". That means no
-`SRX_SB_MISMATCH`, no `SRX_SVA` error, no illegal coverage bin, no UVM timeout
+`SRX_SB_MISMATCH`, no `SRX_SVA` error, no UVM timeout
 (20 ms), at least the listed number of valid frames (done pulses) compared
 (`SRX_SB_NOCHECK` otherwise), at least the listed number of target events
 (`SRX_TEST_EVENTS`, printed in every log), and no frame still in flight when
@@ -133,7 +134,7 @@ back-to-back 0–90%, mid-frame reset 0–5%). "Last regression" is the result i
 | `srx_invalid_b2b_test` | directed | a five-frame pattern repeated 8 times (scenarios B1–B5 below); every designed hazard is counted by `cg_hazard` (D8) | §6, §8.3 | SB, FSM assertions | `cg_hazard`, `x_prev_gap` | 006, 007, 008, 011 | 16 (8 after a recovery, 8 right after bad parity, D7); starts right after a bad-parity frame ≥ 8 (`bp_restart=`), right after an invalid frame ≥ 24 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_line_break_test` | directed | 40-cycle low breaks from IDLE, as a missing stop, after both errors, and right after a bad-parity frame; then 4 good frames | §6, §8.3, §13.3 | `a_wait_hold`, `a_wait_exit`, SB | `cg_wait.cp_len.line_break` | 006, 007, 011 | 5; WAIT_STOP exits ≥ 3 | pass 1/1 (seed-invariant: seed 1 only) |
 | `srx_noise_test` | random | 2000 random line bits (60% ones), then 20 random frames | §4.4, §13.3 | all FSM assertions, SB | `c_idle_hold`, `cg_wait` | 001, 006, 011 | 20; WAIT_STOP exits ≥ 10 | pass 3/3 |
-| `srx_random_test` | constrained random | 6 × 80 frames; knobs drawn by `randomize()` within `c_ranges`, including starts right after invalid frames, mid-frame resets and long gaps (9–40 cycles) | all | SB (every cycle), all `srx_sva` assertions, `cg_cycle` illegal bins | every covergroup: `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard`, `cg_cycle` | 001–014 | 150; bad-parity frames ≥ 10, WAIT_STOP exits ≥ 10, back-to-back done pairs ≥ 10 | pass 3/3 |
+| `srx_random_test` | constrained random | 6 × 80 frames; knobs drawn by `randomize()` within `c_ranges`, including starts right after invalid frames, mid-frame resets and long gaps (9–40 cycles) | all | SB (every cycle), all `srx_sva` assertions | every covergroup: `cg_frame`, `cg_out`, `cg_wait`, `cg_reset`, `cg_hazard` | 001–014 | 150; bad-parity frames ≥ 10, WAIT_STOP exits ≥ 10, back-to-back done pairs ≥ 10 | pass 3/3 |
 | `srx_parity_b2b_test` | directed | good frame, bad-parity frame, good frame with no gap | §8.3, §17, §6 | SB, `a_stop_bad_parity` | `cg_hazard.parity_err_then_start` | 007 | 2; starts right after a bad-parity frame ≥ 1. With `+srx_strict_wait_stop` (FD-7) it must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` (`make known-bug`, tracked in the regression) | pass 1/1 (seed-invariant: seed 1 only) |
 
 **Expected result of `srx_spec_as_drawn_test`.** Without the START slot, the §6 FSM
@@ -196,7 +197,7 @@ so each alternative reading stays visible in every regression:
 
 The regression also sums the `SRX_SVA_COVER` counters of all passing runs
 (`SVA_COVER_TOTAL` line) and fails if any assertion antecedent was never hit,
-and it requires the coverage framer and the model to agree in every passing
+and it requires the monitor's framer and the model to agree in every passing
 run (`SRX_COV_XCHECK`). `BAD_PARITY_TOTAL` reports the bad-parity frames and
 how many were followed at once by a start bit (the D7/FD-7 case).
 
@@ -206,12 +207,11 @@ Every run writes its covergroup bins and cover-property hits to
 `<test>_s<seed>.dat` (`--coverage-user`). `make cov-summary` merges all runs of the
 regression with `verilator_coverage` and prints, per covergroup, the bins hit, every
 hole, illegal-bin hits and cover properties never hit. Each run also prints
-`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the six covergroups (path
+`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the five covergroups (path
 `uvm_test_top.env.cov`), so a covergroup that was never sampled is visible.
 
 | Covergroup | Content | Goal (merged regression) |
 | --- | --- | --- |
-| `cg_cycle` | every cycle, reset cycles included: `done` in its expected slot, or quiet; illegal: done outside the slot (also a done while reset holds), no done in the slot | 100%, 0 illegal hits |
 | `cg_frame` | 256 data values sent; corner patterns × outcome; outcome; gap (0, 1, 2–5, 6–11, 12+: against the 12-cycle frame); previous outcome × gap and × outcome; START slot × outcome; done after each verdict; the frame started right after a stop error / both errors × its outcome (`cp_hazard_outcome`, 8) | 100% |
 | `cg_out` | result side, occurrence only (the byte's correctness is the scoreboard's and `a_done_byte`'s): each `out_byte` bit seen at 0 and at 1 on a done cycle (`cp_bit0..7`; a stuck output bit leaves a hole), and the eight single-bit bytes (each output bit alone at 1, which locates a swapped bit). The 256 byte values are covered on the stimulus side (`cg_frame.cp_data`) | 100% |
 | `cg_wait` | WAIT_STOP length (1, 2–3, 4–15, 16+) × cause (stop error, stop and parity error; a bad-parity frame with a good stop bit does not wait, D7) | 100% |
@@ -246,7 +246,7 @@ until the line returns high, as for a stop error.
 | D5 | §6.2 calls the shift register "left-shifting", but §2.1/§3.2/§4.1 require LSB first. | LSB first; it is stated three times and explicitly. Formal deviation FD-3 below. |
 | D6 | A frame starting immediately after an invalid frame | Specified by §6 (WAIT_STOP holds while the line is low) and exercised: directed in `srx_invalid_b2b_test` and `srx_line_break_test`, and in random stimulus when `b2b_after_invalid` is drawn. After a bad-parity frame with a good stop bit see D7. |
 | D7 | A bad-parity frame with a good stop bit. The §6 diagram sends STOP to WAIT_STOP on "in == 0 or odd_parity == 0"; WAIT_STOP is "Wait until line goes high" and leaves on "in == 1". §8.3, §13.3 and §17 require only that the byte is discarded. | The byte is discarded (no `done`) and the receiver returns to IDLE at once: the line is already high (the good stop bit), which is all WAIT_STOP waits for, so a start bit in the next cycle begins a new frame. This satisfies every requirement the MAS states in words (§8.3, §13.3, §17), and it is the behavior of the supplied RTL, for which MooresLab lists no known bugs, while the literal diagram edge would lose a frame that §17's "byte discarded" does not require to be lost. The model, `a_stop_bad_parity` and the coverage framer follow this reading by default. The literal edge is formal deviation FD-7: `+srx_strict_wait_stop` switches the model and the assertion to it, the regression runs it as a tracked expected failure, and `make checkers` shows an RTL edited to it passes under that plusarg (`ALT-CHECK`). Earlier versions of this plan treated this as a defect (SRX-BUG-001) under a waiver; it is now reported as discrepancy SRX-DISC-003 (`bugs.md`). |
-| D8 | How coverage judges frames | A private framer reads the line by the same rules as the model (D7 included) to choose bins; it shares no code with the model. Because the two are separate readings of one rule set, `srx_env` compares their counts at the end of every test (frames ended, valid frames, bad-parity frames; `SRX_COV_XCHECK`), and the regression requires agreement in every run. The framer follows `+srx_strict_wait_stop` (FD-7) as the model does, so the comparison also holds there; only `+srx_strict_start` (FD-6) runs skip it, since the framer does not model that reading. |
+| D8 | How frames are delimited for coverage | The monitor's framer reads the line by the same rules as the model (D7 included) and publishes frame-level transactions; coverage samples those and nothing else. The framer shares no code with the model and predicts nothing (`done` and `out_byte` are recorded as seen). Because the two are separate readings of one rule set, `srx_env` compares their counts at the end of every test (frames ended, valid frames, bad-parity frames; `SRX_COV_XCHECK`), and the regression requires agreement in every run. The framer follows `+srx_strict_wait_stop` (FD-7) as the model does, so the comparison also holds there; only `+srx_strict_start` (FD-6) runs skip it, since the framer does not model that reading. |
 | D9 | Latency. §5.4, §9.2 and §12.2 give 10 cycles (§5.4 adds them up as 1+8+1+1, which is 11 bits). The §6 FSM needs a START cycle and a registered `done`. | Latency is fixed, so it is checked as a fixed value: 12 cycles from the start bit sampled in IDLE to `done` (`a_latency`, every frame). Formal deviation FD-2 below. |
 | D10 | Throughput. §12.1: "Processes 1 byte every 10 cycles". Under the §6 FSM a frame occupies 12 line cycles (start, START slot, 8 data, parity, stop). | Checked as 12: two `done` pulses are never closer than 12 cycles (`a_done_spacing`), and back-to-back frames reach exactly 12 (`done_period_min=`, ≥ 150 required in `srx_back_to_back_test`). Formal deviation FD-5. |
 | D11 | §6.1 lists "START: Validates start bit", but the §6 diagram leaves START on "next clock" with no condition. | The diagram is the behavioral definition (it has conditions on every other arc), so START does not look at the line (SRX-REQ-010); the START slot value is randomized and crossed with the outcome. Formal deviation FD-6. |
@@ -268,6 +268,26 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | 12 cycles per frame | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If 10 is normative, the RTL is 2 cycles per byte too slow: a new RTL bug; `FRAME_CYCLES` in `srx_sva.sv` becomes 10. The same tracked `+srx_strict_latency` run covers it: a 10-cycle frame needs a 10-cycle latency. |
 | FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame; the §6.1 reading runs in every regression as a tracked expected failure (`srx_all_bytes_test` seed 1003 `+srx_strict_start`: `SRX_SB_MISMATCH`) | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
 | FD-7 (D7) | §6 diagram STOP -> WAIT_STOP on "odd_parity == 0" (even with the line high) vs §8.3, §13.3, §17 (the byte is only "discarded") and §6 WAIT_STOP "Wait until line goes high" | discarded, back to IDLE at once (the line is high) | `a_stop_bad_parity` on every bad-parity frame (`bad_parity=` in `SRX_SVA_COVER`); `bp_restart=` frames received right after one (≥ 8 in `srx_invalid_b2b_test`); the literal edge runs in every regression as a tracked expected failure (`srx_parity_b2b_test` seed 1004 `+srx_strict_wait_stop`: `SRX_SB_MISMATCH` and `a_stop_bad_parity`); `ALT-CHECK` in `make checkers` | If the diagram edge is normative, the RTL accepts a frame that starts right after a bad-parity frame, which it should lose: an RTL bug (the fix is in `bugs.md`, SRX-DISC-003), and `+srx_strict_wait_stop` becomes the default (it already switches the model, `a_stop_bad_parity`, the coverage framer and the two bad-parity tests' frame minimums together). |
+
+**Raised with the spec owner.** FD-1/FD-2/FD-5 (which frame timing is normative) and
+FD-7 (STOP after a parity error, SRX-BUG-001) were sent to MooresLab on 2026-12-08
+through the benchmark feedback channel; no ruling yet. Until one arrives the
+decisions above stand, and every alternative that can be executed runs in each
+regression as a tracked expected failure, so a ruling is a plusarg change.
+
+Why each reading was chosen:
+- FD-1, FD-2, FD-5: the §6 diagram is the only cycle-level definition in the MAS
+  (every arc and its condition), and it gives 12 cycles. The "10 cycles" figures
+  are summaries, and §5.4 itself lists 1 + 8 + 1 + 1 = 11 bit periods while stating
+  10, so the figure is not self-consistent; the §17 waveforms carry no cycle
+  numbers.
+- FD-3: LSB first is stated in three sections (§2.1, §3.2, §4.1); "left-shifting"
+  (§6.2) is an implementation note.
+- FD-4: no choice is forced: both readings are accepted on every cycle.
+- FD-6: the §6 arc START → DATA "next clock" is explicit and unconditional; §6.1
+  is a one-line summary of each state.
+- FD-7: three sections (§8.3, §13.3, §17) say only that the byte is discarded;
+  WAIT_STOP "wait until line goes high" is already met when the stop bit is high.
 
 ### Spec text the decisions rest on (quoted from MAS-SERIAL-RX-001 v1.0)
 
@@ -303,10 +323,10 @@ by captured output in `docs/results/` (`make evidence`):
 | 1 | Every requirement SRX-REQ-001..014 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
 | 2 | Regression: 7 tests × seeds 1, 7, 42 and the 7 seed-invariant tests × seed 1 = 28 runs pass, each with its minimum frames and target events; every assertion antecedent hit; framer and model agree in every run; no waiver; the four tracked runs fail as expected: FD-7 strict WAIT_STOP (`SRX_SB_MISMATCH` and `a_stop_bad_parity`), FD-4 strict `out_byte` (`SRX_SB_OUT_BYTE`), FD-2/FD-5 strict latency (`SRX_SB_LATENCY`) and FD-6 strict START (`SRX_SB_MISMATCH`) | `regression.txt`, `runs.txt` | met (28/28, 4 XFAIL as expected) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
-| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 17/17 cover properties | `coverage.txt` | met |
+| 3 | Merged coverage 100% on every covergroup, 17/17 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-DISC-001/002/003, each as a tracked expected failure; no RTL bug is claimed) |
 | 5 | Checker efficacy: each mutant caught by its intended checker; an RTL edited to the FD-7 reading passes under that reading and fails under the default | `checkers.txt` | met (11/11, scoreboard also 11/11; ALT-CHECK 4/4) |
-| 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..7) | met with open deviations: FD-1..7 await the spec owner's disposition, and the alternative readings of FD-2/FD-4/FD-5/FD-6/FD-7 run as tracked expected failures; sign-off is final only after that disposition |
+| 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..7) | met with open deviations: FD-1..7 await the spec owner's disposition (asked 2026-12-08), and the alternative readings of FD-2/FD-4/FD-5/FD-6/FD-7 run as tracked expected failures; sign-off is final only after that disposition |
 
 | 7 | Open discrepancies with the MAS are reported, not hidden: the RTL misses the stated 10-cycle latency and throughput by 2 cycles (SRX-DISC-001, FD-2/FD-5) and does not receive the §17 waveforms as drawn (SRX-DISC-002, FD-1); both run as tracked checks in every regression | `bugs.md`, `regression.txt` (`srx_smoke_test` seed 1002 XFAIL, `SRX_D1`) | **open**: spec-literal behavior not met; SRX-REQ-012/013 are provisional until the spec owner rules |
 

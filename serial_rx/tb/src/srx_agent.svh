@@ -91,16 +91,198 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   endfunction
 endclass
 
+// Monitor-side framer: rebuilds line-level transactions from the sampled
+// pins (in, reset; done and out_byte only recorded). It frames the line as
+// MAS §6 describes it (start bit, START slot, 8 data bits LSB first, parity,
+// stop; after a stop error the line must return high before a new start bit
+// counts). It never reads the reference model or a DUT internal, and it
+// predicts nothing: done is recorded as seen, not expected. The scoreboard's
+// model reads the same line on its own; srx_env compares their frame counts
+// at the end of every test (SRX_COV_XCHECK).
+class srx_line_framer extends uvm_object;
+  `uvm_object_utils(srx_line_framer)
+  srx_state_e   f_state;
+  bit           f_valid;          // a reset has been seen
+  bit           strict_wait_stop; // +srx_strict_wait_stop: the FD-7 reading (bad parity waits)
+  int unsigned  f_nbits;
+  bit [7:0]     f_shreg;
+  bit           f_par;            // XOR of data + parity bits (1 = odd = valid)
+  bit           f_just_done;      // this cycle follows a valid stop bit
+  int unsigned  idle_run, gap_before, wait_len;
+  bit           start_slot;
+  srx_outcome_e prev_outcome = OUT_NONE, last_outcome = OUT_NONE, wait_cause = OUT_NONE;
+  bit [7:0]     frame_data;
+  bit           pending_outcome;  // frame just ended: publish with next cycle's done
+  srx_phase_e   reset_phase;
+  int unsigned  reset_nbits;
+  srx_outcome_e reset_wcause = OUT_NONE;
+  int unsigned  reset_len;
+  bit           in_reset;
+  bit           reset_saw0, reset_saw1;
+  srx_outcome_e after_hazard = OUT_NONE, last_after_hazard = OUT_NONE;
+  // Frames as judged from the line (cross-checked by srx_env against the model).
+  int unsigned  n_f_ended, n_f_valid, n_f_bad_parity;
+
+  function new(string name = "srx_line_framer");
+    super.new(name);
+    strict_wait_stop = $test$plusargs("srx_strict_wait_stop");
+  endfunction
+
+  function srx_phase_e phase_of(bit in);
+    case (f_state)
+      S_IDLE:   return f_just_done ? P_DONE : P_IDLE;
+      S_START:  return P_START;
+      S_DATA:   return P_DATA;
+      S_PARITY: return P_PARITY;
+      S_STOP:   return in ? P_STOP_HIGH : P_STOP_LOW;
+      default:  return P_WAIT;
+    endcase
+  endfunction
+
+  function srx_line_item new_item(srx_line_kind_e k, longint unsigned cyc);
+    srx_line_item e = srx_line_item::type_id::create("e");
+    e.kind = k;
+    e.cycle = cyc;
+    e.outcome = OUT_NONE; e.prev = OUT_NONE; e.after_hazard = OUT_NONE;
+    e.cause = OUT_NONE; e.wcause = OUT_NONE;
+    return e;
+  endfunction
+
+  // One sampled cycle in; the line-level items it completes out.
+  function void step(srx_cycle_item t, ref srx_line_item q[$]);
+    srx_state_e s;
+    bit was_just_done;
+    // A frame that ended at the previous edge: done appears now.
+    if (pending_outcome) begin
+      srx_line_item e = new_item(LE_FRAME, t.cycle);
+      e.data = frame_data; e.outcome = last_outcome; e.prev = prev_outcome;
+      e.gap = gap_before; e.start_slot = start_slot; e.after_hazard = last_after_hazard;
+      e.done = t.done; e.out_byte = t.out_byte;
+      q.push_back(e);
+      prev_outcome = last_outcome;
+      pending_outcome = 0;
+    end
+    if (t.reset) begin
+      if (!in_reset) begin
+        reset_phase  = phase_of(t.in);
+        reset_nbits  = f_nbits;
+        reset_wcause = wait_cause;
+        reset_len = 0;
+        reset_saw0 = 0; reset_saw1 = 0;
+      end
+      if (t.in) reset_saw1 = 1; else reset_saw0 = 1;
+      in_reset = 1;
+      reset_len++;
+      f_state = S_IDLE; f_just_done = 0;
+      idle_run = 0; prev_outcome = OUT_NONE; after_hazard = OUT_NONE;
+      return;
+    end
+    if (in_reset) begin
+      if (f_valid) begin   // the power-on reset has no phase to report
+        srx_line_item e = new_item(LE_RESET, t.cycle);
+        e.phase = reset_phase; e.rst_len = reset_len; e.release_line = t.in;
+        e.during = (reset_saw0 && reset_saw1) ? RL_TOGGLED : reset_saw1 ? RL_STEADY_HIGH : RL_STEADY_LOW;
+        e.nbits = reset_nbits; e.wcause = reset_wcause;
+        q.push_back(e);
+      end
+      f_valid = 1;
+      in_reset = 0;
+    end
+    if (!f_valid) return;
+    s = f_state;
+    was_just_done = f_just_done;
+    f_just_done = 0;
+    case (s)
+      S_IDLE: begin
+        if (!t.in) begin
+          gap_before = idle_run;
+          f_state = S_START;
+          after_hazard = OUT_NONE;
+        end else idle_run++;
+      end
+      S_START: begin
+        start_slot = t.in;
+        f_nbits = 0; f_par = 0;
+        f_state = S_DATA;
+      end
+      S_DATA: begin
+        f_shreg = {t.in, f_shreg[7:1]};
+        f_par ^= t.in;
+        f_nbits++;
+        if (f_nbits == 8) f_state = S_PARITY;
+      end
+      S_PARITY: begin
+        f_par ^= t.in;
+        f_state = S_STOP;
+      end
+      S_STOP: begin
+        frame_data = f_shreg;
+        last_after_hazard = after_hazard;
+        if (f_par && t.in)       last_outcome = OUT_VALID;
+        else if (!f_par && t.in) last_outcome = OUT_PARITY_ERR;
+        else if (f_par)          last_outcome = OUT_STOP_ERR;
+        else                     last_outcome = OUT_BOTH_ERR;
+        pending_outcome = 1;
+        idle_run = 0;
+        n_f_ended++;
+        n_f_valid      += (last_outcome == OUT_VALID);
+        n_f_bad_parity += (last_outcome == OUT_PARITY_ERR);
+        if (last_outcome == OUT_VALID) begin
+          f_state = S_IDLE;
+          f_just_done = 1;
+        end else if (last_outcome == OUT_PARITY_ERR && !strict_wait_stop) begin
+          f_state = S_IDLE;            // discarded; the line is already high (D7)
+        end else begin               // stop error, or bad parity under FD-7
+          f_state = S_WAIT_STOP;
+          wait_cause = last_outcome;
+          wait_len = 0;
+        end
+      end
+      default: begin   // S_WAIT_STOP
+        wait_len++;
+        if (t.in) begin
+          srx_line_item e = new_item(LE_WAIT, t.cycle);
+          e.wait_len = wait_len; e.cause = wait_cause;
+          q.push_back(e);
+          f_state = S_IDLE;
+          idle_run = 0;
+        end
+      end
+    endcase
+    // A start bit right after a bad-parity frame (the cycle after its stop
+    // bit: D7/FD-7), or in the first IDLE cycle after leaving WAIT_STOP on a
+    // stop error. Under FD-7 the framer waits in WAIT_STOP at that cycle; the
+    // line event is the same.
+    if ((s == S_IDLE && !t.in && gap_before == 0 && !was_just_done && prev_outcome == OUT_PARITY_ERR) ||
+        (s == S_WAIT_STOP && !t.in && wait_len == 1 && wait_cause == OUT_PARITY_ERR)) begin
+      srx_line_item e = new_item(LE_HAZARD, t.cycle);
+      e.hazard = H_PARITY_ERR_THEN_START;
+      q.push_back(e);
+    end
+    if (s == S_IDLE && !t.in && gap_before == 0 && !was_just_done &&
+        (prev_outcome == OUT_STOP_ERR || prev_outcome == OUT_BOTH_ERR)) begin
+      srx_line_item e = new_item(LE_HAZARD, t.cycle);
+      e.hazard = (prev_outcome == OUT_STOP_ERR) ? H_STOP_ERR_THEN_START : H_BOTH_ERR_THEN_START;
+      q.push_back(e);
+      after_hazard = prev_outcome;
+    end
+  endfunction
+endclass
+
 class srx_monitor extends uvm_monitor;
   `uvm_component_utils(srx_monitor)
   virtual srx_if vif;
-  uvm_analysis_port #(srx_cycle_item) ap;
+  uvm_analysis_port #(srx_cycle_item) ap;       // every cycle (scoreboard)
+  uvm_analysis_port #(srx_line_item)  line_ap;  // frames, waits, resets, hazards (coverage)
+  srx_line_framer framer;
   longint unsigned n_cycles;
   bit seen_reset;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    ap = new("ap", this);
+    ap      = new("ap", this);
+    line_ap = new("line_ap", this);
+    framer  = srx_line_framer::type_id::create("framer");
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -133,6 +315,11 @@ class srx_monitor extends uvm_monitor;
                                           t.cycle, vif.mon_cb.done, vif.mon_cb.out_byte))
       if (vif.mon_cb.reset === 1'b1) seen_reset = 1;
       ap.write(t);
+      begin
+        srx_line_item q[$];
+        framer.step(t, q);
+        foreach (q[i]) line_ap.write(q[i]);
+      end
     end
   endtask
 endclass

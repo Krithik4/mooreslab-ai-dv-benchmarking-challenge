@@ -1,11 +1,14 @@
-// Functional coverage of the stimulus and of the observed outcome.
+// Functional coverage: records what happened; it does not check or predict.
 //
-// Frames are delimited from the observed `in`/`reset` pins by a small private
-// framer that follows the MAS §6 FSM (it does not use the reference model or
-// any DUT signal). Frame validity is judged by the framer from the line
-// (parity over data + parity bit, stop bit); `done` is taken from the pins.
+// It samples the line-level transactions the monitor's framer publishes
+// (srx_line_item: frames, WAIT_STOP exits, resets, start bits right after an
+// invalid frame; see srx_agent.svh). It holds no model of the receiver and no
+// expected value: the only state kept here is the sample counters. Pass/fail
+// is the scoreboard's and the assertions' (done timing and value: the
+// scoreboard's per-cycle comparison, a_latency, a_done_one_cycle,
+// a_done_after_valid_stop, a_done_byte). There are no illegal bins.
+//
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
-//   cg_cycle   per cycle: done in/outside its slot (illegal bins)   SRX-REQ-004
 //   cg_frame   per frame: data, outcome, gaps, start slot, done     SRX-REQ-001..008, 010
 //   cg_out     per delivered byte: each out_byte bit at 0 and 1     SRX-REQ-003, 004
 //   cg_wait    per WAIT_STOP exit: length x cause                   SRX-REQ-006, 007, 011
@@ -14,77 +17,19 @@
 //   cg_hazard  a start bit right after an invalid frame             SRX-REQ-006, 007 (D6)
 // Each covergroup prints "FCOV <path>.<cg> samples=<n> pct=<p>" in
 // report_phase, so a covergroup that was never sampled is visible (samples=0).
-//
-// Coverage measures; the scoreboard and the assertions judge. The one
-// coverage-side check is cg_cycle.cp_done_slot (done outside its slot, or
-// missing in it), an illegal bin sampled one cycle late so that the
-// scoreboard reports a wrong done first. cg_frame.cp_done only records the
-// outcome classes; it has no illegal bins of its own (they would repeat
-// cg_cycle and the scoreboard). cp_data is the byte the line carried
-// (stimulus side); cg_out holds the result side, the byte the DUT
-// delivered with done.
-//
-// The framer is a second, coverage-side reading of the line (it decides
-// which bin a frame falls in). It follows the same reading as the model (a
-// bad-parity frame with a good stop bit returns to IDLE, D7) and is
-// cross-checked against it at the end of every test: srx_env compares the
-// frames ended, valid frames and bad-parity frames each one counted
-// (SRX_COV_XCHECK), so the two cannot drift apart unnoticed.
+// cp_data is the byte the line carried (stimulus side); cg_out holds the
+// result side, the byte the DUT delivered with done.
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the
 // `iff`/sampling condition).
-class srx_coverage extends uvm_subscriber #(srx_cycle_item);
+class srx_coverage extends uvm_subscriber #(srx_line_item);
   `uvm_component_utils(srx_coverage)
 
-  // Frame outcome as judged from the line (MAS §6, §8.3).
-  typedef enum {OUT_VALID, OUT_PARITY_ERR, OUT_STOP_ERR, OUT_BOTH_ERR, OUT_NONE} srx_outcome_e;
-  // Where a reset lands (SRX-REQ-009). P_DONE is the IDLE cycle in which done
-  // is high for the frame just received; STOP is split by the stop-bit value.
-  typedef enum {P_IDLE, P_DONE, P_START, P_DATA, P_PARITY, P_STOP_HIGH, P_STOP_LOW, P_WAIT} srx_phase_e;
-  // Line events right after an invalid frame (SRX-REQ-006/007, D6).
-  typedef enum {H_PARITY_ERR_THEN_START, H_STOP_ERR_THEN_START, H_BOTH_ERR_THEN_START} srx_hazard_e;
-  // Line value over all cycles of one reset (SRX-REQ-009, MAS §10.3).
-  typedef enum {RL_STEADY_HIGH, RL_STEADY_LOW, RL_TOGGLED} srx_reset_line_e;
   // done observed after a frame, against the line's verdict (SRX-REQ-004..007).
   typedef enum {D_VALID_DONE, D_INVALID_NO_DONE, D_VALID_NO_DONE, D_INVALID_DONE} srx_done_check_e;
-  // done in one cycle, against the framer's expected done slot (SRX-REQ-004).
-  typedef enum {DS_DONE_IN_SLOT, DS_QUIET, DS_MISSING_IN_SLOT, DS_DONE_OUTSIDE_SLOT} srx_done_slot_e;
 
-  // ------------------------------------------------------ private framer
-  srx_state_e   f_state;
-  bit           f_valid;          // a reset has been seen
-  bit           strict_wait_stop; // +srx_strict_wait_stop: the FD-7 reading (bad parity waits)
-  int unsigned  f_nbits;
-  bit [7:0]     f_shreg;
-  bit           f_par;            // XOR of data + parity bits (1 = odd = valid)
-  bit           f_just_done;      // this cycle is the done cycle of a valid frame
-
-  // Frame bookkeeping.
-  int unsigned  idle_run, gap_before, wait_len;
-  bit           start_slot;
-  srx_outcome_e prev_outcome = OUT_NONE, last_outcome = OUT_NONE, wait_cause = OUT_NONE;
-  bit [7:0]     frame_data;
-  bit           pending_outcome;  // frame just ended: sample with next cycle's done
-  // Reset bookkeeping.
-  srx_phase_e   reset_phase;
-  int unsigned  reset_nbits;
-  srx_outcome_e reset_wcause = OUT_NONE;
-  int unsigned  reset_len;
-  bit           in_reset;
-  bit           reset_saw0, reset_saw1;   // line values seen during this reset
-
-  int unsigned  n_frame, n_wait, n_reset, n_hazard, n_cycle, n_out;
-  // cg_cycle is sampled one cycle late: a hit illegal bin stops the run
-  // ($stop), and this subscriber is called before the scoreboard, so the
-  // delay lets the scoreboard print its diagnostic for that cycle first.
-  bit             slot_pending;
-  srx_done_slot_e slot_value;
-  // Frames as the framer judged them (cross-checked by srx_env against the
-  // scoreboard's model).
-  int unsigned  n_f_ended, n_f_valid, n_f_bad_parity;
-  srx_outcome_e after_hazard = OUT_NONE;  // this frame's start bit came right after a stop error (D6)
-  srx_outcome_e last_after_hazard = OUT_NONE;
+  int unsigned  n_frame, n_wait, n_reset, n_hazard, n_out;
 
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_outcome_e s_out, srx_outcome_e s_prev,
                                            int unsigned s_gap, bit s_start_slot, srx_done_check_e s_done,
@@ -150,7 +95,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     // SRX-REQ-004..007: done after a frame, by the line's verdict: both the
     // delivering and the discarding path were observed. Sampled in the cycle
     // after each frame's stop bit. A wrong done is not judged here (it is a
-    // scoreboard mismatch and a cg_cycle illegal bin), so those two values
+    // scoreboard mismatch and an assertion failure), so those two values
     // are ignored, not counted.
     cp_done : coverpoint s_done {
       bins valid_done          = {D_VALID_DONE};
@@ -317,200 +262,57 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     }
   endgroup
 
-  // SRX-REQ-004/009 (MAS §5.4, done "for a single clock cycle on successful
-  // reception"; §10.2 reset): every cycle, done against the framer's
-  // expected done slot (the cycle after a valid stop bit). Bins: done in its
-  // slot, and quiet cycles; done outside the slot (a spurious or late pulse,
-  // a second cycle, a done while reset holds) and no done in the slot (a
-  // dropped frame) are illegal. Sampled in every cycle once the framer is
-  // synchronized, reset cycles included (after the first reset edge no done
-  // is owed), so it cannot be vacuous.
-  covergroup cg_cycle with function sample(srx_done_slot_e s_slot);
-    cp_done_slot : coverpoint s_slot {
-      bins done_in_slot          = {DS_DONE_IN_SLOT};
-      bins quiet                 = {DS_QUIET};
-      illegal_bins missing       = {DS_MISSING_IN_SLOT};
-      illegal_bins done_outside  = {DS_DONE_OUTSIDE_SLOT};
-    }
-  endgroup
-
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    cg_cycle  = new();
     cg_frame  = new();
     cg_out    = new();
     cg_wait   = new();
     cg_reset  = new();
     cg_hazard = new();
-    // The framer follows the same reading as the model, so its done slot
-    // and the end-of-test cross-check stay valid under FD-7 too.
-    strict_wait_stop = $test$plusargs("srx_strict_wait_stop");
   endfunction
 
-  function srx_phase_e phase_of(bit in);
-    case (f_state)
-      S_IDLE:   return f_just_done ? P_DONE : P_IDLE;
-      S_START:  return P_START;
-      S_DATA:   return P_DATA;
-      S_PARITY: return P_PARITY;
-      S_STOP:   return in ? P_STOP_HIGH : P_STOP_LOW;
-      default:  return P_WAIT;
-    endcase
-  endfunction
-
-  function void write(srx_cycle_item t);
-    srx_state_e s;
-    bit was_just_done;
-    if (slot_pending) begin
-      cg_cycle.sample(slot_value);
-      n_cycle++;
-      slot_pending = 0;
-    end
-    // A frame that ended at the previous edge: done appears now.
-    if (pending_outcome) begin
-      bit valid = (last_outcome == OUT_VALID);
-      srx_done_check_e d = valid ? (t.done ? D_VALID_DONE : D_VALID_NO_DONE)
-                                 : (t.done ? D_INVALID_DONE : D_INVALID_NO_DONE);
-      cg_frame.sample(frame_data, last_outcome, prev_outcome, gap_before, start_slot, d,
-                      last_after_hazard);
-      n_frame++;
-      if (d == D_VALID_DONE) begin
-        cg_out.sample(t.out_byte);
-        n_out++;
+  function void write(srx_line_item e);
+    case (e.kind)
+      LE_FRAME: begin
+        bit valid = (e.outcome == OUT_VALID);
+        srx_done_check_e d = valid ? (e.done ? D_VALID_DONE : D_VALID_NO_DONE)
+                                   : (e.done ? D_INVALID_DONE : D_INVALID_NO_DONE);
+        cg_frame.sample(e.data, e.outcome, e.prev, e.gap, e.start_slot, d, e.after_hazard);
+        n_frame++;
+        if (d == D_VALID_DONE) begin
+          cg_out.sample(e.out_byte);
+          n_out++;
+        end
       end
-      prev_outcome = last_outcome;
-      pending_outcome = 0;
-    end
-    // Reset: record the phase it hit and its length; sample at release.
-    if (t.reset) begin
-      // done is still checked in reset cycles: owed only in the slot already
-      // due at the first reset edge, never after it.
-      if (f_valid) begin
-        slot_value = f_just_done ? (t.done ? DS_DONE_IN_SLOT : DS_MISSING_IN_SLOT)
-                                 : (t.done ? DS_DONE_OUTSIDE_SLOT : DS_QUIET);
-        slot_pending = 1;
+      LE_WAIT: begin
+        cg_wait.sample(e.wait_len, e.cause);
+        n_wait++;
       end
-      if (!in_reset) begin
-        reset_phase = phase_of(t.in);
-        reset_nbits  = f_nbits;       // data bits already shifted (P_DATA)
-        reset_wcause = wait_cause;    // why the framer waits (P_WAIT)
-        reset_len = 0;
-        reset_saw0 = 0; reset_saw1 = 0;
-      end
-      if (t.in) reset_saw1 = 1; else reset_saw0 = 1;
-      in_reset = 1;
-      reset_len++;
-      f_state = S_IDLE; f_just_done = 0;
-      idle_run = 0; prev_outcome = OUT_NONE; after_hazard = OUT_NONE;
-      return;
-    end
-    if (in_reset) begin
-      if (f_valid) begin
-        cg_reset.sample(reset_phase, reset_len, t.in,
-                        (reset_saw0 && reset_saw1) ? RL_TOGGLED : reset_saw1 ? RL_STEADY_HIGH : RL_STEADY_LOW,
-                        reset_nbits, reset_wcause);
+      LE_RESET: begin
+        cg_reset.sample(e.phase, e.rst_len, e.release_line, e.during, e.nbits, e.wcause);
         n_reset++;
       end
-      f_valid = 1;
-      in_reset = 0;
-    end
-    if (!f_valid) return;
-    // Per-cycle done check: f_just_done marks this cycle as the done slot.
-    slot_value = f_just_done ? (t.done ? DS_DONE_IN_SLOT : DS_MISSING_IN_SLOT)
-                             : (t.done ? DS_DONE_OUTSIDE_SLOT : DS_QUIET);
-    slot_pending = 1;
-    s = f_state;
-    was_just_done = f_just_done;
-    f_just_done = 0;
-    case (s)
-      S_IDLE: begin
-        if (!t.in) begin
-          gap_before = idle_run;
-          f_state = S_START;
-          after_hazard = OUT_NONE;   // set below if this start bit is a hazard
-        end else idle_run++;
-      end
-      S_START: begin
-        start_slot = t.in;
-        f_nbits = 0; f_par = 0;
-        f_state = S_DATA;
-      end
-      S_DATA: begin
-        f_shreg = {t.in, f_shreg[7:1]};
-        f_par ^= t.in;
-        f_nbits++;
-        if (f_nbits == 8) f_state = S_PARITY;
-      end
-      S_PARITY: begin
-        f_par ^= t.in;
-        f_state = S_STOP;
-      end
-      S_STOP: begin
-        frame_data = f_shreg;
-        last_after_hazard = after_hazard;
-        if (f_par && t.in)       last_outcome = OUT_VALID;
-        else if (!f_par && t.in) last_outcome = OUT_PARITY_ERR;
-        else if (f_par)          last_outcome = OUT_STOP_ERR;
-        else                     last_outcome = OUT_BOTH_ERR;
-        pending_outcome = 1;
-        idle_run = 0;
-        n_f_ended++;
-        n_f_valid      += (last_outcome == OUT_VALID);
-        n_f_bad_parity += (last_outcome == OUT_PARITY_ERR);
-        if (last_outcome == OUT_VALID) begin
-          f_state = S_IDLE;
-          f_just_done = 1;
-        end else if (last_outcome == OUT_PARITY_ERR && !strict_wait_stop) begin
-          f_state = S_IDLE;            // discarded; the line is already high (D7)
-        end else begin               // stop error, or bad parity under FD-7
-          f_state = S_WAIT_STOP;
-          wait_cause = last_outcome;
-          wait_len = 0;
-        end
-      end
-      default: begin   // S_WAIT_STOP
-        wait_len++;
-        if (t.in) begin
-          cg_wait.sample(wait_len, wait_cause);
-          n_wait++;
-          f_state = S_IDLE;
-          idle_run = 0;
-        end
+      default: begin
+        cg_hazard.sample(e.hazard);
+        n_hazard++;
       end
     endcase
-    // A start bit right after a bad-parity frame (the cycle after its stop
-    // bit: D7/FD-7), or in the first IDLE cycle after leaving WAIT_STOP on a
-    // stop error (the next frame follows the recovering high bit).
-    // Under FD-7 the framer waits in WAIT_STOP at that cycle; the line event is the same.
-    if ((s == S_IDLE && !t.in && gap_before == 0 && !was_just_done && prev_outcome == OUT_PARITY_ERR) ||
-        (s == S_WAIT_STOP && !t.in && wait_len == 1 && wait_cause == OUT_PARITY_ERR)) begin
-      cg_hazard.sample(H_PARITY_ERR_THEN_START);
-      n_hazard++;
-    end
-    if (s == S_IDLE && !t.in && gap_before == 0 && !was_just_done &&
-        (prev_outcome == OUT_STOP_ERR || prev_outcome == OUT_BOTH_ERR)) begin
-      cg_hazard.sample(prev_outcome == OUT_STOP_ERR ? H_STOP_ERR_THEN_START : H_BOTH_ERR_THEN_START);
-      n_hazard++;
-      after_hazard = prev_outcome;
-    end
   endfunction
 
   function void report_phase(uvm_phase phase);
-    real c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out;
+    real c_frame, c_wait, c_reset, c_hazard, c_out;
     string p = get_full_name();
-    c_cycle  = cg_cycle.get_inst_coverage();
     c_frame  = cg_frame.get_inst_coverage();
     c_out    = cg_out.get_inst_coverage();
     c_wait   = cg_wait.get_inst_coverage();
     c_reset  = cg_reset.get_inst_coverage();
     c_hazard = cg_hazard.get_inst_coverage();
-    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, c_cycle), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_frame samples=%0d pct=%0.1f", p, n_frame, c_frame), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_out samples=%0d pct=%0.1f", p, n_out, c_out), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_wait samples=%0d pct=%0.1f", p, n_wait, c_wait), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_hazard samples=%0d pct=%0.1f", p, n_hazard, c_hazard), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_wait=%0.1f%% cg_reset=%0.1f%% cg_hazard=%0.1f%% cg_cycle=%0.1f%% cg_out=%0.1f%%",
-              c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_wait=%0.1f%% cg_reset=%0.1f%% cg_hazard=%0.1f%% cg_out=%0.1f%%",
+              c_frame, c_wait, c_reset, c_hazard, c_out), UVM_NONE)
   endfunction
 endclass
