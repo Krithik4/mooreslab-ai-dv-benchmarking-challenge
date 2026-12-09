@@ -254,13 +254,15 @@ endclass
 
 // Reset at each phase of one write (cg_reset): idle, after AW only, once the
 // write is captured, in APB SETUP, in a wait state, in ACCESS with PREADY,
-// and while BVALID waits for BREADY; then once a read is captured. The reset is triggered by the bus state
+// and while BVALID waits for BREADY; then once a read is captured, and once in
+// the read leg of a partial write (RMW, §5.1). The reset is triggered by the bus state
 // seen at a clock edge (tap), not by a cycle count, and asserts 1 ns (even
 // phases) or 4 ns (odd phases) after that edge. Each reset is followed by a
 // read that must complete and be checked.
 class brg_reset_phase_test extends brg_base_test;
   `uvm_component_utils(brg_reset_phase_test)
-  typedef enum {PH_IDLE, PH_AW_ONLY, PH_CAPTURED, PH_SETUP, PH_WAIT, PH_ACCESS, PH_RESPONSE, PH_RD_CAPTURED} ph_e;
+  typedef enum {PH_IDLE, PH_AW_ONLY, PH_CAPTURED, PH_SETUP, PH_WAIT, PH_ACCESS, PH_RESPONSE, PH_RD_CAPTURED,
+                PH_RMW_READ} ph_e;
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   function string reqs(); return "013,015"; endfunction
   function int unsigned min_txns(); return 8; endfunction
@@ -276,6 +278,7 @@ class brg_reset_phase_test extends brg_base_test;
       PH_ACCESS:   return t.mon_cb.psel && t.mon_cb.penable && t.mon_cb.pready;
       PH_RESPONSE: return t.mon_cb.bvalid && !t.mon_cb.bready;
       PH_RD_CAPTURED: return t.mon_cb.arvalid && t.mon_cb.arready;   // read accepted, no APB yet
+      PH_RMW_READ: return t.mon_cb.psel && t.mon_cb.penable && !t.mon_cb.pwrite;  // RMW read leg in ACCESS
       default:     return 1;
     endcase
   endfunction
@@ -291,7 +294,7 @@ class brg_reset_phase_test extends brg_base_test;
   endtask
 
   task body();
-    for (int i = PH_IDLE; i <= PH_RD_CAPTURED; i++) begin
+    for (int i = PH_IDLE; i <= PH_RMW_READ; i++) begin
       ph_e p = ph_e'(i);
       brg_one_read_seq r = brg_one_read_seq::type_id::create("r");
       if (p == PH_IDLE) reset_at(p);
@@ -307,7 +310,8 @@ class brg_reset_phase_test extends brg_base_test;
         w.addr = APB_BASE + 32'h700;
         w.w_dly = (p == PH_AW_ONLY) ? 8 : 0;           // W late: AW alone is captured
         w.resp_dly = (p == PH_RESPONSE) ? 20 : 0;      // BVALID held waiting for BREADY
-        rcfg.add_plan((p == PH_WAIT) ? 10 : (p == PH_ACCESS) ? 2 : 0);
+        if (p == PH_RMW_READ) w.strb = STRB_W'(1);     // one byte: read leg first
+        rcfg.add_plan((p == PH_WAIT || p == PH_RMW_READ) ? 10 : (p == PH_ACCESS) ? 2 : 0);
         fork
           run_seq(w);
           reset_at(p);

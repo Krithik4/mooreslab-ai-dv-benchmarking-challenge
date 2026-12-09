@@ -137,7 +137,9 @@ class brg_axi_driver extends uvm_driver #(brg_axi_item);
     forever begin
       int unsigned ep;
       seq_item_port.get_next_item(req);
-      if (!vif.ARESETn) @(posedge vif.ARESETn);
+      // After reset, VALID may rise only after a rising edge that sampled
+      // ARESETn high (AXI A3.1.2), so wait for one edge past the release.
+      if (!vif.ARESETn) begin @(posedge vif.ARESETn); @(posedge vif.ACLK); end
       // Issue at most max_outstanding transactions ahead of their responses.
       while (outstanding >= cfg.max_outstanding && vif.ARESETn) @(posedge vif.ACLK);
       ep = epoch;
