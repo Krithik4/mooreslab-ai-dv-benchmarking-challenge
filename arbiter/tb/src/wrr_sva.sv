@@ -148,25 +148,53 @@ module wrr_sva #(
 
   // ---------------------------------------------------------------- grant
   // ARB-REQ-001 (MAS §5, §7.2, §16.1): at most one grant, and gnt_id names it.
+  // a_gnt_onehot0
+  //   Intent:   at most one grant bit per cycle.
+  //   Spec:     ARB-REQ-001; MAS §5, §7.2.
+  //   Fails if: two or more gnt_w bits are high.
+  //   Cover:    c_grant.
   a_gnt_onehot0: assert property (@(posedge clk) !rst |-> $onehot0(gnt_w))
     else sva_fail($sformatf("%m: gnt_w=%h", $sampled(gnt_w)));
-  // a_gnt_id_idle. ARB-REQ-001, D6 (MAS §17 Scenario A: gnt_id 0x0 when
-  // nothing is granted). Fails if: gnt_id is non-zero on a no-grant cycle.
+  // a_gnt_id_idle
+  //   Intent:   gnt_id is 0 when nothing is granted (testbench assumption D6).
+  //   Spec:     ARB-REQ-001; MAS §17 Scenario A (the only value the MAS gives).
+  //   Fails if: gnt_id is non-zero on a cycle with gnt_w == 0.
+  //   Cover:    c_refill_with_req; no_grant counter.
   a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_w == '0 |-> gnt_id == '0)
     else sva_fail($sformatf("%m: gnt_id=%0d with no grant", $sampled(gnt_id)));
 
+  // a_gnt_id_match
+  //   Intent:   the encoded id names the one-hot grant.
+  //   Spec:     ARB-REQ-001; MAS §5, §16.1 "gnt_w[gnt_id] == 1".
+  //   Fails if: a grant is given and gnt_w[gnt_id] is 0.
+  //   Cover:    c_grant.
   a_gnt_id_match: assert property (@(posedge clk) !rst && gnt_w != '0 |-> gnt_w[gnt_id])
     else sva_fail($sformatf("%m: gnt_w=%h gnt_id=%0d", $sampled(gnt_w), $sampled(gnt_id)));
 
   // ARB-REQ-002 (MAS §6.3): only a requesting requestor with credit is granted.
+  // a_gnt_to_requestor
+  //   Intent:   only a requesting requestor is granted.
+  //   Spec:     ARB-REQ-002; MAS §6.3.
+  //   Fails if: the granted requestor's req bit is 0.
+  //   Cover:    c_grant.
   a_gnt_to_requestor: assert property (@(posedge clk) !rst && gnt_w != '0 |-> req[gnt_id])
     else sva_fail($sformatf("%m: gnt_id=%0d req=%h", $sampled(gnt_id), $sampled(req)));
+  // a_gnt_has_credit
+  //   Intent:   only a requestor with credit is granted.
+  //   Spec:     ARB-REQ-002; MAS §6.3.
+  //   Fails if: the granted requestor's credit is 0.
+  //   Cover:    c_grant.
   a_gnt_has_credit: assert property (@(posedge clk) !rst && gnt_w != '0 |-> credit_r[gnt_id] != '0)
     else sva_fail($sformatf("%m: gnt_id=%0d has no credit", $sampled(gnt_id)));
 
   // ARB-REQ-002/003 (MAS §6.3, §7.1): selection rule. The grant is exactly
   // the first eligible requestor from the pointer, and there is a grant
   // whenever someone is eligible (work-conserving).
+  // a_select
+  //   Intent:   the grant is the first eligible requestor from the pointer, and someone eligible is always granted.
+  //   Spec:     ARB-REQ-002/003; MAS §6.3, §7.1.
+  //   Fails if: gnt_w/gnt_id differ from the scan of the visible state.
+  //   Cover:    c_grant, c_refill_with_req.
   a_select: assert property (@(posedge clk) !rst |-> gnt_w == exp_w && (!exp_found || gnt_id == exp_idx))
     else sva_fail($sformatf("%m: req=%h pointer_r=%0d gnt_w=%h gnt_id=%0d, expected gnt_w=%h gnt_id=%0d",
                             $sampled(req), $sampled(pointer_r), $sampled(gnt_w), $sampled(gnt_id),
@@ -174,6 +202,11 @@ module wrr_sva #(
 
   // ARB-REQ-008 (MAS §9.2 worst case 2 cycles, §16.1 progress): a cycle with
   // requests but no grant refills every credit, so the next cycle grants.
+  // a_progress_after_refill
+  //   Intent:   a cycle with requests and no grant is followed by a grant.
+  //   Spec:     ARB-REQ-008; MAS §6.2, §9.2, §16.1.
+  //   Fails if: two consecutive cycles with requests and no grant.
+  //   Cover:    c_refill_with_req.
   a_progress_after_refill: assert property (@(posedge clk)
       (!rst && req != '0 && gnt_w == '0) |-> ##1 (rst || req == '0 || gnt_w != '0))
     else sva_fail($sformatf("%m: req=%h but no grant after the refill cycle", $sampled(req)));
@@ -187,11 +220,21 @@ module wrr_sva #(
     @(posedge clk) (!rst && gnt_w != '0 && !ack, g = gnt_id)
       |-> ##1 (rst || gnt_w == $past(gnt_w) || !req[g] || (gnt_w & ~$past(req)) != '0);
   endproperty
+  // a_hold_without_ack
+  //   Intent:   an unacknowledged grant stays on its requestor while it requests.
+  //   Spec:     ARB-REQ-006; D3/FD-4; MAS §5, §6.2.
+  //   Fails if: the grant moves without ack to a requestor that was already requesting.
+  //   Cover:    c_stall, c_stall_req_stable.
   a_hold_without_ack: assert property (p_hold)
     else sva_fail($sformatf("%m: grant moved from %h to %h without ack (req %h -> %h)",
                             $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req)));
 
   // ARB-REQ-006 frame condition: a stalled cycle changes no credit and not the pointer.
+  // a_state_frozen_without_ack
+  //   Intent:   a stalled cycle changes no credit and not the pointer.
+  //   Spec:     ARB-REQ-006; D3/FD-4; MAS §6.2.
+  //   Fails if: pointer_r or any credit changes after a grant without ack.
+  //   Cover:    c_stall.
   a_state_frozen_without_ack: assert property (@(posedge clk)
       (!rst && gnt_w != '0 && !ack) |-> ##1 (rst || ($stable(pointer_r) && $stable(credit_vec))))
     else sva_fail($sformatf("%m: state changed without ack: pointer %0d -> %0d (expected %0d), granted id %0d credit %0d -> %0d (expected %0d)",
@@ -207,6 +250,11 @@ module wrr_sva #(
     @(posedge clk) (!rst && gnt_w != '0 && ack, g = gnt_id, c = credit_r[gnt_id])
       |-> ##1 (rst || ((credit_r[g] == c - 1'b1) && (pointer_r == ID_BITS'((32'(g) + 1) % N))));
   endproperty
+  // a_consume
+  //   Intent:   a consumed grant takes one credit from the winner and moves the pointer past it.
+  //   Spec:     ARB-REQ-004/005; MAS §6.2, §6.3.
+  //   Fails if: after ack the winner's credit is not one less, or pointer_r is not winner+1 mod N.
+  //   Cover:    c_consume.
   a_consume: assert property (p_consume)
     else sva_fail($sformatf("%m: after consuming id %0d: credit=%0d pointer_r=%0d, expected credit=%0d pointer_r=%0d",
                             $past(gnt_id), credit_at($sampled(credit_vec), $past(gnt_id)), $sampled(pointer_r),
@@ -220,6 +268,11 @@ module wrr_sva #(
         |-> ##1 (rst || credit_r[i] == c);
     endproperty
     c_consume_id: cover property (@(posedge clk) !rst && gnt_w[i] && ack);
+    // a_consume_frame
+    //   Intent:   a consumed grant leaves every other credit unchanged.
+    //   Spec:     ARB-REQ-005; MAS §6.2.
+    //   Fails if: credit[i] of a non-winner changes on a consume cycle.
+    //   Cover:    c_consume_id[i].
     a_consume_frame: assert property (p_consume_frame)
       else sva_fail($sformatf("%m: credit[%0d] changed %0d -> %0d while id %0d was consumed",
                               i, credit_at($past(credit_vec), i), $sampled(credit_r[i]), $past(gnt_id)));
@@ -231,6 +284,11 @@ module wrr_sva #(
       @(posedge clk) (!rst && gnt_w == '0, p = (prio_upt && prio_id == ID_BITS'(i)) ? prio : prio_reg[i])
         |-> ##1 (rst || credit_r[i] == CREDIT_W'(p) + 1'b1);
     endproperty
+    // a_refill
+    //   Intent:   a refill sets credit[i] to prio[i]+1, including a weight written in that cycle.
+    //   Spec:     ARB-REQ-007/010; D4; MAS §6.2, §7.1, §8.2.
+    //   Fails if: credit[i] after a refill cycle is not prio+1.
+    //   Cover:    c_refill_with_req, c_upt_in_refill.
     a_refill: assert property (p_refill)
       else sva_fail($sformatf("%m: credit[%0d]=%0d after refill, expected %0d (weight %0d%s)",
                               i, $sampled(credit_r[i]),
@@ -245,6 +303,11 @@ module wrr_sva #(
       @(posedge clk) (!rst && !(prio_upt && prio_id == ID_BITS'(i)), p = prio_reg[i])
         |-> ##1 (rst || prio_reg[i] == p);
     endproperty
+    // a_prio_frame
+    //   Intent:   a weight changes only through prio_upt for its index or a reset edge.
+    //   Spec:     ARB-REQ-009/012/013; MAS §6.1, §10.2.
+    //   Fails if: prio_reg[i] changes with no update to i and no reset at an edge.
+    //   Cover:    c_prio_held.
     a_prio_frame: assert property (p_prio_frame)
       else sva_fail($sformatf("%m: prio_reg[%0d] changed %0d -> %0d without an update or a reset edge",
                               i, prio_at($past(prio_vec), i), $sampled(prio_reg[i])));
@@ -267,9 +330,19 @@ module wrr_sva #(
   //    refill that gives i credit, then N-1 more (a_wait_total).
   // A grant to i (even stalled), a dropped request or a reset ends the wait.
   for (genvar i = 0; i < N; i++) begin : g_wait
+    // a_wait_eligible
+    //   Intent:   a requestor with credit waits at most N-1 grants to others.
+    //   Spec:     ARB-REQ-019; MAS §4.1, §14.2.
+    //   Fails if: more than N-1 grants to others while i requests with credit.
+    //   Cover:    c_wait_eligible_long.
     a_wait_eligible: assert property (@(posedge clk) !rst |-> wait_elig[i] <= N - 1)
       else sva_fail($sformatf("%m: requestor %0d had credit and waited while %0d grants to others were consumed (bound %0d)",
                               i, $sampled(wait_elig[i]), N - 1));
+    // a_wait_total
+    //   Intent:   any wait is bounded by (N-1)*(2**PRIORITY_W+1) grants to others.
+    //   Spec:     ARB-REQ-019; MAS §4.1, §6.2, §14.2.
+    //   Fails if: the total wait exceeds WAIT_BOUND.
+    //   Cover:    c_wait_total_long.
     a_wait_total: assert property (@(posedge clk) !rst |-> wait_total[i] <= WAIT_BOUND)
       else sva_fail($sformatf("%m: requestor %0d waited while %0d grants to others were consumed (bound %0d)",
                               i, $sampled(wait_total[i]), WAIT_BOUND));
@@ -280,6 +353,11 @@ module wrr_sva #(
   c_wait_total_long:    cover property (@(posedge clk) !rst && max_total_now > N - 1);
 
   // D5 (MAS §6.3): a refill cycle does not move the pointer.
+  // a_refill_pointer
+  //   Intent:   a refill cycle does not move the pointer.
+  //   Spec:     ARB-REQ-007; D5/FD-3; MAS §6.3.
+  //   Fails if: pointer_r changes after a cycle with requests and no grant.
+  //   Cover:    c_refill_with_req.
   a_refill_pointer: assert property (@(posedge clk)
       (!rst && gnt_w == '0) |-> ##1 (rst || $stable(pointer_r)))
     else sva_fail($sformatf("%m: pointer %0d -> %0d in a refill cycle", $past(pointer_r), $sampled(pointer_r)));
@@ -290,6 +368,11 @@ module wrr_sva #(
     logic [PRIORITY_W-1:0] v;
     @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 (rst || prio_reg[id] == v);
   endproperty
+  // a_prio_write
+  //   Intent:   prio_upt writes prio into prio_reg[prio_id].
+  //   Spec:     ARB-REQ-009; MAS §6.1.
+  //   Fails if: prio_reg[prio_id] after the edge differs from prio.
+  //   Cover:    c_prio_write, c_upt_with_ack.
   a_prio_write: assert property (p_prio_write)
     else sva_fail($sformatf("%m: prio_reg[%0d]=%0d, expected the written %0d", $past(prio_id), prio_at($sampled(prio_vec), $past(prio_id)), $past(prio)));
 
@@ -314,6 +397,11 @@ module wrr_sva #(
                          i, pv[i*PRIORITY_W +: PRIORITY_W]);
     return "all credits 1, all weights 0";
   endfunction
+  // a_reset_values
+  //   Intent:   after a reset edge the state is the reset state, whatever ack or prio_upt did.
+  //   Spec:     ARB-REQ-012; D10; MAS §10.2, §10.3.
+  //   Fails if: pointer, any credit or any weight differs from 0/1/0 after a reset edge.
+  //   Cover:    c_reset_with_req, c_reset_with_ack, c_reset_with_upt.
   a_reset_values: assert property (@(posedge clk) rst |-> ##1 state_is_reset(pointer_r, credit_vec, prio_vec))
     else sva_fail($sformatf("%m: state not at reset values after a reset edge: pointer_r=%0d (expected 0), %s",
                             $sampled(pointer_r), first_non_reset($sampled(credit_vec), $sampled(prio_vec))));

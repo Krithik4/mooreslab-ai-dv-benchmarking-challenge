@@ -11,11 +11,13 @@
 // requestor since the last no-grant cycle, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
-// The three illegal bins left (two grant bits, a grant to a requestor that is
-// not requesting, gnt_id not naming the gnt_w bit) are read directly off one
-// cycle's pins and mirror a_gnt_id_match / a_gnt_to_requestor; they need no
-// state. The round-quota overrun and progress-after-refill checks are the
-// assertions' (a_gnt_has_credit, a_consume, a_progress_after_refill).
+// Illegal bins mark outcomes the MAS forbids, read off the pins: two grant
+// bits, a grant to a requestor that is not requesting, gnt_id not naming the
+// gnt_w bit (one cycle each; they mirror a_gnt_onehot0, a_gnt_to_requestor,
+// a_gnt_id_match), and a second cycle with requests and no grant right after
+// a refill (cg_progress; mirrors a_progress_after_refill, MAS §6.2, §9.2).
+// They classify what was observed; none uses a predicted value. The round-
+// quota bound is the assertions' (a_gnt_has_credit, a_consume).
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
@@ -24,7 +26,8 @@
 //   cg_temporal  stall-run length, population and how it ends,   ARB-REQ-006, 008, 011, 012
 //                wait length
 //   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
-//   cg_fair      grants to others before a requestor's grant     ARB-REQ-019
+//   cg_fair      grants to others before a requestor's grant,    ARB-REQ-019
+//                by the weight class of the granted requestor
 //   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
 // Each covergroup's FCOV report line carries this component's full path.
 class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
@@ -267,7 +270,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // full pass of the others; exactly N-1, the longest wait a requestor with
   // credit can see (a_wait_eligible); more, which needs a refill inside the
   // wait (the requestor had used its credit; bounded by a_wait_total).
-  covergroup cg_fair with function sample(int unsigned s_others);
+  covergroup cg_fair with function sample(int unsigned s_others, int unsigned s_weight);
     // ARB-REQ-019: grants to others waited through, against the N-1 bound.
     cp_wait_grants : coverpoint s_others {
       bins none        = {0};
@@ -275,18 +278,31 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins full_pass   = {N-1};
       bins over_refill = {[N:$]};
     }
+    // ARB-REQ-011/019: weight class of the requestor that waited (the weight
+    // last written to it on prio_upt, observed), so the bound is seen to
+    // hold for the lowest, middle and highest weights alike.
+    cp_fair_weight : coverpoint s_weight {
+      bins zero = {0};
+      bins mid  = {[1:MAX_PRIO-1]};
+      bins max  = {MAX_PRIO};
+    }
+    // ARB-REQ-019 per weight class: every wait class for every weight class.
+    x_fair_weight : cross cp_wait_grants, cp_fair_weight;
   endgroup
 
   // ARB-REQ-008 (MAS §6.2, §9.2): what follows a cycle with requests but no
   // grant (a refill), from the pins: a grant consumed, a grant held without
-  // ack, or no request. Sampled only on the cycle after such a refill. That
-  // a grant must follow is checked by a_progress_after_refill.
+  // ack, or no request. Sampled only on the cycle after such a refill. A
+  // second cycle with requests and no grant is forbidden (MAS §6.2: the
+  // refill makes every requestor eligible; §9.2: at most 2 cycles to a
+  // grant): illegal bin no_progress, which mirrors a_progress_after_refill.
   covergroup cg_progress with function sample(int unsigned s_next);
     // ARB-REQ-008: the cycle after a refill.
     cp_after_refill : coverpoint s_next {
       bins granted_ack   = {0};
       bins granted_stall = {1};
       bins no_request    = {2};
+      illegal_bins no_progress = {3};
     }
   endgroup
   int unsigned others[N];       // grants to others since requestor i started waiting
@@ -357,7 +373,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // Once per grant: a held (stalled) grant continuing from the previous
     // cycle is the same grant, not another sample of `none`.
     if (granted && !(stall_len != 0 && int'(t.gnt_id) == stall_id)) begin
-      cg_fair.sample(others[t.gnt_id]);
+      cg_fair.sample(others[t.gnt_id], shadow_prio[t.gnt_id]);
       n_fair++;
     end
     for (int i = 0; i < N; i++)

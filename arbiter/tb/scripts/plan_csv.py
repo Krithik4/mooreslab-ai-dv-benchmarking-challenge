@@ -80,7 +80,13 @@ def enrich_tests(req_hdr, req_rows, test_hdr, test_rows):
             elif mins is not None and r[mins] not in ("", "—"):
                 crit += f"; {test_hdr[mins].lower()}: {r[mins]}"
         rows.append(r + [p, "; ".join(f"{prefix}-{i}" for i in ids) or "none (model check)", crit])
-    return test_hdr + ["Priority", "Requirement IDs", "Pass criteria"], rows
+    hdr = test_hdr + ["Priority", "Requirement IDs", "Pass criteria"]
+    # The CSV is read on its own: drop the short requirement list (repeated
+    # in full as Requirement IDs) and the Markdown's "pass criteria above"
+    # column (replaced by the self-contained Pass criteria column).
+    drop = {col} | {i for i, h in enumerate(test_hdr) if h == "Pass/fail"}
+    keep = [i for i in range(len(hdr)) if i not in drop]
+    return [hdr[i] for i in keep], [[r[i] for i in keep] for r in rows]
 
 
 STATUS = re.compile(r"^(?:\[(\S+)\s*\]\s+)?(PASS|FAIL|XFAIL|UNEXPECTED)\s+(\w+)", re.M)
