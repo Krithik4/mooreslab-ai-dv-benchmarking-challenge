@@ -224,7 +224,8 @@ Every run writes its covergroup bins and cover-property hits to
 regression with `verilator_coverage` and prints, per covergroup, the bins hit, every
 hole, illegal-bin hits and cover properties never hit. Each run also prints
 `FCOV <path>.<cg> samples=<n> pct=<p>` for each of the six covergroups (path
-`uvm_test_top.env.cov`), so a covergroup that was never sampled is visible.
+`uvm_test_top.env.cov`), so a covergroup that was never sampled is visible; a
+run that UVM or an illegal bin ends early prints these lines before it stops.
 
 | Covergroup | Content | Goal (merged regression) |
 | --- | --- | --- |
@@ -286,6 +287,21 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §4/§4.2 (shift register drives `out_byte`) and §5.2/§17 (don't-care outside done) | either reading accepted on every cycle (`SRX_SB_OUT_BYTE_VALUE` otherwise) | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
 | FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | 12 cycles per frame | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If 10 is normative, the RTL is 2 cycles per byte too slow: a new RTL bug; `FRAME_CYCLES` in `srx_sva.sv` becomes 10. The same tracked `+srx_strict_latency` run covers it: a 10-cycle frame needs a 10-cycle latency. |
 | FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame; the §6.1 reading runs in every regression as a tracked expected failure (`srx_all_bytes_test` seed 1003 `+srx_strict_start`: `SRX_SB_MISMATCH`) | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
+
+Why each reading was chosen (one rule: an explicit arc of the §6 diagram decides):
+- FD-1, FD-2, FD-5: the §6 diagram is the only cycle-level definition in the MAS
+  (every arc and its condition), and it gives 12 cycles. The "10 cycles" figures
+  are summaries, and §5.4 itself lists 1 + 8 + 1 + 1 = 11 bit periods while stating
+  10, so the figure is not self-consistent; the §17 waveforms carry no cycle
+  numbers.
+- FD-3: LSB first is stated in three sections (§2.1, §3.2, §4.1); "left-shifting"
+  (§6.2) is an implementation note.
+- FD-4: no choice is forced: both readings are accepted on every cycle.
+- FD-6: the §6 arc START → DATA "next clock" is explicit and unconditional; §6.1
+  is a one-line summary of each state.
+- SRX-BUG-001 (D7): the same rule, against the RTL. The §6 STOP arc to WAIT_STOP on
+  "odd_parity == 0" is explicit, and §8.3, §13.3 and §17 describe only the byte.
+  The RTL's other edge is reported as a discrepancy, not adopted as the reading.
 
 ### Spec text the decisions rest on (quoted from MAS-SERIAL-RX-001 v1.0)
 

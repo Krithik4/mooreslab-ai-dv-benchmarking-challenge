@@ -12,8 +12,10 @@
 //   cg_reset   per reset: phase (data position, wait cause),        SRX-REQ-009
 //              length, line during and at release
 //   cg_hazard  a start bit right after an invalid frame             SRX-REQ-006, 007 (D6)
-// Each covergroup prints "FCOV <path>.<cg> samples=<n> pct=<p>" in
-// report_phase, so a covergroup that was never sampled is visible (samples=0).
+// Each covergroup prints "FCOV <path>.<cg> samples=<n> pct=<p>" (fcov_dump),
+// so a covergroup that was never sampled is visible (samples=0). The lines are
+// printed once per run: in report_phase, or, if the run ends early, in
+// pre_abort (UVM_FATAL, error limit) or just before an illegal bin stops it.
 //
 // Coverage measures; the scoreboard and the assertions judge. The one
 // coverage-side check is cg_cycle.cp_done_slot (done outside its slot, or
@@ -115,6 +117,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   bit           reset_saw0, reset_saw1;   // line values seen during this reset
 
   int unsigned  n_frame, n_wait, n_reset, n_hazard, n_cycle, n_out;
+  bit           dumped;           // FCOV lines already printed
   // cg_cycle is sampled one cycle late: a hit illegal bin stops the run
   // ($stop), and this subscriber is called before the scoreboard, so the
   // delay lets the scoreboard print its diagnostic for that cycle first.
@@ -412,6 +415,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     bit was_just_done;
     bit was_blind;
     if (slot_pending) begin
+      if (slot_value inside {DS_MISSING_IN_SLOT, DS_DONE_OUTSIDE_SLOT}) fcov_dump();  // the sample below stops the run
       cg_cycle.sample(slot_value);
       n_cycle++;
       slot_pending = 0;
@@ -555,8 +559,19 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   endfunction
 
   function void report_phase(uvm_phase phase);
+    fcov_dump();
+  endfunction
+
+  // UVM calls this on every component before it ends a run early.
+  function void pre_abort();
+    fcov_dump();
+  endfunction
+
+  function void fcov_dump();
     real c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out;
     string p = get_full_name();
+    if (dumped) return;
+    dumped = 1;
     c_cycle  = cg_cycle.get_inst_coverage();
     c_frame  = cg_frame.get_inst_coverage();
     c_out    = cg_out.get_inst_coverage();
