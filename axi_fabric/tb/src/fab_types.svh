@@ -108,7 +108,11 @@ class fab_cfg extends uvm_object;
   int unsigned min_txns = 1;
   int unsigned starve_max = 2 * (S_COUNT - 1);   // starvation bound (scoreboard; fairness test: S_COUNT - 1)
   int unsigned rst_epoch;          // incremented by every reset pulse (tests)
-  bit          stuck[S_COUNT];     // port left with an unanswered request by FAB-BUG-003 (waived; recovery test only)
+  // A port channel ([port][0 read, 1 write]) left with an unanswered request
+  // by FAB-BUG-003 (waived; recovery test only), and the port-monitor cycle
+  // from which its requests are exempt from the end-of-test drain checks.
+  bit              stuck[S_COUNT][2];
+  longint unsigned stuck_from[S_COUNT][2];
   function new(string name = "fab_cfg");
     super.new(name);
   endfunction

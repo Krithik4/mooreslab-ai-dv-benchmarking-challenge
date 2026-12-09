@@ -34,13 +34,19 @@ class fab_coverage extends uvm_component;
 
   // Routing (§6, §12.2): every source to every manager and the unmapped
   // region, both directions; window edges (lowest / highest 1 MB).
-  covergroup cg_route with function sample(int s_src, int s_win, bit s_wr, int s_edge);
+  covergroup cg_route with function sample(int s_src, int s_win, bit s_wr, int s_edge, int s_line);
     cp_src : coverpoint s_src { bins port[] = {[0:S_COUNT-1]}; }
     cp_dst : coverpoint s_win { bins mgr[] = {[0:M_COUNT-1]}; bins unmapped = {-1}; }
     cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
     cp_edge : coverpoint s_edge { bins low = {0}; bins interior = {1}; bins high = {2}; }
     x_matrix : cross cp_src, cp_dst, cp_dir;              // 6 x 4 x 2
     x_edge : cross cp_dst, cp_edge;                       // each window's edges
+    // Exact window boundaries (§12.2): the access touches the first or the
+    // last 64-byte line of a mapped window (the window's lowest and highest
+    // addresses). Vacuity: mapped accesses at either end only.
+    cp_win_mapped : coverpoint s_win iff (s_line != 1) { bins mgr[] = {[0:M_COUNT-1]}; }
+    cp_line : coverpoint s_line iff (s_win >= 0) { bins first_line = {0}; bins last_line = {2}; }
+    x_line : cross cp_win_mapped, cp_line;                // each window's first and last line
   endgroup
 
   `FAB_CG_SHAPE(cg_shape_128, 4)
@@ -103,13 +109,15 @@ class fab_coverage extends uvm_component;
   // the other direction outstanding; burst-type transition from the previous
   // request; burst length class against request wait and completion overhead.
   covergroup cg_time with function sample(bit s_wr, int s_gap, int s_bgap, int s_dstall, int s_rstall, int s_other,
-                                          int s_trans, int s_cls, int s_wait, int s_ovh);
+                                          int s_trans, int s_cls, int s_wait, int s_ovh, logic [1:0] s_burst);
     cp_dir    : coverpoint s_wr { bins read = {0}; bins write = {1}; }
     // A subordinate port accepts at most one request per direction every 4
     // cycles: the address stage decodes in IDLE, waits in DECODE for the
     // manager, raises READY, and returns to IDLE (axi_crossbar_addr.v), so
-    // gaps of 1-3 cycles cannot occur (AXI would allow them): ignored.
-    cp_gap    : coverpoint s_gap iff (s_gap > 0) { ignore_bins below_min = {[1:3]}; bins min_gap = {4};
+    // gaps of 1-3 cycles cannot occur (AXI would allow them). This bound is
+    // implementation-derived (testplan D13), so it is enforced: a gap of 1-3
+    // is an illegal bin, and a change in the RTL's pacing fails the run.
+    cp_gap    : coverpoint s_gap iff (s_gap > 0) { illegal_bins below_min = {[1:3]}; bins min_gap = {4};
                                                    bins short_ = {[5:8]}; bins long_ = {[9:$]}; }
     x_gap_dir : cross cp_gap, cp_dir;
     cp_bgap   : coverpoint s_bgap iff (s_cls > 0) { bins streaming = {1}; bins short_ = {[2:3]}; bins long_ = {[4:$]}; }
@@ -127,6 +135,13 @@ class fab_coverage extends uvm_component;
     cp_ovh    : coverpoint s_ovh { bins low = {[0:15]}; bins mid = {[16:63]}; bins high = {[64:$]}; }
     x_cls_wait : cross cp_cls, cp_wait;
     x_cls_ovh  : cross cp_cls, cp_ovh;
+    // Burst type against data back-pressure and request wait (§8.2, §12.3):
+    // FIXED, INCR and WRAP each seen stalled and waiting.
+    cp_type   : coverpoint s_burst { bins fixed = {2'b00}; bins incr = {2'b01}; bins wrap = {2'b10}; }
+    cp_dstall_any : coverpoint s_dstall { bins none = {0}; bins stalled = {[1:$]}; }
+    cp_wait_any   : coverpoint s_wait { bins immediate = {0}; bins waited = {[1:$]}; }
+    x_type_dstall : cross cp_type, cp_dstall_any;
+    x_type_wait   : cross cp_type, cp_wait_any;
   endgroup
 
   // Width conversion (§9, §12.2) on the adapted ports 2/3/4: path taken at
@@ -148,13 +163,20 @@ class fab_coverage extends uvm_component;
   endgroup
 
   // Responses observed at the initiator (§8.4, §6): who produced them.
-  covergroup cg_resp with function sample(int s_kind, bit s_wr, int s_win);
+  covergroup cg_resp with function sample(int s_kind, bit s_wr, int s_win, int s_beats);
     cp_kind : coverpoint s_kind { bins okay = {0}; bins exokay = {1}; bins slverr = {2}; bins target_decerr = {3};
                                   bins fabric_decerr = {4}; }
     cp_dir  : coverpoint s_wr { bins read = {0}; bins write = {1}; }
     x_kind_dir : cross cp_kind, cp_dir;
     // Target errors from every manager.
     cp_err_win : coverpoint s_win iff (s_kind == 2 || s_kind == 3) { bins mgr[] = {[0:M_COUNT-1]}; }
+    // The fabric's own DECERR responder (§6) by burst length: it must answer
+    // every beat (B after the last W; one R per beat with RLAST on the last).
+    // Vacuity: fabric DECERR (unmapped) only.
+    cp_decerr_len : coverpoint s_beats iff (s_kind == 4) {
+      bins single = {1}; bins short_ = {[2:16]}; bins long_ = {[17:64]}; bins very_long = {[65:256]};
+    }
+    x_decerr_len_dir : cross cp_decerr_len, cp_dir;
   endgroup
 
   // IDs (§10): every 4-bit ID from every source at the managers; the same ID
@@ -239,7 +261,8 @@ class fab_coverage extends uvm_component;
     cp_kind : coverpoint s_kind { bins idle = {0}; bins reads = {1}; bins writes = {2}; bins both = {3}; }
   endgroup
 
-  int unsigned n_sub, n_link, n_arb, n_reset, n_s128, n_s256, n_s512, n_conv, n_wbeat, n_rmix;
+  int unsigned n_sub, n_link, n_arb, n_reset, n_s128, n_s256, n_s512, n_conv, n_wbeat, n_rmix, n_wlanes;
+  bit          chk_outst_bound = !fab_waived(5) || $test$plusargs("fab_signoff");
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -265,7 +288,7 @@ class fab_coverage extends uvm_component;
       logic [MAX_SB-1:0] ln = fab_burst::lanes(fab_burst::beat_addr(w.addr, w.size, w.len, w.burst, i), w.size, dwb);
       n_wbeat++;
       cg_wstrb.sample(pc, strb_shape(w.strb[i], ln));
-      for (int g = 0; g < dwb / 4; g++) if (w.strb[i][g*4 +: 4] != '0) cg_wlanes.sample(pc * 16 + g);
+      for (int g = 0; g < dwb / 4; g++) if (w.strb[i][g*4 +: 4] != '0) begin cg_wlanes.sample(pc * 16 + g); n_wlanes++; end
     end
   endfunction
 
@@ -277,7 +300,12 @@ class fab_coverage extends uvm_component;
     bit partial = 0, unal = (t.addr % (1 << t.size)) != 0;
     n_sub++;
     if (off < FAB_EDGE) edge_ = 0; else if (off >= WIN_SIZE - FAB_EDGE) edge_ = 2;
-    cg_route.sample(t.port, win, t.is_write, edge_);
+    begin
+      // 0: starts in the window's first 64-byte line; 2: reaches its last; 1: neither.
+      longint unsigned last = longint'(off) + longint'(t.beats()) * (longint'(1) << t.size) - 1;
+      int line = (off < 64) ? 0 : (last >= longint'(WIN_SIZE) - 64) ? 2 : 1;
+      cg_route.sample(t.port, win, t.is_write, edge_, line);
+    end
     if (t.burst == 2'b01) begin
       longint unsigned end_off = ((t.addr & ~ADDR_W'((1 << t.size) - 1)) % 4096) + (longint'(t.beats()) << t.size);
       k4 = (end_off > 4096) ? 3 : (end_off == 4096) ? 0 : (end_off > 4096 - 64) ? 1 : 2;
@@ -310,15 +338,23 @@ class fab_coverage extends uvm_component;
       2'b11: kind = (win < 0) ? 4 : 3;
       default: kind = 0;
     endcase
-    cg_resp.sample(kind, t.is_write, win);
+    cg_resp.sample(kind, t.is_write, win, int'(t.beats()));
     cg_conc.sample(dwb == MAX_SB, int'(t.outst_at_req), t.is_write, t.ooo, t.w_before_aw, t.interleaved,
                    int'(t.req_wait), int'(t.t_done - t.t_req));
+    // The D9 bound enforced next to cp_outst_wide: a wide port never holds
+    // more than 7 others of a direction. FAB-BUG-005 (a fifth transaction
+    // issued to a manager) lets a port exceed it, so while that symptom is
+    // waived the bound is left to a_issue_limit; with +fab_signoff or the
+    // waiver off it is an error here.
+    if (dwb == MAX_SB && chk_outst_bound && t.outst_at_req >= 8)
+      `uvm_error("FAB_COV_BOUND", $sformatf("S[%0d] %s accepted with %0d others outstanding: above the D9 bound of 7 (FAB-BUG-005 shape)",
+                                          t.port, t.is_write ? "write" : "read", t.outst_at_req))
     begin
       int cls = (t.beats() == 1) ? 0 : (t.beats() <= 16) ? 1 : 2;
       longint ovh = longint'(t.t_done - t.t_req) - longint'(t.beats());
       cg_time.sample(t.is_write, int'(t.req_gap), int'(t.beat_gap_max), int'(t.data_stall), int'(t.resp_stall),
                      int'(t.other_outst), t.has_prev ? int'(t.prev_burst) * 3 + int'(t.burst) : -1, cls,
-                     int'(t.req_wait), (ovh < 0) ? 0 : int'(ovh));
+                     int'(t.req_wait), (ovh < 0) ? 0 : int'(ovh), t.burst);
     end
   endfunction
   // Per subordinate -> manager link.
@@ -355,7 +391,7 @@ class fab_coverage extends uvm_component;
     fcov_line("cg_arb", n_arb, cg_arb.get_inst_coverage());
     fcov_line("cg_reset", n_reset, cg_reset.get_inst_coverage());
     fcov_line("cg_wstrb", n_wbeat, cg_wstrb.get_inst_coverage());
-    fcov_line("cg_wlanes", n_wbeat, cg_wlanes.get_inst_coverage());
+    fcov_line("cg_wlanes", n_wlanes, cg_wlanes.get_inst_coverage());
     fcov_line("cg_resp_mix", n_rmix, cg_resp_mix.get_inst_coverage());
     fcov_line("cg_time", n_sub, cg_time.get_inst_coverage());
   endfunction

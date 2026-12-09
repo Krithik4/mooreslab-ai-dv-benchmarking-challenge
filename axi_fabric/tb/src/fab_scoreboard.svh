@@ -397,8 +397,12 @@ class fab_scoreboard extends uvm_scoreboard;
   function void check_phase(uvm_phase phase);
     int left = 0;
     foreach (orphan[i]) fail("manager request with no matching subordinate request", orphan[i]);
-    // Ports stuck by the waived FAB-BUG-003 (recovery test) keep their request.
-    for (int p = 0; p < S_COUNT; p++) for (int d = 0; d < 2; d++) if (!cfg.stuck[p]) left += unlinked[p][d].size();
+    // A channel stuck by the waived FAB-BUG-003 (recovery test) keeps the
+    // requests issued from the stalled one on; every other request,
+    // including earlier ones on that channel, must have reached its manager.
+    for (int p = 0; p < S_COUNT; p++) for (int d = 0; d < 2; d++)
+      foreach (unlinked[p][d][i])
+        if (!(cfg.stuck[p][d] && unlinked[p][d][i].t_req >= cfg.stuck_from[p][d])) left++;
     if (left != 0) `uvm_error("FAB_SB_MISMATCH", $sformatf("%0d mapped requests never reached their manager", left))
     if (signoff) for (int b = 1; b <= 4; b++) if (n_waived[b] != 0)
       `uvm_error("FAB_SB_SIGNOFF", $sformatf("+fab_signoff: %0d FAB-BUG-%03d symptoms were waived", n_waived[b], b))

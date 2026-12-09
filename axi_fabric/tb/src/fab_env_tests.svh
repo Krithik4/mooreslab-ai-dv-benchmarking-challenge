@@ -52,11 +52,14 @@ class fab_env extends uvm_env;
   // End of test: nothing left in flight anywhere (checker-owned, not
   // dependent on the sequences' own waits).
   function void check_phase(uvm_phase phase);
+    // A channel stuck by the waived FAB-BUG-003 is exempt on that channel
+    // only (the other direction of the port is still checked).
     for (int p = 0; p < S_COUNT; p++) begin
-      int unsigned held = drv[p].awq.size() + drv[p].arq.size();
-      if (s_mon[p].outstanding() != 0 && !cfg.stuck[p])
-        `uvm_error("FAB_SB_MISMATCH", $sformatf("S[%0d]: %0d transactions accepted but never completed", p, s_mon[p].outstanding()))
-      if (held != 0 && !cfg.stuck[p])
+      int unsigned held = (cfg.stuck[p][1] ? 0 : drv[p].awq.size()) + (cfg.stuck[p][0] ? 0 : drv[p].arq.size());
+      int unsigned open = (cfg.stuck[p][1] ? 0 : s_mon[p].out_wr()) + (cfg.stuck[p][0] ? 0 : s_mon[p].out_rd());
+      if (open != 0)
+        `uvm_error("FAB_SB_MISMATCH", $sformatf("S[%0d]: %0d transactions accepted but never completed", p, open))
+      if (held != 0)
         `uvm_error("FAB_SB_MISMATCH", $sformatf("S[%0d]: %0d requests never accepted by the fabric", p, held))
     end
     for (int m = 0; m < M_COUNT; m++)
@@ -380,20 +383,47 @@ class fab_recovery_seq extends fab_port_seq;
     for (int wr = 1; wr >= 0; wr--) begin
       fab_txn u = make(wr, fab_region(port, -1, 3, 8), 3);
       fab_txn m = make(wr, fab_region(port, 0, 3, 9), 3);
-      longint unsigned t0;
+      longint unsigned t0, t_send;
       send(u);
       drain();
+      t_send = mon.cyc;
       send(m);
       t0 = mon.cyc;
       while (mon.n_done < issued && mon.cyc - t0 < 4000) @(mon.vif.mon_cb);
       if (mon.n_done < issued) begin
         string msg = $sformatf("port %0d: mapped %s not completed within 4000 cycles after a DECERR %s",
                                port, wr ? "write" : "read", wr ? "write" : "read");
-        if (fab_waived(3)) begin `uvm_warning("FAB_WAIVED_BUG_003", msg) cfg.stuck[port] = 1; end
+        if (fab_waived(3)) begin
+          `uvm_warning("FAB_WAIVED_BUG_003", msg)
+          cfg.stuck[port][wr] = 1; cfg.stuck_from[port][wr] = t_send;   // only this channel, from this request
+        end
         else `uvm_error("FAB_SB_MISMATCH", {msg, " (FAB-BUG-003)"})
         issued = mon.n_done;   // the port is stuck on this channel; go on with the other
         n_stuck++;
       end else n_recovered++;
+    end
+  endtask
+endclass
+
+// Exact window boundaries (§12.2, FAB-REQ-001): one port writes and reads
+// back the first and the last 64-byte line of every mapped window, one
+// access at a time. The lines lie in the port's own edge pages (slot 6 / 7
+// of port 0, ID 0), so no other port shares their bytes.
+class fab_edge_line_seq extends fab_port_seq;
+  `uvm_object_utils(fab_edge_line_seq)
+  function new(string name = "fab_edge_line_seq");
+    super.new(name);
+  endfunction
+  task body();
+    my_epoch = cfg.rst_epoch;
+    issued = mon.n_done;
+    for (int w = 0; w < M_COUNT; w++) for (int hi = 0; hi < 2; hi++) begin
+      logic [ADDR_W-1:0] a = ADDR_W'(w) * WIN_SIZE + (hi ? WIN_SIZE - 64 : 0);
+      fab_txn t = make_stream(1, a, 0, 64);
+      send(t);
+      drain();
+      send(read_of(t));
+      drain();
     end
   endtask
 endclass
@@ -489,7 +519,14 @@ class fab_routing_test extends fab_base_test;
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   function void configure(fab_port_seq s); s.edge_pct = 30; endfunction
   task body();
+    fab_edge_line_seq e;
     cfg.min_txns = 300;
+    // First the exact first and last line of every window (cg_route.x_line),
+    // before any unmapped access: with the FAB-BUG-003 waiver a port accepts
+    // nothing more on a channel after an unmapped access on it.
+    e = fab_edge_line_seq::type_id::create("edge_line");
+    e.port = 0; e.mon = env.s_mon[0]; e.cfg = cfg;
+    e.start(env.sqr[0]);
     for (int p = 0; p < S_COUNT; p++) run_ports(6'(1) << p, 30, 8, 3'b111, 20);
   endtask
 endclass

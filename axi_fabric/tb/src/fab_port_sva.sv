@@ -421,7 +421,10 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
         foreach (rq_id[i]) if (q < 0 && rq_id[i] == k) q = i;     // oldest read of this ID
         if (q < 0) sva_fail($sformatf("a_r_id: R beat id=%0h with no outstanding read of that ID", p.rid));
         else begin
-          // a_r_exokay (A7.2): EXOKAY only on an exclusive read.
+          // a_r_exokay. Intent (A7.2, A7.2.3): EXOKAY only answers an
+          // exclusive read. Failure: an R beat with RRESP = EXOKAY whose read
+          // (the oldest outstanding of that ID) had ARLOCK = 0; the message
+          // gives the ID. Cover: c_r_exokay_p (and the exokay= counter).
           if (p.rresp == 2'b01 && !rq_lock[q])
             sva_fail($sformatf("a_r_exokay: EXOKAY on R id=%0h for a read that was not exclusive", p.rid));
           exp_last = (rq_cnt[q] + 1 == rq_len[q]);
