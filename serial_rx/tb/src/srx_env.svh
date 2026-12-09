@@ -16,25 +16,6 @@ class srx_env extends uvm_env;
 
   function void connect_phase(uvm_phase phase);
     agent.mon.ap.connect(sb.imp);
-    agent.mon.line_ap.connect(cov.analysis_export);
-  endfunction
-
-  // The monitor's framer and the scoreboard's model read the same line
-  // independently; they must agree on how many frames ended, how many were
-  // valid and how many had bad parity with a good stop bit. Both follow
-  // the SRX-BUG-001 waiver; skipped only under +srx_strict_start
-  // (FD-6), which the framer does not follow.
-  function void check_phase(uvm_phase phase);
-    srx_line_framer f = agent.mon.framer;
-    if (sb.model.strict_start) return;
-    if (64'(f.n_f_ended) != sb.n_frames_ended || 64'(f.n_f_valid) != sb.n_model_valid ||
-        64'(f.n_f_bad_parity) != sb.n_bad_parity_stops)
-      `uvm_error("SRX_COV_XCHECK",
-        $sformatf("monitor framer and model disagree: frames %0d/%0d valid %0d/%0d bad parity %0d/%0d (framer/model)",
-                  f.n_f_ended, sb.n_frames_ended, f.n_f_valid, sb.n_model_valid,
-                  f.n_f_bad_parity, sb.n_bad_parity_stops))
-    else
-      `uvm_info("SRX_COV_XCHECK", $sformatf("framer and model agree: %0d frames, %0d valid, %0d bad parity",
-                                            f.n_f_ended, f.n_f_valid, f.n_f_bad_parity), UVM_NONE)
+    agent.mon.ap.connect(cov.analysis_export);
   endfunction
 endclass

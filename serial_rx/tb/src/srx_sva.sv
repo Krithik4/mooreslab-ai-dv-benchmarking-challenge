@@ -18,11 +18,10 @@
 // checked like any other (the scoreboard compares it too). Reset behavior has
 // its own assertion (a_reset).
 //
-// Failures carry the assertion path (%m) and the sampled operands. By
-// default they are $error, so the checker needs no UVM and can be reused on
-// its own (formal tools, another testbench). This testbench's Makefile adds
-// +define+SRX_SVA_UVM: the same text then goes to the UVM report server as
-// UVM_ERROR (id SRX_SVA), so the end-of-test check fails the run.
+// Failures are reported as UVM_ERROR (id SRX_SVA) with the assertion path
+// (%m) and the sampled operands, so the end-of-test check fails the run.
+// Compiled with +define+SRX_SVA_STANDALONE the checker needs no UVM: failures
+// become $error and the waived signature a $warning (same text).
 // Multi-term consequents avoid "|=> (a || b)", which this tool never fails
 // (toolchain.md rule 6); conjunctions are safe.
 //
@@ -53,18 +52,24 @@ module srx_sva #(
              RTL_IDLE, RTL_START, RTL_DATA, RTL_PARITY, RTL_STOP, RTL_WAIT_STOP);
   end
 
-  // MAS §6 diagram STOP -> WAIT_STOP on bad parity (D7); cleared only by the
-  // SRX-BUG-001 waiver (+waive_SRX_BUG_001), which accepts the RTL's IDLE.
-  bit strict_wait_stop;
-  initial strict_wait_stop = !$test$plusargs("waive_SRX_BUG_001");
+  bit waive_bug001;
+  initial waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
 
   function automatic void sva_fail(string msg);
-`ifdef SRX_SVA_UVM
-    uvm_pkg::uvm_report_error("SRX_SVA", msg, uvm_pkg::UVM_NONE);
-`else
+`ifdef SRX_SVA_STANDALONE
     $error("SRX_SVA %s", msg);
+`else
+    uvm_pkg::uvm_report_error("SRX_SVA", msg, uvm_pkg::UVM_NONE);
 `endif
   endfunction
+  function automatic void sva_waived(string msg);
+`ifdef SRX_SVA_STANDALONE
+    $warning("SRX_WAIVED_BUG_001 %s", msg);
+`else
+    uvm_pkg::uvm_report_warning("SRX_WAIVED_BUG_001", msg, uvm_pkg::UVM_NONE);
+`endif
+  endfunction
+
   // seen_reset: the first reset edge has happened. Before it the RTL state
   // register is uninitialized (X on a 4-state simulator), so the
   // state-encoding check waits for it.
@@ -258,17 +263,27 @@ module srx_sva #(
       !reset && state == STOP && !in |=> state == WAIT_STOP && !done)
     else sva_fail($sformatf("%m: stop bit 0: now state=%0d done=%0b", $sampled(state), $sampled(done)));
 
-  // a_stop_bad_parity. SRX-REQ-007 (MAS §6 diagram: STOP -> WAIT_STOP on
-  // "in == 0 or odd_parity == 0"; §8.3, §13.3, §17: the byte is discarded).
-  // A bad-parity frame ends in WAIT_STOP without done (D7). This RTL goes to
-  // IDLE instead (SRX-BUG-001): under +waive_SRX_BUG_001 that edge, and only
-  // it, is accepted, still without done.
-  // Fails if: done rises for the bad frame, or it ends anywhere else.
+  // a_stop_bad_parity. SRX-REQ-007 (MAS §6: STOP -> WAIT_STOP on
+  // "odd_parity == 0"): a bad-parity frame with a good stop bit also enters
+  // WAIT_STOP, without done.
+  // Fails if: the frame goes anywhere else, or raises done.
   // Cover: c_bad_parity.
+  // Known defect SRX-BUG-001: the RTL goes to IDLE without done. With
+  // +waive_SRX_BUG_001, exactly that signature (state IDLE, done low) is a
+  // counted warning (SRX_WAIVED_BUG_001); any other wrong outcome, such as a
+  // done for the bad frame, is still an error.
+  int unsigned n_waived_bug001;
   a_stop_bad_parity: assert property (@(posedge clk)
-      !reset && state == STOP && in && !tb_par |=> !done && state == (strict_wait_stop ? WAIT_STOP : IDLE))
-    else sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, expected %s without done",
-                            $sampled(state), $sampled(done), strict_wait_stop ? "WAIT_STOP (MAS §6)" : "IDLE (SRX-BUG-001 waived)"));
+      !reset && state == STOP && in && !tb_par |=> state == WAIT_STOP && !done)
+    else begin
+      if (waive_bug001 && $sampled(state) == IDLE && !$sampled(done)) begin
+        n_waived_bug001++;
+        sva_waived($sformatf("%m: bad-parity frame went to IDLE, not WAIT_STOP (SRX-BUG-001 signature, waived)"));
+      end else
+        sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, not WAIT_STOP%s",
+                           $sampled(state), $sampled(done),
+                           ($sampled(state) == IDLE && !$sampled(done)) ? " (SRX-BUG-001)" : ""));
+    end
 
   // a_wait_exit. SRX-REQ-006/011 (MAS §6): WAIT_STOP exits as soon as the line is high ...
   // Fails if: the receiver stays stuck after the line recovers.
@@ -341,10 +356,10 @@ module srx_sva #(
     end
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d done_period_min=%0d state_checked=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d out_byte_hold=%0d",
+  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d done_period_min=%0d state_checked=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d out_byte_hold=%0d sva_waived_bug001=%0d",
                  n_done, n_latency_ok, n_done_period_min, n_state_checked, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                  n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
-                 n_reset_in_frame, n_out_byte_hold);
+                 n_reset_in_frame, n_out_byte_hold, n_waived_bug001);
 endmodule
 
 // Self-bound: every serial_dp instance gets the checker; ports connect by name

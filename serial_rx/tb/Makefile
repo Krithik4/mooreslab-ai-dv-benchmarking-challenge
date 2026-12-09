@@ -1,11 +1,10 @@
 # Serial data receiver: UVM environment on Verilator.
 #
 #   make build                                    compile
-#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests (SRX-BUG-001 waiver on the tests in
-#                                                  scripts/waived_bug001.txt, counted), plus the tracked
-#                                                  expected failures (SRX-BUG-001 unwaived, FD-2/4/6)
-#   make known-bug                                 SRX-BUG-001 without its waiver: must fail
+#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
+#   make regress  [SEEDS="1 7 42"]                 all tests (waiver only where bad-parity frames occur), plus the
+#                                                  unwaived SRX-BUG-001 run as a tracked expected failure
+#   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
 #   make cov-summary                               coverage merged over all runs, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
@@ -35,14 +34,14 @@ VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers
 # --coverage-user: every run writes its covergroup bins and cover-property hits
 # to <test>_s<seed>.dat, merged by scripts/cov_merge.py (make cov-summary).
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR) +define+SRX_SVA_UVM
+           +incdir+src +incdir+$(UVM_DIR)
 
 TEST    ?= srx_smoke_test
 SEED    ?= 1
 SEEDS   ?= 1 7 42
 TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test \
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
-           srx_invalid_b2b_test srx_parity_b2b_test srx_line_break_test srx_noise_test srx_random_test
+           srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
 .PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep clean
 
@@ -56,19 +55,17 @@ $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 build: $(BDIR)/Vtb_top
 
 run: build
-	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),+waive_SRX_BUG_001)
 
-# Regression: every test (SRX-BUG-001 waiver on the listed tests), plus the tracked expected failures.
+# Regression: the SRX-BUG-001 waiver is on so the rest of each test is still checked.
 regress: build
 	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
 
-# SRX-BUG-001 (docs/bugs.md): under the MAS §6 diagram (D7) a frame right
-# after a bad-parity frame is lost, while the RTL receives it. Run without the
-# waiver; must fail with the scoreboard and the FSM assertion.
+# SRX-BUG-001 without the waiver: a frame right after a bad-parity frame must be
+# lost (MAS §6). Must fail with the scoreboard and the FSM assertion.
 known-bug: build
-	@echo "SRX-BUG-001: srx_parity_b2b_test without +waive_SRX_BUG_001 (MAS §6 STOP -> WAIT_STOP on bad parity)"
-	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1004 fail:SRX_SB_MISMATCH
-	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1004.log \
+	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
+	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
 
@@ -86,8 +83,7 @@ XI_MUT   := $(BUILD)/xinit_mut
 xinit:
 	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
 	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do \
-	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 \
-	    $$(grep -qx $$t scripts/waived_bug001.txt && echo +waive_SRX_BUG_001) || exit 1; done; done
+	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +waive_SRX_BUG_001 +verilator+rand+reset+2 || exit 1; done; done
 	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp ../ref/rtl/*.sv $(RTL_VF) $(XI_MUT)/rtl/
 	@[ "$$(grep -c 'state       <= IDLE;' $(XI_MUT)/rtl/serial_dp.sv)" = 1 ] || { echo "xinit: mutant edit does not apply"; exit 1; }
 	@sed -i 's|state       <= IDLE;|// xinit mutant: state not reset|' $(XI_MUT)/rtl/serial_dp.sv

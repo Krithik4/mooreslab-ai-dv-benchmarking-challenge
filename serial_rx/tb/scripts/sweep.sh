@@ -3,7 +3,7 @@
 # gating seeds 1, 7, 42 (kept fixed so results are reproducible).
 # Policy (docs/testplan.md, "Seeds"): each evidence run adds N seeds derived
 # from the UTC date, so every day explores new random choices; any seed that
-# fails is reproduced with `make run TEST=<test> SEED=<seed>` and added
+# fails is reproduced with `make run TEST=<test> SEED=<seed> WAIVE=1` and added
 # to the gating list once its cause is fixed or recorded.
 # Runs in build/sweep (a link to the default binary), so the sweep's coverage
 # files never mix with the gating regression's.

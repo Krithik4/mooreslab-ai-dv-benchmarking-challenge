@@ -1,19 +1,13 @@
 # Serial Data Receiver
 
-Status (2026-12-09): one candidate RTL bug, SRX-BUG-001 (a bad-parity frame
-with a good stop bit returns to IDLE instead of the MAS §6 WAIT_STOP), reported
-in `bugs.md` and pending the spec owner. The checkers follow the MAS; the ten
-tests that send such frames run with a counted waiver for that one FSM edge,
-and the reproduction runs unwaived in every regression as a tracked expected
-failure. The RTL also misses the MAS 10-cycle latency and throughput by 2
-cycles (SRX-DISC-001, not met) and does not receive the §17 waveforms as drawn
-(SRX-DISC-002). Six specification conflicts are formal deviations (FD-1..6);
-the alternative reading of each testable one runs in every regression as a
-tracked expected failure.
+Status (2026-12-09): one RTL deviation from the MAS §6 diagram is reproduced
+(SRX-BUG-001, `bugs.md`), and the RTL misses the MAS 10-cycle latency and
+throughput by 2 cycles (SRX-DISC-001); six specification conflicts are recorded as formal deviations
+(`testplan.md`, FD-1..6).
 
 Documents:
 - `testplan.md`: scope and strategy, requirements SRX-REQ-001..014, the test list, coverage closure, decisions D1–D12, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
-- `bugs.md`: candidate RTL bug SRX-BUG-001 (the bad-parity WAIT_STOP edge) with its waiver, and the RTL/MAS discrepancies SRX-DISC-001/002 (latency, §17 framing), each with its reproduction.
+- `bugs.md`: SRX-BUG-001 and its fix check, plus the §17 framing and latency inconsistencies.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run
@@ -22,77 +16,91 @@ All commands run from `tb/`.
 
 | Command | What it does |
 | --- | --- |
-| `make run TEST=srx_random_test SEED=7 [TRACE=1]` | One test; log in `build/default/<test>_s<seed>.log` |
-| `make regress [SEEDS="1 7 42"]` | All tests × seeds; the tests in `scripts/waived_bug001.txt` run with `+waive_SRX_BUG_001` and the uses are totalled (`WAIVER SRX-BUG-001`). Then four tracked expected failures: SRX-BUG-001 unwaived (`srx_parity_b2b_test` seed 1004), and the alternative readings FD-4 strict `out_byte`, FD-2/FD-5 strict 10-cycle latency, FD-6 strict START. Also requires every assertion antecedent hit and the coverage framer to agree with the model in every run (`SRX_COV_XCHECK`); nonzero exit if anything is not as expected |
+| `make run TEST=srx_random_test SEED=7 [WAIVE=1] [TRACE=1]` | One test; log in `build/default/<test>_s<seed>.log` |
+| `make regress [SEEDS="1 7 42"]` | All tests × seeds (the SRX-BUG-001 waiver only for the 9 tests with bad-parity frames; the other 4 run fully strict), then four tracked expected failures: `srx_parity_b2b_test` without the waiver, strict `out_byte` (FD-4), strict 10-cycle latency (FD-2/FD-5) and strict START (FD-6); nonzero exit if anything is not as expected |
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/default/merged_cov.dat`; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
 | `make plan-csv` | Regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
-| `make known-bug` | SRX-BUG-001: `srx_parity_b2b_test` without the waiver; must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` |
+| `make known-bug` | SRX-BUG-001 reproduction without the waiver; must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | every regression test on fresh seeds derived from the UTC date (seed policy: testplan, "Stimulus, timing and completion"); runs in `build/sweep` |
-| `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired. Then the SRX-BUG-001 fix check (`ALT-CHECK`): an RTL copy with the fix must pass the bad-parity tests without the waiver and fail `srx_parity_b2b_test` with it. `python3 scripts/mutate.py <names>` runs a subset (`fix` for that check only) |
+| `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired. Then the fix check: the suggested SRX-BUG-001 fix on a copy must make the waiver unused. `python3 scripts/mutate.py <names>` runs a subset (`fix` for the fix check only) |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `state` alone must fail with `a_reset` |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
-`EXTRA` plusargs select the alternative reading of a spec conflict:
-`+srx_strict_out_byte` (FD-4, §7.1: `out_byte` held between `done` pulses),
-`+srx_strict_latency` (FD-2/FD-5: 10 cycles), `+srx_strict_start` (FD-6: START
-validates the start bit). `+waive_SRX_BUG_001` accepts the RTL's STOP -> IDLE
-after a bad-parity frame (SRX-BUG-001) and nothing else. The assertions need no UVM by default (failures are
-`$error`); the Makefile adds `+define+SRX_SVA_UVM` to report them through UVM.
+`EXTRA` plusargs: `+srx_strict_out_byte` makes `out_byte` moving between `done`
+pulses an error (the MAS §7.1 reading, FD-4); `+srx_strict_latency` requires the
+MAS 10 cycles (FD-2/FD-5); `+srx_strict_start` makes START check the line (FD-6). The assertions compile without UVM
+with `+define+SRX_SVA_STANDALONE`.
 
-## Results (2026-12-09)
+`WAIVE=1` adds `+waive_SRX_BUG_001` (testplan D7). The waiver applies only to the exact defect signature, every use is counted (`waived_bug001=` in the scoreboard line, `sva_waived_bug001=` in the `SRX_SVA_COVER` line), and it retires itself. The scoreboard counts a waived use only when the DUT's outputs follow the RTL path and not MAS §6. Without the waiver, any test that sends a bad-parity frame fails on SRX-BUG-001.
 
-All results come from one `make evidence` run on the final code (CI run 48254172496, commit 6098a05; every file's header reads "serial_rx/tb unmodified"). Its captured output is in `docs/results/`, and every number below can be checked there:
+## Results (2026-12-08)
+
+All results come from one `make evidence` run on the final code (CI run 48012809169, commit 6344dd4; `tb/` is unchanged since). Its captured output is in `docs/results/`, and every number below can be checked there:
 
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary, and the four tracked expected failures |
-| `results/runs.txt` | from each regression log: the test's requirement list and seed, scoreboard summary, target-event checks (`SRX_TEST_EVENTS`), per-covergroup `FCOV` lines, `SRX_SVA_COVER` counters, the `SRX_D1` line, driver idle cycles, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 27 passing regression logs: the test's requirement list and seed, scoreboard summary, target-event checks (`SRX_TEST_EVENTS`), per-covergroup `FCOV` lines, `SRX_SVA_COVER` counters, the `SRX_D1` line, driver idle cycles, final UVM error/warning counts |
 | `results/plan_check.txt` | `make plan-csv`: the requirement table, the test table and the tests' `reqs()` agree (54 links) |
-| `results/seed_sweep.txt` | `make sweep`: the 14 tests on five fresh seeds, with the seeds used |
+| `results/seed_sweep.txt` | `make sweep`: the 13 tests on five fresh seeds, with the seeds used |
 | `results/coverage.txt` | `make cov-summary`: merged coverage, holes, illegal bins, cover properties |
-| `results/known_bugs.txt` | `make known-bug`: SRX-BUG-001 without its waiver, and its first errors |
+| `results/known_bugs.txt` | `make known-bug`: SRX-BUG-001 reproduction and its first errors |
 | `results/xinit.txt` | `make xinit`: the random-initial-state runs and the missing-reset mutant |
 | `results/checkers.txt` | `make checkers`: each mutant, the error that caught it, every checker that fired, and the SRX-BUG-001 fix check |
 
 | Check | Result |
 | --- | --- |
-| Regression (7 tests × seeds 1, 7, 42 and the 7 seed-invariant tests × seed 1; SRX-BUG-001 waiver on the 10 listed tests) | **28 runs passed**, each with its minimum frames and target events; 67,372 cycles compared, 2,851 frames received, 0 mismatches |
+| Regression (7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1; waiver only on the 9 tests with bad-parity frames) | **27 runs passed**, each with its minimum frames and target events; 67,322 cycles compared, 2,849 frames received, 0 mismatches |
 | Assertion antecedents over the regression | every counter non-zero (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
-| Monitor framer vs model (`SRX_COV_XCHECK`) | agreed in all 28 passing runs (frames ended, valid frames, bad-parity frames); the regression fails on any disagreement or a missing line |
-| SRX-BUG-001 waiver (`WAIVER SRX-BUG-001`) | 20 waived runs; 699 bad-parity frames with a good stop bit, each discarded with no `done` (checked by `a_stop_bad_parity` and the model), took the RTL's STOP -> IDLE instead of the MAS §6 WAIT_STOP; 114 were followed at once by a start bit, which the RTL received (lost under MAS §6). Every later cycle was compared |
-| Seed sweep (7 tests × 5 fresh seeds, the 7 seed-invariant tests × 1) | **42 runs passed** (seeds in `seed_sweep.txt`; 30 waived runs, 1,194 bad-parity frames), plus the four tracked expected failures |
-| Tracked expected failures | `srx_parity_b2b_test` seed 1004 without the waiver (SRX-BUG-001): XFAIL, `SRX_SB_MISMATCH` at cyc=44 (`done=1 out_byte=4b`, MAS expects no `done`), and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4). `srx_smoke_test` seed 1002 with `+srx_strict_latency`: XFAIL, `SRX_SB_LATENCY` "done 12 cycles after the start bit" (the MAS 10-cycle target, SRX-DISC-001: not met). `srx_all_bytes_test` seed 1003 with `+srx_strict_start`: XFAIL, `SRX_SB_MISMATCH` (FD-6) |
+| Waiver gate (`WAIVER_TOTAL`) | scoreboard: 86 waived cycles of 105 SRX-BUG-001 windows; assertions: 698 waived `a_stop_bad_parity` of 698 bad-parity frames (the gate fails the regression on any excess) |
+| Seed sweep (7 tests × 5 fresh seeds, the 6 seed-invariant tests × 1) | **41 runs passed** (seeds in `seed_sweep.txt`), plus the four tracked expected failures; waiver gate: 146 of 181 windows, 1,195 of 1,195 bad-parity frames |
+| Tracked expected failures | `srx_parity_b2b_test` without the waiver: XFAIL, `SRX_SB_MISMATCH` at cyc=44, and `a_stop_bad_parity` fired (both required). `srx_smoke_test` seed 1001 with `+srx_strict_out_byte`: XFAIL, `SRX_SB_OUT_BYTE` (FD-4: the §7.1 reading, run in every regression). `srx_smoke_test` seed 1002 with `+srx_strict_latency`: XFAIL, `SRX_SB_LATENCY` "done 12 cycles after the start bit" (FD-2/FD-5: the spec-literal 10 cycles). `srx_all_bytes_test` seed 1003 with `+srx_strict_start`: XFAIL, `SRX_SB_MISMATCH` (FD-6: the model returns to IDLE when the START sample is high) |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `state` alone fails with `a_reset` |
-| SRX-BUG-001 (`make known-bug`) | Without the waiver the RTL fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires (required) |
-| Latency (SRX-REQ-012) | **Not met** against the MAS 10 cycles (tracked run above). Observed: 12 cycles on every frame (`a_latency`; `latency_ok` equals the assertion's done count, 2,851, the same as the scoreboard's) |
-| Throughput (SRX-REQ-013) | **Not met** against the MAS 1 byte per 10 cycles. Observed: no two done pulses closer than 12 cycles (`a_done_spacing`); back-to-back frames reached exactly 12 in 1,095 cases (`done_period_min`) |
+| SRX-BUG-001 discrepancy (`make known-bug`) | Fails with `SRX_SB_MISMATCH`; `a_stop_bad_parity` also fires (required) |
+| Latency (SRX-REQ-012) | **Not met** against the MAS 10 cycles (tracked run above). The observed 12 cycles (`a_latency`, D9) held on every frame: `latency_ok` equals the assertion's done count in all 27 runs (2,849 frames, the same count as the scoreboard's) |
+| Throughput (SRX-REQ-013) | **Not met** against the MAS 1 byte per 10 cycles. Observed (`a_done_spacing`, D10): no two done pulses closer than 12 cycles; back-to-back frames reached exactly 12 in 1,095 cases (`done_period_min`), 199 per seed in `srx_back_to_back_test` |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | Received `a5 a5 b1` for the labels `4b 62 / 4b` (seed-invariant, run on seed 1; checked, not only logged); DUT and §6 model agree on every cycle |
-| `out_byte` between done pulses (D2, FD-4) | Checked against both MAS readings in **53,550 cycles** over the regression (`out_byte_checked=`; 7,886 of them in the window after a rejected frame), 0 errors: 6,399 matched the §7.1 latched byte and 47,151 the §4.2 shift register. It moved away from the last delivered byte in 32,216 cycles: an error only with `+srx_strict_out_byte` (the §7.1 reading alone), shown by the tracked run above |
-| Checker efficacy | **11/11 mutants detected by the intended checker**; the scoreboard also fired on **11/11**. M11 (a wrong value written into `out_byte` at the verified stop bit) is caught by `a_out_byte_stop`. M10 (`out_byte` drifting while idle) is caught by the between-dones prediction and by `a_out_byte_hold` |
-| SRX-BUG-001 fix check (`ALT-CHECK`) | **4/4**: on an RTL copy with the fix, `srx_invalid_b2b_test`, `srx_random_test` and `srx_parity_b2b_test` pass without the waiver, and `srx_parity_b2b_test` fails with it (`SRX_SB_MISMATCH`): the waiver accepts only the RTL's edge |
-| Merged functional coverage (28 runs) | `cg_frame` 380/380, `cg_out` 24/24, `cg_wait` 14/14, `cg_reset` 89/89, `cg_hazard` 3/3 bins: **100%**; 1 illegal bin defined (`cp_done.done_mismatch`), 0 hit; 0 key clashes (no stale `.dat` merged) |
-| Illegal bins | none defined: coverage only records; `done` timing is checked by the scoreboard and the assertions |
-| Cover properties | **17/17 hit** |
+| `out_byte` between done pulses (D2, FD-4) | Checked against both MAS readings in **53,504 cycles** over the regression (`out_byte_checked=`; 8,207 of them in the window after a rejected frame), 0 errors: 6,391 matched the §7.1 latched byte and 47,113 the §4.2 shift register (the RTL's `out_byte` is the shift register, cleared at a start bit). It moved away from the last delivered byte in 36,987 cycles: an error only with `+srx_strict_out_byte` (the §7.1 reading alone), shown by the tracked run above |
+| Checker efficacy | **11/11 mutants detected by the intended checker**; the scoreboard also fired on **11/11**. M11 (a wrong value written into `out_byte` at the verified stop bit) is caught by `a_out_byte_stop`. M10 (`out_byte` drifting while idle) is caught by the between-dones prediction and by `a_out_byte_hold` (79 assertion failures in the mutant run) |
+| SRX-BUG-001 fix check | **3/3**: with the suggested fix, the waived tests pass with `waived_bug001=0` (`bug001_spec=8` and `19`), and `srx_parity_b2b_test` passes without the waiver. The fix runs add `+srx_rtl_fixed`, so any waived cycle would be an `SRX_SB_WAIVER` error |
+| Merged functional coverage (27 runs) | `cg_cycle` 2/2, `cg_frame` 380/380, `cg_out` 24/24, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3 bins: **100%**; 0 key clashes (no stale `.dat` merged) |
+| Illegal bins | 2 defined (`cg_cycle`), 0 hit |
+| Cover properties | **17/17 hit** (incl. `c_out_byte_hold`; `a_out_byte_hold` held 23,495 times over the regression; `a_out_byte_stop` checked at each of the 2,849 verified stop bits, counted as `stop_valid=`) |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
 Assertion antecedents (`SRX_SVA_COVER`, `srx_random_test` seed 1): done=342, latency_ok=342, done_period_min=135, start=479, data_continue=3319, stop_valid=342, stop_missing=61, bad_parity=63, wait_exit=61, wait_hold=157, reset=53, reset_in_frame=14. In `srx_reset_test` seed 1, reset=236 (reset cycles) and reset_in_frame=76.
 
+SRX-BUG-001 signature windows in the scoreboard (D7), per seed 1 / 7 / 42 (`invalid_b2b` and `line_break` are seed-invariant and run on seed 1 only):
+
+| Test | Windows | Waived (outputs followed the RTL path) | Undecided (paths reconverged first) |
+| --- | --- | --- | --- |
+| invalid_b2b | 8 | 8 | 0 |
+| line_break | 1 | 0 | 1 |
+| noise | 12 / 17 / 15 | 9 / 16 / 14 | 1 / 0 / 0 |
+| random | 24 / 7 / 21 | 17 / 5 / 17 | 6 / 2 / 2 |
+
+In the remaining windows the alternative path stopped matching the outputs, and the §6 path was kept. `bug001_spec` is 0 in every regression run: the RTL never behaved as MAS §6 at the signature. That is consistent with SRX-BUG-001. The assertion-side count (`sva_waived_bug001=` in `SRX_SVA_COVER`, 63 in random seed 1) is larger: it equals `bad_parity=` in every run, because every bad-parity frame with a good stop bit takes the defective transition, including frames where the outputs cannot show the difference. The scoreboard checks that its own waived count never exceeds the signatures seen (`SRX_SB_WAIVER`).
+
 | Mutant | Fault | Test | Caught by | Other checkers that fired |
 | --- | --- | --- | --- | --- |
 | M1 | Data shifted MSB first | all_bytes | `SRX_SB_MISMATCH` | assertions |
-| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard |
-| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard |
-| M4 | Only 7 data bits | smoke | `a_data_continue` | scoreboard |
-| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard |
-| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard |
-| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard |
+| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard, illegal bin |
+| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard, illegal bin |
+| M4 | Only 7 data bits | smoke | `a_data_continue` | scoreboard, illegal bin |
+| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard, illegal bin |
+| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard, illegal bin |
+| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard, illegal bin |
 | M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard |
-| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard |
+| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard, illegal bin |
 | M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | `a_out_byte_hold` (SVA) |
 | M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-014) | smoke | `a_out_byte_stop` | scoreboard |
 
-Every mutant is caught by the scoreboard as well as by its intended checker.
+Every mutant is caught by the scoreboard as well as by its intended checker. In
+the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`
+had illegal bins sampled in the same cycle as the compare, and a hit illegal bin
+stops the run before the scoreboard could report. Those bins repeated `cg_cycle`
+and were removed; `cg_cycle` samples one cycle late, so the scoreboard reports first.
 
 ## Supplied inputs (`../ref/`)
 
@@ -113,7 +121,7 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
 ## Spec notes
 
 Each ambiguity is resolved in `testplan.md` (D1–D12); the six that are spec
-conflicts are formal deviations FD-1..7, open for the specification owner. Other notes:
+conflicts are formal deviations FD-1..6, open for the specification owner. Other notes:
 - §4.3 names `top_module.sv`; the supplied file is `serial_dp.sv`.
 
 ## Progress and decisions
@@ -177,25 +185,4 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
 - **2026-12-08:** `bugs.md` reports SRX-BUG-001 as an RTL/MAS discrepancy next to SRX-DISC-001/002 instead of claiming a confirmed RTL bug (MooresLab lists 0 known bugs for this sample, so the RTL behavior may be intended). Checks, waiver and tracked reproduction are unchanged.
 - **2026-12-08: findings of the 98.0% entry.** `a_out_byte_stop` now checks the value written at the verified stop bit (mutant M11); FD-6's strict START reading runs as a fourth tracked expected failure (`+srx_strict_start`); SRX-REQ-014 (the byte delivered with `done`) added and linked.
   - CI run 48012809169 (commit 6344dd4) regenerated `results/`: 31 regression runs (27 pass, 4 tracked XFAIL including FD-6 strict START), seed sweep 41 pass plus the same 4, 17/17 cover properties, 11/11 mutants by the intended checker and the scoreboard (M11 by `a_out_byte_stop`), fix check 3/3, `xinit` 15/15 plus the mutant.
-- **2026-12-08: no waiver (findings of the 98.0% entry, S5 and F12).**
-  - The bad-parity frame with a good stop bit (formerly SRX-BUG-001, under a waiver) is now decision D7: the byte is discarded and the receiver returns to IDLE, since the line is already high; this meets §8.3, §13.3 and §17, and it is what the RTL does. The §6 diagram's STOP -> WAIT_STOP edge is formal deviation FD-7: `+srx_strict_wait_stop` switches the model and `a_stop_bad_parity` to it, the regression runs it as a tracked expected failure, and `make checkers` checks an RTL copy edited to it (`ALT-CHECK`). `bugs.md` reports it as discrepancy SRX-DISC-003.
-  - Removed: the waiver, the scoreboard's second hypothesis, the coverage shadow and blind window, `WAIVER_TOTAL`, `WAIVE=1`. `srx_parity_b2b_test` now runs as a passing regression test.
-  - The coverage framer and the scoreboard's model are compared at the end of every test (frames ended, valid frames, bad-parity frames; `SRX_COV_XCHECK`), and the regression requires agreement in every run.
-  - CI run 48118347216 (commit 30f24f9) regenerated `results/`: 32 regression runs (28 pass, 4 tracked XFAIL), seed sweep 42 pass plus the same 4, framer and model agree in every run, 100% coverage (`cg_wait` 14 and `cg_reset` 89 bins: the parity-error wait cause cannot occur under D7), 17/17 cover properties, 11/11 mutants by the intended checker and the scoreboard, ALT-CHECK 4/4, `xinit` 15/15 plus the mutant.
-- **2026-12-08: remaining minors of the 98.0% entry.**
-  - Driver (drv-mon minor): with no item ready inside a reset run, the idle cycle now keeps reset high instead of releasing it for one cycle (which split one reset into two); warned (`SRX_DRV_IDLE_IN_RESET`) and counted (`mid_reset=` on the `SRX_DRV` line).
-  - `srx_sva` reports with `$error` by default and needs no UVM; the Makefile adds `+define+SRX_SVA_UVM` to route failures to UVM (was the reverse, `SRX_SVA_STANDALONE`; same convention as the arbiter, bridge and fabric).
-  - CI run 48146437570 (commit c1872f7) regenerated `results/`: 32 regression runs (28 pass, 4 tracked XFAIL), seed sweep 46 runs as expected, 100% coverage, 17/17 cover properties, 11/11 mutants by the intended checker and the scoreboard, ALT-CHECK 4/4, `xinit` 15/15 plus the mutant. The only change in the logs is the new `mid_reset=` count on the `SRX_DRV` line (4 in `srx_model_selftest`, whose last items are a reset run, 0 elsewhere).
-- **2026-12-08: coverage is observation-only (F12), frame-level monitor transactions.**
-  - Monitor: the MAS §6 framer moved from coverage into the monitor (`srx_line_framer`), which now publishes line-level transactions on `line_ap` (`srx_line_item`: frames with the `done`/`out_byte` seen after them, WAIT_STOP exits, resets, start bits right after an invalid frame) next to the per-cycle `ap` used by the scoreboard. The framer predicts nothing; `SRX_COV_XCHECK` now compares it with the model.
-  - Coverage: samples those transactions only, keeps no model state and has no illegal bins. `cg_cycle` (the `done` slot illegal bins) is removed: `done` timing is the scoreboard's per-cycle comparison and `a_latency`, `a_done_one_cycle`, `a_done_after_valid_stop`.
-  - Test plan: the FD section records the spec-owner query of 2026-12-08 and the reason for each chosen reading.
-  - Local check: regression 32 runs (28 pass, 4 tracked XFAIL), framer and model agree in all 28; merged coverage identical bin for bin to before for the five remaining covergroups (`cg_frame` 380, `cg_out` 24, `cg_wait` 14, `cg_reset` 89, `cg_hazard` 3: 100%), 17/17 cover properties. CI results to follow.
-  - CI run 48201711349 (commit 6058081) regenerated `results/`: regression 32 runs (28 pass, 4 tracked XFAIL), seed sweep 46 runs as expected, framer and model agree in every passing run, coverage as above (17/17 cover properties), 11/11 mutants (the scoreboard also fires on all 11; with no illegal bins left, the mutant table lists the scoreboard and assertions only), xinit as before, known bug reproduced.
-- **2026-12-08: deviation reasons cite the MAS only (S5).** Test plan D7 no longer gives the RTL's behavior or the known-bug count as a reason for the FD-7 reading; the reasons are the MAS text (§8.3, §13.3, §17, WAIT_STOP's description), and agreement with the RTL is stated as not evidence. The FD rationale explains why FD-6 follows the §6 arc and FD-7 the words. Documentation only: no check, test or result changed.
-- **2026-12-09: SRX-BUG-001 restored; latency stated as not met (findings of the 95.3% entry).**
-  - The bad-parity frame with a good stop bit follows the MAS §6 diagram again by default (STOP -> WAIT_STOP, D7): model, `a_stop_bad_parity` and the monitor's framer. The RTL's STOP -> IDLE is candidate bug SRX-BUG-001 (`bugs.md`). `+waive_SRX_BUG_001` accepts that edge only; the regression, sweep, `xinit` and mutant runs apply it to the ten tests listed in `tb/scripts/waived_bug001.txt`, each run warns `SRX_WAIVED_BUG_001`, and the regression prints a `WAIVER SRX-BUG-001` total. `srx_parity_b2b_test` seed 1004 runs unwaived as the tracked expected failure (`make known-bug`). `ALT-CHECK` now checks the fixed RTL without the waiver. `+srx_strict_wait_stop` and FD-7 are removed.
-  - SRX-REQ-012/013: the MAS 10-cycle latency and throughput are stated as not met (SRX-DISC-001), checked by the tracked `+srx_strict_latency` run; the observed 12 is characterized, not counted as a pass. Sign-off adds the X/Z tool-limitation row and lists both waivers.
-  - Coverage: `cg_frame.cp_done` marks a `done` that disagrees with the line's verdict as an illegal bin (was ignored). The MAS wait after a parity error has no `cg_wait` cause bin while the bug is waived (reason in the test plan).
-  - Test plan CSV: the scenario tables of `srx_reset_test` and `srx_invalid_b2b_test` are inlined in their stimulus cells, and the short `REQs` column is dropped (the CSV keeps `Requirement IDs`). SRX-REQ-014's coverage cell names the `out_byte` comparisons it rests on.
-  - Local check: regression 32 runs (28 pass, 4 tracked XFAIL including SRX-BUG-001 unwaived with `SRX_SB_MISMATCH` and `a_stop_bad_parity`); `WAIVER SRX-BUG-001`: 20 runs, 699 bad-parity frames took the RTL edge, 114 followed at once by a start bit; merged coverage 100% (`cg_frame` 380, `cg_out` 24, `cg_wait` 14, `cg_reset` 89, `cg_hazard` 3; 1 illegal bin defined, 0 hit), 17/17 cover properties; `ALT-CHECK` 4/4 on the fixed RTL; `make plan-csv` 54 links agree. CI run 48254172496 (commit 6098a05) regenerated `results/` with the same counts: 32 regression runs as expected, seed sweep 46 runs as expected (30 waived, 1,194 bad-parity frames), 11/11 mutants by the intended checker and the scoreboard, ALT-CHECK 4/4, `xinit` 15/15 plus the mutant, known bug reproduced.
+- **2026-12-09: testbench restored to commit 6344dd4.** Two later variants were tried and dropped: one took the RTL's STOP -> IDLE after bad parity as the default reading, the other let the SRX-BUG-001 waiver switch the reference model. Both made the model follow the RTL. Here the model is MAS §6 only, and the waiver acts at the compare (D7). `results/` is the CI run of this exact code. Documentation only on top: counts corrected (54 links, 4 tracked failures, 27 logs, seed-1-only tests), the sign-off table joined and an X/Z row added, SRX-REQ-012/013 stated as not met against the MAS 10 cycles, and the reset and back-to-back scenarios spelled out in the test table.

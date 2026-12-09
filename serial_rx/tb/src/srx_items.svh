@@ -27,52 +27,6 @@ class srx_cycle_item extends uvm_sequence_item;
   endfunction
 endclass
 
-// Observed line-level transaction, built by the monitor's framer from the
-// pins (srx_line_framer). One kind per item:
-//   LE_FRAME  a frame ended; published in the cycle after its stop bit, with
-//             done and out_byte as observed in that cycle
-//   LE_WAIT   the line returned high after a stop error (WAIT_STOP exit)
-//   LE_RESET  a reset was released (where it hit, its length, the line)
-//   LE_HAZARD a start bit right after an invalid frame
-class srx_line_item extends uvm_sequence_item;
-  `uvm_object_utils(srx_line_item)
-  srx_line_kind_e  kind;
-  longint unsigned cycle;
-  // LE_FRAME
-  bit [7:0]        data;           // byte the line carried (LSB first)
-  srx_outcome_e    outcome;        // verdict of the line: parity, stop bit
-  srx_outcome_e    prev;           // previous frame's outcome (OUT_NONE: first since reset)
-  int unsigned     gap;            // idle-high cycles before this frame's start bit
-  bit              start_slot;     // line value in the START cycle
-  srx_outcome_e    after_hazard;   // start bit came right after this stop error (else OUT_NONE)
-  bit              done;           // done observed in the cycle after the stop bit
-  bit [7:0]        out_byte;       // out_byte observed in that cycle
-  // LE_WAIT
-  int unsigned     wait_len;
-  srx_outcome_e    cause;
-  // LE_RESET
-  srx_phase_e      phase;
-  int unsigned     rst_len;
-  bit              release_line;   // line in the first cycle after reset
-  srx_reset_line_e during;
-  int unsigned     nbits;          // data bits already shifted (P_DATA)
-  srx_outcome_e    wcause;         // why the line was waiting (P_WAIT)
-  // LE_HAZARD
-  srx_hazard_e     hazard;
-  function new(string name = "srx_line_item");
-    super.new(name);
-  endfunction
-  function string convert2string();
-    case (kind)
-      LE_FRAME:  return $sformatf("cyc=%0d frame data=%02h %s prev=%s gap=%0d done=%0b out_byte=%02h",
-                                  cycle, data, outcome.name(), prev.name(), gap, done, out_byte);
-      LE_WAIT:   return $sformatf("cyc=%0d wait len=%0d cause=%s", cycle, wait_len, cause.name());
-      LE_RESET:  return $sformatf("cyc=%0d reset phase=%s len=%0d release=%0b", cycle, phase.name(), rst_len, release_line);
-      default:   return $sformatf("cyc=%0d hazard %s", cycle, hazard.name());
-    endcase
-  endfunction
-endclass
-
 // Frame descriptor used by sequences (not sent to the driver directly).
 // data and start_slot are drawn by randomize(). The error and spacing fields
 // are set by the sequence that owns the frame (directed values, or draws

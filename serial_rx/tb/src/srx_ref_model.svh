@@ -6,12 +6,7 @@
 //   DATA      shift in LSB first; after 8 bits-> PARITY  (§3.2, §6.2)
 //   PARITY    parity bit sampled -->             STOP
 //   STOP      in==1 && odd parity --> IDLE, done pulses with the byte (§5.4)
-//             in==0 || even parity --> WAIT_STOP (invalid frame; §6 diagram
-//                "in == 0 or odd_parity == 0", §8.3). The RTL instead goes to
-//                IDLE on bad parity with the line high: SRX-BUG-001. Only
-//                under the waiver (+waive_SRX_BUG_001) does the model take
-//                that edge (no done, IDLE), so the regression still checks
-//                every other output of those frames.
+//             in==0 || even parity --> WAIT_STOP (invalid frame, §8.3)
 //   WAIT_STOP --in==1-->                         IDLE
 //   reset (synchronous, §10.2/§10.3): IDLE, done = 0.
 //
@@ -34,15 +29,10 @@ class srx_ref_model extends uvm_object;
   // Predicted registered outputs for the coming cycle.
   bit          exp_done;
   bit [7:0]    exp_byte;
-  // Set by step() when a frame ended with a good stop bit but even parity
-  // (counted by the scoreboard; the SRX-BUG-001 case).
+  // Set by step() when a frame ended with a good stop bit but even parity:
+  // the spec FSM goes to WAIT_STOP (MAS §6). The model only reports this;
+  // the known-defect handling (SRX-BUG-001) is in the scoreboard compare.
   bit          bad_parity_stop;
-  // MAS §6 diagram edge STOP -> WAIT_STOP on "odd_parity == 0", even with
-  // the line high, so a start bit right after a bad-parity frame is not
-  // taken (D7). On by default; cleared only by the SRX-BUG-001 waiver
-  // (+waive_SRX_BUG_001, set by the scoreboard), which accepts the RTL's
-  // STOP -> IDLE instead.
-  bit          strict_wait_stop = 1;
   // FD-6 alternative reading (+srx_strict_start, tracked expected failure):
   // START "validates start bit" (§6.1), so a line already high again in the
   // START slot is a false start and returns to IDLE. Off by default: the §6
@@ -51,6 +41,22 @@ class srx_ref_model extends uvm_object;
 
   function new(string name = "srx_ref_model");
     super.new(name);
+  endfunction
+
+  // Copy the whole state from another model (used by the scoreboard to
+  // follow a second hypothesis after the SRX-BUG-001 signature).
+  function void copy_state(srx_ref_model o);
+    state = o.state; nbits = o.nbits; shreg = o.shreg; fbits = o.fbits; ones = o.ones; valid = o.valid;
+    exp_done = o.exp_done; exp_byte = o.exp_byte; bad_parity_stop = o.bad_parity_stop;
+  endfunction
+
+  // True when both models will predict the same outputs from now on.
+  function bit same_state(srx_ref_model o);
+    if (state != o.state || valid != o.valid || exp_done != o.exp_done) return 0;
+    if (exp_done && exp_byte != o.exp_byte) return 0;
+    if (state == S_DATA || state == S_PARITY || state == S_STOP)
+      return nbits == o.nbits && shreg == o.shreg && ones == o.ones;
+    return 1;
   endfunction
 
   function void step(bit reset, bit in);
@@ -90,7 +96,7 @@ class srx_ref_model extends uvm_object;
           state    = S_IDLE;
         end else begin
           bad_parity_stop = in;
-          state = (in && !strict_wait_stop) ? S_IDLE : S_WAIT_STOP;
+          state = S_WAIT_STOP;
           fbits = 0;
         end
       end
