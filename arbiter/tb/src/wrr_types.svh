@@ -23,8 +23,10 @@ class wrr_fatal_exit_catcher extends uvm_report_catcher;
     super.new(name);
   endfunction
   function action_e catch();
-    if (get_severity() == UVM_FATAL)
+    if (get_severity() == UVM_FATAL) begin
+      uvm_root::get().m_do_pre_abort();   // components print their end-of-run data (FCOV lines)
       $fatal(1, "UVM_FATAL [%s] %s", get_id(), get_message());
+    end
     return THROW;
   endfunction
 endclass

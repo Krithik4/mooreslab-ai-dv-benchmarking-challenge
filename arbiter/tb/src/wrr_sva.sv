@@ -284,11 +284,16 @@ module wrr_sva #(
       @(posedge clk) (!rst && gnt_w == '0, p = (prio_upt && prio_id == ID_BITS'(i)) ? prio : prio_reg[i])
         |-> ##1 (rst || credit_r[i] == CREDIT_W'(p) + 1'b1);
     endproperty
+    // ARB-REQ-007 (MAS §6.2 "all credits are replenished"): a refill while
+    // requestor i is not requesting and holds part of its quota: the leftover
+    // credit is replaced by prio+1, not kept or added to.
+    c_refill_leftover: cover property (@(posedge clk) !rst && req != '0 && gnt_w == '0 && !req[i]
+                                       && credit_r[i] != '0 && credit_r[i] < CREDIT_W'(prio_reg[i]) + 1'b1);
     // a_refill
     //   Intent:   a refill sets credit[i] to prio[i]+1, including a weight written in that cycle.
     //   Spec:     ARB-REQ-007/010; D4; MAS §6.2, §7.1, §8.2.
     //   Fails if: credit[i] after a refill cycle is not prio+1.
-    //   Cover:    c_refill_with_req, c_upt_in_refill.
+    //   Cover:    c_refill_with_req, c_upt_in_refill, c_refill_leftover[i].
     a_refill: assert property (p_refill)
       else sva_fail($sformatf("%m: credit[%0d]=%0d after refill, expected %0d (weight %0d%s)",
                               i, $sampled(credit_r[i]),

@@ -13,13 +13,17 @@
 //   D5           the pointer is unchanged by a refill cycle
 //   ARB-REQ-012  reset: prio = 0, credit = 1, pointer = 0 (§10.3)
 // Alternative readings, for the tracked expected-failure runs of the
-// regression (testplan FD-2..FD-4; never used by a passing test):
+// regression (testplan FD-2..FD-5; never used by a passing test; a run that
+// selects one prints a WRR_ALT_READING warning):
 //   +wrr_alt_fd2  §14.2 "weight 0 does not get replenished": refill = prio
 //   +wrr_alt_fd3  §7.1 "always increment pointer after decision": a refill
 //                 cycle also moves the pointer by one
 //   +wrr_alt_fd4  §6.3 "If found ... Pointer moves to (i + 1) % N for next
 //                 cycle" with no ack condition: a grant without ack still
 //                 moves the pointer (the credit is kept, §6.2)
+//   +wrr_alt_fd5  §14.2 "credited with prio + 1 tokens when its credit reaches
+//                 0": a requestor that uses its last credit is refilled at
+//                 once, on its own (D11)
 class wrr_ref_model extends uvm_object;
   `uvm_object_utils(wrr_ref_model)
 
@@ -27,13 +31,17 @@ class wrr_ref_model extends uvm_object;
   int unsigned credit[N];
   int unsigned ptr;
   bit          valid;   // state known: set by the first reset
-  bit          alt_fd2, alt_fd3, alt_fd4;
+  bit          alt_fd2, alt_fd3, alt_fd4, alt_fd5;
 
   function new(string name = "wrr_ref_model");
     super.new(name);
     alt_fd2 = $test$plusargs("wrr_alt_fd2");
     alt_fd3 = $test$plusargs("wrr_alt_fd3");
     alt_fd4 = $test$plusargs("wrr_alt_fd4");
+    alt_fd5 = $test$plusargs("wrr_alt_fd5");
+    if (alt_fd2 || alt_fd3 || alt_fd4 || alt_fd5)
+      `uvm_warning("WRR_ALT_READING", $sformatf("the model uses an alternative MAS reading: fd2=%0b fd3=%0b fd4=%0b fd5=%0b",
+                                                alt_fd2, alt_fd3, alt_fd4, alt_fd5))
   endfunction
 
   function void reset();
@@ -66,6 +74,7 @@ class wrr_ref_model extends uvm_object;
     if (upt) prio[upt_id] = upt_val;
     if (found && ack) begin
       credit[idx] -= 1;
+      if (alt_fd5 && credit[idx] == 0) credit[idx] = prio[idx] + 1;   // FD-5 alternative only
       ptr = (idx + 1) % N;
     end else if (found && alt_fd4) begin
       ptr = (idx + 1) % N;            // FD-4 alternative only

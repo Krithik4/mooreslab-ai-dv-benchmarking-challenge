@@ -61,26 +61,39 @@ class wrr_set_weights_seq extends wrr_base_seq;
   endtask
 endclass
 
-// ARB-REQ-019 at the top weight: a requestor whose weight is raised to
-// MAX_PRIO after it has used its last credit waits, with weight MAX_PRIO,
-// through the other requestors' remaining credits until the refill (more
-// than N-1 grants to others; cg_fair over_refill x max). Weights: target 0,
-// others MAX_PRIO, loaded by the idle refill (credits := weight + 1, MAS
-// §6.2); N grants use the target's one credit; the raise in a non-refill
-// cycle changes only its weight (§6.1), so the next refill gives it
-// MAX_PRIO + 1 credits.
-class wrr_late_raise_seq extends wrr_base_seq;
-  `uvm_object_utils(wrr_late_raise_seq)
-  int unsigned target = 0;
-  function new(string name = "wrr_late_raise_seq");
+// ARB-REQ-019, the longest waits: a requestor (target) that has just used its
+// only credit waits until the others have used all of theirs and a refill
+// gives it credit again. Weights: target 0, others MAX_PRIO, loaded by the
+// idle refill (credits := weight + 1, MAS §6.2). The target requests alone
+// for one grant, so the pointer is just past it and every other requestor
+// still has its full quota; then everyone requests.
+//   near_bound = 1  all others at MAX_PRIO: the target waits through
+//                   (N-1)*(MAX_PRIO+1) grants (cg_fair near_bound)
+//   near_bound = 0  the next requestor has a low weight instead: a wait past a
+//                   refill but short of that (cg_fair over_refill)
+// While it waits the target's weight is set to wait_weight, which changes no
+// credit (§6.1), so each wait is seen for each weight class.
+class wrr_long_wait_seq extends wrr_base_seq;
+  `uvm_object_utils(wrr_long_wait_seq)
+  int unsigned target      = 0;
+  int unsigned wait_weight = 0;
+  bit          near_bound  = 1;
+  function new(string name = "wrr_long_wait_seq");
     super.new(name);
   endfunction
   task body();
-    bit [N-1:0] all = '1;
-    for (int i = 0; i < N; i++) send('0, ACK_NEVER, 1, i, (i == target) ? 0 : MAX_PRIO);
-    idle(1);                                          // refill: target 1 credit, others MAX_PRIO + 1
-    repeat (N) send(all, ACK_ON_GRANT);               // one grant each: the target's credit is used
-    send(all, ACK_ON_GRANT, 1, target, MAX_PRIO);     // raised while others still hold credits
+    bit [N-1:0] all = '1, only = '0;
+    only[target] = 1'b1;
+    for (int unsigned i = 0; i < N; i++) begin
+      int unsigned w = MAX_PRIO;
+      // N = 2 has a single competitor: weight 1 makes the wait 2 = N grants.
+      if (!near_bound && i == (target + 1) % N) w = (N == 2) ? 1 : 0;
+      if (i == target) w = 0;
+      send('0, ACK_NEVER, 1, i, w);
+    end
+    idle(1);                                          // refill: target 1 credit, others weight + 1
+    send(only, ACK_ON_GRANT);                         // the target's credit is used
+    send(all, ACK_ON_GRANT, 1, target, wait_weight);
     repeat (N * (MAX_PRIO + 1) + N) send(all, ACK_ON_GRANT);
   endtask
 endclass
@@ -262,7 +275,8 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
   endtask
 endclass
 
-// cg_temporal x_stall_end_pop: a stall run (grant held, no ack) with one
+// cg_temporal x_stall_end_pop, x_stall_len_end: a stall run (grant held, no
+// ack) of each length class (1, 2, 4 and 8 cycles) with one
 // requestor and with competitors, ended each of the four ways: ack, the held
 // requestor withdrawing, a requestor earlier in scan order arriving
 // (preempted), reset. Each case starts from reset (pointer 0, credits 1).
@@ -283,13 +297,14 @@ class wrr_stall_end_seq extends wrr_base_seq;
     one[N-1] = 1;                               // alone: held is N-1
     many[held] = 1; many[N-1] = 1;              // held plus a later competitor
     rest[N-1] = 1;                              // many without the held requestor
-    for (int p = 0; p < 2; p++) begin
+    // Stall lengths 1, 2, 4, 8: one per cp_stall_len bin.
+    for (int unsigned len = 1; len <= 8; len *= 2) for (int p = 0; p < 2; p++) begin
       bit [N-1:0] r = p ? many : one;
       pre = r; pre[0] = 1;                      // a requestor ahead of the held one
       for (int e = 0; e < 4; e++) begin
         if (p == 1 && e == 2 && N < 3) continue;
         reset();
-        repeat (2) send(r, ACK_NEVER);
+        repeat (len) send(r, ACK_NEVER);
         case (e)
           0: send(r, ACK_ON_GRANT);             // by_ack
           1: send(p ? rest : '0, ACK_NEVER);    // by_withdrawn

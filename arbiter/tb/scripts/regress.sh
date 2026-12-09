@@ -26,13 +26,14 @@ for cfg in $cfgs; do
     done
   done
 done
-# Spec-owner questions FD-2, FD-3 and FD-4 (testplan): the model's alternative
+# Spec-owner questions FD-2 to FD-5 (testplan): the model's alternative
 # readings must keep failing against this RTL, which follows §6.2/§6.3. They
 # run on the first build only, on their own seeds, and their coverage files
 # are removed so they never enter the merged coverage.
 first=${cfgs%% *}
 if [ -x "build/$first/Vtb_top" ]; then
-  for alt in "wrr_weights_test 1001 +wrr_alt_fd2" "wrr_random_test 1002 +wrr_alt_fd3" "wrr_ack_stall_test 1003 +wrr_alt_fd4"; do
+  for alt in "wrr_weights_test 1001 +wrr_alt_fd2" "wrr_random_test 1002 +wrr_alt_fd3" "wrr_ack_stall_test 1003 +wrr_alt_fd4" \
+             "wrr_weights_test 1004 +wrr_alt_fd5"; do
     set -- $alt
     runs=$((runs + 1)); xfail=$((xfail + 1))
     printf "[%-7s] " "$first"
@@ -45,5 +46,5 @@ fi
 nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_SILENCED" | wc -l)
 rm -f "$t0"
 if [ "$nsil" -ne 0 ]; then echo "SVA SILENCED: $nsil regression log(s) ran with +wrr_sva_silent"; fails=$((fails + 1)); fi
-echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3 and FD-4 alternative readings), $fails not as expected"
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings), $fails not as expected"
 [ "$fails" -eq 0 ]

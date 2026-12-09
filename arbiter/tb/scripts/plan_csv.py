@@ -66,7 +66,7 @@ def enrich_tests(req_hdr, req_rows, test_hdr, test_rows):
     pri = {r[0].rsplit("-", 1)[1]: r[1] for r in req_rows}
     rows = []
     for r in test_rows:
-        if r[col].startswith("model"):
+        if r[col].startswith("none (model check)"):
             ids, p = [], "P1"
             crit = "exit 0, TEST PASSED, every hand-worked case gives its expected values"
         else:
@@ -151,8 +151,8 @@ def render(hdr, rows):
 
 
 def short(test_cell):
-    """wrr_smoke_test -> smoke; a configuration row ('... on badcw') -> cfg-check."""
-    if " on " in test_cell:
+    """wrr_smoke_test -> smoke; the illegal-configuration row keeps its name, cfg-check."""
+    if test_cell.startswith("cfg-check"):
         return "cfg-check"
     name = test_cell.split()[0]
     return re.sub(r"_test$", "", name.split("_", 1)[1])
@@ -172,7 +172,7 @@ def trace_pairs(req_hdr, req_rows, test_hdr, test_rows):
     col = test_hdr.index("Requirements" if "Requirements" in test_hdr else "REQs")
     by_test = set()
     for r in test_rows:
-        if r[col].startswith("model"):
+        if r[col].startswith("none (model check)"):
             continue
         by_test.update((i, short(r[0])) for i in req_ids(r[col]))
     known = {t for _, t in by_test}
@@ -182,11 +182,12 @@ def trace_pairs(req_hdr, req_rows, test_hdr, test_rows):
         rid = r[0].rsplit("-", 1)[1]
         cell = r[tcol]
         for tok in re.split(r"[,;]", cell):
-            m = re.match(r"\s*([a-z0-9_]+)", tok)
-            if m and m.group(1) in known:
-                by_req.add((rid, m.group(1)))
-        if "cfg-check" in cell:
-            by_req.add((rid, "cfg-check"))
+            name = tok.strip()
+            if name != "cfg-check" and not re.fullmatch(r"[a-z]+_\w+_test", name):
+                sys.exit(f"plan_csv: requirement {rid}: '{name}' is not a test name of the test table")
+            if short(name) not in known:
+                sys.exit(f"plan_csv: requirement {rid} names {name}, which has no row in the test table")
+            by_req.add((rid, short(name)))
     return by_req, by_test
 
 

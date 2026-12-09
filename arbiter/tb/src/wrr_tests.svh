@@ -211,9 +211,12 @@ class wrr_weights_test extends wrr_base_test;
     `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d sparse stride=%0d offset=%0d", heavy, stride, offset), UVM_NONE)
     for (int k = 0; k <= 4; k++) run_pattern(k, '1);
     run_pattern(4, sparse);
-    begin
-      wrr_late_raise_seq r = wrr_late_raise_seq::type_id::create("r");
-      r.target = heavy;
+    // The longest waits, for the lowest, middle and highest weight (x_fair_weight).
+    for (int k = 0; k < 6; k++) begin
+      wrr_long_wait_seq r = wrr_long_wait_seq::type_id::create("r");
+      r.target      = heavy;
+      r.wait_weight = (k % 3 == 0) ? 0 : (k % 3 == 1) ? MAX_PRIO / 2 : MAX_PRIO;
+      r.near_bound  = (k < 3);
       r.start(env.agent.sqr);
     end
   endtask
@@ -241,7 +244,8 @@ class wrr_ack_stall_test extends wrr_base_test;
     solo.all_req_pct = 100; solo.idle_pct = 0; solo.hold_req_pct = 100;
     solo.stall_pct = 85; solo.ack_always_pct = 0; solo.upt_pct = 5;
     solo.start(env.agent.sqr);
-    // Every way a stall can end, alone and with competitors (x_stall_end_pop).
+    // Every way a stall can end, at every length class, alone and with
+    // competitors (x_stall_end_pop, x_stall_len_end).
     ends.start(env.agent.sqr);
   endtask
 endclass

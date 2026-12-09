@@ -29,7 +29,10 @@
 //   cg_fair      grants to others before a requestor's grant,    ARB-REQ-019
 //                by the weight class of the granted requestor
 //   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
-// Each covergroup's FCOV report line carries this component's full path.
+// Each covergroup's FCOV report line carries this component's full path. The
+// lines are printed once per run (fcov_dump): in report_phase, or, if the run
+// ends early, in pre_abort (UVM_FATAL, error limit) or just before an illegal
+// bin stops it.
 class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   `uvm_component_utils(wrr_coverage)
 
@@ -207,12 +210,14 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins len_4_7   = {[4:7]};
       bins len_8_up  = {[8:$]};
     }
-    // ARB-REQ-008/011: cycles a requestor waited, while requesting, before its grant was consumed.
+    // ARB-REQ-008/011: cycles a requestor waited, while requesting, before its
+    // grant was consumed, in steps that scale with N: up to half a pass over
+    // the requestors, up to a full pass, longer.
     cp_wait_len : coverpoint s_len iff (!s_is_stall) {
       bins wait_0    = {0};
-      bins wait_1_3  = {[1:3]};
-      bins wait_4_15 = {[4:15]};
-      bins wait_16_up = {[16:$]};
+      bins half_pass = {[1:N/2]};
+      bins full_pass = {[N/2+1:N]};
+      bins longer    = {[N+1:$]};
     }
     // ARB-REQ-006 (MAS §5 ack): a stall with a single requestor and with competing requestors.
     cp_stall_pop : coverpoint s_pop iff (s_is_stall) {
@@ -233,6 +238,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // ARB-REQ-006/012 (D3): every way a stall ends, alone and with competitors.
     // by_preempted x many is unreachable for N = 2 (cov_merge.py lists it n/a).
     x_stall_end_pop : cross cp_stall_end, cp_stall_pop;
+    // ARB-REQ-006/012 (D3): stalls of every length end in every way.
+    x_stall_len_end : cross cp_stall_len, cp_stall_end;
   endgroup
 
   // Reset cycles (ARB-REQ-012).
@@ -262,6 +269,9 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     x_reset_traffic_prog : cross cp_reset_with_traffic, cp_reset_programmed;
     // ARB-REQ-012: an ack during reset with and without requests pending.
     x_reset_traffic_ack : cross cp_reset_with_traffic, cp_reset_with_ack;
+    // ARB-REQ-012 (D10): a weight write during reset, while default and while
+    // programmed weights are held.
+    x_reset_upt_prog : cross cp_reset_with_upt, cp_reset_programmed;
   endgroup
 
   // ARB-REQ-019 (MAS §4.1, §14.2): how many grants to others a requestor
@@ -269,14 +279,17 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // even stalled, ends the wait). Bins against the bound: none; fewer than one
   // full pass of the others; exactly N-1, the longest wait a requestor with
   // credit can see (a_wait_eligible); more, which needs a refill inside the
-  // wait (the requestor had used its credit; bounded by a_wait_total).
+  // wait (the requestor had used its credit); and near the overall bound
+  // (N-1)*(MAX_PRIO+2) that a_wait_total checks: every other requestor used a
+  // full quota of the highest weight, (N-1)*(MAX_PRIO+1) grants or more.
   covergroup cg_fair with function sample(int unsigned s_others, int unsigned s_weight);
     // ARB-REQ-019: grants to others waited through, against the N-1 bound.
     cp_wait_grants : coverpoint s_others {
       bins none        = {0};
       bins within_pass = {[1:N-2]};
       bins full_pass   = {N-1};
-      bins over_refill = {[N:$]};
+      bins over_refill = {[N:(N-1)*(MAX_PRIO+1)-1]};
+      bins near_bound  = {[(N-1)*(MAX_PRIO+1):$]};
     }
     // ARB-REQ-011/019: weight class of the requestor that waited (the weight
     // last written to it on prio_upt, observed), so the bound is seen to
@@ -308,6 +321,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned others[N];       // grants to others since requestor i started waiting
   bit          prev_refill;     // previous cycle: requests, no grant
   int unsigned n_fair, n_progress;
+  bit          dumped;          // FCOV lines already printed
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -360,6 +374,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       EV_NOGRANT_IDLE: uk = UPT_OTHER_IDLE;
       default:         uk = UPT_OTHER_REFILL;
     endcase
+    // An illegal bin stops the run inside sample(), so print the lines first.
+    if ($countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id])
+        || (prev_refill && !granted && t.req != '0))
+      fcov_dump();
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
                     granted && !t.gnt_w[t.gnt_id],
@@ -428,8 +446,19 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   endfunction
 
   function void report_phase(uvm_phase phase);
+    fcov_dump();
+  endfunction
+
+  // UVM calls this on every component before it ends a run early.
+  function void pre_abort();
+    fcov_dump();
+  endfunction
+
+  function void fcov_dump();
     real c_cycle, c_grant, c_temporal, c_reset;
     string p;
+    if (dumped) return;
+    dumped = 1;
     // get_inst_coverage(): type-level get_coverage() is not implemented here.
     c_cycle    = cg_cycle.get_inst_coverage();
     c_grant    = cg_grant.get_inst_coverage();
