@@ -1,40 +1,40 @@
 # Seed sweep: every test on fresh seeds derived from the date
 # command:   make --no-print-directory sweep   (run in arbiter/tb)
-# generated: 2026-12-09 01:38 UTC
+# generated: 2026-12-09 17:56 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6058081, arbiter/tb unmodified
+# source:    git fc05cb5, arbiter/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 seeds: 818900 923629 28358 133087 237816
-PASS  wrr_weights_test           seed=818900   3s  checked=9988 grants=9685 consumed=9681 refills=303 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
-PASS  wrr_weights_test           seed=923629   3s  checked=9988 grants=9678 consumed=9674 refills=310 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
-PASS  wrr_weights_test           seed=28358   3s  checked=9988 grants=9683 consumed=9679 refills=305 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
-PASS  wrr_weights_test           seed=133087   2s  checked=9988 grants=9688 consumed=9684 refills=300 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
-PASS  wrr_weights_test           seed=237816   3s  checked=9988 grants=9686 consumed=9682 refills=302 resets=3 mismatches=0  cg_cycle=49.3% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
+PASS  wrr_weights_test           seed=818900   3s  checked=10598 grants=10261 consumed=10257 refills=337 resets=3 mismatches=0  cg_cycle=53.5% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
+PASS  wrr_weights_test           seed=923629   3s  checked=10598 grants=10254 consumed=10250 refills=344 resets=3 mismatches=0  cg_cycle=53.5% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
+PASS  wrr_weights_test           seed=28358   2s  checked=10598 grants=10259 consumed=10255 refills=339 resets=3 mismatches=0  cg_cycle=53.5% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
+PASS  wrr_weights_test           seed=133087   3s  checked=10598 grants=10264 consumed=10260 refills=334 resets=3 mismatches=0  cg_cycle=53.5% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
+PASS  wrr_weights_test           seed=237816   3s  checked=10598 grants=10262 consumed=10258 refills=336 resets=3 mismatches=0  cg_cycle=53.5% cg_grant=98.5% cg_temporal=13.3% cg_reset=25.0%
 PASS  wrr_ack_stall_test         seed=818900   1s  checked=2522 grants=2433 consumed=345 refills=89 resets=29 mismatches=0  cg_cycle=84.5% cg_grant=97.1% cg_temporal=100.0% cg_reset=41.7%
 PASS  wrr_ack_stall_test         seed=923629   1s  checked=2522 grants=2375 consumed=340 refills=147 resets=29 mismatches=0  cg_cycle=83.1% cg_grant=95.6% cg_temporal=100.0% cg_reset=41.7%
 PASS  wrr_ack_stall_test         seed=28358   1s  checked=2522 grants=2410 consumed=333 refills=112 resets=29 mismatches=0  cg_cycle=80.3% cg_grant=95.6% cg_temporal=100.0% cg_reset=41.7%
-PASS  wrr_ack_stall_test         seed=133087   1s  checked=2522 grants=2406 consumed=352 refills=116 resets=29 mismatches=0  cg_cycle=84.5% cg_grant=94.1% cg_temporal=100.0% cg_reset=41.7%
-PASS  wrr_ack_stall_test         seed=237816   1s  checked=2522 grants=2389 consumed=338 refills=133 resets=29 mismatches=0  cg_cycle=76.1% cg_grant=95.6% cg_temporal=100.0% cg_reset=41.7%
+PASS  wrr_ack_stall_test         seed=133087   0s  checked=2522 grants=2406 consumed=352 refills=116 resets=29 mismatches=0  cg_cycle=84.5% cg_grant=94.1% cg_temporal=100.0% cg_reset=41.7%
+PASS  wrr_ack_stall_test         seed=237816   0s  checked=2522 grants=2389 consumed=338 refills=133 resets=29 mismatches=0  cg_cycle=76.1% cg_grant=95.6% cg_temporal=100.0% cg_reset=41.7%
 PASS  wrr_prio_update_test       seed=818900   1s  checked=3004 grants=2161 consumed=1633 refills=843 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=50.0% cg_reset=25.0%
 PASS  wrr_prio_update_test       seed=923629   2s  checked=3004 grants=2114 consumed=1621 refills=890 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=56.7% cg_reset=25.0%
 PASS  wrr_prio_update_test       seed=28358   1s  checked=3004 grants=2131 consumed=1588 refills=873 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=56.7% cg_reset=25.0%
-PASS  wrr_prio_update_test       seed=133087   2s  checked=3004 grants=2013 consumed=1536 refills=991 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=56.7% cg_reset=25.0%
+PASS  wrr_prio_update_test       seed=133087   1s  checked=3004 grants=2013 consumed=1536 refills=991 resets=3 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=56.7% cg_reset=25.0%
 PASS  wrr_prio_update_test       seed=237816   1s  checked=3004 grants=2118 consumed=1622 refills=886 resets=3 mismatches=0  cg_cycle=76.1% cg_grant=95.6% cg_temporal=56.7% cg_reset=25.0%
 PASS  wrr_req_churn_test         seed=818900   1s  checked=2004 grants=1483 consumed=986 refills=521 resets=3 mismatches=0  cg_cycle=85.9% cg_grant=94.1% cg_temporal=76.7% cg_reset=25.0%
 PASS  wrr_req_churn_test         seed=923629   1s  checked=2004 grants=1478 consumed=934 refills=526 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=94.1% cg_temporal=70.0% cg_reset=25.0%
 PASS  wrr_req_churn_test         seed=28358   1s  checked=2004 grants=1490 consumed=987 refills=514 resets=3 mismatches=0  cg_cycle=84.5% cg_grant=95.6% cg_temporal=70.0% cg_reset=25.0%
 PASS  wrr_req_churn_test         seed=133087   1s  checked=2004 grants=1470 consumed=1006 refills=534 resets=3 mismatches=0  cg_cycle=83.1% cg_grant=97.1% cg_temporal=70.0% cg_reset=25.0%
 PASS  wrr_req_churn_test         seed=237816   1s  checked=2004 grants=1488 consumed=958 refills=516 resets=3 mismatches=0  cg_cycle=81.7% cg_grant=94.1% cg_temporal=76.7% cg_reset=25.0%
-PASS  wrr_reset_test             seed=818900   1s  checked=1022 grants=965 consumed=772 refills=57 resets=17 mismatches=0  cg_cycle=73.2% cg_grant=97.1% cg_temporal=56.7% cg_reset=100.0%
+PASS  wrr_reset_test             seed=818900   0s  checked=1022 grants=965 consumed=772 refills=57 resets=17 mismatches=0  cg_cycle=73.2% cg_grant=97.1% cg_temporal=56.7% cg_reset=100.0%
 PASS  wrr_reset_test             seed=923629   0s  checked=1022 grants=941 consumed=763 refills=81 resets=17 mismatches=0  cg_cycle=83.1% cg_grant=97.1% cg_temporal=56.7% cg_reset=100.0%
-PASS  wrr_reset_test             seed=28358   0s  checked=1022 grants=977 consumed=792 refills=45 resets=17 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=63.3% cg_reset=100.0%
-PASS  wrr_reset_test             seed=133087   1s  checked=1022 grants=987 consumed=810 refills=35 resets=17 mismatches=0  cg_cycle=76.1% cg_grant=95.6% cg_temporal=56.7% cg_reset=100.0%
+PASS  wrr_reset_test             seed=28358   1s  checked=1022 grants=977 consumed=792 refills=45 resets=17 mismatches=0  cg_cycle=77.5% cg_grant=95.6% cg_temporal=63.3% cg_reset=100.0%
+PASS  wrr_reset_test             seed=133087   0s  checked=1022 grants=987 consumed=810 refills=35 resets=17 mismatches=0  cg_cycle=76.1% cg_grant=95.6% cg_temporal=56.7% cg_reset=100.0%
 PASS  wrr_reset_test             seed=237816   0s  checked=1022 grants=947 consumed=763 refills=75 resets=17 mismatches=0  cg_cycle=87.3% cg_grant=95.6% cg_temporal=56.7% cg_reset=100.0%
 PASS  wrr_random_test            seed=818900   2s  checked=3945 grants=3458 consumed=2342 refills=487 resets=62 mismatches=0  cg_cycle=94.4% cg_grant=95.6% cg_temporal=83.3% cg_reset=91.7%
-PASS  wrr_random_test            seed=923629   2s  checked=3970 grants=3490 consumed=2178 refills=480 resets=37 mismatches=0  cg_cycle=98.6% cg_grant=98.5% cg_temporal=83.3% cg_reset=91.7%
-PASS  wrr_random_test            seed=28358   1s  checked=3973 grants=3422 consumed=2236 refills=551 resets=34 mismatches=0  cg_cycle=90.1% cg_grant=97.1% cg_temporal=86.7% cg_reset=83.3%
-PASS  wrr_random_test            seed=133087   2s  checked=3957 grants=3558 consumed=2595 refills=399 resets=50 mismatches=0  cg_cycle=98.6% cg_grant=97.1% cg_temporal=86.7% cg_reset=91.7%
+PASS  wrr_random_test            seed=923629   1s  checked=3970 grants=3490 consumed=2178 refills=480 resets=37 mismatches=0  cg_cycle=98.6% cg_grant=98.5% cg_temporal=83.3% cg_reset=91.7%
+PASS  wrr_random_test            seed=28358   2s  checked=3973 grants=3422 consumed=2236 refills=551 resets=34 mismatches=0  cg_cycle=90.1% cg_grant=97.1% cg_temporal=86.7% cg_reset=83.3%
+PASS  wrr_random_test            seed=133087   1s  checked=3957 grants=3558 consumed=2595 refills=399 resets=50 mismatches=0  cg_cycle=98.6% cg_grant=97.1% cg_temporal=86.7% cg_reset=91.7%
 PASS  wrr_random_test            seed=237816   2s  checked=3969 grants=3474 consumed=2206 refills=495 resets=38 mismatches=0  cg_cycle=97.2% cg_grant=98.5% cg_temporal=93.3% cg_reset=91.7%
 SWEEP: 30 runs, 0 failed
 
