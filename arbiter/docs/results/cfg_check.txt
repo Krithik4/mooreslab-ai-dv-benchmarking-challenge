@@ -1,8 +1,8 @@
 # Illegal configurations (each must be rejected)
 # command:   make --no-print-directory cfg-check   (run in arbiter/tb)
-# generated: 2026-12-09 17:56 UTC
+# generated: 2026-12-09 21:30 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git fc05cb5, arbiter/tb unmodified
+# source:    git ceb8af8, arbiter/tb unmodified
 
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_SVA_UVM  +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=4 -Mdir build/badcw -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/badcw/compile.log 2>&1 \
@@ -19,7 +19,7 @@ XFAIL wrr_smoke_test             seed=1    rc=1, signature WRR_CFG found (expect
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt rtl_timing.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+WRR_SVA_UVM  +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4 -Mdir build/badid -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv -F ../ref/rtl/rtl.vf > build/badid/compile.log 2>&1 \
   || (grep -E '%Error' build/badid/compile.log | head -30; exit 1)
-built build/badid: 101 warnings in build/badid/compile.log
+built build/badid: 102 warnings in build/badid/compile.log
 XFAIL wrr_smoke_test             seed=1    rc=1, signature WRR_CFG found (expected)  log=build/badid/wrr_smoke_test_s1.log
       [0] %Fatal: wrr_sva.sv:71: Assertion failed in tb_top.dut.u_wrr_sva: WRR_CFG tb_top.dut.u_wrr_sva: ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)
 

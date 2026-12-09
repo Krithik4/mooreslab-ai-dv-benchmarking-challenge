@@ -1,13 +1,13 @@
 # Weighted Round Robin Arbiter
 
-Status (2026-12-09): complete; one RTL bug reported (ARB-BUG-001) and four specification conflicts recorded (FD-1..4).
+Status (2026-12-09): complete; one RTL bug reported (ARB-BUG-001) and five specification conflicts recorded (FD-1..5).
 The regression, the checker mutation runs, both configuration checks and the
 known-bug reproduction all pass, and merged coverage is 100% on every legal build.
 Changes in this iteration are listed under "Progress" at the end.
 
 Documents: `testplan.md` (requirements, per-test table with spec sections, coverage
 and last result, §12 performance figures, coverage closure, decisions D1–D11, formal
-deviations FD-1..4, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
+deviations FD-1..5, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
 Verilator rules).
 
 ## How to run
@@ -58,8 +58,8 @@ drops those lines (`RTL: ...`) from the saved log.
 
 ## Results (2026-12-09)
 
-All results come from one `make evidence` run on the final code (CI run 48361066171,
-commit fc05cb5). Its captured output is in `docs/results/`, and every number below can be
+All results come from one `make evidence` run on the final code (CI run 48401962532,
+commit ceb8af8). Its captured output is in `docs/results/`, and every number below can be
 checked there, except the longest waits, whose source is given in their row:
 
 | File | Content |
@@ -76,29 +76,29 @@ checked there, except the longest waits, whose source is given in their row:
 
 | Check | Result |
 | --- | --- |
-| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 3 tracked expected failures below (201 in `regression.txt`); 1,117,836 cycles compared by the scoreboard, 0 mismatches |
-| Tracked expected failures (FD-2, FD-3, FD-4) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio), `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer) and `wrr_ack_stall_test` seed 1003 with `+wrr_alt_fd4` (a grant without ack moves the pointer): all three XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
+| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 4 tracked expected failures below (202 in `regression.txt`); 1,326,204 cycles compared by the scoreboard, 0 mismatches |
+| Tracked expected failures (FD-2 to FD-5) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio), `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer), `wrr_ack_stall_test` seed 1003 with `+wrr_alt_fd4` (a grant without ack moves the pointer) and `wrr_weights_test` seed 1004 with `+wrr_alt_fd5` (a requestor is refilled on its own when its credit reaches 0): all four XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
 | Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
-| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. In `wrr_weights_test` (seeds 1, 7, 42: same values on each) the longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 496 / 1008 / 2032 / 14 / 28 / 960 / 8128 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255. These waits come from a local run of commit fc05cb5 (`WRR_SVA_WAIT` at the end of each log; not extracted into `results/`): `make run CFG=n128pw6 TEST=wrr_weights_test SEED=1` |
+| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. In `wrr_weights_test` (seeds 1, 7, 42: same values on each) the longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 496 / 1008 / 2032 / 14 / 28 / 960 / 8128 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255. These waits come from local runs of the code in commit ceb8af8 (`WRR_SVA_WAIT` at the end of each log; not extracted into `results/`): `make run CFG=n128pw6 TEST=wrr_weights_test SEED=1` |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48361066171, commit fc05cb5):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48401962532, commit ceb8af8):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 68/68 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| n2 | 65/65 (6 n/a) | 32/32 (6 n/a) | 29/29 (1 n/a) | 12/12 | 15/15 (4 n/a) | 3/3 | 0 | 0 of 4 | 17/17 |
-| n4 | 71/71 | 40/40 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| n64 | 71/71 | 100/100 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| n128 | 71/71 | 164/164 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| pw1 | 60/60 (11 n/a) | 36/36 (8 n/a) | 30/30 | 12/12 | 14/14 (5 n/a) | 3/3 | 0 | 0 of 4 | 17/17 |
-| pw2 | 71/71 | 44/44 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| pw6 | 71/71 | 52/52 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
-| n128pw6 | 71/71 | 164/164 | 30/30 | 12/12 | 19/19 | 3/3 | 0 | 0 of 4 | 17/17 |
+| default | 71/71 | 68/68 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n2 | 65/65 (6 n/a) | 32/32 (6 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| n4 | 71/71 | 40/40 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n64 | 71/71 | 100/100 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128 | 71/71 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw1 | 60/60 (11 n/a) | 36/36 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw2 | 71/71 | 44/44 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw6 | 71/71 | 52/52 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128pw6 | 71/71 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -109,7 +109,7 @@ hit on one as an error. No other bin is excluded.
 Holes closed on the way (`testplan.md`, coverage closure): a stall of 8+ cycles with
 a single requestor (all configs; new segment in `wrr_ack_stall_test`), an update
 to weight 0 in a refill cycle (`n64`; new case in `wrr_refill_update_test`), and a
-max-weight requestor waiting past a refill (`n128pw6`; late raise in `wrr_weights_test`).
+max-weight requestor waiting past a refill (`n128pw6`; long-wait sequence in `wrr_weights_test`).
 
 Assertion antecedents reached (`WRR_SVA_COVER`, default config, `wrr_random_test`
 seeds 1 / 7 / 42): refill_with_req 20 / 41 / 31, stall 1196 / 1131 / 1348,
@@ -337,3 +337,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Test plan: the requirement and test tables use the same test names (`plan_csv.py` now rejects any other name), and the ARB-REQ-013..015 and 017 cells are reduced to one item with the explanation below the table.
   - Coverage of long waits (re-grade of the same entry): `cg_fair` gains the bin `near_bound` (at least (N-1)·2^PRIORITY_W grants to others, against the `a_wait_total` bound (N-1)·(2^PRIORITY_W+1)), and the `cp_wait_len` bins scale with N. `wrr_long_wait_seq` replaces `wrr_late_raise_seq` in `wrr_weights_test` and drives both long-wait classes for weights 0, middle and max.
   - FD-5 and the D6 question (`gnt_id` without a grant) were sent to MooresLab on 2026-12-09.
+  - CI run 48401962532 (commit ceb8af8) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), coverage 100% on all 9 builds (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.
