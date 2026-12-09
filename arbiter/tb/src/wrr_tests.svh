@@ -211,6 +211,11 @@ class wrr_weights_test extends wrr_base_test;
     `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d sparse stride=%0d offset=%0d", heavy, stride, offset), UVM_NONE)
     for (int k = 0; k <= 4; k++) run_pattern(k, '1);
     run_pattern(4, sparse);
+    begin
+      wrr_late_raise_seq r = wrr_late_raise_seq::type_id::create("r");
+      r.target = heavy;
+      r.start(env.agent.sqr);
+    end
   endtask
 endclass
 

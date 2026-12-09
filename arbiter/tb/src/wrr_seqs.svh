@@ -61,6 +61,30 @@ class wrr_set_weights_seq extends wrr_base_seq;
   endtask
 endclass
 
+// ARB-REQ-019 at the top weight: a requestor whose weight is raised to
+// MAX_PRIO after it has used its last credit waits, with weight MAX_PRIO,
+// through the other requestors' remaining credits until the refill (more
+// than N-1 grants to others; cg_fair over_refill x max). Weights: target 0,
+// others MAX_PRIO, loaded by the idle refill (credits := weight + 1, MAS
+// §6.2); N grants use the target's one credit; the raise in a non-refill
+// cycle changes only its weight (§6.1), so the next refill gives it
+// MAX_PRIO + 1 credits.
+class wrr_late_raise_seq extends wrr_base_seq;
+  `uvm_object_utils(wrr_late_raise_seq)
+  int unsigned target = 0;
+  function new(string name = "wrr_late_raise_seq");
+    super.new(name);
+  endfunction
+  task body();
+    bit [N-1:0] all = '1;
+    for (int i = 0; i < N; i++) send('0, ACK_NEVER, 1, i, (i == target) ? 0 : MAX_PRIO);
+    idle(1);                                          // refill: target 1 credit, others MAX_PRIO + 1
+    repeat (N) send(all, ACK_ON_GRANT);               // one grant each: the target's credit is used
+    send(all, ACK_ON_GRANT, 1, target, MAX_PRIO);     // raised while others still hold credits
+    repeat (N * (MAX_PRIO + 1) + N) send(all, ACK_ON_GRANT);
+  endtask
+endclass
+
 // Constrained-random traffic. The knobs are percentages; they are rand with
 // legal ranges, so a test either randomizes them (wrr_random_test) or sets
 // them to directed values. Per-cycle draws use $urandom_range because `dist`
