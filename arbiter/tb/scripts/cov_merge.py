@@ -63,6 +63,7 @@ UNREACHABLE = {
 CROSSES = {
     "x_upt_event": ("cp_event", "cp_upt_val"),
     "x_upt_kind_val": ("cp_upt_kind", "cp_upt_val"),
+    "x_upt_kind_dir": ("cp_upt_kind", "cp_upt_dir"),
     "x_req_event": ("cp_busy_req_pop", "cp_busy_event"),
     "x_id_weight": ("cp_id_class", "cp_weight"),
     "x_weight_wait": ("cp_weight", "cp_grant_wait"),

@@ -42,6 +42,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // Weight-update context (ARB-REQ-010): which requestor is updated in which kind of cycle.
   typedef enum {UPT_GRANTED_ACK, UPT_GRANTED_STALL, UPT_OTHER_ACK, UPT_OTHER_STALL,
                 UPT_OTHER_IDLE, UPT_OTHER_REFILL} wrr_upt_kind_e;
+  // Written weight against the weight last written to the same requestor (ARB-REQ-009/010).
+  typedef enum {UPT_RAISE, UPT_LOWER, UPT_SAME} wrr_upt_dir_e;
 
   int unsigned shadow_prio[N];
   int          last_consumed_id;   // -1: none since reset
@@ -60,7 +62,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
                                            int unsigned s_gnt_pop, bit s_upt, int unsigned s_upt_val,
                                            wrr_upt_kind_e s_upt_kind, int unsigned s_upt_id,
                                            bit s_ack_without_grant, bit s_gnt_to_idle,
-                                           bit s_id_mismatch, bit s_upt_in_round);
+                                           bit s_id_mismatch, bit s_upt_in_round,
+                                           wrr_upt_dir_e s_upt_dir);
     // ARB-REQ-003/007 (MAS §6.2, §7.1): each arbitration outcome occurs.
     cp_event : coverpoint s_ev {
       bins grant_ack       = {EV_GRANT_ACK};
@@ -138,10 +141,19 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cp_upt_in_round : coverpoint s_upt_in_round iff (s_upt) {
       bins in_round = {1};
     }
+    // ARB-REQ-009/010: the update raises, lowers or rewrites the requestor's
+    // weight (old weight: the one last written on prio_upt, 0 after reset).
+    cp_upt_dir : coverpoint s_upt_dir iff (s_upt) {
+      bins raise = {UPT_RAISE};
+      bins lower = {UPT_LOWER};
+      bins same  = {UPT_SAME};
+    }
     // ARB-REQ-010: weight update of each value class during ack, stall, idle and refill.
     x_upt_event : cross cp_event, cp_upt_val;
     // ARB-REQ-009/010: each update context with each value class.
     x_upt_kind_val : cross cp_upt_kind, cp_upt_val;
+    // ARB-REQ-009/010: each update context with each direction of change.
+    x_upt_kind_dir : cross cp_upt_kind, cp_upt_dir;
     // ARB-REQ-003/007: each outcome with one, several and all requestors active.
     x_req_event : cross cp_busy_req_pop, cp_busy_event;
   endgroup
@@ -344,6 +356,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   function void write(wrr_cycle_item t);
     wrr_event_e    ev;
     wrr_upt_kind_e uk;
+    wrr_upt_dir_e  ud;
     bit granted = (t.gnt_w != '0);
     bit stalled;
     if (t.rst) begin
@@ -374,6 +387,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       EV_NOGRANT_IDLE: uk = UPT_OTHER_IDLE;
       default:         uk = UPT_OTHER_REFILL;
     endcase
+    ud = (32'(t.prio) > shadow_prio[t.prio_id]) ? UPT_RAISE
+       : (32'(t.prio) < shadow_prio[t.prio_id]) ? UPT_LOWER : UPT_SAME;
     // An illegal bin stops the run inside sample(), so print the lines first.
     if ($countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id])
         || (prev_refill && !granted && t.req != '0))
@@ -381,7 +396,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
                     granted && !t.gnt_w[t.gnt_id],
-                    used[t.prio_id] > 0);
+                    used[t.prio_id] > 0, ud);
     n_cycle++;
     if (prev_refill) begin
       cg_progress.sample(granted ? (t.ack ? 0 : 1) : (t.req == '0 ? 2 : 3));
