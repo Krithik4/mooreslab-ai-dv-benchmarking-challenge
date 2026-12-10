@@ -83,7 +83,7 @@ the start bit) and drive `done` combinationally from STOP, or amend §5.4, §9.2
 | Status | Open, candidate RTL defect (pending the spec owner; FD-1) |
 | Specification | §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit. §6 FSM: IDLE → START → DATA, START ignores the line for one cycle. |
 | RTL | `ref/rtl/serial_dp.sv` lines 62-70: the start bit moves IDLE to START, and START moves to DATA one cycle later without sampling, so the cycle after the start bit is not a data bit. |
-| Reproduction | `srx_spec_as_drawn_test` (in the regression) drives both §17 examples exactly as drawn, with one high cycle between frames. The DUT receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every log records this, and the test fails with `SRX_D1_CHANGED` if the bytes ever differ. |
+| Reproduction | `srx_spec_as_drawn_test` (in the regression) drives both §17 examples exactly as drawn, with one high cycle between the two frames of an example and 6 idle cycles between the examples (`srx_spec_as_drawn_seq`). The DUT receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every log records this, and the test fails with `SRX_D1_CHANGED` if the bytes ever differ. |
 
 **If §17 is normative:** the RTL loses or corrupts every frame. Fix: the same as
 SRX-DISC-001 (no START slot), or redraw §17 with the START slot. The
