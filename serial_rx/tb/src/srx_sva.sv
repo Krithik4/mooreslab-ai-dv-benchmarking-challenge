@@ -209,6 +209,14 @@ module srx_sva #(
   a_state_legal: assert property (@(posedge clk) seen_reset |-> !$isunknown(state) && state <= WAIT_STOP)
     else sva_fail($sformatf("%m: state=%0d after the first reset", $sampled(state)));
 
+  // a_outputs_known. MAS §5.2, §10.3: done and out_byte are never unknown once
+  // the receiver has been reset (the monitor checks the same on the pins).
+  // Fails if: either output carries an X or Z outside reset. Like the
+  // $isunknown term above, it can only fire on a 4-state simulator.
+  // Cover: c_outputs_checked.
+  a_outputs_known: assert property (@(posedge clk) seen_reset && !reset |-> !$isunknown({done, out_byte}))
+    else sva_fail($sformatf("%m: done=%b out_byte=%b after the first reset", $sampled(done), $sampled(out_byte)));
+
   // a_idle_to_start. SRX-REQ-001 (MAS §4.4, §6): a low line in IDLE is a start bit.
   // Fails if: a start bit is missed.
   // Cover: c_idle_start.
@@ -325,18 +333,20 @@ module srx_sva #(
   c_reset:         cover property (@(posedge clk) reset);
   c_reset_frame:   cover property (@(posedge clk) reset && state != IDLE);
   c_state_checked: cover property (@(posedge clk) seen_reset);
+  c_outputs_checked: cover property (@(posedge clk) seen_reset && !reset);
   c_done_period_min: cover property (@(posedge clk) done && since_done == FRAME_CYCLES);
   c_out_byte_hold: cover property (@(posedge clk) !reset && (state inside {IDLE, PARITY, WAIT_STOP} || (state == STOP && !(in && tb_par))));
 
   int unsigned n_done, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
-               n_reset_in_frame, n_latency_ok, n_done_period_min, n_state_checked, n_out_byte_hold;
+               n_reset_in_frame, n_latency_ok, n_done_period_min, n_state_checked, n_outputs_checked, n_out_byte_hold;
   always @(posedge clk) begin
     // Output counters: every done, also one visible in a reset cycle.
     if (done)                                 n_done          <= n_done + 1;
     if (done && start_hist[LATENCY-1])        n_latency_ok    <= n_latency_ok + 1;
     if (done && since_done == FRAME_CYCLES)   n_done_period_min <= n_done_period_min + 1;
     if (seen_reset)                           n_state_checked <= n_state_checked + 1;
+    if (seen_reset && !reset)                 n_outputs_checked <= n_outputs_checked + 1;
     if (reset) begin
       n_reset <= n_reset + 1;
       if (state != IDLE) n_reset_in_frame <= n_reset_in_frame + 1;
@@ -356,8 +366,8 @@ module srx_sva #(
     end
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d done_period_min=%0d state_checked=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d out_byte_hold=%0d sva_waived_bug001=%0d",
-                 n_done, n_latency_ok, n_done_period_min, n_state_checked, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
+  final $display("SRX_SVA_COVER done=%0d latency_ok=%0d done_period_min=%0d state_checked=%0d outputs_checked=%0d idle_start=%0d idle_hold=%0d start=%0d data_continue=%0d data_last=%0d parity=%0d stop_valid=%0d stop_missing=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d reset=%0d reset_in_frame=%0d out_byte_hold=%0d sva_waived_bug001=%0d",
+                 n_done, n_latency_ok, n_done_period_min, n_state_checked, n_outputs_checked, n_idle_start, n_idle_hold, n_start, n_data_continue, n_data_last, n_parity,
                  n_stop_valid, n_stop_missing, n_bad_parity, n_wait_exit, n_wait_hold, n_reset,
                  n_reset_in_frame, n_out_byte_hold, n_waived_bug001);
 endmodule

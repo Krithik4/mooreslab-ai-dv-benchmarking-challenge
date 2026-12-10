@@ -43,8 +43,9 @@ class srx_ref_model extends uvm_object;
     super.new(name);
   endfunction
 
-  // Copy the whole state from another model (used by the scoreboard to
-  // follow a second hypothesis after the SRX-BUG-001 signature).
+  // Copy the whole state from another model. The scoreboard uses it only to
+  // start its second hypothesis from the spec model at the SRX-BUG-001
+  // signature, never to write the spec model.
   function void copy_state(srx_ref_model o);
     state = o.state; nbits = o.nbits; shreg = o.shreg; fbits = o.fbits; ones = o.ones; valid = o.valid;
     exp_done = o.exp_done; exp_byte = o.exp_byte; bad_parity_stop = o.bad_parity_stop;
