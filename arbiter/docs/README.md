@@ -6,7 +6,7 @@ known-bug reproduction all pass, and merged coverage is 100% on every legal buil
 Changes in this iteration are listed under "Progress" at the end.
 
 Documents: `testplan.md` (requirements, per-test table with spec sections, coverage
-and last result, §12 performance figures, coverage closure, decisions D1–D11, formal
+and last result, §12 performance figures, coverage closure, decisions D1–D12, formal
 deviations FD-1..5, sign-off), `bugs.md` (ARB-BUG-001: asynchronous reset) and `toolchain.md` (setup and
 Verilator rules).
 
@@ -244,7 +244,7 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
 
 ## Spec ambiguities
 
-Each ambiguity is resolved as a decision (D1–D11) in `testplan.md`. Other notes:
+Each ambiguity is resolved as a decision (D1–D12) in `testplan.md`. Other notes:
 - §16.1 states "req != 0 -> gnt_w != 0" as a same-cycle assertion, which conflicts
   with the refill cycle of §9.2. It is checked instead as next-cycle progress
   (`a_progress_after_refill`).

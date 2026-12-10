@@ -8,7 +8,8 @@
 // pointer movement live only in the reference model (scoreboard) and the
 // assertions. Its state is observation of the pins only: the weights last
 // written on prio_upt (shadow_prio), the last consumed winner, grants per
-// requestor since the last no-grant cycle, and wait and stall counters. That
+// requestor since the last no-grant cycle, whether a refill cycle came since
+// the last consumed grant, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
 // Illegal bins mark outcomes the MAS forbids, read off the pins: two grant
@@ -21,8 +22,9 @@
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
-//   cg_grant     per consumed grant: id, weight, wrap, quota,    ARB-REQ-003, 004, 011, 017, 018
-//                scan skip distance, wait before the grant
+//   cg_grant     per consumed grant: id, weight, wrap, quota,    ARB-REQ-003, 004, 007, 011, 017, 018
+//                scan skip distance, wait before the grant, first
+//                grant after a refill × skip and × wrap
 //   cg_temporal  stall-run length, population and how it ends,   ARB-REQ-006, 008, 011, 012
 //                wait length
 //   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
@@ -53,6 +55,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned wait_len[N];        // cycles requestor i has requested since its last consumed grant
   int unsigned used[N];            // grants consumed by i since the last no-grant cycle (observed)
   int unsigned stall_id;           // requestor held by the current stall run
+  bit          refill_seen;        // a refill cycle (requests, no grant) since the last consumed grant
   longint unsigned n_cycle, n_grant, n_temporal, n_reset;
 
   // Per-cycle behavior (ARB-REQ-001..010). Every bin and cross bin below is
@@ -160,7 +163,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
 
   // Per consumed grant (ARB-REQ-003, 011, 017, 018).
   covergroup cg_grant with function sample(int unsigned s_id, int unsigned s_weight, bit s_wrap,
-                                           int unsigned s_run, int unsigned s_skip, int unsigned s_wait);
+                                           int unsigned s_run, int unsigned s_skip, int unsigned s_wait,
+                                           bit s_after_refill);
     // ARB-REQ-017: every requestor index of the configuration is served.
     cp_id : coverpoint s_id {
       bins ids[] = {[0:N-1]};
@@ -205,6 +209,20 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins wait_1_3  = {[1:3]};
       bins wait_4_up = {[4:$]};
     }
+    // ARB-REQ-003/007 (MAS §6.3 vs §7.1 step 5, testplan D5): the first
+    // consumed grant after a refill cycle, against every later one. The scan
+    // position of that grant (skip from the previous winner, and whether it
+    // wrapped) shows where the scan started after the refill: under D5 the
+    // refill leaves the pointer at the previous winner + 1, so `none` there
+    // means the requestor at the pointer won.
+    cp_refill_first : coverpoint s_after_refill {
+      bins first = {1};
+      bins later = {0};
+    }
+    // ARB-REQ-003/007: scan skip distance of the first grant after a refill.
+    x_refill_skip : cross cp_refill_first, cp_skip;
+    // ARB-REQ-003/007: the first grant after a refill wrapping past N-1 or not.
+    x_refill_wrap : cross cp_refill_first, cp_wrap;
     // ARB-REQ-011/017/018: boundary requestors with each weight class.
     x_id_weight : cross cp_id_class, cp_weight;
     // ARB-REQ-011/018: requestors of each weight class served both at once
@@ -373,6 +391,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       foreach (wait_len[i]) wait_len[i] = 0;
       foreach (others[i]) others[i] = 0;
       prev_refill = 0;
+      refill_seen = 0;
       last_consumed_id = -1;
       run_len = 0;
       stall_len = 0;
@@ -403,6 +422,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       n_progress++;
     end
     prev_refill = !granted && t.req != '0;
+    if (prev_refill) refill_seen = 1;
     // Once per grant: a held (stalled) grant continuing from the previous
     // cycle is the same grant, not another sample of `none`.
     if (granted && !(stall_len != 0 && int'(t.gnt_id) == stall_id)) begin
@@ -439,7 +459,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
       run_len = (id == last_consumed_id) ? run_len + 1 : 1;
       used[id]++;
-      cg_grant.sample(id, shadow_prio[id], wrap, run_len, skip, wait_len[id]);
+      cg_grant.sample(id, shadow_prio[id], wrap, run_len, skip, wait_len[id], refill_seen);
+      refill_seen = 0;
       n_grant++;
       cg_temporal.sample(0, wait_len[id], 0, STALL_END_ACK);
       n_temporal++;

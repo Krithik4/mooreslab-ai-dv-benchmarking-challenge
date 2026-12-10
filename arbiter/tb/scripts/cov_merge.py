@@ -65,6 +65,8 @@ CROSSES = {
     "x_upt_kind_val": ("cp_upt_kind", "cp_upt_val"),
     "x_upt_kind_dir": ("cp_upt_kind", "cp_upt_dir"),
     "x_req_event": ("cp_busy_req_pop", "cp_busy_event"),
+    "x_refill_skip": ("cp_refill_first", "cp_skip"),
+    "x_refill_wrap": ("cp_refill_first", "cp_wrap"),
     "x_id_weight": ("cp_id_class", "cp_weight"),
     "x_weight_wait": ("cp_weight", "cp_grant_wait"),
     "x_fair_weight": ("cp_wait_grants", "cp_fair_weight"),
