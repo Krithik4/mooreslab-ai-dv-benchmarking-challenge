@@ -56,10 +56,10 @@ scoreboard compared at least the test's minimum number of cycles (`testplan.md`)
 The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
 drops those lines (`RTL: ...`) from the saved log.
 
-## Results (2026-12-09)
+## Results (2026-12-10)
 
-All results come from one `make evidence` run on the final code (CI run 48401962532,
-commit ceb8af8). Its captured output is in `docs/results/`, and every number below can be
+All results come from one `make evidence` run on the final code (CI run 48496170212,
+commit 10e78b2). Its captured output is in `docs/results/`, and every number below can be
 checked there, except the longest waits, whose source is given in their row:
 
 | File | Content |
@@ -81,24 +81,24 @@ checked there, except the longest waits, whose source is given in their row:
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
 | Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
-| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. In `wrr_weights_test` (seeds 1, 7, 42: same values on each) the longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 496 / 1008 / 2032 / 14 / 28 / 960 / 8128 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255. These waits come from local runs of the code in commit ceb8af8 (`WRR_SVA_WAIT` at the end of each log; not extracted into `results/`): `make run CFG=n128pw6 TEST=wrr_weights_test SEED=1` |
+| No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. In `wrr_weights_test` (seeds 1, 7, 42: same values on each) the longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 496 / 1008 / 2032 / 14 / 28 / 960 / 8128 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255. These waits come from local runs of commit ceb8af8, whose stimulus and assertions are unchanged since (`WRR_SVA_WAIT` at the end of each log; not extracted into `results/`): `make run CFG=n128pw6 TEST=wrr_weights_test SEED=1` |
 | Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48401962532, commit ceb8af8):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48496170212, commit 10e78b2):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 71/71 | 68/68 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n2 | 65/65 (6 n/a) | 32/32 (6 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
-| n4 | 71/71 | 40/40 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n64 | 71/71 | 100/100 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n128 | 71/71 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw1 | 60/60 (11 n/a) | 36/36 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw2 | 71/71 | 44/44 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw6 | 71/71 | 52/52 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n128pw6 | 71/71 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| default | 92/92 | 68/68 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n2 | 86/86 (6 n/a) | 32/32 (6 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| n4 | 92/92 | 40/40 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n64 | 92/92 | 100/100 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128 | 92/92 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw1 | 81/81 (11 n/a) | 36/36 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw2 | 92/92 | 44/44 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw6 | 92/92 | 52/52 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128pw6 | 92/92 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -338,3 +338,5 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Coverage of long waits (re-grade of the same entry): `cg_fair` gains the bin `near_bound` (at least (N-1)·2^PRIORITY_W grants to others, against the `a_wait_total` bound (N-1)·(2^PRIORITY_W+1)), and the `cp_wait_len` bins scale with N. `wrr_long_wait_seq` replaces `wrr_late_raise_seq` in `wrr_weights_test` and drives both long-wait classes for weights 0, middle and max.
   - FD-5 and the D6 question (`gnt_id` without a grant) were sent to MooresLab on 2026-12-09.
   - CI run 48401962532 (commit ceb8af8) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), coverage 100% on all 9 builds (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.
+- **2026-12-10: finding of the 99.6% entry (F7).** `cg_cycle` records whether a weight update raises, lowers or keeps the old weight (`cp_upt_dir`), crossed with the update context (`x_upt_kind_dir`): 21 new bins. No test, check or model changed.
+  - CI run 48496170212 (commit 10e78b2) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), coverage 100% on all 9 builds with every new bin hit (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.

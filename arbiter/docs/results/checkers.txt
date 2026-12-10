@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in arbiter/tb)
-# generated: 2026-12-09 21:50 UTC
+# generated: 2026-12-10 08:16 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git ceb8af8, arbiter/tb unmodified
+# source:    git 10e78b2, arbiter/tb unmodified
 
 DETECTED M1_scan_from_zero: fixed-priority scan from index 0 instead of the round-robin pointer (ARB-REQ-003)
          XFAIL wrr_random_test            seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=~/work/mooreslab-ai-dv-benchmarking-challenge/mooreslab-ai-dv-benchmarking-challenge/arbiter/tb/build/mut/M1_scan_from_zero/obj/wrr_random_test_s1.log
