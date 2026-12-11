@@ -1,8 +1,8 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 02:24 UTC
+# generated: 2026-12-11 07:51 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 10cade2, axi_apb_bridge/tb unmodified
+# source:    git bb1ea0d, axi_apb_bridge/tb unmodified
 
 == d32: 39 runs merged into build/d32/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
@@ -16,10 +16,10 @@
    cg_reset        9/9    bins hit  100.0%
    cg_timeout     29/29   bins hit  100.0%
    cg_timing      26/26   bins hit  100.0%
-   cg_txn        107/107  bins hit  100.0%
+   cg_txn        109/109  bins hit  100.0%
    key clashes (same bin from different builds): 0
    illegal bins: 17 defined, 0 hit
-   cover properties: 32/32 hit
+   cover properties: 36/36 hit
 == d64: 39 runs merged into build/d64/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
    cg_apb_fsm      9/9    bins hit  100.0%
@@ -51,9 +51,9 @@
    cg_reset        9/9    bins hit  100.0%
    cg_timeout     29/29   bins hit  100.0%
    cg_timing      26/26   bins hit  100.0%
-   cg_txn        107/107  bins hit  100.0%
+   cg_txn        109/109  bins hit  100.0%
    key clashes (same bin from different builds): 0
    illegal bins: 17 defined, 0 hit
-   cover properties: 32/32 hit
+   cover properties: 36/36 hit
 
 # exit status: 0

@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 02:24 UTC
+# generated: 2026-12-11 07:51 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 10cade2, axi_apb_bridge/tb unmodified
+# source:    git bb1ea0d, axi_apb_bridge/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 make[1]: Nothing to be done for 'build'.
@@ -10,16 +10,16 @@ XFAIL brg_unaligned_test         seed=1    rc=1, signature a_paddr found (expect
       UVM_ERROR @ 65000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=00001501 is the unaligned AXI address (AW 00001501, AR 00000000) (BRG_BUG_001)
       UVM_ERROR @ 75000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=00001501 is the unaligned AXI address (AW 00001501, AR 00000000) (BRG_BUG_001)
 XFAIL brg_unaligned_csr_test     seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/d32/brg_unaligned_csr_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(119) @ 86000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected a2b30001 | READ  addr=00000001 data=00000000 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(119) @ 176000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00001000, expected 00000055 | READ  addr=00000008 data=00001000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(128) @ 86000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected a2b30001 | READ  addr=00000001 data=00000000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(128) @ 176000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00001000, expected 00000055 | READ  addr=00000008 data=00001000 resp=0
 XFAIL brg_write_first_test       seed=1    rc=1, signature a_write_first found (expected)  log=build/d32/brg_write_first_test_s1.log
-      UVM_ERROR @ 45000: reporter [BRG_SVA] tb_top.dut.u_sva.a_write_first: read accepted (ARADDR=00001400) with aw_done=0 w_done=0 AWVALID=1 WVALID=1 (BRG_BUG_002)
-      UVM_ERROR @ 185000: reporter [BRG_SVA] tb_top.dut.u_sva.a_write_first: read accepted (ARADDR=00001400) with aw_done=0 w_done=0 AWVALID=1 WVALID=1 (BRG_BUG_002)
+      UVM_ERROR @ 45000: reporter [BRG_SVA] tb_top.dut.u_sva.a_write_first: read accepted (ARADDR=00001400) with a write presented in the same cycle (AWVALID=1 WVALID=1) (BRG_BUG_002)
+      UVM_ERROR @ 185000: reporter [BRG_SVA] tb_top.dut.u_sva.a_write_first: read accepted (ARADDR=00001400) with a write presented in the same cycle (AWVALID=1 WVALID=1) (BRG_BUG_002)
 XFAIL brg_reset_outputs_test     seed=1    rc=1, signature a_reset_ready_low found (expected)  log=build/d32/brg_reset_outputs_test_s1.log
       UVM_ERROR @ 5000: reporter [BRG_SVA] tb_top.dut.u_sva.a_reset_ready_low: during reset AWREADY=1 WREADY=1 ARREADY=1 (BRG_BUG_003)
       UVM_ERROR @ 15000: reporter [BRG_SVA] tb_top.dut.u_sva.a_reset_ready_low: during reset AWREADY=1 WREADY=1 ARREADY=1 (BRG_BUG_003)
 XFAIL brg_csr_lanes_test         seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/d64/brg_csr_lanes_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(119) @ 86000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000a2b30001, expected 00000001a2b30001 | READ  addr=00000000 data=00000000a2b30001 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(119) @ 256000: uvm_test_top.env.sb [BRG_SB_MISMATCH] 1 APB transfers, expected 0 | READ  addr=00001080 data=5a5ad3435a5ad343 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(128) @ 86000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000a2b30001, expected 00000001a2b30001 | READ  addr=00000000 data=00000000a2b30001 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(128) @ 256000: uvm_test_top.env.sb [BRG_SB_MISMATCH] 1 APB transfers, expected 0 | READ  addr=00001080 data=5a5ad3435a5ad343 resp=0
 
 # exit status: 0
