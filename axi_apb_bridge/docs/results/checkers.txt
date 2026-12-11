@@ -1,46 +1,46 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
-# generated: 2026-12-09 00:55 UTC
+# generated: 2026-12-11 03:05 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 2c69083, axi_apb_bridge/tb unmodified
+# source:    git 10cade2, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 145000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 7deaaa3c, expected merge 5a5ad383 | WRITE addr=00001040 data=7deaaa3c strb=0000 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 285000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 6f46783c, expected merge 7deaaa1e | WRITE addr=00001040 data=6f46781e strb=0001 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 146000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 7deaaa3c, expected merge 5a5ad383 | WRITE addr=00001040 data=7deaaa3c strb=0000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 286000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 6f46783c, expected merge 7deaaa1e | WRITE addr=00001040 data=6f46781e strb=0001 resp=0
          checkers that fired: scoreboard
 DETECTED M2_read_pslverr_ignored [d32]: PSLVERR on a read answered with OKAY (BRG-REQ-007)
          XFAIL brg_error_test             seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M2_read_pslverr_ignored/obj/brg_error_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 105000: uvm_test_top.env.sb [BRG_SB_MISMATCH] response 0, expected 2 | READ  addr=00001100 data=5a5ad2c3 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 155000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000001, expected 00000007 | READ  addr=0000000c data=00000001 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 106000: uvm_test_top.env.sb [BRG_SB_MISMATCH] response 0, expected 2 | READ  addr=00001100 data=5a5ad2c3 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 156000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000001, expected 00000007 | READ  addr=0000000c data=00000001 resp=0
          checkers that fired: scoreboard
 DETECTED M3_disabled_write_forwarded [d32]: write forwarded to APB while CTRL.ENABLE = 0 (BRG-REQ-008)
          XFAIL brg_error_test             seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M3_disabled_write_forwarded/obj/brg_error_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 1715000: uvm_test_top.env.sb [BRG_SB_MISMATCH] 1 APB transfers, expected 0 | WRITE addr=00001100 data=6c7fc3d8 strb=1111 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 1715000: uvm_test_top.env.sb [BRG_SB_MISMATCH] response 0, expected 3 | WRITE addr=00001100 data=6c7fc3d8 strb=1111 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 1716000: uvm_test_top.env.sb [BRG_SB_MISMATCH] 1 APB transfers, expected 0 | WRITE addr=00001100 data=6c7fc3d8 strb=1111 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 1716000: uvm_test_top.env.sb [BRG_SB_MISMATCH] response 0, expected 3 | WRITE addr=00001100 data=6c7fc3d8 strb=1111 resp=0
          checkers that fired: scoreboard, assertions
 DETECTED M4_timeout_one_late [d32]: timeout fires one wait cycle late (BRG-REQ-009)
          XFAIL brg_timeout_test           seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M4_timeout_one_late/obj/brg_timeout_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 395000: uvm_test_top.env.sb [BRG_SB_MISMATCH] APB transfer completed after 4 wait cycles, expected  a timeout (TO_EN=1 TIMEOUT=3) | READ  addr=00001200 data=5a5ad1c3 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 635000: uvm_test_top.env.sb [BRG_SB_MISMATCH] timeout after 5 wait cycles, expected 4 | WRITE addr=00001200 data=262623ac strb=1111 resp=2
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 396000: uvm_test_top.env.sb [BRG_SB_MISMATCH] APB transfer completed after 4 wait cycles, expected  a timeout (TO_EN=1 TIMEOUT=3) | READ  addr=00001200 data=5a5ad1c3 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 636000: uvm_test_top.env.sb [BRG_SB_MISMATCH] timeout after 5 wait cycles, expected 4 | WRITE addr=00001200 data=262623ac strb=1111 resp=2
          checkers that fired: scoreboard, assertions
 DETECTED M5_pwdata_dropped_in_access [d32]: PWDATA not held from SETUP into ACCESS (BRG-REQ-004)
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_setup_stable found (expected)  log=build/mut/M5_pwdata_dropped_in_access/obj/brg_apb_rw_test_s1.log
-      UVM_ERROR @ 245000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR 00001314->00001314 PWRITE 1->1
-      UVM_ERROR @ 325000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR 602c3948->602c3948 PWRITE 1->1
+      UVM_ERROR @ 285000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR ffffff80->ffffff80 PWRITE 1->1
+      UVM_ERROR @ 365000: reporter [BRG_SVA] tb_top.dut.u_sva.a_setup_stable: SETUP->ACCESS PADDR 0c3dbca4->0c3dbca4 PWRITE 1->1
          checkers that fired: scoreboard, assertions
 DETECTED M6_csr_strobes_ignored [d32]: CTRL write ignores WSTRB (BRG-REQ-011)
          XFAIL brg_csr_test               seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M6_csr_strobes_ignored/obj/brg_csr_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 1095000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000001, expected 00000000 | READ  addr=00000004 data=00000001 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 1096000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000001, expected 00000000 | READ  addr=00000004 data=00000001 resp=0
          checkers that fired: scoreboard
 DETECTED M7_timeout_code_wrong [d32]: STATUS.LAST_ERR_CODE reports DECERR for a timeout (BRG-REQ-014)
          XFAIL brg_timeout_test           seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M7_timeout_code_wrong/obj/brg_timeout_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 435000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 0000000b, expected 0000000f | READ  addr=0000000c data=0000000b resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 665000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 0000000b, expected 0000000f | READ  addr=0000000c data=0000000b resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 436000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 0000000b, expected 0000000f | READ  addr=0000000c data=0000000b resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 666000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 0000000b, expected 0000000f | READ  addr=0000000c data=0000000b resp=0
          checkers that fired: scoreboard
 DETECTED M8_wready_ignores_captured_w [d32]: a second W beat accepted before the write response (BRG-REQ-002)
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_one_w found (expected)  log=build/mut/M8_wready_ignores_captured_w/obj/brg_apb_rw_test_s1.log
-      UVM_ERROR @ 3505000: reporter [BRG_SVA] tb_top.dut.u_sva.a_one_w: second W accepted before BRESP
+      UVM_ERROR @ 4145000: reporter [BRG_SVA] tb_top.dut.u_sva.a_one_w: second W accepted before BRESP
          checkers that fired: scoreboard, assertions
 DETECTED M9_penable_in_setup [d32]: read transfer enters ACCESS without a SETUP cycle (BRG-REQ-004)
          XFAIL brg_smoke_test             seed=1    rc=1, signature a_access_after_setup found (expected)  log=build/mut/M9_penable_in_setup/obj/brg_smoke_test_s1.log
@@ -58,13 +58,13 @@ DETECTED M11_bvalid_not_held [d32]: BVALID dropped before BREADY (BRG-REQ-001)
          checkers that fired: scoreboard, assertions
 DETECTED M12_pslverr_read_rdata_zeroed [d32]: PSLVERR read returns 0 instead of the captured PRDATA (BRG-REQ-010, D1)
          XFAIL brg_error_test             seed=1    rc=1, signature BRG_SB_MISMATCH] RDATA found (expected)  log=build/mut/M12_pslverr_read_rdata_zeroed/obj/brg_error_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 105000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 5a5ad2c3 | READ  addr=00001100 data=00000000 resp=2
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 3455000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected a5a53c83 | READ  addr=ffffff40 data=00000000 resp=2
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 106000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 5a5ad2c3 | READ  addr=00001100 data=00000000 resp=2
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 3516000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected dd52f1c3 | READ  addr=87083200 data=00000000 resp=2
          checkers that fired: scoreboard
 DETECTED M13_status_busy_zero [d32]: STATUS.BUSY reads 0 during the STATUS read (BRG-REQ-011, FD-1)
          XFAIL brg_csr_test               seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M13_status_busy_zero/obj/brg_csr_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 235000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 00000001 | READ  addr=0000000c data=00000000 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 1725000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 00000001 | READ  addr=0000000c data=00000000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 236000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 00000001 | READ  addr=0000000c data=00000000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 1726000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 00000001 | READ  addr=0000000c data=00000000 resp=0
          checkers that fired: scoreboard
 DETECTED M14_abort_without_to_en [d32]: transfer abandoned with CTRL.TO_EN = 0 (BRG-REQ-009)
          XFAIL brg_timeout_test           seed=1    rc=1, signature a_abort_when_armed found (expected)  log=build/mut/M14_abort_without_to_en/obj/brg_timeout_test_s1.log
@@ -72,13 +72,13 @@ DETECTED M14_abort_without_to_en [d32]: transfer abandoned with CTRL.TO_EN = 0 (
          checkers that fired: scoreboard, assertions
 DETECTED M15_rmw_for_full_strobe [d32]: full-strobe write performs a read-modify-write (BRG-REQ-005)
          XFAIL brg_smoke_test             seed=1    rc=1, signature a_paddr found (expected)  log=build/mut/M15_rmw_for_full_strobe/obj/brg_smoke_test_s1.log
-      UVM_ERROR @ 205000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=00001314 PWRITE=0 matches no captured transaction (AW 00001314 valid=1, AR ffffff2c valid=0)
-      UVM_ERROR @ 215000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=00001314 PWRITE=0 matches no captured transaction (AW 00001314 valid=1, AR ffffff2c valid=0)
+      UVM_ERROR @ 205000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=ffffff80 PWRITE=0 matches no captured transaction (AW ffffff80 valid=1, AR ffffff80 valid=0)
+      UVM_ERROR @ 215000: reporter [BRG_SVA] tb_top.dut.u_sva.a_paddr: PADDR=ffffff80 PWRITE=0 matches no captured transaction (AW ffffff80 valid=1, AR ffffff80 valid=0)
          checkers that fired: scoreboard, assertions
 DETECTED M16_d64_upper_lanes_not_merged [d64]: DATA_W = 64 read-modify-write merges only lanes 0-3 (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M16_d64_upper_lanes_not_merged/obj/brg_partial_write_test_s1.log
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 145000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 7deaaa3c5a5ad383, expected merge 5a5ad3835a5ad383 | WRITE addr=00001040 data=7deaaa3c9fbadc65 strb=00000000 resp=0
-      UVM_ERROR src/brg_scoreboard.svh(96) @ 285000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA f2920ea05a5ad3db, expected merge 7deaaa3c5a5ad3db | WRITE addr=00001040 data=f2920ea08f5fb8db strb=00000001 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 146000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA 7deaaa3c5a5ad383, expected merge 5a5ad3835a5ad383 | WRITE addr=00001040 data=7deaaa3c9fbadc65 strb=00000000 resp=0
+      UVM_ERROR src/brg_scoreboard.svh(119) @ 286000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RMW PWDATA f2920ea05a5ad3db, expected merge 7deaaa3c5a5ad3db | WRITE addr=00001040 data=f2920ea08f5fb8db strb=00000001 resp=0
          checkers that fired: scoreboard
 DETECTED M17_rmw_write_leg_skips_setup [d32]: RMW write leg enters ACCESS without SETUP (BRG-REQ-004; illegal APB transition bin)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature cg_apb_fsm found (expected)  log=build/mut/M17_rmw_write_leg_skips_setup/obj/brg_partial_write_test_s1.log
@@ -87,7 +87,7 @@ DETECTED M17_rmw_write_leg_skips_setup [d32]: RMW write leg enters ACCESS withou
 DETECTED M18_read_response_one_cycle_late [d32]: RVALID rises one cycle after the read data is ready (MAS §10 latency; data and protocol unchanged)
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_latency_rd found (expected)  log=build/mut/M18_read_response_one_cycle_late/obj/brg_apb_rw_test_s1.log
       UVM_ERROR @ 135000: reporter [BRG_SVA] tb_top.dut.u_sva: a_latency_rd: RVALID 6 cycles after the read was accepted; MAS §10 gives 5 (4 + 1 APB waits)
-      UVM_ERROR @ 945000: reporter [BRG_SVA] tb_top.dut.u_sva: a_latency_rd: RVALID 8 cycles after the read was accepted; MAS §10 gives 7 (4 + 3 APB waits)
+      UVM_ERROR @ 235000: reporter [BRG_SVA] tb_top.dut.u_sva: a_latency_rd: RVALID 5 cycles after the read was accepted; MAS §10 gives 4 (4 + 0 APB waits)
          checkers that fired: assertions
 DETECTED M19_arready_waits_for_arvalid [d32]: ARREADY raised only once ARVALID is seen, not pre-asserted in IDLE (BRG-REQ-018, Fig. 3a; legal AXI)
          XFAIL brg_smoke_test             seed=1    rc=1, signature a_ready_idle found (expected)  log=build/mut/M19_arready_waits_for_arvalid/obj/brg_smoke_test_s1.log

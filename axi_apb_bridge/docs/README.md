@@ -29,9 +29,9 @@ All commands run from `tb/`.
 
 `WAIVE=1` adds the four waivers. Each waiver applies only to its defect's exact symptom and is counted (testplan D7). Without them, every test fails on BRG-BUG-003 during its initial reset. That is the defect, not a testbench problem.
 
-## Results (2026-12-06)
+## Results (2026-12-11)
 
-All results come from the final code, captured by `scripts/evidence.sh` (the steps of `make evidence`; the mutant step was run in five parts). Its captured output is in `docs/results/`, and every number below can be checked there:
+All results come from one `make evidence` run on the final code (CI run 48696919177, commit 10cade2; `tb/` is unchanged since), captured by `scripts/evidence.sh`. Its captured output is in `docs/results/`, and every number below can be checked there:
 
 | File | Content |
 | --- | --- |
@@ -39,11 +39,11 @@ All results come from the final code, captured by `scripts/evidence.sh` (the ste
 | `results/runs.txt` | from each of the 78 regression logs: scoreboard summary, per-covergroup `FCOV` lines, `BRG_SVA_COVER` counters, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, every hole, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: the five reproductions and their first errors |
-| `results/checkers.txt` | `make checkers` (`scripts/mutate.py`, run here in five parts, as its header says): each mutant, the error that caught it, and the other checkers that fired |
+| `results/checkers.txt` | `make checkers` (`scripts/mutate.py`): each mutant, the error that caught it, and the other checkers that fired |
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,706 AXI transactions and 14,230 APB transfers (261 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 366, -002 2,507, -004 417 (d64 only) (scoreboard counts) |
+| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,695 AXI transactions and 18,516 APB transfers (263 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 417, -002 2,360, -004 427 (d64 only) (scoreboard counts, summed from the `checked=` lines; `WAIVED_TOTAL` also counts the assertion-side waivers) |
 | Known defects | `make known-bug` | All 5 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low`, `BRG_SB_MISMATCH` (64-bit register lanes, d64) |
 | Checker efficacy | `make checkers` | **19/19 mutants caught by their intended checker**; the scoreboard also fired on 15 of them. Scoreboard alone (every assertion silenced, no coverage collector): **16/19**; M17 (RMW write leg skips SETUP), M18 (read response one cycle late) and M19 (ARREADY waits for ARVALID) are protocol or timing faults only the assertions see |
 | Uninitialized state | `make xinit` | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `aw_seen` alone fails with `a_b_after_aw_and_w` (seed 7) |
@@ -153,3 +153,7 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - Test plan: Spec and Coverage-target columns in the test table (and its CSV), `n/a` on the known-bug rows; D1 records the §11 checklist reading of PRDATA on PSLVERR as an open question; a stimulus-method rationale (directed vs random, seeds); reset release (§4.1 synchronizer) listed as a known gap.
   - Local check: regression 78/0; coverage 100% at d32 (12 covergroups, 17 illegal bins, 0 hit, 32/32 cover properties) and at d64 except the `cg_errrec` exception (BRG-BUG-004); known bugs 5/5. CI results to follow.
   - CI run 48194066106 (commit 2c69083) regenerated `results/` with the same results: regression 78/0, coverage as listed above, 19/19 mutants (16/19 scoreboard alone), xinit 15/15, known bugs 5/5.
+- **2026-12-11: scoreboard pairing independent of monitor order; randomized items.**
+  - Scoreboard: an AXI response is judged 1 ns after the clock edge that published it, once both monitors have published for that edge. Before, a timeout abort (PSEL dropped) and a B/R handshake with READY already high could be seen at the same edge, and which APB transfers were paired with the response depended on which monitor process ran first. Pending responses are judged before a reset is applied and before the end-of-test checks.
+  - Stimulus: the stimulus fields of `brg_axi_item` are `rand`, with `c_legal` (addresses in the APB window or the control block, delays at most 16). `brg_traffic_seq` draws each transaction with `randomize() with {...}`: the solver picks the data and the delays within the round's `max_delay`; the address, strobe and percentage choices are passed in as constraints (this Verilator ignores `dist`).
+  - CI run 48696919177 (commit 10cade2) regenerated `results/`: regression 78/0, coverage unchanged (100% at d32; d64 except the `cg_errrec` exception; 17 illegal bins, 0 hit; 32/32 cover properties), 19/19 mutants by the intended checker (16/19 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5. Scoreboard errors now carry the judging time (1 ns after the edge). Transaction and waiver counts moved with the new random draws. The previous README gave 14,230 APB transfers; the regression lines of that run sum to 18,542 (corrected here to this run's 18,516).

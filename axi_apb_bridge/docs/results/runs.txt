@@ -1,54 +1,10 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in axi_apb_bridge/tb)
-# generated: 2026-12-09 00:19 UTC
+# generated: 2026-12-11 02:24 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 2c69083, axi_apb_bridge/tb unmodified
+# source:    git 10cade2, axi_apb_bridge/tb unmodified
 
 ## [d32] brg_smoke_test seed=1
-[BRG_COV] FCOV cg_txn samples=20 pct=34.6
-[BRG_COV] FCOV cg_lane samples=0 pct=0.0
-[BRG_COV] FCOV cg_order samples=20 pct=40.5
-[BRG_COV] FCOV cg_timing samples=20 pct=65.4
-[BRG_COV] FCOV cg_csr samples=0 pct=0.0
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=0 pct=0.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=20 pct=50.0
-[BRG_COV] FCOV cg_apb_fsm samples=136 pct=77.8
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=6 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_smoke_test
-UVM_WARNING :   16
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=33 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=18 w_stall=18 ar_stall=52 waived001=0 waived002=6 waived003=4
-
-## [d32] brg_smoke_test seed=7
-[BRG_COV] FCOV cg_txn samples=20 pct=34.6
-[BRG_COV] FCOV cg_lane samples=0 pct=0.0
-[BRG_COV] FCOV cg_order samples=20 pct=40.5
-[BRG_COV] FCOV cg_timing samples=20 pct=65.4
-[BRG_COV] FCOV cg_csr samples=0 pct=0.0
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=0 pct=0.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=20 pct=50.0
-[BRG_COV] FCOV cg_apb_fsm samples=146 pct=77.8
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=3 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_smoke_test
-UVM_WARNING :   10
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=68 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=17 apb_abort=0 ar_with_write=26 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=27 w_stall=27 ar_stall=68 waived001=0 waived002=3 waived003=4
-
-## [d32] brg_smoke_test seed=42
 [BRG_COV] FCOV cg_txn samples=20 pct=33.6
 [BRG_COV] FCOV cg_lane samples=0 pct=0.0
 [BRG_COV] FCOV cg_order samples=20 pct=40.5
@@ -57,18 +13,62 @@ BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=20 pct=50.0
-[BRG_COV] FCOV cg_apb_fsm samples=139 pct=77.8
+[BRG_COV] FCOV cg_apb samples=20 pct=47.2
+[BRG_COV] FCOV cg_apb_fsm samples=136 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=33.6% cg_order=40.5% cg_timing=61.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=4 waived004=0 mismatches=0
+[BRG_COV] cg_txn=33.6% cg_order=40.5% cg_timing=61.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=47.2% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=6 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_smoke_test
-UVM_WARNING :   12
+UVM_WARNING :   16
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=61 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=21 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=32 w_stall=32 ar_stall=50 waived001=0 waived002=4 waived003=4
+BRG_SVA_COVER b_hs=7 r_hs=13 b_backpressure=7 r_backpressure=13 aw_only=0 w_only=0 rd_busy=79 ar_hs=13 write_waiting=7 read_waiting=13 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=22 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=5 w_stall=5 ar_stall=63 waived001=0 waived002=6 waived003=4
+
+## [d32] brg_smoke_test seed=7
+[BRG_COV] FCOV cg_txn samples=20 pct=29.9
+[BRG_COV] FCOV cg_lane samples=0 pct=0.0
+[BRG_COV] FCOV cg_order samples=20 pct=40.5
+[BRG_COV] FCOV cg_timing samples=20 pct=65.4
+[BRG_COV] FCOV cg_csr samples=0 pct=0.0
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=0 pct=0.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=20 pct=50.0
+[BRG_COV] FCOV cg_apb_fsm samples=144 pct=77.8
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=29.9% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=5 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_smoke_test
+UVM_WARNING :   14
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=13 r_hs=7 b_backpressure=13 r_backpressure=7 aw_only=0 w_only=0 rd_busy=45 ar_hs=7 write_waiting=13 read_waiting=7 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=15 apb_abort=0 ar_with_write=31 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=38 w_stall=38 ar_stall=45 waived001=0 waived002=5 waived003=4
+
+## [d32] brg_smoke_test seed=42
+[BRG_COV] FCOV cg_txn samples=20 pct=34.6
+[BRG_COV] FCOV cg_lane samples=0 pct=0.0
+[BRG_COV] FCOV cg_order samples=20 pct=40.5
+[BRG_COV] FCOV cg_timing samples=20 pct=69.2
+[BRG_COV] FCOV cg_csr samples=0 pct=0.0
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=0 pct=0.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=20 pct=50.0
+[BRG_COV] FCOV cg_apb_fsm samples=138 pct=77.8
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=69.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=5 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_smoke_test
+UVM_WARNING :   14
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=12 r_hs=8 b_backpressure=12 r_backpressure=8 aw_only=0 w_only=0 rd_busy=47 ar_hs=8 write_waiting=12 read_waiting=8 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=15 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=40 w_stall=40 ar_stall=35 waived001=0 waived002=5 waived003=4
 
 ## [d32] brg_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=49 pct=28.0
@@ -146,17 +146,17 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2462 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2494 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=36 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=28 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   76
+UVM_WARNING :   60
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=140 r_hs=160 b_backpressure=228 r_backpressure=298 aw_only=121 w_only=87 rd_busy=1173 ar_hs=160 write_waiting=140 read_waiting=160 apb_setup=300 apb_access=300 apb_wait=433 apb_complete=300 apb_final=295 apb_abort=0 ar_with_write=426 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=629 w_stall=675 ar_stall=891 waived001=0 waived002=36 waived003=4
+BRG_SVA_COVER b_hs=143 r_hs=157 b_backpressure=238 r_backpressure=321 aw_only=34 w_only=126 rd_busy=1151 ar_hs=157 write_waiting=143 read_waiting=157 apb_setup=300 apb_access=300 apb_wait=433 apb_complete=300 apb_final=294 apb_abort=0 ar_with_write=456 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=724 w_stall=670 ar_stall=900 waived001=0 waived002=28 waived003=4
 
 ## [d32] brg_apb_rw_test seed=7
 [BRG_COV] FCOV cg_txn samples=300 pct=34.6
@@ -168,17 +168,17 @@ BRG_SVA_COVER b_hs=140 r_hs=160 b_backpressure=228 r_backpressure=298 aw_only=12
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2470 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2494 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=38 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=31 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   80
+UVM_WARNING :   66
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=148 r_hs=152 b_backpressure=225 r_backpressure=270 aw_only=93 w_only=150 rd_busy=1117 ar_hs=152 write_waiting=148 read_waiting=152 apb_setup=300 apb_access=300 apb_wait=471 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=421 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=723 w_stall=668 ar_stall=903 waived001=0 waived002=38 waived003=4
+BRG_SVA_COVER b_hs=145 r_hs=155 b_backpressure=272 r_backpressure=248 aw_only=117 w_only=81 rd_busy=1119 ar_hs=155 write_waiting=145 read_waiting=155 apb_setup=300 apb_access=300 apb_wait=471 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=438 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=699 w_stall=748 ar_stall=888 waived001=0 waived002=31 waived003=4
 
 ## [d32] brg_apb_rw_test seed=42
 [BRG_COV] FCOV cg_txn samples=300 pct=34.6
@@ -190,215 +190,215 @@ BRG_SVA_COVER b_hs=148 r_hs=152 b_backpressure=225 r_backpressure=270 aw_only=93
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2506 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2521 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=38 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=34 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   80
+UVM_WARNING :   72
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=142 r_hs=158 b_backpressure=274 r_backpressure=275 aw_only=76 w_only=169 rd_busy=1150 ar_hs=158 write_waiting=142 read_waiting=158 apb_setup=300 apb_access=300 apb_wait=458 apb_complete=300 apb_final=294 apb_abort=0 ar_with_write=472 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=726 w_stall=643 ar_stall=900 waived001=0 waived002=38 waived003=4
+BRG_SVA_COVER b_hs=156 r_hs=144 b_backpressure=326 r_backpressure=232 aw_only=100 w_only=125 rd_busy=1021 ar_hs=144 write_waiting=156 read_waiting=144 apb_setup=300 apb_access=300 apb_wait=458 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=503 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=760 w_stall=754 ar_stall=869 waived001=0 waived002=34 waived003=4
 
 ## [d32] brg_partial_write_test seed=1
 [BRG_COV] FCOV cg_txn samples=232 pct=43.9
-[BRG_COV] FCOV cg_lane samples=105 pct=100.0
-[BRG_COV] FCOV cg_order samples=232 pct=81.1
-[BRG_COV] FCOV cg_timing samples=232 pct=88.5
-[BRG_COV] FCOV cg_csr samples=0 pct=0.0
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=91 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=323 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=2085 pct=88.9
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=88.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=232 apb=323 aborts=0 resets=1 waived001=0 waived002=41 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_partial_write_test
-UVM_WARNING :   86
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=156 r_hs=76 b_backpressure=298 r_backpressure=132 aw_only=86 w_only=85 rd_busy=511 ar_hs=76 write_waiting=156 read_waiting=76 apb_setup=323 apb_access=323 apb_wait=326 apb_complete=323 apb_final=214 apb_abort=0 ar_with_write=459 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=804 w_stall=805 ar_stall=548 waived001=0 waived002=41 waived003=4
-
-## [d32] brg_partial_write_test seed=7
-[BRG_COV] FCOV cg_txn samples=232 pct=43.9
-[BRG_COV] FCOV cg_lane samples=113 pct=100.0
-[BRG_COV] FCOV cg_order samples=232 pct=81.1
-[BRG_COV] FCOV cg_timing samples=232 pct=92.3
-[BRG_COV] FCOV cg_csr samples=0 pct=0.0
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=82 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=314 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=2023 pct=88.9
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=232 apb=314 aborts=0 resets=1 waived001=0 waived002=35 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_partial_write_test
-UVM_WARNING :   74
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=149 r_hs=83 b_backpressure=258 r_backpressure=132 aw_only=91 w_only=46 rd_busy=544 ar_hs=83 write_waiting=149 read_waiting=83 apb_setup=314 apb_access=314 apb_wait=320 apb_complete=314 apb_final=216 apb_abort=0 ar_with_write=398 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=764 w_stall=816 ar_stall=526 waived001=0 waived002=35 waived003=4
-
-## [d32] brg_partial_write_test seed=42
-[BRG_COV] FCOV cg_txn samples=232 pct=43.9
-[BRG_COV] FCOV cg_lane samples=121 pct=100.0
-[BRG_COV] FCOV cg_order samples=232 pct=81.1
+[BRG_COV] FCOV cg_lane samples=114 pct=100.0
+[BRG_COV] FCOV cg_order samples=232 pct=78.4
 [BRG_COV] FCOV cg_timing samples=232 pct=92.3
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
 [BRG_COV] FCOV cg_leg samples=88 pct=20.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=320 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=2032 pct=88.9
+[BRG_COV] FCOV cg_apb_fsm samples=1978 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=232 apb=320 aborts=0 resets=1 waived001=0 waived002=33 waived004=0 mismatches=0
+[BRG_COV] cg_txn=43.9% cg_order=78.4% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=232 apb=320 aborts=0 resets=1 waived001=0 waived002=34 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_partial_write_test
-UVM_WARNING :   70
+UVM_WARNING :   72
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=154 r_hs=78 b_backpressure=259 r_backpressure=111 aw_only=46 w_only=65 rd_busy=509 ar_hs=78 write_waiting=154 read_waiting=78 apb_setup=320 apb_access=320 apb_wait=338 apb_complete=320 apb_final=215 apb_abort=0 ar_with_write=363 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=848 w_stall=827 ar_stall=485 waived001=0 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=170 r_hs=62 b_backpressure=241 r_backpressure=88 aw_only=52 w_only=61 rd_busy=399 ar_hs=62 write_waiting=170 read_waiting=62 apb_setup=320 apb_access=320 apb_wait=325 apb_complete=320 apb_final=215 apb_abort=0 ar_with_write=358 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=865 w_stall=891 ar_stall=395 waived001=0 waived002=34 waived003=4
+
+## [d32] brg_partial_write_test seed=7
+[BRG_COV] FCOV cg_txn samples=232 pct=43.9
+[BRG_COV] FCOV cg_lane samples=109 pct=100.0
+[BRG_COV] FCOV cg_order samples=232 pct=81.1
+[BRG_COV] FCOV cg_timing samples=232 pct=80.8
+[BRG_COV] FCOV cg_csr samples=0 pct=0.0
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=86 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=318 pct=58.3
+[BRG_COV] FCOV cg_apb_fsm samples=2037 pct=88.9
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=80.8% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=232 apb=318 aborts=0 resets=1 waived001=0 waived002=40 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_partial_write_test
+UVM_WARNING :   84
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=151 r_hs=81 b_backpressure=269 r_backpressure=127 aw_only=82 w_only=60 rd_busy=531 ar_hs=81 write_waiting=151 read_waiting=81 apb_setup=318 apb_access=318 apb_wait=323 apb_complete=318 apb_final=213 apb_abort=0 ar_with_write=450 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=703 w_stall=740 ar_stall=591 waived001=0 waived002=40 waived003=4
+
+## [d32] brg_partial_write_test seed=42
+[BRG_COV] FCOV cg_txn samples=232 pct=43.9
+[BRG_COV] FCOV cg_lane samples=133 pct=100.0
+[BRG_COV] FCOV cg_order samples=232 pct=81.1
+[BRG_COV] FCOV cg_timing samples=232 pct=88.5
+[BRG_COV] FCOV cg_csr samples=0 pct=0.0
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=95 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=327 pct=58.3
+[BRG_COV] FCOV cg_apb_fsm samples=2065 pct=88.9
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=88.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=232 apb=327 aborts=0 resets=1 waived001=0 waived002=29 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_partial_write_test
+UVM_WARNING :   62
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=153 r_hs=79 b_backpressure=280 r_backpressure=105 aw_only=33 w_only=44 rd_busy=507 ar_hs=79 write_waiting=153 read_waiting=79 apb_setup=327 apb_access=327 apb_wait=343 apb_complete=327 apb_final=214 apb_abort=0 ar_with_write=449 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=828 w_stall=835 ar_stall=540 waived001=0 waived002=29 waived003=4
 
 ## [d32] brg_error_test seed=1
-[BRG_COV] FCOV cg_txn samples=240 pct=72.0
-[BRG_COV] FCOV cg_lane samples=21 pct=100.0
+[BRG_COV] FCOV cg_txn samples=240 pct=74.8
+[BRG_COV] FCOV cg_lane samples=22 pct=87.5
 [BRG_COV] FCOV cg_order samples=240 pct=81.1
 [BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=48 pct=41.9
+[BRG_COV] FCOV cg_csr samples=42 pct=41.9
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=21 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=37 pct=63.2
-[BRG_COV] FCOV cg_apb samples=208 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1772 pct=88.9
+[BRG_COV] FCOV cg_leg samples=24 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=31 pct=63.2
+[BRG_COV] FCOV cg_apb samples=211 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1773 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=72.0% cg_order=81.1% cg_timing=96.2% cg_csr=41.9% cg_timeout=0.0% cg_errrec=63.2% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=208 aborts=0 resets=1 waived001=0 waived002=30 waived004=0 mismatches=0
+[BRG_COV] cg_txn=74.8% cg_order=81.1% cg_timing=96.2% cg_csr=41.9% cg_timeout=0.0% cg_errrec=63.2% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=240 apb=211 aborts=0 resets=1 waived001=0 waived002=26 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :   64
+UVM_WARNING :   56
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=175 r_backpressure=210 aw_only=37 w_only=92 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=178 apb_setup=208 apb_access=208 apb_wait=208 apb_complete=208 apb_final=184 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=446 w_stall=398 ar_stall=742 waived001=0 waived002=30 waived003=4
+BRG_SVA_COVER b_hs=114 r_hs=126 b_backpressure=192 r_backpressure=191 aw_only=42 w_only=74 rd_busy=732 ar_hs=126 write_waiting=116 read_waiting=161 apb_setup=211 apb_access=211 apb_wait=210 apb_complete=211 apb_final=184 apb_abort=0 ar_with_write=307 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=492 w_stall=506 ar_stall=632 waived001=0 waived002=26 waived003=4
 
 ## [d32] brg_error_test seed=7
-[BRG_COV] FCOV cg_txn samples=240 pct=73.8
-[BRG_COV] FCOV cg_lane samples=34 pct=100.0
+[BRG_COV] FCOV cg_txn samples=240 pct=74.8
+[BRG_COV] FCOV cg_lane samples=34 pct=87.5
 [BRG_COV] FCOV cg_order samples=240 pct=81.1
 [BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=46 pct=41.9
+[BRG_COV] FCOV cg_csr samples=50 pct=41.9
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=25 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=35 pct=63.2
-[BRG_COV] FCOV cg_apb samples=212 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1793 pct=88.9
+[BRG_COV] FCOV cg_leg samples=23 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=39 pct=63.2
+[BRG_COV] FCOV cg_apb samples=201 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1816 pct=88.9
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=74.8% cg_order=81.1% cg_timing=96.2% cg_csr=41.9% cg_timeout=0.0% cg_errrec=63.2% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=240 apb=201 aborts=0 resets=1 waived001=0 waived002=28 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_error_test
+UVM_WARNING :   60
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=106 r_hs=134 b_backpressure=226 r_backpressure=202 aw_only=54 w_only=59 rd_busy=791 ar_hs=134 write_waiting=108 read_waiting=177 apb_setup=201 apb_access=201 apb_wait=221 apb_complete=201 apb_final=174 apb_abort=0 ar_with_write=345 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=446 w_stall=446 ar_stall=736 waived001=0 waived002=28 waived003=4
+
+## [d32] brg_error_test seed=42
+[BRG_COV] FCOV cg_txn samples=240 pct=73.8
+[BRG_COV] FCOV cg_lane samples=24 pct=100.0
+[BRG_COV] FCOV cg_order samples=240 pct=81.1
+[BRG_COV] FCOV cg_timing samples=240 pct=96.2
+[BRG_COV] FCOV cg_csr samples=53 pct=41.9
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=19 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=42 pct=63.2
+[BRG_COV] FCOV cg_apb samples=197 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1726 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=73.8% cg_order=81.1% cg_timing=96.2% cg_csr=41.9% cg_timeout=0.0% cg_errrec=63.2% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=212 aborts=0 resets=1 waived001=0 waived002=33 waived004=0 mismatches=0
+[BRG_SB] checked=240 apb=197 aborts=0 resets=1 waived001=0 waived002=25 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :   70
+UVM_WARNING :   54
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=104 r_hs=136 b_backpressure=175 r_backpressure=202 aw_only=91 w_only=57 rd_busy=801 ar_hs=136 write_waiting=106 read_waiting=175 apb_setup=212 apb_access=212 apb_wait=231 apb_complete=212 apb_final=183 apb_abort=0 ar_with_write=364 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=407 w_stall=413 ar_stall=717 waived001=0 waived002=33 waived003=4
-
-## [d32] brg_error_test seed=42
-[BRG_COV] FCOV cg_txn samples=240 pct=75.7
-[BRG_COV] FCOV cg_lane samples=23 pct=100.0
-[BRG_COV] FCOV cg_order samples=240 pct=81.1
-[BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=45 pct=41.9
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=18 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=34 pct=63.2
-[BRG_COV] FCOV cg_apb samples=206 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1758 pct=88.9
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=75.7% cg_order=81.1% cg_timing=96.2% cg_csr=41.9% cg_timeout=0.0% cg_errrec=63.2% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=206 aborts=0 resets=1 waived001=0 waived002=29 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :   62
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=107 r_hs=133 b_backpressure=169 r_backpressure=197 aw_only=30 w_only=96 rd_busy=784 ar_hs=133 write_waiting=109 read_waiting=171 apb_setup=206 apb_access=206 apb_wait=221 apb_complete=206 apb_final=183 apb_abort=0 ar_with_write=317 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=423 w_stall=383 ar_stall=700 waived001=0 waived002=29 waived003=4
+BRG_SVA_COVER b_hs=95 r_hs=145 b_backpressure=157 r_backpressure=196 aw_only=21 w_only=45 rd_busy=820 ar_hs=145 write_waiting=97 read_waiting=190 apb_setup=197 apb_access=197 apb_wait=213 apb_complete=197 apb_final=173 apb_abort=0 ar_with_write=347 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=363 w_stall=355 ar_stall=753 waived001=0 waived002=25 waived003=4
 
 ## [d32] brg_apb_error_test seed=1
-[BRG_COV] FCOV cg_txn samples=200 pct=59.8
-[BRG_COV] FCOV cg_lane samples=30 pct=100.0
-[BRG_COV] FCOV cg_order samples=200 pct=81.1
-[BRG_COV] FCOV cg_timing samples=200 pct=96.2
-[BRG_COV] FCOV cg_csr samples=0 pct=0.0
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=30 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=219 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1725 pct=88.9
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=59.8% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=219 aborts=0 resets=1 waived001=0 waived002=23 waived004=0 mismatches=0
-[BRG_TEST] TEST PASSED: brg_apb_error_test
-UVM_WARNING :   50
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=106 r_hs=94 b_backpressure=188 r_backpressure=174 aw_only=82 w_only=72 rd_busy=677 ar_hs=94 write_waiting=106 read_waiting=94 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=187 apb_abort=0 ar_with_write=323 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=546 w_stall=550 ar_stall=582 waived001=0 waived002=23 waived003=4
-
-## [d32] brg_apb_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=200 pct=61.7
-[BRG_COV] FCOV cg_lane samples=44 pct=100.0
+[BRG_COV] FCOV cg_lane samples=36 pct=87.5
 [BRG_COV] FCOV cg_order samples=200 pct=81.1
 [BRG_COV] FCOV cg_timing samples=200 pct=92.3
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=36 pct=60.0
+[BRG_COV] FCOV cg_leg samples=28 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=226 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1758 pct=88.9
+[BRG_COV] FCOV cg_apb samples=218 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1701 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=61.7% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=226 aborts=0 resets=1 waived001=0 waived002=25 waived004=0 mismatches=0
+[BRG_SB] checked=200 apb=218 aborts=0 resets=1 waived001=0 waived002=20 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_error_test
-UVM_WARNING :   54
+UVM_WARNING :   44
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=105 r_hs=95 b_backpressure=179 r_backpressure=171 aw_only=81 w_only=85 rd_busy=703 ar_hs=95 write_waiting=105 read_waiting=95 apb_setup=226 apb_access=226 apb_wait=351 apb_complete=226 apb_final=188 apb_abort=0 ar_with_write=304 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=568 w_stall=558 ar_stall=582 waived001=0 waived002=25 waived003=4
+BRG_SVA_COVER b_hs=101 r_hs=99 b_backpressure=157 r_backpressure=189 aw_only=37 w_only=79 rd_busy=740 ar_hs=99 write_waiting=101 read_waiting=99 apb_setup=218 apb_access=218 apb_wait=316 apb_complete=218 apb_final=185 apb_abort=0 ar_with_write=293 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=503 w_stall=511 ar_stall=581 waived001=0 waived002=20 waived003=4
 
-## [d32] brg_apb_error_test seed=42
-[BRG_COV] FCOV cg_txn samples=200 pct=60.7
-[BRG_COV] FCOV cg_lane samples=37 pct=100.0
+## [d32] brg_apb_error_test seed=7
+[BRG_COV] FCOV cg_txn samples=200 pct=61.7
+[BRG_COV] FCOV cg_lane samples=36 pct=100.0
 [BRG_COV] FCOV cg_order samples=200 pct=81.1
-[BRG_COV] FCOV cg_timing samples=200 pct=92.3
+[BRG_COV] FCOV cg_timing samples=200 pct=88.5
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=29 pct=60.0
+[BRG_COV] FCOV cg_leg samples=31 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=219 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1724 pct=88.9
+[BRG_COV] FCOV cg_apb samples=226 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1768 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=60.7% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=219 aborts=0 resets=1 waived001=0 waived002=22 waived004=0 mismatches=0
+[BRG_COV] cg_txn=61.7% cg_order=81.1% cg_timing=88.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=200 apb=226 aborts=0 resets=1 waived001=0 waived002=24 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_error_test
-UVM_WARNING :   48
+UVM_WARNING :   52
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=103 r_hs=97 b_backpressure=208 r_backpressure=158 aw_only=49 w_only=79 rd_busy=687 ar_hs=97 write_waiting=103 read_waiting=97 apb_setup=219 apb_access=219 apb_wait=319 apb_complete=219 apb_final=186 apb_abort=0 ar_with_write=319 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=557 w_stall=541 ar_stall=574 waived001=0 waived002=22 waived003=4
+BRG_SVA_COVER b_hs=107 r_hs=93 b_backpressure=202 r_backpressure=161 aw_only=58 w_only=87 rd_busy=682 ar_hs=93 write_waiting=107 read_waiting=93 apb_setup=226 apb_access=226 apb_wait=351 apb_complete=226 apb_final=191 apb_abort=0 ar_with_write=354 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=562 w_stall=545 ar_stall=592 waived001=0 waived002=24 waived003=4
+
+## [d32] brg_apb_error_test seed=42
+[BRG_COV] FCOV cg_txn samples=200 pct=60.7
+[BRG_COV] FCOV cg_lane samples=52 pct=100.0
+[BRG_COV] FCOV cg_order samples=200 pct=81.1
+[BRG_COV] FCOV cg_timing samples=200 pct=96.2
+[BRG_COV] FCOV cg_csr samples=0 pct=0.0
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=40 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=228 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1736 pct=88.9
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=60.7% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=200 apb=228 aborts=0 resets=1 waived001=0 waived002=20 waived004=0 mismatches=0
+[BRG_TEST] TEST PASSED: brg_apb_error_test
+UVM_WARNING :   44
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=199 r_backpressure=147 aw_only=54 w_only=67 rd_busy=679 ar_hs=100 write_waiting=100 read_waiting=100 apb_setup=228 apb_access=228 apb_wait=330 apb_complete=228 apb_final=184 apb_abort=0 ar_with_write=346 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=524 w_stall=529 ar_stall=606 waived001=0 waived002=20 waived003=4
 
 ## [d32] brg_timeout_test seed=1
 [BRG_COV] FCOV cg_txn samples=90 pct=56.1
@@ -599,70 +599,70 @@ UVM_FATAL :    0
 BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=61 r_backpressure=8 aw_only=4 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=56 apb_access=56 apb_wait=58 apb_complete=56 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=170 w_stall=170 ar_stall=18 waived001=0 waived002=2 waived003=4
 
 ## [d32] brg_reset_test seed=1
-[BRG_COV] FCOV cg_txn samples=241 pct=71.0
-[BRG_COV] FCOV cg_lane samples=38 pct=87.5
-[BRG_COV] FCOV cg_order samples=241 pct=81.1
-[BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=17 pct=41.9
+[BRG_COV] FCOV cg_txn samples=240 pct=69.2
+[BRG_COV] FCOV cg_lane samples=25 pct=75.0
+[BRG_COV] FCOV cg_order samples=240 pct=81.1
+[BRG_COV] FCOV cg_timing samples=240 pct=100.0
+[BRG_COV] FCOV cg_csr samples=29 pct=41.9
 [BRG_COV] FCOV cg_timeout samples=18 pct=48.3
 [BRG_COV] FCOV cg_leg samples=19 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=4 pct=5.3
-[BRG_COV] FCOV cg_apb samples=215 pct=75.0
-[BRG_COV] FCOV cg_apb_fsm samples=2583 pct=100.0
+[BRG_COV] FCOV cg_errrec samples=6 pct=57.9
+[BRG_COV] FCOV cg_apb samples=206 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2647 pct=100.0
 [BRG_COV] FCOV cg_reset samples=6 pct=44.4
 [BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=71.0% cg_order=81.1% cg_timing=100.0% cg_csr=41.9% cg_timeout=48.3% cg_errrec=5.3% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=44.4%
-[BRG_SB] checked=241 apb=215 aborts=2 resets=7 waived001=0 waived002=24 waived004=0 mismatches=0
+[BRG_COV] cg_txn=69.2% cg_order=81.1% cg_timing=100.0% cg_csr=41.9% cg_timeout=48.3% cg_errrec=57.9% cg_apb=77.8% cg_apb_fsm=100.0% cg_reset=44.4%
+[BRG_SB] checked=240 apb=206 aborts=2 resets=7 waived001=0 waived002=17 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   77
+UVM_WARNING :   66
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=127 r_hs=114 b_backpressure=259 r_backpressure=247 aw_only=65 w_only=84 rd_busy=1108 ar_hs=114 write_waiting=143 read_waiting=118 apb_setup=217 apb_access=217 apb_wait=882 apb_complete=213 apb_final=190 apb_abort=2 ar_with_write=497 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=800 w_stall=772 ar_stall=937 waived001=0 waived002=25 waived003=22
+BRG_SVA_COVER b_hs=117 r_hs=123 b_backpressure=324 r_backpressure=298 aw_only=42 w_only=73 rd_busy=1128 ar_hs=126 write_waiting=132 read_waiting=141 apb_setup=208 apb_access=207 apb_wait=818 apb_complete=203 apb_final=181 apb_abort=3 ar_with_write=389 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=866 w_stall=838 ar_stall=825 waived001=0 waived002=19 waived003=24
 
 ## [d32] brg_reset_test seed=7
-[BRG_COV] FCOV cg_txn samples=241 pct=64.5
-[BRG_COV] FCOV cg_lane samples=17 pct=87.5
-[BRG_COV] FCOV cg_order samples=241 pct=81.1
-[BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=21 pct=41.9
-[BRG_COV] FCOV cg_timeout samples=10 pct=24.1
-[BRG_COV] FCOV cg_leg samples=13 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=4 pct=21.1
-[BRG_COV] FCOV cg_apb samples=191 pct=66.7
-[BRG_COV] FCOV cg_apb_fsm samples=2358 pct=88.9
-[BRG_COV] FCOV cg_reset samples=6 pct=33.3
+[BRG_COV] FCOV cg_txn samples=243 pct=69.2
+[BRG_COV] FCOV cg_lane samples=25 pct=100.0
+[BRG_COV] FCOV cg_order samples=243 pct=81.1
+[BRG_COV] FCOV cg_timing samples=243 pct=100.0
+[BRG_COV] FCOV cg_csr samples=24 pct=41.9
+[BRG_COV] FCOV cg_timeout samples=11 pct=34.5
+[BRG_COV] FCOV cg_leg samples=23 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=6 pct=42.1
+[BRG_COV] FCOV cg_apb samples=206 pct=75.0
+[BRG_COV] FCOV cg_apb_fsm samples=2591 pct=100.0
+[BRG_COV] FCOV cg_reset samples=6 pct=22.2
 [BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=64.5% cg_order=81.1% cg_timing=100.0% cg_csr=41.9% cg_timeout=24.1% cg_errrec=21.1% cg_apb=66.7% cg_apb_fsm=88.9% cg_reset=33.3%
-[BRG_SB] checked=241 apb=191 aborts=0 resets=7 waived001=0 waived002=20 waived004=0 mismatches=0
+[BRG_COV] cg_txn=69.2% cg_order=81.1% cg_timing=100.0% cg_csr=41.9% cg_timeout=34.5% cg_errrec=42.1% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=22.2%
+[BRG_SB] checked=243 apb=206 aborts=1 resets=7 waived001=0 waived002=16 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   65
+UVM_WARNING :   58
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=122 r_hs=119 b_backpressure=236 r_backpressure=214 aw_only=149 w_only=56 rd_busy=1005 ar_hs=120 write_waiting=137 read_waiting=128 apb_setup=193 apb_access=193 apb_wait=740 apb_complete=191 apb_final=173 apb_abort=0 ar_with_write=419 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=706 w_stall=779 ar_stall=804 waived001=0 waived002=21 waived003=18
+BRG_SVA_COVER b_hs=127 r_hs=116 b_backpressure=313 r_backpressure=286 aw_only=70 w_only=55 rd_busy=1037 ar_hs=116 write_waiting=142 read_waiting=128 apb_setup=206 apb_access=206 apb_wait=783 apb_complete=205 apb_final=177 apb_abort=1 ar_with_write=349 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=859 w_stall=876 ar_stall=700 waived001=0 waived002=18 waived003=18
 
 ## [d32] brg_reset_test seed=42
-[BRG_COV] FCOV cg_txn samples=241 pct=72.9
-[BRG_COV] FCOV cg_lane samples=33 pct=87.5
-[BRG_COV] FCOV cg_order samples=241 pct=81.1
+[BRG_COV] FCOV cg_txn samples=241 pct=69.2
+[BRG_COV] FCOV cg_lane samples=26 pct=100.0
+[BRG_COV] FCOV cg_order samples=241 pct=78.4
 [BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=17 pct=41.9
+[BRG_COV] FCOV cg_csr samples=29 pct=41.9
 [BRG_COV] FCOV cg_timeout samples=4 pct=44.8
-[BRG_COV] FCOV cg_leg samples=22 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=2 pct=21.1
-[BRG_COV] FCOV cg_apb samples=186 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=2430 pct=100.0
+[BRG_COV] FCOV cg_leg samples=13 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=9 pct=26.3
+[BRG_COV] FCOV cg_apb samples=173 pct=75.0
+[BRG_COV] FCOV cg_apb_fsm samples=2505 pct=100.0
 [BRG_COV] FCOV cg_reset samples=6 pct=33.3
 [BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=72.9% cg_order=81.1% cg_timing=100.0% cg_csr=41.9% cg_timeout=44.8% cg_errrec=21.1% cg_apb=77.8% cg_apb_fsm=100.0% cg_reset=33.3%
-[BRG_SB] checked=241 apb=186 aborts=2 resets=7 waived001=0 waived002=18 waived004=0 mismatches=0
+[BRG_COV] cg_txn=69.2% cg_order=78.4% cg_timing=100.0% cg_csr=41.9% cg_timeout=44.8% cg_errrec=26.3% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=33.3%
+[BRG_SB] checked=241 apb=173 aborts=1 resets=7 waived001=0 waived002=10 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   64
+UVM_WARNING :   48
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=131 r_hs=110 b_backpressure=267 r_backpressure=219 aw_only=25 w_only=150 rd_busy=884 ar_hs=114 write_waiting=145 read_waiting=117 apb_setup=188 apb_access=188 apb_wait=774 apb_complete=184 apb_final=161 apb_abort=2 ar_with_write=365 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=913 w_stall=845 ar_stall=689 waived001=0 waived002=18 waived003=22
+BRG_SVA_COVER b_hs=112 r_hs=129 b_backpressure=310 r_backpressure=325 aw_only=4 w_only=69 rd_busy=1163 ar_hs=133 write_waiting=125 read_waiting=149 apb_setup=175 apb_access=175 apb_wait=722 apb_complete=172 apb_final=157 apb_abort=1 ar_with_write=470 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=610 w_stall=627 ar_stall=930 waived001=0 waived002=10 waived003=22
 
 ## [d32] brg_reset_phase_test seed=1
 [BRG_COV] FCOV cg_txn samples=9 pct=17.8
@@ -797,95 +797,95 @@ UVM_FATAL :    0
 BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d32] brg_random_test seed=1
-[BRG_COV] FCOV cg_txn samples=774 pct=86.9
-[BRG_COV] FCOV cg_lane samples=108 pct=100.0
-[BRG_COV] FCOV cg_order samples=774 pct=100.0
-[BRG_COV] FCOV cg_timing samples=774 pct=96.2
-[BRG_COV] FCOV cg_csr samples=33 pct=41.9
-[BRG_COV] FCOV cg_timeout samples=405 pct=37.9
-[BRG_COV] FCOV cg_leg samples=36 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=19 pct=68.4
-[BRG_COV] FCOV cg_apb samples=535 pct=88.9
-[BRG_COV] FCOV cg_apb_fsm samples=4606 pct=100.0
+[BRG_COV] FCOV cg_txn samples=770 pct=87.9
+[BRG_COV] FCOV cg_lane samples=94 pct=100.0
+[BRG_COV] FCOV cg_order samples=770 pct=97.3
+[BRG_COV] FCOV cg_timing samples=770 pct=100.0
+[BRG_COV] FCOV cg_csr samples=52 pct=46.5
+[BRG_COV] FCOV cg_timeout samples=404 pct=37.9
+[BRG_COV] FCOV cg_leg samples=37 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=34 pct=68.4
+[BRG_COV] FCOV cg_apb samples=530 pct=88.9
+[BRG_COV] FCOV cg_apb_fsm samples=4710 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=100.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=86.9% cg_order=100.0% cg_timing=96.2% cg_csr=41.9% cg_timeout=37.9% cg_errrec=68.4% cg_apb=88.9% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=774 apb=535 aborts=10 resets=1 waived001=36 waived002=143 waived004=0 mismatches=0
+[BRG_COV] cg_txn=87.9% cg_order=97.3% cg_timing=100.0% cg_csr=46.5% cg_timeout=37.9% cg_errrec=68.4% cg_apb=88.9% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=770 apb=530 aborts=10 resets=1 waived001=49 waived002=153 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  415
+UVM_WARNING :  468
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=452 r_hs=322 b_backpressure=543 r_backpressure=384 aw_only=215 w_only=195 rd_busy=1694 ar_hs=322 write_waiting=438 read_waiting=338 apb_setup=535 apb_access=535 apb_wait=243 apb_complete=525 apb_final=458 apb_abort=10 ar_with_write=867 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1495 w_stall=1506 ar_stall=1376 waived001=82 waived002=143 waived003=4
+BRG_SVA_COVER b_hs=431 r_hs=339 b_backpressure=619 r_backpressure=434 aw_only=194 w_only=255 rd_busy=1799 ar_hs=339 write_waiting=422 read_waiting=372 apb_setup=530 apb_access=530 apb_wait=240 apb_complete=520 apb_final=449 apb_abort=10 ar_with_write=967 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1381 w_stall=1353 ar_stall=1552 waived001=102 waived002=153 waived003=4
 
 ## [d32] brg_random_test seed=7
 [BRG_COV] FCOV cg_txn samples=758 pct=84.1
-[BRG_COV] FCOV cg_lane samples=94 pct=100.0
-[BRG_COV] FCOV cg_order samples=758 pct=94.6
+[BRG_COV] FCOV cg_lane samples=99 pct=100.0
+[BRG_COV] FCOV cg_order samples=758 pct=100.0
 [BRG_COV] FCOV cg_timing samples=758 pct=100.0
 [BRG_COV] FCOV cg_csr samples=48 pct=46.5
-[BRG_COV] FCOV cg_timeout samples=529 pct=51.7
-[BRG_COV] FCOV cg_leg samples=87 pct=80.0
-[BRG_COV] FCOV cg_errrec samples=31 pct=63.2
-[BRG_COV] FCOV cg_apb samples=788 pct=97.2
-[BRG_COV] FCOV cg_apb_fsm samples=5974 pct=100.0
+[BRG_COV] FCOV cg_timeout samples=540 pct=51.7
+[BRG_COV] FCOV cg_leg samples=84 pct=100.0
+[BRG_COV] FCOV cg_errrec samples=31 pct=68.4
+[BRG_COV] FCOV cg_apb samples=783 pct=97.2
+[BRG_COV] FCOV cg_apb_fsm samples=6178 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=84.1% cg_order=94.6% cg_timing=100.0% cg_csr=46.5% cg_timeout=51.7% cg_errrec=63.2% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=758 apb=788 aborts=12 resets=1 waived001=70 waived002=86 waived004=0 mismatches=0
+[BRG_COV] cg_txn=84.1% cg_order=100.0% cg_timing=100.0% cg_csr=46.5% cg_timeout=51.7% cg_errrec=68.4% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=758 apb=783 aborts=17 resets=1 waived001=80 waived002=74 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  441
+UVM_WARNING :  447
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=319 r_hs=439 b_backpressure=493 r_backpressure=640 aw_only=172 w_only=208 rd_busy=2966 ar_hs=439 write_waiting=315 read_waiting=471 apb_setup=788 apb_access=788 apb_wait=974 apb_complete=776 apb_final=681 apb_abort=12 ar_with_write=1020 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1396 w_stall=1364 ar_stall=2267 waived001=188 waived002=86 waived003=4
+BRG_SVA_COVER b_hs=344 r_hs=414 b_backpressure=641 r_backpressure=739 aw_only=178 w_only=154 rd_busy=2880 ar_hs=414 write_waiting=340 read_waiting=446 apb_setup=783 apb_access=783 apb_wait=938 apb_complete=766 apb_final=680 apb_abort=17 ar_with_write=1048 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1481 w_stall=1489 ar_stall=2171 waived001=208 waived002=74 waived003=4
 
 ## [d32] brg_random_test seed=42
-[BRG_COV] FCOV cg_txn samples=772 pct=88.8
-[BRG_COV] FCOV cg_lane samples=65 pct=100.0
-[BRG_COV] FCOV cg_order samples=772 pct=100.0
-[BRG_COV] FCOV cg_timing samples=772 pct=100.0
-[BRG_COV] FCOV cg_csr samples=47 pct=46.5
-[BRG_COV] FCOV cg_timeout samples=382 pct=48.3
-[BRG_COV] FCOV cg_leg samples=37 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=31 pct=73.7
-[BRG_COV] FCOV cg_apb samples=528 pct=97.2
-[BRG_COV] FCOV cg_apb_fsm samples=5843 pct=100.0
+[BRG_COV] FCOV cg_txn samples=763 pct=91.6
+[BRG_COV] FCOV cg_lane samples=80 pct=100.0
+[BRG_COV] FCOV cg_order samples=763 pct=94.6
+[BRG_COV] FCOV cg_timing samples=763 pct=100.0
+[BRG_COV] FCOV cg_csr samples=36 pct=41.9
+[BRG_COV] FCOV cg_timeout samples=376 pct=48.3
+[BRG_COV] FCOV cg_leg samples=34 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=22 pct=73.7
+[BRG_COV] FCOV cg_apb samples=516 pct=97.2
+[BRG_COV] FCOV cg_apb_fsm samples=5791 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=100.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=88.8% cg_order=100.0% cg_timing=100.0% cg_csr=46.5% cg_timeout=48.3% cg_errrec=73.7% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=772 apb=528 aborts=4 resets=1 waived001=40 waived002=122 waived004=0 mismatches=0
+[BRG_COV] cg_txn=91.6% cg_order=94.6% cg_timing=100.0% cg_csr=41.9% cg_timeout=48.3% cg_errrec=73.7% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=763 apb=516 aborts=4 resets=1 waived001=43 waived002=117 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  388
+UVM_WARNING :  463
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=319 r_hs=453 b_backpressure=518 r_backpressure=840 aw_only=170 w_only=187 rd_busy=3132 ar_hs=453 write_waiting=308 read_waiting=483 apb_setup=528 apb_access=528 apb_wait=1119 apb_complete=524 apb_final=469 apb_abort=4 ar_with_write=1107 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1408 w_stall=1375 ar_stall=2601 waived001=93 waived002=122 waived003=4
+BRG_SVA_COVER b_hs=334 r_hs=429 b_backpressure=581 r_backpressure=820 aw_only=242 w_only=237 rd_busy=3031 ar_hs=429 write_waiting=326 read_waiting=451 apb_setup=516 apb_access=516 apb_wait=1074 apb_complete=512 apb_final=459 apb_abort=4 ar_with_write=1150 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1346 w_stall=1398 ar_stall=2391 waived001=175 waived002=117 waived003=4
 
 ## [d64] brg_smoke_test seed=1
-[BRG_COV] FCOV cg_txn samples=20 pct=34.6
+[BRG_COV] FCOV cg_txn samples=20 pct=33.6
 [BRG_COV] FCOV cg_lane samples=0 pct=0.0
 [BRG_COV] FCOV cg_order samples=20 pct=40.5
-[BRG_COV] FCOV cg_timing samples=20 pct=65.4
+[BRG_COV] FCOV cg_timing samples=20 pct=61.5
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=20 pct=50.0
+[BRG_COV] FCOV cg_apb samples=20 pct=47.2
 [BRG_COV] FCOV cg_apb_fsm samples=136 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_COV] cg_txn=33.6% cg_order=40.5% cg_timing=61.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=47.2% cg_apb_fsm=77.8% cg_reset=0.0%
 [BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=6 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_smoke_test
 UVM_WARNING :   16
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=25 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=20 w_stall=20 ar_stall=50 waived001=0 waived002=6 waived003=4
+BRG_SVA_COVER b_hs=7 r_hs=13 b_backpressure=7 r_backpressure=13 aw_only=0 w_only=0 rd_busy=79 ar_hs=13 write_waiting=7 read_waiting=13 apb_setup=20 apb_access=20 apb_wait=17 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=22 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=5 w_stall=5 ar_stall=63 waived001=0 waived002=6 waived003=4
 
 ## [d64] brg_smoke_test seed=7
-[BRG_COV] FCOV cg_txn samples=20 pct=34.6
+[BRG_COV] FCOV cg_txn samples=20 pct=29.9
 [BRG_COV] FCOV cg_lane samples=0 pct=0.0
 [BRG_COV] FCOV cg_order samples=20 pct=40.5
 [BRG_COV] FCOV cg_timing samples=20 pct=65.4
@@ -894,39 +894,39 @@ BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_on
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=20 pct=50.0
-[BRG_COV] FCOV cg_apb_fsm samples=145 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=144 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=4 waived004=0 mismatches=0
+[BRG_COV] cg_txn=29.9% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=5 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_smoke_test
-UVM_WARNING :   12
+UVM_WARNING :   14
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=10 r_hs=10 b_backpressure=10 r_backpressure=10 aw_only=0 w_only=0 rd_busy=60 ar_hs=10 write_waiting=10 read_waiting=10 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=16 apb_abort=0 ar_with_write=32 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=28 w_stall=28 ar_stall=60 waived001=0 waived002=4 waived003=4
+BRG_SVA_COVER b_hs=13 r_hs=7 b_backpressure=13 r_backpressure=7 aw_only=0 w_only=0 rd_busy=45 ar_hs=7 write_waiting=13 read_waiting=7 apb_setup=20 apb_access=20 apb_wait=24 apb_complete=20 apb_final=15 apb_abort=0 ar_with_write=31 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=38 w_stall=38 ar_stall=45 waived001=0 waived002=5 waived003=4
 
 ## [d64] brg_smoke_test seed=42
 [BRG_COV] FCOV cg_txn samples=20 pct=34.6
 [BRG_COV] FCOV cg_lane samples=0 pct=0.0
 [BRG_COV] FCOV cg_order samples=20 pct=40.5
-[BRG_COV] FCOV cg_timing samples=20 pct=65.4
+[BRG_COV] FCOV cg_timing samples=20 pct=69.2
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=20 pct=50.0
-[BRG_COV] FCOV cg_apb_fsm samples=137 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=138 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=65.4% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=6 waived004=0 mismatches=0
+[BRG_COV] cg_txn=34.6% cg_order=40.5% cg_timing=69.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=50.0% cg_apb_fsm=77.8% cg_reset=0.0%
+[BRG_SB] checked=20 apb=20 aborts=0 resets=1 waived001=0 waived002=5 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_smoke_test
-UVM_WARNING :   16
+UVM_WARNING :   14
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=9 r_hs=11 b_backpressure=9 r_backpressure=11 aw_only=0 w_only=0 rd_busy=66 ar_hs=11 write_waiting=9 read_waiting=11 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=14 apb_abort=0 ar_with_write=30 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=16 w_stall=16 ar_stall=54 waived001=0 waived002=6 waived003=4
+BRG_SVA_COVER b_hs=12 r_hs=8 b_backpressure=12 r_backpressure=8 aw_only=0 w_only=0 rd_busy=47 ar_hs=8 write_waiting=12 read_waiting=8 apb_setup=20 apb_access=20 apb_wait=18 apb_complete=20 apb_final=15 apb_abort=0 ar_with_write=19 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=40 w_stall=40 ar_stall=35 waived001=0 waived002=5 waived003=4
 
 ## [d64] brg_csr_test seed=1
 [BRG_COV] FCOV cg_txn samples=49 pct=25.2
@@ -1004,17 +1004,17 @@ BRG_SVA_COVER b_hs=21 r_hs=28 b_backpressure=21 r_backpressure=28 aw_only=0 w_on
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2448 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2490 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=35 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=34 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   74
+UVM_WARNING :   72
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=158 r_hs=142 b_backpressure=272 r_backpressure=250 aw_only=87 w_only=111 rd_busy=1020 ar_hs=142 write_waiting=158 read_waiting=142 apb_setup=300 apb_access=300 apb_wait=425 apb_complete=300 apb_final=293 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=710 w_stall=713 ar_stall=845 waived001=0 waived002=35 waived003=4
+BRG_SVA_COVER b_hs=143 r_hs=157 b_backpressure=238 r_backpressure=321 aw_only=63 w_only=186 rd_busy=1197 ar_hs=157 write_waiting=143 read_waiting=157 apb_setup=300 apb_access=300 apb_wait=425 apb_complete=300 apb_final=298 apb_abort=0 ar_with_write=412 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=738 w_stall=649 ar_stall=885 waived001=0 waived002=34 waived003=4
 
 ## [d64] brg_apb_rw_test seed=7
 [BRG_COV] FCOV cg_txn samples=300 pct=34.6
@@ -1026,17 +1026,17 @@ BRG_SVA_COVER b_hs=158 r_hs=142 b_backpressure=272 r_backpressure=250 aw_only=87
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2485 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2469 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=37 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=36 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   78
+UVM_WARNING :   76
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=154 r_hs=146 b_backpressure=274 r_backpressure=265 aw_only=105 w_only=93 rd_busy=1066 ar_hs=146 write_waiting=154 read_waiting=146 apb_setup=300 apb_access=300 apb_wait=447 apb_complete=300 apb_final=291 apb_abort=0 ar_with_write=460 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=693 w_stall=713 ar_stall=856 waived001=0 waived002=37 waived003=4
+BRG_SVA_COVER b_hs=145 r_hs=155 b_backpressure=272 r_backpressure=248 aw_only=89 w_only=122 rd_busy=1104 ar_hs=155 write_waiting=145 read_waiting=155 apb_setup=300 apb_access=300 apb_wait=447 apb_complete=300 apb_final=294 apb_abort=0 ar_with_write=437 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=681 w_stall=652 ar_stall=890 waived001=0 waived002=36 waived003=4
 
 ## [d64] brg_apb_rw_test seed=42
 [BRG_COV] FCOV cg_txn samples=300 pct=34.6
@@ -1048,215 +1048,215 @@ BRG_SVA_COVER b_hs=154 r_hs=146 b_backpressure=274 r_backpressure=265 aw_only=10
 [BRG_COV] FCOV cg_leg samples=0 pct=0.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=300 pct=61.1
-[BRG_COV] FCOV cg_apb_fsm samples=2484 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2522 pct=77.8
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=34.6% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=61.1% cg_apb_fsm=77.8% cg_reset=0.0%
-[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=34 waived004=0 mismatches=0
+[BRG_SB] checked=300 apb=300 aborts=0 resets=1 waived001=0 waived002=36 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_rw_test
-UVM_WARNING :   72
+UVM_WARNING :   76
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=149 r_hs=151 b_backpressure=250 r_backpressure=271 aw_only=103 w_only=132 rd_busy=1122 ar_hs=151 write_waiting=149 read_waiting=151 apb_setup=300 apb_access=300 apb_wait=461 apb_complete=300 apb_final=297 apb_abort=0 ar_with_write=389 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=717 w_stall=702 ar_stall=863 waived001=0 waived002=34 waived003=4
+BRG_SVA_COVER b_hs=156 r_hs=144 b_backpressure=326 r_backpressure=232 aw_only=85 w_only=150 rd_busy=1040 ar_hs=144 write_waiting=156 read_waiting=144 apb_setup=300 apb_access=300 apb_wait=461 apb_complete=300 apb_final=295 apb_abort=0 ar_with_write=487 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=767 w_stall=718 ar_stall=865 waived001=0 waived002=36 waived003=4
 
 ## [d64] brg_partial_write_test seed=1
 [BRG_COV] FCOV cg_txn samples=712 pct=43.9
-[BRG_COV] FCOV cg_lane samples=1172 pct=100.0
-[BRG_COV] FCOV cg_order samples=712 pct=81.1
+[BRG_COV] FCOV cg_lane samples=1179 pct=100.0
+[BRG_COV] FCOV cg_order samples=712 pct=78.4
 [BRG_COV] FCOV cg_timing samples=712 pct=92.3
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=330 pct=20.0
+[BRG_COV] FCOV cg_leg samples=329 pct=20.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=1042 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=5842 pct=88.9
+[BRG_COV] FCOV cg_apb samples=1041 pct=58.3
+[BRG_COV] FCOV cg_apb_fsm samples=5796 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=712 apb=1042 aborts=0 resets=1 waived001=0 waived002=273 waived004=0 mismatches=0
+[BRG_COV] cg_txn=43.9% cg_order=78.4% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=712 apb=1041 aborts=0 resets=1 waived001=0 waived002=275 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_partial_write_test
-UVM_WARNING :  550
+UVM_WARNING :  554
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=408 r_hs=304 b_backpressure=514 r_backpressure=339 aw_only=44 w_only=52 rd_busy=1863 ar_hs=304 write_waiting=408 read_waiting=304 apb_setup=1042 apb_access=1042 apb_wait=1022 apb_complete=1042 apb_final=454 apb_abort=0 ar_with_write=2322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=830 w_stall=836 ar_stall=2385 waived001=0 waived002=273 waived003=4
+BRG_SVA_COVER b_hs=410 r_hs=302 b_backpressure=481 r_backpressure=328 aw_only=43 w_only=69 rd_busy=1837 ar_hs=302 write_waiting=410 read_waiting=302 apb_setup=1041 apb_access=1041 apb_wait=1022 apb_complete=1041 apb_final=454 apb_abort=0 ar_with_write=2270 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=850 w_stall=852 ar_stall=2304 waived001=0 waived002=275 waived003=4
 
 ## [d64] brg_partial_write_test seed=7
 [BRG_COV] FCOV cg_txn samples=712 pct=43.9
-[BRG_COV] FCOV cg_lane samples=1171 pct=100.0
+[BRG_COV] FCOV cg_lane samples=1176 pct=100.0
 [BRG_COV] FCOV cg_order samples=712 pct=81.1
-[BRG_COV] FCOV cg_timing samples=712 pct=92.3
+[BRG_COV] FCOV cg_timing samples=712 pct=84.6
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=323 pct=20.0
+[BRG_COV] FCOV cg_leg samples=328 pct=20.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=1035 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=5815 pct=88.9
+[BRG_COV] FCOV cg_apb samples=1040 pct=58.3
+[BRG_COV] FCOV cg_apb_fsm samples=5860 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=712 apb=1035 aborts=0 resets=1 waived001=0 waived002=277 waived004=0 mismatches=0
+[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=84.6% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=712 apb=1040 aborts=0 resets=1 waived001=0 waived002=280 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_partial_write_test
-UVM_WARNING :  558
+UVM_WARNING :  564
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=385 r_hs=327 b_backpressure=459 r_backpressure=388 aw_only=34 w_only=84 rd_busy=2025 ar_hs=327 write_waiting=385 read_waiting=327 apb_setup=1035 apb_access=1035 apb_wait=1015 apb_complete=1035 apb_final=454 apb_abort=0 ar_with_write=2346 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=714 w_stall=700 ar_stall=2500 waived001=0 waived002=277 waived003=4
+BRG_SVA_COVER b_hs=391 r_hs=321 b_backpressure=509 r_backpressure=367 aw_only=76 w_only=58 rd_busy=1976 ar_hs=321 write_waiting=391 read_waiting=321 apb_setup=1040 apb_access=1040 apb_wait=1023 apb_complete=1040 apb_final=452 apb_abort=0 ar_with_write=2337 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=712 w_stall=746 ar_stall=2475 waived001=0 waived002=280 waived003=4
 
 ## [d64] brg_partial_write_test seed=42
 [BRG_COV] FCOV cg_txn samples=712 pct=43.9
-[BRG_COV] FCOV cg_lane samples=1180 pct=100.0
+[BRG_COV] FCOV cg_lane samples=1207 pct=100.0
 [BRG_COV] FCOV cg_order samples=712 pct=81.1
-[BRG_COV] FCOV cg_timing samples=712 pct=92.3
+[BRG_COV] FCOV cg_timing samples=712 pct=88.5
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=330 pct=20.0
+[BRG_COV] FCOV cg_leg samples=336 pct=20.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=1042 pct=58.3
-[BRG_COV] FCOV cg_apb_fsm samples=5900 pct=88.9
+[BRG_COV] FCOV cg_apb samples=1048 pct=58.3
+[BRG_COV] FCOV cg_apb_fsm samples=5898 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=712 apb=1042 aborts=0 resets=1 waived001=0 waived002=273 waived004=0 mismatches=0
+[BRG_COV] cg_txn=43.9% cg_order=81.1% cg_timing=88.5% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=58.3% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=712 apb=1048 aborts=0 resets=1 waived001=0 waived002=273 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_partial_write_test
 UVM_WARNING :  550
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=399 r_hs=313 b_backpressure=516 r_backpressure=365 aw_only=34 w_only=45 rd_busy=1949 ar_hs=313 write_waiting=399 read_waiting=313 apb_setup=1042 apb_access=1042 apb_wait=1054 apb_complete=1042 apb_final=452 apb_abort=0 ar_with_write=2266 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=875 w_stall=874 ar_stall=2381 waived001=0 waived002=273 waived003=4
+BRG_SVA_COVER b_hs=393 r_hs=319 b_backpressure=520 r_backpressure=345 aw_only=22 w_only=71 rd_busy=1964 ar_hs=319 write_waiting=393 read_waiting=319 apb_setup=1048 apb_access=1048 apb_wait=1056 apb_complete=1048 apb_final=452 apb_abort=0 ar_with_write=2347 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=828 w_stall=789 ar_stall=2429 waived001=0 waived002=273 waived003=4
 
 ## [d64] brg_error_test seed=1
-[BRG_COV] FCOV cg_txn samples=240 pct=76.6
-[BRG_COV] FCOV cg_lane samples=40 pct=87.5
-[BRG_COV] FCOV cg_order samples=240 pct=81.1
-[BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=100 pct=53.5
-[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=21 pct=60.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=203 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1749 pct=88.9
-[BRG_COV] FCOV cg_reset samples=0 pct=0.0
-[BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=76.6% cg_order=81.1% cg_timing=96.2% cg_csr=53.5% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=203 aborts=0 resets=1 waived001=3 waived002=40 waived004=47 mismatches=0
-[BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :  146
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=109 r_hs=131 b_backpressure=186 r_backpressure=198 aw_only=85 w_only=56 rd_busy=759 ar_hs=131 write_waiting=111 read_waiting=172 apb_setup=203 apb_access=203 apb_wait=201 apb_complete=203 apb_final=173 apb_abort=0 ar_with_write=329 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=402 w_stall=417 ar_stall=665 waived001=12 waived002=40 waived003=4
-
-## [d64] brg_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=240 pct=77.6
-[BRG_COV] FCOV cg_lane samples=56 pct=75.0
+[BRG_COV] FCOV cg_lane samples=41 pct=81.2
 [BRG_COV] FCOV cg_order samples=240 pct=81.1
 [BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=98 pct=53.5
+[BRG_COV] FCOV cg_csr samples=84 pct=53.5
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=21 pct=60.0
+[BRG_COV] FCOV cg_leg samples=24 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=200 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1718 pct=88.9
+[BRG_COV] FCOV cg_apb samples=214 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1780 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=77.6% cg_order=81.1% cg_timing=96.2% cg_csr=53.5% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=200 aborts=0 resets=1 waived001=3 waived002=33 waived004=46 mismatches=0
+[BRG_SB] checked=240 apb=214 aborts=0 resets=1 waived001=3 waived002=29 waived004=39 mismatches=0
 [BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :  131
+UVM_WARNING :  116
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=112 r_hs=128 b_backpressure=186 r_backpressure=166 aw_only=79 w_only=57 rd_busy=718 ar_hs=128 write_waiting=114 read_waiting=168 apb_setup=200 apb_access=200 apb_wait=204 apb_complete=200 apb_final=175 apb_abort=0 ar_with_write=318 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=413 w_stall=457 ar_stall=636 waived001=12 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=114 r_hs=126 b_backpressure=192 r_backpressure=191 aw_only=35 w_only=92 rd_busy=737 ar_hs=126 write_waiting=116 read_waiting=161 apb_setup=214 apb_access=214 apb_wait=212 apb_complete=214 apb_final=186 apb_abort=0 ar_with_write=304 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=492 w_stall=474 ar_stall=634 waived001=12 waived002=29 waived003=4
+
+## [d64] brg_error_test seed=7
+[BRG_COV] FCOV cg_txn samples=240 pct=78.5
+[BRG_COV] FCOV cg_lane samples=61 pct=75.0
+[BRG_COV] FCOV cg_order samples=240 pct=81.1
+[BRG_COV] FCOV cg_timing samples=240 pct=96.2
+[BRG_COV] FCOV cg_csr samples=100 pct=53.5
+[BRG_COV] FCOV cg_timeout samples=0 pct=0.0
+[BRG_COV] FCOV cg_leg samples=23 pct=60.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=202 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1804 pct=88.9
+[BRG_COV] FCOV cg_reset samples=0 pct=0.0
+[BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=78.5% cg_order=81.1% cg_timing=96.2% cg_csr=53.5% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=240 apb=202 aborts=0 resets=1 waived001=3 waived002=31 waived004=47 mismatches=0
+[BRG_TEST] TEST PASSED: brg_error_test
+UVM_WARNING :  128
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=106 r_hs=134 b_backpressure=226 r_backpressure=202 aw_only=60 w_only=68 rd_busy=773 ar_hs=134 write_waiting=108 read_waiting=177 apb_setup=202 apb_access=202 apb_wait=206 apb_complete=202 apb_final=176 apb_abort=0 ar_with_write=339 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=454 w_stall=458 ar_stall=716 waived001=12 waived002=31 waived003=4
 
 ## [d64] brg_error_test seed=42
 [BRG_COV] FCOV cg_txn samples=240 pct=75.7
-[BRG_COV] FCOV cg_lane samples=32 pct=81.2
+[BRG_COV] FCOV cg_lane samples=38 pct=87.5
 [BRG_COV] FCOV cg_order samples=240 pct=81.1
 [BRG_COV] FCOV cg_timing samples=240 pct=96.2
-[BRG_COV] FCOV cg_csr samples=90 pct=53.5
+[BRG_COV] FCOV cg_csr samples=106 pct=53.5
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=20 pct=60.0
+[BRG_COV] FCOV cg_leg samples=19 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=205 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1746 pct=88.9
+[BRG_COV] FCOV cg_apb samples=196 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1722 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=2 pct=50.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=75.7% cg_order=81.1% cg_timing=96.2% cg_csr=53.5% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=240 apb=205 aborts=0 resets=1 waived001=3 waived002=33 waived004=42 mismatches=0
+[BRG_SB] checked=240 apb=196 aborts=0 resets=1 waived001=3 waived002=27 waived004=50 mismatches=0
 [BRG_TEST] TEST PASSED: brg_error_test
-UVM_WARNING :  126
+UVM_WARNING :  122
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=102 r_hs=138 b_backpressure=167 r_backpressure=197 aw_only=53 w_only=62 rd_busy=801 ar_hs=138 write_waiting=104 read_waiting=176 apb_setup=205 apb_access=205 apb_wait=215 apb_complete=205 apb_final=178 apb_abort=0 ar_with_write=334 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=397 w_stall=390 ar_stall=715 waived001=11 waived002=33 waived003=4
+BRG_SVA_COVER b_hs=95 r_hs=145 b_backpressure=157 r_backpressure=196 aw_only=38 w_only=60 rd_busy=828 ar_hs=145 write_waiting=97 read_waiting=190 apb_setup=196 apb_access=196 apb_wait=209 apb_complete=196 apb_final=174 apb_abort=0 ar_with_write=340 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=361 w_stall=363 ar_stall=752 waived001=11 waived002=27 waived003=4
 
 ## [d64] brg_apb_error_test seed=1
-[BRG_COV] FCOV cg_txn samples=200 pct=61.7
-[BRG_COV] FCOV cg_lane samples=81 pct=75.0
+[BRG_COV] FCOV cg_txn samples=200 pct=60.7
+[BRG_COV] FCOV cg_lane samples=65 pct=68.8
 [BRG_COV] FCOV cg_order samples=200 pct=81.1
 [BRG_COV] FCOV cg_timing samples=200 pct=96.2
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=27 pct=60.0
+[BRG_COV] FCOV cg_leg samples=28 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
 [BRG_COV] FCOV cg_apb samples=216 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1691 pct=88.9
+[BRG_COV] FCOV cg_apb_fsm samples=1682 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=61.7% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=216 aborts=0 resets=1 waived001=0 waived002=25 waived004=0 mismatches=0
+[BRG_COV] cg_txn=60.7% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=200 apb=216 aborts=0 resets=1 waived001=0 waived002=19 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_error_test
-UVM_WARNING :   54
+UVM_WARNING :   42
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=183 r_backpressure=174 aw_only=46 w_only=88 rd_busy=709 ar_hs=100 write_waiting=100 read_waiting=100 apb_setup=216 apb_access=216 apb_wait=299 apb_complete=216 apb_final=184 apb_abort=0 ar_with_write=322 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=499 w_stall=459 ar_stall=607 waived001=0 waived002=25 waived003=4
+BRG_SVA_COVER b_hs=101 r_hs=99 b_backpressure=157 r_backpressure=189 aw_only=49 w_only=71 rd_busy=715 ar_hs=99 write_waiting=101 read_waiting=99 apb_setup=216 apb_access=216 apb_wait=299 apb_complete=216 apb_final=185 apb_abort=0 ar_with_write=291 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=495 w_stall=515 ar_stall=571 waived001=0 waived002=19 waived003=4
 
 ## [d64] brg_apb_error_test seed=7
 [BRG_COV] FCOV cg_txn samples=200 pct=61.7
-[BRG_COV] FCOV cg_lane samples=90 pct=81.2
+[BRG_COV] FCOV cg_lane samples=76 pct=81.2
 [BRG_COV] FCOV cg_order samples=200 pct=81.1
 [BRG_COV] FCOV cg_timing samples=200 pct=92.3
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=42 pct=60.0
+[BRG_COV] FCOV cg_leg samples=32 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=233 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1747 pct=88.9
+[BRG_COV] FCOV cg_apb samples=221 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1733 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
 [BRG_COV] cg_txn=61.7% cg_order=81.1% cg_timing=92.3% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=233 aborts=0 resets=1 waived001=0 waived002=26 waived004=0 mismatches=0
+[BRG_SB] checked=200 apb=221 aborts=0 resets=1 waived001=0 waived002=18 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_error_test
-UVM_WARNING :   56
+UVM_WARNING :   40
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=97 r_hs=103 b_backpressure=157 r_backpressure=182 aw_only=106 w_only=47 rd_busy=751 ar_hs=103 write_waiting=97 read_waiting=103 apb_setup=233 apb_access=233 apb_wait=340 apb_complete=233 apb_final=185 apb_abort=0 ar_with_write=281 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=484 w_stall=532 ar_stall=607 waived001=0 waived002=26 waived003=4
+BRG_SVA_COVER b_hs=107 r_hs=93 b_backpressure=202 r_backpressure=161 aw_only=88 w_only=28 rd_busy=667 ar_hs=93 write_waiting=107 read_waiting=93 apb_setup=221 apb_access=221 apb_wait=321 apb_complete=221 apb_final=188 apb_abort=0 ar_with_write=331 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=548 w_stall=622 ar_stall=570 waived001=0 waived002=18 waived003=4
 
 ## [d64] brg_apb_error_test seed=42
-[BRG_COV] FCOV cg_txn samples=200 pct=58.9
-[BRG_COV] FCOV cg_lane samples=71 pct=68.8
+[BRG_COV] FCOV cg_txn samples=200 pct=61.7
+[BRG_COV] FCOV cg_lane samples=105 pct=93.8
 [BRG_COV] FCOV cg_order samples=200 pct=81.1
 [BRG_COV] FCOV cg_timing samples=200 pct=96.2
 [BRG_COV] FCOV cg_csr samples=0 pct=0.0
 [BRG_COV] FCOV cg_timeout samples=0 pct=0.0
-[BRG_COV] FCOV cg_leg samples=35 pct=60.0
+[BRG_COV] FCOV cg_leg samples=40 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=222 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=1721 pct=88.9
+[BRG_COV] FCOV cg_apb samples=225 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=1742 pct=88.9
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=0 pct=0.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=58.9% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
-[BRG_SB] checked=200 apb=222 aborts=0 resets=1 waived001=0 waived002=20 waived004=0 mismatches=0
+[BRG_COV] cg_txn=61.7% cg_order=81.1% cg_timing=96.2% cg_csr=0.0% cg_timeout=0.0% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=88.9% cg_reset=0.0%
+[BRG_SB] checked=200 apb=225 aborts=0 resets=1 waived001=0 waived002=20 waived004=0 mismatches=0
 [BRG_TEST] TEST PASSED: brg_apb_error_test
 UVM_WARNING :   44
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=94 r_hs=106 b_backpressure=156 r_backpressure=185 aw_only=47 w_only=52 rd_busy=762 ar_hs=106 write_waiting=94 read_waiting=106 apb_setup=222 apb_access=222 apb_wait=336 apb_complete=222 apb_final=182 apb_abort=0 ar_with_write=313 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=508 w_stall=500 ar_stall=639 waived001=0 waived002=20 waived003=4
+BRG_SVA_COVER b_hs=100 r_hs=100 b_backpressure=199 r_backpressure=147 aw_only=57 w_only=54 rd_busy=700 ar_hs=100 write_waiting=100 read_waiting=100 apb_setup=225 apb_access=225 apb_wait=342 apb_complete=225 apb_final=181 apb_abort=0 ar_with_write=340 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=527 w_stall=556 ar_stall=605 waived001=0 waived002=20 waived003=4
 
 ## [d64] brg_timeout_test seed=1
 [BRG_COV] FCOV cg_txn samples=90 pct=57.9
@@ -1457,70 +1457,70 @@ UVM_FATAL :    0
 BRG_SVA_COVER b_hs=36 r_hs=2 b_backpressure=36 r_backpressure=8 aw_only=5 w_only=0 rd_busy=17 ar_hs=2 write_waiting=36 read_waiting=2 apb_setup=66 apb_access=66 apb_wait=70 apb_complete=66 apb_final=36 apb_abort=0 ar_with_write=18 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=201 w_stall=176 ar_stall=18 waived001=0 waived002=2 waived003=4
 
 ## [d64] brg_reset_test seed=1
-[BRG_COV] FCOV cg_txn samples=241 pct=74.8
-[BRG_COV] FCOV cg_lane samples=48 pct=75.0
+[BRG_COV] FCOV cg_txn samples=241 pct=73.8
+[BRG_COV] FCOV cg_lane samples=52 pct=68.8
 [BRG_COV] FCOV cg_order samples=241 pct=81.1
 [BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=44 pct=60.5
-[BRG_COV] FCOV cg_timeout samples=20 pct=48.3
+[BRG_COV] FCOV cg_csr samples=58 pct=60.5
+[BRG_COV] FCOV cg_timeout samples=18 pct=48.3
 [BRG_COV] FCOV cg_leg samples=20 pct=20.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=210 pct=77.8
+[BRG_COV] FCOV cg_apb samples=208 pct=77.8
+[BRG_COV] FCOV cg_apb_fsm samples=2659 pct=100.0
+[BRG_COV] FCOV cg_reset samples=6 pct=44.4
+[BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=73.8% cg_order=81.1% cg_timing=100.0% cg_csr=60.5% cg_timeout=48.3% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=100.0% cg_reset=44.4%
+[BRG_SB] checked=241 apb=208 aborts=3 resets=7 waived001=0 waived002=14 waived004=6 mismatches=0
+[BRG_TEST] TEST PASSED: brg_reset_test
+UVM_WARNING :   63
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=118 r_hs=123 b_backpressure=329 r_backpressure=298 aw_only=48 w_only=56 rd_busy=1144 ar_hs=125 write_waiting=133 read_waiting=141 apb_setup=210 apb_access=209 apb_wait=820 apb_complete=205 apb_final=182 apb_abort=3 ar_with_write=404 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=886 w_stall=874 ar_stall=821 waived001=0 waived002=15 waived003=22
+
+## [d64] brg_reset_test seed=7
+[BRG_COV] FCOV cg_txn samples=243 pct=69.2
+[BRG_COV] FCOV cg_lane samples=46 pct=81.2
+[BRG_COV] FCOV cg_order samples=243 pct=81.1
+[BRG_COV] FCOV cg_timing samples=243 pct=100.0
+[BRG_COV] FCOV cg_csr samples=48 pct=60.5
+[BRG_COV] FCOV cg_timeout samples=11 pct=34.5
+[BRG_COV] FCOV cg_leg samples=23 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=206 pct=75.0
+[BRG_COV] FCOV cg_apb_fsm samples=2593 pct=100.0
+[BRG_COV] FCOV cg_reset samples=6 pct=22.2
+[BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
+[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
+[BRG_COV] cg_txn=69.2% cg_order=81.1% cg_timing=100.0% cg_csr=60.5% cg_timeout=34.5% cg_errrec=0.0% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=22.2%
+[BRG_SB] checked=243 apb=206 aborts=1 resets=7 waived001=0 waived002=16 waived004=6 mismatches=0
+[BRG_TEST] TEST PASSED: brg_reset_test
+UVM_WARNING :   63
+UVM_ERROR :    0
+UVM_FATAL :    0
+BRG_SVA_COVER b_hs=127 r_hs=116 b_backpressure=313 r_backpressure=286 aw_only=86 w_only=57 rd_busy=1037 ar_hs=116 write_waiting=142 read_waiting=128 apb_setup=206 apb_access=206 apb_wait=783 apb_complete=205 apb_final=178 apb_abort=1 ar_with_write=349 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=860 w_stall=906 ar_stall=700 waived001=0 waived002=17 waived003=18
+
+## [d64] brg_reset_test seed=42
+[BRG_COV] FCOV cg_txn samples=241 pct=71.0
+[BRG_COV] FCOV cg_lane samples=47 pct=68.8
+[BRG_COV] FCOV cg_order samples=241 pct=78.4
+[BRG_COV] FCOV cg_timing samples=241 pct=100.0
+[BRG_COV] FCOV cg_csr samples=58 pct=60.5
+[BRG_COV] FCOV cg_timeout samples=4 pct=44.8
+[BRG_COV] FCOV cg_leg samples=13 pct=20.0
+[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
+[BRG_COV] FCOV cg_apb samples=174 pct=75.0
 [BRG_COV] FCOV cg_apb_fsm samples=2516 pct=100.0
 [BRG_COV] FCOV cg_reset samples=6 pct=33.3
 [BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=74.8% cg_order=81.1% cg_timing=100.0% cg_csr=60.5% cg_timeout=48.3% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=100.0% cg_reset=33.3%
-[BRG_SB] checked=241 apb=210 aborts=3 resets=7 waived001=0 waived002=24 waived004=5 mismatches=0
+[BRG_COV] cg_txn=71.0% cg_order=78.4% cg_timing=100.0% cg_csr=60.5% cg_timeout=44.8% cg_errrec=0.0% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=33.3%
+[BRG_SB] checked=241 apb=174 aborts=1 resets=7 waived001=0 waived002=11 waived004=9 mismatches=0
 [BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   83
+UVM_WARNING :   61
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=116 r_hs=125 b_backpressure=232 r_backpressure=269 aw_only=136 w_only=112 rd_busy=1229 ar_hs=125 write_waiting=132 read_waiting=135 apb_setup=212 apb_access=210 apb_wait=820 apb_complete=207 apb_final=182 apb_abort=3 ar_with_write=473 reset_cycles=18 reset_first=6 reset_held=12 async_resets=6 aw_stall=733 w_stall=740 ar_stall=902 waived001=0 waived002=26 waived003=22
-
-## [d64] brg_reset_test seed=7
-[BRG_COV] FCOV cg_txn samples=241 pct=74.8
-[BRG_COV] FCOV cg_lane samples=71 pct=87.5
-[BRG_COV] FCOV cg_order samples=241 pct=81.1
-[BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=40 pct=60.5
-[BRG_COV] FCOV cg_timeout samples=11 pct=37.9
-[BRG_COV] FCOV cg_leg samples=25 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=206 pct=77.8
-[BRG_COV] FCOV cg_apb_fsm samples=2426 pct=100.0
-[BRG_COV] FCOV cg_reset samples=6 pct=33.3
-[BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=74.8% cg_order=81.1% cg_timing=100.0% cg_csr=60.5% cg_timeout=37.9% cg_errrec=0.0% cg_apb=77.8% cg_apb_fsm=100.0% cg_reset=33.3%
-[BRG_SB] checked=241 apb=206 aborts=2 resets=7 waived001=0 waived002=19 waived004=3 mismatches=0
-[BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   67
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=129 r_hs=112 b_backpressure=244 r_backpressure=210 aw_only=61 w_only=54 rd_busy=941 ar_hs=115 write_waiting=143 read_waiting=122 apb_setup=206 apb_access=206 apb_wait=779 apb_complete=204 apb_final=174 apb_abort=2 ar_with_write=470 reset_cycles=14 reset_first=6 reset_held=8 async_resets=6 aw_stall=768 w_stall=783 ar_stall=849 waived001=0 waived002=19 waived003=20
-
-## [d64] brg_reset_test seed=42
-[BRG_COV] FCOV cg_txn samples=241 pct=73.8
-[BRG_COV] FCOV cg_lane samples=63 pct=68.8
-[BRG_COV] FCOV cg_order samples=241 pct=81.1
-[BRG_COV] FCOV cg_timing samples=241 pct=100.0
-[BRG_COV] FCOV cg_csr samples=54 pct=60.5
-[BRG_COV] FCOV cg_timeout samples=4 pct=31.0
-[BRG_COV] FCOV cg_leg samples=23 pct=20.0
-[BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=181 pct=75.0
-[BRG_COV] FCOV cg_apb_fsm samples=2359 pct=100.0
-[BRG_COV] FCOV cg_reset samples=6 pct=22.2
-[BRG_COV] FCOV cg_ctrl samples=6 pct=66.7
-[BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=73.8% cg_order=81.1% cg_timing=100.0% cg_csr=60.5% cg_timeout=31.0% cg_errrec=0.0% cg_apb=75.0% cg_apb_fsm=100.0% cg_reset=22.2%
-[BRG_SB] checked=241 apb=181 aborts=3 resets=7 waived001=0 waived002=27 waived004=6 mismatches=0
-[BRG_TEST] TEST PASSED: brg_reset_test
-UVM_WARNING :   89
-UVM_ERROR :    0
-UVM_FATAL :    0
-BRG_SVA_COVER b_hs=114 r_hs=127 b_backpressure=238 r_backpressure=231 aw_only=95 w_only=89 rd_busy=1043 ar_hs=128 write_waiting=130 read_waiting=143 apb_setup=181 apb_access=181 apb_wait=736 apb_complete=178 apb_final=151 apb_abort=3 ar_with_write=459 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=632 w_stall=613 ar_stall=870 waived001=0 waived002=28 waived003=22
+BRG_SVA_COVER b_hs=112 r_hs=129 b_backpressure=310 r_backpressure=324 aw_only=11 w_only=77 rd_busy=1163 ar_hs=133 write_waiting=125 read_waiting=149 apb_setup=176 apb_access=176 apb_wait=725 apb_complete=173 apb_final=158 apb_abort=1 ar_with_write=477 reset_cycles=16 reset_first=6 reset_held=10 async_resets=6 aw_stall=608 w_stall=582 ar_stall=946 waived001=0 waived002=13 waived003=22
 
 ## [d64] brg_reset_phase_test seed=1
 [BRG_COV] FCOV cg_txn samples=9 pct=17.8
@@ -1655,68 +1655,68 @@ UVM_FATAL :    0
 BRG_SVA_COVER b_hs=2 r_hs=14 b_backpressure=2 r_backpressure=14 aw_only=0 w_only=0 rd_busy=57 ar_hs=14 write_waiting=4 read_waiting=26 apb_setup=1 apb_access=1 apb_wait=1 apb_complete=1 apb_final=1 apb_abort=0 ar_with_write=4 reset_cycles=6 reset_first=1 reset_held=5 async_resets=1 aw_stall=4 w_stall=4 ar_stall=51 waived001=0 waived002=0 waived003=7
 
 ## [d64] brg_random_test seed=1
-[BRG_COV] FCOV cg_txn samples=777 pct=83.2
-[BRG_COV] FCOV cg_lane samples=206 pct=100.0
-[BRG_COV] FCOV cg_order samples=777 pct=100.0
-[BRG_COV] FCOV cg_timing samples=777 pct=100.0
-[BRG_COV] FCOV cg_csr samples=84 pct=62.8
-[BRG_COV] FCOV cg_timeout samples=398 pct=34.5
-[BRG_COV] FCOV cg_leg samples=27 pct=60.0
+[BRG_COV] FCOV cg_txn samples=770 pct=86.9
+[BRG_COV] FCOV cg_lane samples=167 pct=100.0
+[BRG_COV] FCOV cg_order samples=770 pct=94.6
+[BRG_COV] FCOV cg_timing samples=770 pct=100.0
+[BRG_COV] FCOV cg_csr samples=104 pct=62.8
+[BRG_COV] FCOV cg_timeout samples=404 pct=37.9
+[BRG_COV] FCOV cg_leg samples=37 pct=60.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=520 pct=83.3
-[BRG_COV] FCOV cg_apb_fsm samples=4638 pct=100.0
+[BRG_COV] FCOV cg_apb samples=531 pct=88.9
+[BRG_COV] FCOV cg_apb_fsm samples=4709 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=100.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=83.2% cg_order=100.0% cg_timing=100.0% cg_csr=62.8% cg_timeout=34.5% cg_errrec=0.0% cg_apb=83.3% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=777 apb=520 aborts=11 resets=1 waived001=32 waived002=148 waived004=26 mismatches=0
+[BRG_COV] cg_txn=86.9% cg_order=94.6% cg_timing=100.0% cg_csr=62.8% cg_timeout=37.9% cg_errrec=0.0% cg_apb=88.9% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=770 apb=531 aborts=10 resets=1 waived001=49 waived002=147 waived004=34 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  436
+UVM_WARNING :  494
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=447 r_hs=330 b_backpressure=595 r_backpressure=409 aw_only=195 w_only=215 rd_busy=1775 ar_hs=330 write_waiting=430 read_waiting=356 apb_setup=520 apb_access=520 apb_wait=236 apb_complete=509 apb_final=455 apb_abort=11 ar_with_write=889 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1472 w_stall=1404 ar_stall=1434 waived001=71 waived002=148 waived003=4
+BRG_SVA_COVER b_hs=431 r_hs=339 b_backpressure=623 r_backpressure=434 aw_only=178 w_only=209 rd_busy=1798 ar_hs=339 write_waiting=421 read_waiting=373 apb_setup=531 apb_access=531 apb_wait=238 apb_complete=521 apb_final=446 apb_abort=10 ar_with_write=966 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1380 w_stall=1379 ar_stall=1542 waived001=106 waived002=147 waived003=4
 
 ## [d64] brg_random_test seed=7
-[BRG_COV] FCOV cg_txn samples=754 pct=84.1
-[BRG_COV] FCOV cg_lane samples=188 pct=100.0
-[BRG_COV] FCOV cg_order samples=754 pct=97.3
-[BRG_COV] FCOV cg_timing samples=754 pct=100.0
+[BRG_COV] FCOV cg_txn samples=758 pct=82.2
+[BRG_COV] FCOV cg_lane samples=169 pct=100.0
+[BRG_COV] FCOV cg_order samples=758 pct=97.3
+[BRG_COV] FCOV cg_timing samples=758 pct=100.0
 [BRG_COV] FCOV cg_csr samples=96 pct=62.8
-[BRG_COV] FCOV cg_timeout samples=527 pct=51.7
-[BRG_COV] FCOV cg_leg samples=94 pct=80.0
+[BRG_COV] FCOV cg_timeout samples=544 pct=51.7
+[BRG_COV] FCOV cg_leg samples=84 pct=80.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=790 pct=97.2
-[BRG_COV] FCOV cg_apb_fsm samples=6096 pct=100.0
+[BRG_COV] FCOV cg_apb samples=786 pct=94.4
+[BRG_COV] FCOV cg_apb_fsm samples=6166 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=66.7
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=84.1% cg_order=97.3% cg_timing=100.0% cg_csr=62.8% cg_timeout=51.7% cg_errrec=0.0% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=754 apb=790 aborts=10 resets=1 waived001=80 waived002=81 waived004=31 mismatches=0
+[BRG_COV] cg_txn=82.2% cg_order=97.3% cg_timing=100.0% cg_csr=62.8% cg_timeout=51.7% cg_errrec=0.0% cg_apb=94.4% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=758 apb=786 aborts=11 resets=1 waived001=80 waived002=75 waived004=31 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  503
+UVM_WARNING :  497
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=323 r_hs=431 b_backpressure=508 r_backpressure=720 aw_only=174 w_only=160 rd_busy=3026 ar_hs=431 write_waiting=322 read_waiting=463 apb_setup=790 apb_access=790 apb_wait=1000 apb_complete=780 apb_final=675 apb_abort=10 ar_with_write=1036 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1356 w_stall=1396 ar_stall=2358 waived001=219 waived002=81 waived003=4
+BRG_SVA_COVER b_hs=344 r_hs=414 b_backpressure=641 r_backpressure=741 aw_only=140 w_only=150 rd_busy=2893 ar_hs=414 write_waiting=339 read_waiting=446 apb_setup=786 apb_access=786 apb_wait=920 apb_complete=775 apb_final=683 apb_abort=11 ar_with_write=1025 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1489 w_stall=1458 ar_stall=2156 waived001=225 waived002=75 waived003=4
 
 ## [d64] brg_random_test seed=42
-[BRG_COV] FCOV cg_txn samples=761 pct=89.7
-[BRG_COV] FCOV cg_lane samples=195 pct=93.8
-[BRG_COV] FCOV cg_order samples=761 pct=94.6
-[BRG_COV] FCOV cg_timing samples=761 pct=100.0
-[BRG_COV] FCOV cg_csr samples=88 pct=62.8
-[BRG_COV] FCOV cg_timeout samples=374 pct=48.3
-[BRG_COV] FCOV cg_leg samples=46 pct=60.0
+[BRG_COV] FCOV cg_txn samples=763 pct=89.7
+[BRG_COV] FCOV cg_lane samples=154 pct=93.8
+[BRG_COV] FCOV cg_order samples=763 pct=100.0
+[BRG_COV] FCOV cg_timing samples=763 pct=100.0
+[BRG_COV] FCOV cg_csr samples=72 pct=60.5
+[BRG_COV] FCOV cg_timeout samples=379 pct=48.3
+[BRG_COV] FCOV cg_leg samples=34 pct=80.0
 [BRG_COV] FCOV cg_errrec samples=0 pct=0.0
-[BRG_COV] FCOV cg_apb samples=521 pct=97.2
-[BRG_COV] FCOV cg_apb_fsm samples=5674 pct=100.0
+[BRG_COV] FCOV cg_apb samples=519 pct=97.2
+[BRG_COV] FCOV cg_apb_fsm samples=5784 pct=100.0
 [BRG_COV] FCOV cg_reset samples=0 pct=0.0
 [BRG_COV] FCOV cg_ctrl samples=7 pct=100.0
 [BRG_COV] FCOV not sampled (scoreboard mismatch): 0 transactions
-[BRG_COV] cg_txn=89.7% cg_order=94.6% cg_timing=100.0% cg_csr=62.8% cg_timeout=48.3% cg_errrec=0.0% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
-[BRG_SB] checked=761 apb=521 aborts=4 resets=1 waived001=36 waived002=133 waived004=28 mismatches=0
+[BRG_COV] cg_txn=89.7% cg_order=100.0% cg_timing=100.0% cg_csr=60.5% cg_timeout=48.3% cg_errrec=0.0% cg_apb=97.2% cg_apb_fsm=100.0% cg_reset=0.0%
+[BRG_SB] checked=763 apb=519 aborts=4 resets=1 waived001=44 waived002=117 waived004=22 mismatches=0
 [BRG_TEST] TEST PASSED: brg_random_test
-UVM_WARNING :  419
+UVM_WARNING :  487
 UVM_ERROR :    0
 UVM_FATAL :    0
-BRG_SVA_COVER b_hs=343 r_hs=418 b_backpressure=582 r_backpressure=736 aw_only=201 w_only=253 rd_busy=2812 ar_hs=418 write_waiting=335 read_waiting=446 apb_setup=521 apb_access=521 apb_wait=1038 apb_complete=517 apb_final=451 apb_abort=4 ar_with_write=1034 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1433 w_stall=1392 ar_stall=2322 waived001=78 waived002=133 waived003=4
+BRG_SVA_COVER b_hs=334 r_hs=429 b_backpressure=581 r_backpressure=820 aw_only=177 w_only=228 rd_busy=3062 ar_hs=429 write_waiting=324 read_waiting=451 apb_setup=519 apb_access=519 apb_wait=1065 apb_complete=515 apb_final=462 apb_abort=4 ar_with_write=1076 reset_cycles=4 reset_first=0 reset_held=4 async_resets=0 aw_stall=1425 w_stall=1412 ar_stall=2374 waived001=176 waived002=117 waived003=4
 
