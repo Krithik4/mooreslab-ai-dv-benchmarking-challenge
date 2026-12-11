@@ -7,7 +7,7 @@
 #                                      (default: all, in that order; cfg-check only
 #                                      where the Makefile has that target)
 #
-#   regression.txt  make regress: one PASS/FAIL line per config x test x seed
+#   regression.txt  make regress: one PASS/WAIVED/FAIL line per config x test x seed
 #   runs.txt        from each regression log: scoreboard summary, coverage lines,
 #                   performance lines, SVA cover counters, final UVM error/warning
 #                   counts
@@ -61,15 +61,15 @@ capture() {  # file title command...
 runs_summary() {
   {
     hdr "Per-run summary lines, taken from each regression log listed in regression.txt" "scripts/evidence.sh regress"
-    grep -E '^(\[[^]]*\] *)?(PASS|FAIL) ' "$out/regression.txt" | while read -r line; do
+    grep -E '^(\[[^]]*\] *)?(PASS|WAIVED|FAIL) ' "$out/regression.txt" | while read -r line; do
       cfg=$(echo "$line" | sed -nE 's/^\[ *([^] ]*) *\].*/\1/p')
       [ -z "$cfg" ] && cfg=default
-      t=$(echo "$line" | sed -E 's/^(\[[^]]*\] *)?(PASS|FAIL) +([^ ]+) .*/\3/')
+      t=$(echo "$line" | sed -E 's/^(\[[^]]*\] *)?(PASS|WAIVED|FAIL) +([^ ]+) .*/\3/')
       s=$(echo "$line" | sed -nE 's/.* seed=([0-9]+).*/\1/p')
       log=build/$cfg/${t}_s${s}.log
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
-        grep -E '_SB\] |_COV\] |_PERF\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
+        grep -E '_SB\] |_COV\] |_PERF\] |_RECOVERY\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
           | sed -E 's/^UVM_INFO [^[]*\[/[/' | grep -vE '^\[[A-Z0-9_/]+\] +[0-9]+$' | sed "s|$HOME|~|g"
       else
         echo "(log not found: $log)"
