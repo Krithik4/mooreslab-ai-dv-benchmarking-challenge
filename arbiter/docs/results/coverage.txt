@@ -1,13 +1,13 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in arbiter/tb)
-# generated: 2026-12-10 07:56 UTC
+# generated: 2026-12-10 21:14 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 10e78b2, arbiter/tb unmodified
+# source:    git 9bc3824, arbiter/tb unmodified
 
 == default: 22 runs merged into build/default/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant       68/68   bins hit  100.0%
+   cg_grant       82/82   bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -17,7 +17,7 @@
 == n128: 22 runs merged into build/n128/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant      164/164  bins hit  100.0%
+   cg_grant      178/178  bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -27,7 +27,7 @@
 == n128pw6: 22 runs merged into build/n128pw6/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant      164/164  bins hit  100.0%
+   cg_grant      178/178  bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -47,13 +47,17 @@
       n/a cg_fair.x_fair_weight.within_pass_x_max (cp_wait_grants.within_pass = [1:0])
       n/a cg_fair.x_fair_weight.within_pass_x_mid (cp_wait_grants.within_pass = [1:0])
       n/a cg_fair.x_fair_weight.within_pass_x_zero (cp_wait_grants.within_pass = [1:0])
-   cg_grant       32/32   bins hit  100.0%  (6 n/a: empty range or unreachable on this build)
+   cg_grant       42/42   bins hit  100.0%  (10 n/a: empty range or unreachable on this build)
       n/a cg_grant.cp_id_class.mid (cp_id_class.mid = [1:0])
       n/a cg_grant.cp_skip.far (cp_skip.far = [2:1])
       n/a cg_grant.cp_skip.near (cp_skip.near = [2:1])
       n/a cg_grant.x_id_weight.mid_x_max (cp_id_class.mid = [1:0])
       n/a cg_grant.x_id_weight.mid_x_mid (cp_id_class.mid = [1:0])
       n/a cg_grant.x_id_weight.mid_x_zero (cp_id_class.mid = [1:0])
+      n/a cg_grant.x_refill_skip.first_x_far (cp_skip.far = [2:1])
+      n/a cg_grant.x_refill_skip.first_x_near (cp_skip.near = [2:1])
+      n/a cg_grant.x_refill_skip.later_x_far (cp_skip.far = [2:1])
+      n/a cg_grant.x_refill_skip.later_x_near (cp_skip.near = [2:1])
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    45/45   bins hit  100.0%  (1 n/a: empty range or unreachable on this build)
@@ -64,7 +68,7 @@
 == n4: 22 runs merged into build/n4/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant       40/40   bins hit  100.0%
+   cg_grant       54/54   bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -74,7 +78,7 @@
 == n64: 22 runs merged into build/n64/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant      100/100  bins hit  100.0%
+   cg_grant      114/114  bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -101,7 +105,7 @@
       n/a cg_fair.x_fair_weight.none_x_mid (cp_fair_weight.mid = [1:0])
       n/a cg_fair.x_fair_weight.over_refill_x_mid (cp_fair_weight.mid = [1:0])
       n/a cg_fair.x_fair_weight.within_pass_x_mid (cp_fair_weight.mid = [1:0])
-   cg_grant       36/36   bins hit  100.0%  (8 n/a: empty range or unreachable on this build)
+   cg_grant       50/50   bins hit  100.0%  (8 n/a: empty range or unreachable on this build)
       n/a cg_grant.cp_quota_complete.mid (cp_quota_complete.mid = [1:0])
       n/a cg_grant.cp_weight.mid (cp_weight.mid = [1:0])
       n/a cg_grant.x_id_weight.first_x_mid (cp_weight.mid = [1:0])
@@ -119,7 +123,7 @@
 == pw2: 22 runs merged into build/pw2/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant       44/44   bins hit  100.0%
+   cg_grant       58/58   bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
@@ -129,7 +133,7 @@
 == pw6: 22 runs merged into build/pw6/merged_cov.dat
    cg_cycle       92/92   bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
-   cg_grant       52/52   bins hit  100.0%
+   cg_grant       66/66   bins hit  100.0%
    cg_progress     3/3    bins hit  100.0%
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%

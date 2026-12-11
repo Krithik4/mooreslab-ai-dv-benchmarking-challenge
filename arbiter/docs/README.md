@@ -56,10 +56,10 @@ scoreboard compared at least the test's minimum number of cycles (`testplan.md`)
 The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
 drops those lines (`RTL: ...`) from the saved log.
 
-## Results (2026-12-10)
+## Results (2026-12-10, CI run 48642340830)
 
-All results come from one `make evidence` run on the final code (CI run 48496170212,
-commit 10e78b2). Its captured output is in `docs/results/`, and every number below can be
+All results come from one `make evidence` run on the final code (CI run 48642340830,
+commit 9bc3824). Its captured output is in `docs/results/`, and every number below can be
 checked there, except the longest waits, whose source is given in their row:
 
 | File | Content |
@@ -86,19 +86,19 @@ checked there, except the longest waits, whose source is given in their row:
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48496170212, commit 10e78b2):
+Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 48642340830, commit 9bc3824):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 92/92 | 68/68 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n2 | 86/86 (6 n/a) | 32/32 (6 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
-| n4 | 92/92 | 40/40 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n64 | 92/92 | 100/100 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n128 | 92/92 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw1 | 81/81 (11 n/a) | 36/36 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw2 | 92/92 | 44/44 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| pw6 | 92/92 | 52/52 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
-| n128pw6 | 92/92 | 164/164 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| default | 92/92 | 82/82 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n2 | 86/86 (6 n/a) | 42/42 (10 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| n4 | 92/92 | 54/54 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n64 | 92/92 | 114/114 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128 | 92/92 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw1 | 81/81 (11 n/a) | 50/50 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw2 | 92/92 | 58/58 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| pw6 | 92/92 | 66/66 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
+| n128pw6 | 92/92 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 18/18 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -340,3 +340,5 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - CI run 48401962532 (commit ceb8af8) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), coverage 100% on all 9 builds (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.
 - **2026-12-10: finding of the 99.6% entry (F7).** `cg_cycle` records whether a weight update raises, lowers or keeps the old weight (`cp_upt_dir`), crossed with the update context (`x_upt_kind_dir`): 21 new bins. No test, check or model changed.
   - CI run 48496170212 (commit 10e78b2) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), coverage 100% on all 9 builds with every new bin hit (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.
+- **2026-12-10: findings of the 98.8% entry (A13, A23, F6).** `cg_grant` records whether a consumed grant is the first one after a refill cycle (`cp_refill_first`), crossed with the scan skip distance (`x_refill_skip`) and with wrap (`x_refill_wrap`), so the scan position after a refill (D5) is visible in coverage: 14 new bins on most builds (10 on `n2`, where the near and far skip ranges are empty). Test plan: planned item XZ-1 (X/Z on the inputs, with its check, owner and reopen trigger), decision D12 (§7.2 "one-hot per requestor" for `req` read as one bit per requestor), and `wrr_spec_scenario_test` split into part 1 and part 2 rows with the builds each applies to. No test, check or model changed.
+  - CI run 48642340830 (commit 9bc3824) regenerated `results/`: 202 runs as expected (198 pass, 4 tracked XFAIL), 1,326,204 cycles compared as before, coverage 100% on all 9 builds with every new bin hit (4 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3, ARB-BUG-001 reproduced. One more Verilator `VARHIDDEN` warning per build (88, was 87): the new covergroup sample argument, like every existing one.
