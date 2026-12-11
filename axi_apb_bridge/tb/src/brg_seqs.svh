@@ -250,9 +250,17 @@ class brg_error_seq extends brg_base_seq;
     read(a); write(a, rand_data()); write(a, rand_data(), STRB_W'(1));
     read_error_record();
     csr_read(OFF_ID);                                     // control block still reachable
+    // Decode boundary (§9.1) while disabled: the lowest APB-window address
+    // answers DECERR, the highest control-block word answers OKAY (reserved).
+    read(APB_BASE); write(APB_BASE, rand_data());
+    csr_read(12'hFFC); csr_write(12'hFFC, 32'h1234_5678);
+    read_error_record();
     csr_program(OFF_CTRL, 32'h1);                         // re-enable
     read(a); write(a + 16, rand_data());
     read_error_record();
+    // The same boundary enabled: 0x1000 goes to APB, 0x0FFC stays inside.
+    write(APB_BASE, rand_data()); read(APB_BASE);
+    csr_read(12'hFFC);
   endtask
 endclass
 
@@ -300,6 +308,12 @@ class brg_timeout_seq extends brg_base_seq;
                                    write(a, rand_data(), ~half_lo());  // high half: write leg times out
       rcfg.add_plan(lim + 1, 0, 0, 1); read(a);                        // PSLVERR/PRDATA noise, then abort
       read_error_record();
+      if (k == 0) begin
+        // Timeouts in the middle and at the top of the APB window (cg_txn cp_region_out).
+        rcfg.add_plan(lim + 1);    read(32'h8000_0100);
+        rcfg.add_plan(lim + 1);    write(32'hFFFF_FF00, rand_data());
+        read_error_record();
+      end
     end
     // The reset default 0x1000 (§9.4), reached by TO_EN alone.
     csr_program(OFF_TIMEOUT, 32'h1000);

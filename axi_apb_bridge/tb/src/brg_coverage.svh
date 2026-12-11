@@ -21,10 +21,13 @@
 // transactions arrive through the scoreboard's checked_ap, which publishes
 // each one after checking it, so these flags describe that transaction. The
 // transaction itself is the AXI monitor's item, unchanged; the outcome is
-// classified here from it and from the APB monitor's transfers. cg_timeout uses the TO_EN and
-// TIMEOUT values of the scoreboard model, which the scoreboard has just checked
-// against the observed wait/abort timing of every APB transfer (check_timing),
-// so they are the values the DUT demonstrably used.
+// classified here from it and from the APB monitor's transfers.
+// CTRL.ENABLE, CTRL.TO_EN and TIMEOUT (cg_txn, cg_timeout, cg_ctrl) are
+// rebuilt here from the observed control-block traffic, not taken from the
+// scoreboard model: each OKAY control-block write is applied in the spec lane
+// placement (FD-2), or as the RTL decoded it when the scoreboard waived that
+// write as a known defect (sb.last_csr_waived); each checked read of CTRL or
+// TIMEOUT then overwrites the shadow with the value the DUT returned.
 // Each covergroup prints "FCOV <cg> samples=<n> pct=<p>" in report_phase.
 `uvm_analysis_imp_decl(_cov_apb)
 `uvm_analysis_imp_decl(_cov_axi)
@@ -61,6 +64,9 @@ class brg_coverage extends uvm_component;
   bit          code_seen;                    // a STATUS read showed a recorded error since reset
   logic [1:0]  prev_code;                    // ... with this LAST_ERR_CODE
   bit          prev_en = 1, prev_to_en = 0;  // CTRL as of the previous CTRL write (reset values, §9.3)
+  // CTRL/TIMEOUT as observed on the bus (see header); reset values §9.2.
+  bit          obs_en = 1, obs_to_en = 0;
+  logic [15:0] obs_to = 16'h1000;
 
   // BRG-REQ-005..010: kind × outcome, strobes, waits, alignment, address region.
   covergroup cg_txn with function sample(bit s_wr, brg_out_e s_out, brg_strb_e s_strb, int unsigned s_waits,
@@ -91,15 +97,15 @@ class brg_coverage extends uvm_component;
     }
     // Intent: AxADDR low bits set (BRG-REQ-006, §5 word alignment).
     cp_unaligned : coverpoint s_unaligned { bins aligned = {0}; bins unaligned = {1}; }
-    // Intent: CTRL.TO_EN in force for the transaction (§9.3), as the
-    // scoreboard checked it against the observed abort timing.
+    // Intent: CTRL.TO_EN in force for the transaction (§9.3), as observed
+    // (obs_to_en, rebuilt from the control-block traffic).
     cp_to_en : coverpoint s_to_en { bins off = {0}; bins on = {1}; }
     // Intent: CTRL.ENABLE × outcome (BRG-REQ-008, §8.1, §9.3), as en*8+outcome.
     // Disabled, the control block still answers and the APB window returns
     // DECERR; an APB-path outcome (OKAY, SLVERR, timeout) while disabled is an
     // illegal bin (a check next to a_apb_enabled). The outcome is observed
-    // (observed_outcome), ENABLE is the scoreboard model's value, which the
-    // scoreboard has just checked against the DECERR / APB behaviour.
+    // (observed_outcome); ENABLE is obs_en, rebuilt from the CTRL writes and
+    // read-backs seen on the bus, so the illegal bin compares two observations.
     cp_en_out : coverpoint int'(s_en) * 8 + int'(s_out) {
       bins dis_csr = {0*8+OUT_CSR}; bins dis_decerr = {0*8+OUT_DECERR};
       bins en_csr = {8+OUT_CSR}; bins en_okay = {8+OUT_OKAY}; bins en_slverr = {8+OUT_SLVERR};
@@ -147,6 +153,8 @@ class brg_coverage extends uvm_component;
       bins top_okay     = {APB_TOP*8+OUT_OKAY};
       bins top_slverr   = {APB_TOP*8+OUT_SLVERR};
       bins top_decerr   = {APB_TOP*8+OUT_DECERR};
+      bins mid_timeout  = {APB_MID*8+OUT_TIMEOUT};
+      bins top_timeout  = {APB_TOP*8+OUT_TIMEOUT};
       illegal_bins ctrl_not_csr = {REG_LOW*8+OUT_OKAY, REG_LOW*8+OUT_SLVERR,
                                    REG_LOW*8+OUT_DECERR, REG_LOW*8+OUT_TIMEOUT,
                                    REG_RESERVED*8+OUT_OKAY, REG_RESERVED*8+OUT_SLVERR,
@@ -159,7 +167,9 @@ class brg_coverage extends uvm_component;
   // write, and each lane enabled in any partial write (per lane, so every
   // 4-lane chunk at DATA_W = 64 is seen in a read-modify-write).
   covergroup cg_lane with function sample(int unsigned s_lane, bit s_single);
+    // Intent: each lane as the only lane of a write. Vacuity: single-byte writes.
     cp_single : coverpoint s_lane iff (s_single) { bins lanes[] = {[0:STRB_W-1]}; }
+    // Intent: each lane enabled in some partial write.
     cp_partial : coverpoint s_lane { bins lanes[] = {[0:STRB_W-1]}; }
   endgroup
 
@@ -172,6 +182,8 @@ class brg_coverage extends uvm_component;
     // Intent: a write presented (AW or W accepted) while a read was still
     // unanswered (§8.2 concurrency, BRG-REQ-012). Vacuity: writes only.
     cp_write_during_read : coverpoint s_during_read iff (s_wr) { bins alone = {0}; bins during_read = {1}; }
+    // Intent: AW before W, together, W before AW (§4.2 independent
+    // channels). Bins: sign of the AW minus W handshake cycle. Vacuity: writes.
     cp_aw_w : coverpoint s_aw_minus_w iff (s_wr) {
       bins aw_first = {[$:-1]}; bins same_cycle = {0}; bins w_first = {[1:$]};
     }
@@ -181,7 +193,10 @@ class brg_coverage extends uvm_component;
       bins write_only = {RACE_NONE}; bins same_cycle = {RACE_SAME_CYCLE};
       bins half = {RACE_HALF}; bins captured = {RACE_CAPTURED};
     }
+    // Intent: response back-pressure (§10): BREADY/RREADY low for 0, 1, 2+
+    // cycles while VALID waited.
     cp_backpressure : coverpoint s_bp { bins none = {0}; bins one = {1}; bins many = {[2:$]}; }
+    // Intent: READY raised after VALID and before it (AXI allows both).
     cp_ready_early : coverpoint s_ready_early { bins after_valid = {0}; bins before_valid = {1}; }
     // Race kind × AW/W order, as race*4 + order (0 AW first, 1 same cycle,
     // 2 W first). "Half" means one of AW/W was already accepted when AR came,
@@ -217,6 +232,8 @@ class brg_coverage extends uvm_component;
   // At DATA_W = 64 a read samples both registers of the beat, a write each
   // register whose lanes carry a strobe (or the addressed one with none).
   covergroup cg_csr with function sample(logic [11:0] s_off, bit s_wr, brg_strb_e s_strb, bit s_unaligned);
+    // Intent: every register of §9.2 and the reserved space (0x018-0xFFF).
+    // Bins: one per register offset, one for all reserved offsets.
     cp_reg : coverpoint s_off {
       bins id = {OFF_ID}; bins ctrl = {OFF_CTRL}; bins timeout = {OFF_TIMEOUT};
       bins status = {OFF_STATUS}; bins err_addr = {OFF_ERR_ADDR}; bins err_info = {OFF_ERR_INFO};
@@ -224,14 +241,17 @@ class brg_coverage extends uvm_component;
     }
     // Intent: every register read and written (x_reg_dir).
     cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
-    // Strobe class within the register's own 4 lanes.
+    // Intent: byte strobes on control-block writes (§9.3, §9.4). Bins: the
+    // strobe class within the register's own 4 lanes. Vacuity: writes.
     cp_wstrb : coverpoint s_strb iff (s_wr) {
       bins full = {STRB_FULL}; bins none = {STRB_ZERO}; bins one_byte = {STRB_BYTE};
       bins partial = {STRB_HALF_LO, STRB_HALF_HI, STRB_OTHER};
     }
+    // Intent: aligned and unaligned register offsets (§5, BRG-BUG-001).
     cp_unaligned : coverpoint s_unaligned { bins aligned = {0}; bins unaligned = {1}; }
     x_reg_dir : cross cp_reg, cp_dir;
-    // The RW registers with every strobe class (§9.3, §9.4 byte strobes).
+    // Intent: the RW registers with every strobe class (§9.3, §9.4 byte
+    // strobes). Vacuity: writes.
     cp_rw_reg : coverpoint s_off iff (s_wr) { bins ctrl = {OFF_CTRL}; bins timeout = {OFF_TIMEOUT}; }
     x_rw_strb : cross cp_rw_reg, cp_wstrb;
     x_dir_unaligned : cross cp_dir, cp_unaligned;  // BRG-BUG-001 decode territory
@@ -239,9 +259,13 @@ class brg_coverage extends uvm_component;
 
   // BRG-REQ-009 (D3): APB wait cycles against TIMEOUT, per TIMEOUT value class.
   covergroup cg_timeout with function sample(brg_to_rel_e s_rel, brg_to_val_e s_val, bit s_wr);
+    // Intent: a transfer below, exactly at and over the limit (D3). Bins:
+    // waits < TIMEOUT, waits == TIMEOUT (completes), abandoned.
     cp_rel : coverpoint s_rel { bins below = {TO_BELOW}; bins at_limit = {TO_AT_LIMIT}; bins abort = {TO_ABORT}; }
-    // TIMEOUT = 0 has no "below the limit" case (zero waits is at the limit),
-    // so it is covered on its own, with "below" illegal.
+    // Intent: the TIMEOUT value classes of §9.4: small (1-15), the reset
+    // default 0x1000, the maximum 0xFFFF, any other. TIMEOUT = 0 has no
+    // "below the limit" case (zero waits is at the limit), so it is covered
+    // on its own (cp_zero), with "below" illegal.
     cp_val : coverpoint s_val {
       bins below_16 = {TOV_SMALL}; bins dflt = {TOV_DEFAULT}; bins max = {TOV_MAX}; bins other = {TOV_OTHER};
     }
@@ -257,6 +281,9 @@ class brg_coverage extends uvm_component;
   endgroup
   // BRG-REQ-005/007/009: which leg of a partial write ended it.
   covergroup cg_leg with function sample(brg_leg_e s_leg);
+    // Intent: each way a read-modify-write ends (§5.1 error mapping). Bins:
+    // both legs OK; read leg PSLVERR or timeout (no write leg); write leg
+    // PSLVERR or timeout.
     cp_leg : coverpoint s_leg {
       bins both_ok = {LEG_BOTH_OK}; bins read_slverr = {LEG_READ_SLVERR}; bins read_timeout = {LEG_READ_TIMEOUT};
       bins write_slverr = {LEG_WRITE_SLVERR}; bins write_timeout = {LEG_WRITE_TIMEOUT};
@@ -294,7 +321,7 @@ class brg_coverage extends uvm_component;
   endgroup
 
   // BRG-REQ-008/009/011: CTRL writes, the value before and after (§9.3), as
-  // the scoreboard model holds it (checked by every later access).
+  // observed on the bus (obs_en / obs_to_en, see header).
   covergroup cg_ctrl with function sample(bit s_en_before, bit s_en_after, bit s_to_before, bit s_to_after);
     // Intent: the bridge disabled, re-enabled, and ENABLE rewritten unchanged.
     cp_en_trans : coverpoint {s_en_before, s_en_after} {
@@ -346,6 +373,7 @@ class brg_coverage extends uvm_component;
   // SETUP->IDLE, SETUP->SETUP, a second ACCESS without SETUP, ACCESS->SETUP
   // without PREADY.
   covergroup cg_apb_fsm with function sample(brg_apb_ph_e s_prev, brg_apb_ph_e s_cur);
+    // Intent: every legal APB phase transition; the illegal ones are checks.
     cp_trans : coverpoint int'(s_prev) * 4 + int'(s_cur) {
       bins idle_idle   = {PH_IDLE*4+PH_IDLE};
       bins idle_setup  = {PH_IDLE*4+PH_SETUP};
@@ -366,6 +394,8 @@ class brg_coverage extends uvm_component;
 
   // BRG-REQ-013/015: what was in flight when ARESETn fell.
   covergroup cg_reset with function sample(brg_rst_phase_e s_phase);
+    // Intent: a reset in every phase of a transaction (§4.1, §8.2). Bins: the
+    // bus state at the last edge before ARESETn fell.
     cp_phase : coverpoint s_phase {
       bins idle = {RP_IDLE}; bins write_partial = {RP_WRITE_PARTIAL};
       bins captured_write = {RP_CAPTURED_WRITE}; bins captured_read = {RP_CAPTURED_READ};
@@ -437,14 +467,41 @@ class brg_coverage extends uvm_component;
     return OUT_OKAY;
   endfunction
 
-  function void sample_timeout(brg_apb_item p, brg_model m, bit wr);
+  function void sample_timeout(brg_apb_item p, bit wr);
     brg_to_rel_e r;
-    if (!m.ctrl_to_en) return;
+    if (!obs_to_en) return;
     if (p.aborted) r = TO_ABORT;
-    else if (p.waits == 32'(m.to_cycles)) r = TO_AT_LIMIT;
+    else if (p.waits == 32'(obs_to)) r = TO_AT_LIMIT;
     else r = TO_BELOW;
-    cg_timeout.sample(r, to_val(m.to_cycles), wr);
+    cg_timeout.sample(r, to_val(obs_to), wr);
     n_timeout++;
+  endfunction
+
+  // CTRL/TIMEOUT shadow (header): one 32-bit register word written at `off`.
+  function void obs_apply(logic [11:0] off, logic [31:0] d, logic [3:0] s);
+    if (off == OFF_CTRL && s[0]) begin obs_en = d[0]; obs_to_en = d[1]; end
+    if (off == OFF_TIMEOUT) begin
+      if (s[0]) obs_to[7:0]  = d[7:0];
+      if (s[1]) obs_to[15:8] = d[15:8];
+    end
+  endfunction
+  // An OKAY control-block write as it took effect: the spec beat (FD-2), or
+  // the RTL decode (exact offset, lanes 0-3) when the scoreboard waived it.
+  function void obs_csr_write(brg_axi_item t);
+    logic [11:0] base = 12'(brg_model::aligned(t.addr));
+    if (sb.last_csr_waived) obs_apply(12'(t.addr), t.data[31:0], t.strb[3:0]);
+    else for (int i = 0; i < DATA_W / 32; i++)
+      obs_apply(base + 12'(4 * i), t.data[32*i +: 32], t.strb[4*i +: 4]);
+  endfunction
+  // A checked, aligned read of CTRL or TIMEOUT: the DUT's value replaces the shadow.
+  function void obs_csr_read(brg_axi_item t);
+    logic [11:0] base = 12'(brg_model::aligned(t.addr));
+    if (sb.last_csr_waived || t.resp != RESP_OKAY || t.addr[LSB_W-1:0] != 0) return;
+    for (int i = 0; i < DATA_W / 32; i++) begin
+      logic [31:0] d = t.data[32*i +: 32];
+      if (base + 12'(4 * i) == OFF_CTRL) begin obs_en = d[0]; obs_to_en = d[1]; end
+      if (base + 12'(4 * i) == OFF_TIMEOUT) obs_to = d[15:0];
+    end
   endfunction
 
   // Control-block access: each register the beat touches (FD-2), and the
@@ -463,7 +520,7 @@ class brg_coverage extends uvm_component;
         n_csr++;
       end
       if (wr && off == OFF_CTRL && s4[0]) begin
-        cg_ctrl.sample(prev_en, sb.model.ctrl_enable, prev_to_en, sb.model.ctrl_to_en);
+        cg_ctrl.sample(prev_en, obs_en, prev_to_en, obs_to_en);
         n_ctrl++;
       end
       if (!wr && t.resp == RESP_OKAY && !unaligned && !sb.last_csr_waived) begin
@@ -489,9 +546,11 @@ class brg_coverage extends uvm_component;
     ops_q.delete();
     if (sb != null && !sb.last_ok) begin n_unchecked++; return; end   // a mismatch: not counted as covered
     o = observed_outcome(t, ops);
+    if (o == OUT_CSR && brg_model::is_ctrl(t.addr)) begin
+      if (wr) obs_csr_write(t); else obs_csr_read(t);
+    end
     foreach (ops[i]) if (!ops[i].aborted) waits += ops[i].waits;
-    cg_txn.sample(wr, o, classify(t.strb), waits, unaligned, sb.model.ctrl_to_en, region(t.addr), t.resp,
-                  sb.model.ctrl_enable);
+    cg_txn.sample(wr, o, classify(t.strb), waits, unaligned, obs_to_en, region(t.addr), t.resp, obs_en);
     n_txn++;
     if (wr && t.strb != '1 && t.strb != '0)
       for (int i = 0; i < STRB_W; i++) if (t.strb[i]) begin cg_lane.sample(i, $countones(t.strb) == 1); n_lane++; end
@@ -500,8 +559,8 @@ class brg_coverage extends uvm_component;
     cg_timing.sample(wr, t.req_stall, int'(t.t_resp - t.t_accept));
     n_timing++;
     if (o == OUT_CSR && brg_model::is_ctrl(t.addr)) sample_csr(t, wr, unaligned);
-    prev_en = sb.model.ctrl_enable; prev_to_en = sb.model.ctrl_to_en;
-    foreach (ops[i]) sample_timeout(ops[i], sb.model, wr);
+    prev_en = obs_en; prev_to_en = obs_to_en;
+    foreach (ops[i]) sample_timeout(ops[i], wr);
     // Partial writes: which leg ended the transaction.
     if (wr && t.strb != '1 && ops.size() != 0) begin
       brg_leg_e l = LEG_BOTH_OK;
@@ -525,6 +584,7 @@ class brg_coverage extends uvm_component;
     if (err_seen) err_before_reset = 1;
     err_seen = 0; code_seen = 0;
     prev_en = 1; prev_to_en = 0;
+    obs_en = 1; obs_to_en = 0; obs_to = 16'h1000;
   endfunction
 
   // Reset phase and APB phase transitions, from the tap.

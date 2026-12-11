@@ -137,11 +137,17 @@ class brg_axi_driver extends uvm_driver #(brg_axi_item);
     forever begin
       int unsigned ep;
       seq_item_port.get_next_item(req);
+      // Issue at most max_outstanding transactions ahead of their responses.
       // After reset, VALID may rise only after a rising edge that sampled
       // ARESETn high (AXI A3.1.2), so wait for one edge past the release.
-      if (!vif.ARESETn) begin @(posedge vif.ARESETn); @(posedge vif.ACLK); end
-      // Issue at most max_outstanding transactions ahead of their responses.
-      while (outstanding >= cfg.max_outstanding && vif.ARESETn) @(posedge vif.ACLK);
+      // Both waits repeat until they pass together out of reset, so a reset
+      // that falls during the throttle wait (or the edge after release) is
+      // waited out before the response is expected and the request issued.
+      forever begin
+        if (!vif.ARESETn) begin @(posedge vif.ARESETn); @(posedge vif.ACLK); end
+        while (outstanding >= cfg.max_outstanding && vif.ARESETn) @(posedge vif.ACLK);
+        if (vif.ARESETn) break;
+      end
       ep = epoch;
       if (req.kind == AXI_WRITE) begin
         expect_resp(1, req);
@@ -188,7 +194,7 @@ class brg_axi_monitor extends uvm_monitor;
   task run_phase(uvm_phase phase);
     int unsigned b_wait, r_wait, aw_stall, ar_stall;
     brg_race_e   race_kind;
-    bit          in_reset, wr_during_read;
+    bit          in_reset, wr_during_read, wr_overlap_odd, wr_prior;
     // READY policy as seen on the bus, latched at the first cycle each
     // response is presented (b_new/r_new are re-armed after every handshake).
     bit          b_new = 1, r_new = 1, b_early, r_early;
@@ -198,7 +204,7 @@ class brg_axi_monitor extends uvm_monitor;
       if (!tap.mon_cb.aresetn) begin
         aw_q.delete(); w_q.delete(); wr_q.delete(); rd_q.delete();
         b_wait = 0; r_wait = 0; aw_stall = 0; ar_stall = 0; race_kind = RACE_NONE; wr_during_read = 0;
-        b_new = 1; r_new = 1;
+        wr_overlap_odd = 0; b_new = 1; r_new = 1;
         if (!in_reset) rst_ap.write(1'b1);      // once per reset, at its first edge
         in_reset = 1;
         continue;
@@ -213,8 +219,15 @@ class brg_axi_monitor extends uvm_monitor;
         else if (aw_q.size() || w_q.size()) race_kind = RACE_HALF;
         else if (tap.mon_cb.awvalid || tap.mon_cb.wvalid) race_kind = RACE_SAME_CYCLE;
       end
-      if (rd_q.size() && ((tap.mon_cb.awvalid && tap.mon_cb.awready) || (tap.mon_cb.wvalid && tap.mon_cb.wready)))
+      // A write channel accepted while a read is unanswered. The BRG-BUG-002
+      // signature is acceptance while the read waits in IDLE (no APB transfer
+      // and no response on the buses); during the read's service it is not.
+      if (rd_q.size() && ((tap.mon_cb.awvalid && tap.mon_cb.awready) || (tap.mon_cb.wvalid && tap.mon_cb.wready))) begin
         wr_during_read = 1;
+        if (tap.mon_cb.psel || tap.mon_cb.bvalid || tap.mon_cb.rvalid) wr_overlap_odd = 1;
+      end
+      // A write channel captured before this edge (for the read signature).
+      wr_prior = aw_q.size() || w_q.size() || wr_q.size();
       if (tap.mon_cb.awvalid && tap.mon_cb.awready) begin
         brg_axi_item t = brg_axi_item::type_id::create("aw");
         t.kind = AXI_WRITE; t.addr = tap.mon_cb.awaddr; t.t_accept = cycle; t.req_stall = aw_stall;
@@ -239,6 +252,9 @@ class brg_axi_monitor extends uvm_monitor;
         // Accepted while a write was captured or presented (write-first, §8.2).
         t.during_write = aw_q.size() || w_q.size() || wr_q.size() ||
                          tap.mon_cb.awvalid || tap.mon_cb.wvalid;
+        // BRG-BUG-002 signature: the write was only presented (or accepted at
+        // this same edge); a write channel captured before this edge is not it.
+        t.overlap_odd = t.during_write && wr_prior;
         rd_q.push_back(t);
         ar_stall = 0;
       end else if (tap.mon_cb.arvalid) ar_stall++;
@@ -251,7 +267,8 @@ class brg_axi_monitor extends uvm_monitor;
           t.resp = tap.mon_cb.bresp; t.t_resp = cycle;
           t.backpressure = b_wait; t.ready_early = b_early;
           t.race = (race_kind != RACE_NONE); t.race_kind = race_kind; t.during_read = wr_during_read;
-          b_wait = 0; race_kind = RACE_NONE; wr_during_read = 0; b_new = 1;
+          t.overlap_odd = wr_overlap_odd;
+          b_wait = 0; race_kind = RACE_NONE; wr_during_read = 0; wr_overlap_odd = 0; b_new = 1;
           ap.write(t);
         end
       end

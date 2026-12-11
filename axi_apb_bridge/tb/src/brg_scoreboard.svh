@@ -29,8 +29,10 @@
 //     an unaligned control-block access whose result is the RTL view instead
 //     of the spec beat (a read returns the RTL view; a write takes effect as in
 //     the RTL view, and the model follows it so later checks stay meaningful).
-//   BRG-BUG-002 (+waive_BRG_BUG_002): a read accepted during a write, or a
-//     write channel accepted during a read.
+//   BRG-BUG-002 (+waive_BRG_BUG_002): a read accepted with a write presented
+//     in the same cycle and no write channel captured before, or a write
+//     channel accepted while a captured read waits in IDLE (no PSEL, no
+//     response). Other overlaps stay mismatches.
 //   BRG-BUG-004 (+waive_BRG_BUG_004): the same for an aligned access at
 //     DATA_W = 64 (the registers in lanes 4-7 read as 0 and ignore writes).
 
@@ -53,6 +55,7 @@ class brg_scoreboard extends uvm_scoreboard;
   brg_apb_item apb_q[$];
   brg_axi_item axi_pend[$];        // responses published at the current edge, judged 1 ns later
   bit          waive001, waive002, waive004;
+  bit          slverr_rdata;      // D1: compare RDATA of PSLVERR reads
   longint unsigned n_txn, n_apb, n_mismatch, n_waived001, n_waived002, n_waived004, n_resets, n_aborts;
   // Result of the transaction just checked (coverage samples only transactions
   // that matched their expectation, and reads the model state they used).
@@ -74,6 +77,12 @@ class brg_scoreboard extends uvm_scoreboard;
     waive001 = brg_waivers::on("BRG_BUG_001");
     waive002 = brg_waivers::on("BRG_BUG_002");
     waive004 = brg_waivers::on("BRG_BUG_004");
+    // D1 (open question to the spec owner): RDATA of a PSLVERR read is
+    // compared by default (§6.2); +brg_no_slverr_rdata follows the §11
+    // checklist reading ("PRDATA captured only on successful APB completion")
+    // and leaves it unchecked.
+    slverr_rdata = !$test$plusargs("brg_no_slverr_rdata");
+    if (!slverr_rdata) `uvm_info("BRG_SB", "D1: RDATA of PSLVERR reads not compared (+brg_no_slverr_rdata)", UVM_NONE)
   endfunction
 
   function bit waive_on(int bug);
@@ -162,13 +171,16 @@ class brg_scoreboard extends uvm_scoreboard;
     mismatch_before = n_mismatch;
     last_csr_waived = 0;
 
-    // Write-first (§7.3, §8.2): a read accepted during a write.
+    // Write-first (§7.3, §8.2): a read accepted during a write. The waiver
+    // covers only the BRG-BUG-002 signature (monitor overlap_odd = 0): a read
+    // accepted with the write merely presented, or a write channel accepted
+    // while the read waits in IDLE. Any other overlap is a mismatch.
     if (!is_wr && t.during_write) begin
-      if (waive002) waived(2, "read accepted while a write was captured or presented", t);
+      if (waive002 && !t.overlap_odd) waived(2, "read accepted while a write was presented in the same cycle", t);
       else fail("read accepted while a write was captured or presented (write-first)", t);
     end
     if (is_wr && t.during_read) begin
-      if (waive002) waived(2, "write channel accepted while a read was unanswered", t);
+      if (waive002 && !t.overlap_odd) waived(2, "write channel accepted while a captured read waited in IDLE", t);
       else fail("write channel accepted while a read was unanswered (single outstanding)", t);
     end
     if (brg_model::is_ctrl(t.addr)) begin
@@ -223,8 +235,9 @@ class brg_scoreboard extends uvm_scoreboard;
           exp_resp = RESP_SLVERR; n_exp_ops = 1; outcome = "slverr";
           model.record_error(t.addr, is_wr, 1, 0, 0);
           // §6.2: with PREADY the bridge captures PRDATA and PSLVERR and
-          // returns RDATA (D1: compared for PSLVERR reads too).
-          if (!is_wr) begin exp_rdata = p0.rdata; chk_rdata = 1; end
+          // returns RDATA (D1: compared for PSLVERR reads too, unless
+          // +brg_no_slverr_rdata selects the §11 reading).
+          if (!is_wr && slverr_rdata) begin exp_rdata = p0.rdata; chk_rdata = 1; end
         end else if (!is_wr) begin
           exp_rdata = p0.rdata; chk_rdata = 1;
         end else if (!full) begin

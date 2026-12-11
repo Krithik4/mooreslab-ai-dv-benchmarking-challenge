@@ -32,6 +32,9 @@ class brg_axi_item extends uvm_sequence_item;
   brg_race_e         race_kind;     // write only: state of the write when that read was first seen
   bit                during_write;  // read only: accepted while a write was captured or presented
   bit                during_read;   // write only: AW or W accepted while a read was unanswered
+  bit                overlap_odd;   // that overlap does not have the BRG-BUG-002 signature: a read
+                                    // accepted after a write channel was captured, or a write channel
+                                    // accepted while the read was being served (PSEL or a response up)
   int unsigned       req_stall;     // cycles AWVALID (write) / ARVALID (read) waited for READY
   int unsigned       backpressure;  // cycles BVALID/RVALID waited for READY
   bit                ready_early;   // BREADY/RREADY was already high when VALID rose

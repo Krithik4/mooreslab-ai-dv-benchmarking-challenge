@@ -154,6 +154,16 @@ module brg_sva import brg_params_pkg::*; (
     if (!aresetn || (psel && !penable)) wait_cnt <= 0;
     else if (psel && penable && !pready) wait_cnt <= wait_cnt + 1;
   end
+  // Rising edges since reset release (FD-3): rel_edges is 0 at the first edge
+  // that samples ARESETn high and saturates at 15. `released`: at least
+  // RELEASE_MAX edges have passed, so the bridge must be out of reset.
+  localparam int unsigned RELEASE_MAX = 3;
+  int unsigned rel_edges;
+  always_ff @(posedge clk) begin
+    if (!aresetn) rel_edges <= 0;
+    else if (rel_edges < 15) rel_edges <= rel_edges + 1;
+  end
+  wire released = rel_edges >= RELEASE_MAX;
 
   // -------------------------------------------------- AXI4-Lite (requester side)
   // BRG-REQ-001 (AXI handshake rules, AMBA AXI A3.2.1; MAS §11): once the
@@ -199,6 +209,37 @@ module brg_sva import brg_params_pkg::*; (
   a_no_exokay_r: assert property (@(posedge clk) disable iff (!aresetn) rvalid |-> rresp != RESP_EXOKAY)
     else sva_fail($sformatf("%m: RRESP=EXOKAY"));
 
+  // BRG-REQ-007/009 (§5.1, §8.1, §11 "PSLVERR maps to SLVERR"): an APB
+  // transfer that completes with PSLVERR ends its AXI transaction with
+  // SLVERR at once: B or R with SLVERR within 2 cycles. On the read leg of a
+  // partial write this also means the write leg is not performed (it would
+  // need SETUP and ACCESS before BVALID). Failure: no SLVERR response in
+  // that window. Cover: c_pslverr.
+  a_pslverr_slverr: assert property (@(posedge clk) disable iff (!aresetn)
+      psel && penable && pready && pslverr |-> ##[1:2] ((bvalid & (bresp == RESP_SLVERR)) | (rvalid & (rresp == RESP_SLVERR))))
+    else sva_fail($sformatf("%m: APB transfer at %08h ended with PSLVERR without a SLVERR response (BVALID=%0b BRESP=%0d RVALID=%0b RRESP=%0d)",
+                            $past(paddr), $sampled(bvalid), $sampled(bresp), $sampled(rvalid), $sampled(rresp)));
+  // BRG-REQ-008 (§8.1, §9.3, §11 "decode errors return DECERR without
+  // issuing APB"): DECERR answers exactly the APB-window accesses made while
+  // CTRL.ENABLE = 0 (sh_en, as programmed over AXI); a_apb_enabled checks
+  // that no APB transfer starts meanwhile. The response belongs to the
+  // captured write (aw_lat) or read (ar_lat). Failure: DECERR for a
+  // control-block access or with the bridge enabled, or another response to
+  // an APB-window access while disabled. Cover: c_decerr_b, c_decerr_r.
+  wire wr_decerr_due = (aw_lat >= ADDR_W'(APB_BASE)) && !sh_en;
+  wire rd_decerr_due = (ar_lat >= ADDR_W'(APB_BASE)) && !sh_en;
+  a_decerr_b: assert property (@(posedge clk) disable iff (!aresetn)
+      bvalid |-> ((bresp == RESP_DECERR) == wr_decerr_due))
+    else sva_fail($sformatf("%m: BRESP=%0d for a write to %08h with CTRL.ENABLE=%0b (DECERR expected: %0b)",
+                            $sampled(bresp), $sampled(aw_lat), $sampled(sh_en), $sampled(wr_decerr_due)));
+  a_decerr_r: assert property (@(posedge clk) disable iff (!aresetn)
+      rvalid |-> ((rresp == RESP_DECERR) == rd_decerr_due))
+    else sva_fail($sformatf("%m: RRESP=%0d for a read of %08h with CTRL.ENABLE=%0b (DECERR expected: %0b)",
+                            $sampled(rresp), $sampled(ar_lat), $sampled(sh_en), $sampled(rd_decerr_due)));
+  c_pslverr:  cover property (@(posedge clk) disable iff (!aresetn) psel && penable && pready && pslverr);
+  c_decerr_b: cover property (@(posedge clk) disable iff (!aresetn) bvalid && wr_decerr_due);
+  c_decerr_r: cover property (@(posedge clk) disable iff (!aresetn) rvalid && rd_decerr_due);
+
   // BRG-REQ-002 (§2, §5.1, §11): single outstanding transaction. A channel
   // already captured is not accepted again before the response ...
   a_one_aw: assert property (@(posedge clk) disable iff (!aresetn) aw_done |-> !aw_hs)
@@ -208,15 +249,38 @@ module brg_sva import brg_params_pkg::*; (
   a_one_ar: assert property (@(posedge clk) disable iff (!aresetn) rd_busy |-> !ar_hs)
     else sva_fail($sformatf("%m: second AR accepted (ARADDR=%08h) before RRESP", $sampled(araddr)));
   // ... and no write channel is accepted while a read is in progress.
+  // BRG-BUG-002 symptom, the only one routed to known(2): the RTL's IDLE
+  // AWREADY/WREADY ignore a captured read, so a write channel is accepted
+  // while the read waits in IDLE: no APB transfer and no response on the
+  // buses (the cycle after the AR handshake, or after a write served first).
+  // A write accepted while the read is being served (PSEL or a response
+  // presented) is an error even with the waiver.
+  wire bridge_quiet = !psel && !bvalid && !rvalid;
   a_no_write_during_read: assert property (@(posedge clk) disable iff (!aresetn) rd_busy |-> !(aw_hs || w_hs))
-    else known(2, $sformatf("%m: write channel accepted (AW=%0b W=%0b) while a read is in progress",
-                            $sampled(aw_hs), $sampled(w_hs)));
+    else begin
+      if ($sampled(bridge_quiet))
+        known(2, $sformatf("%m: write channel accepted (AW=%0b W=%0b) while a captured read waits in IDLE",
+                           $sampled(aw_hs), $sampled(w_hs)));
+      else
+        sva_fail($sformatf("%m: write channel accepted (AW=%0b W=%0b) while a read is in progress",
+                           $sampled(aw_hs), $sampled(w_hs)));
+    end
   // BRG-REQ-003 (§7.3, §8.2, Fig. 3a): write-first. A read is not accepted
-  // while a write is in progress or presented in the same cycle.
+  // while a write is in progress or presented in the same cycle. BRG-BUG-002
+  // symptom, the only one routed to known(2): ARREADY ignores AWVALID/WVALID
+  // of the same cycle, so the read is accepted with a write presented but no
+  // write channel captured before. A read accepted after a write channel was
+  // captured is an error even with the waiver.
   a_write_first: assert property (@(posedge clk) disable iff (!aresetn)
       ar_hs |-> !(wr_busy || awvalid || wvalid))
-    else known(2, $sformatf("%m: read accepted (ARADDR=%08h) with aw_done=%0b w_done=%0b AWVALID=%0b WVALID=%0b",
-                            $sampled(araddr), $sampled(aw_done), $sampled(w_done), $sampled(awvalid), $sampled(wvalid)));
+    else begin
+      if (!$sampled(wr_busy))
+        known(2, $sformatf("%m: read accepted (ARADDR=%08h) with a write presented in the same cycle (AWVALID=%0b WVALID=%0b)",
+                           $sampled(araddr), $sampled(awvalid), $sampled(wvalid)));
+      else
+        sva_fail($sformatf("%m: read accepted (ARADDR=%08h) with a write channel already captured (aw_done=%0b w_done=%0b)",
+                           $sampled(araddr), $sampled(aw_done), $sampled(w_done)));
+    end
   a_no_apb_while_responding: assert property (@(posedge clk) disable iff (!aresetn)
       (bvalid || rvalid) |-> !psel)
     else sva_fail($sformatf("%m: PSEL with BVALID=%0b RVALID=%0b", $sampled(bvalid), $sampled(rvalid)));
@@ -230,9 +294,12 @@ module brg_sva import brg_params_pkg::*; (
   // the captured one's is low ("deasserting that channel's READY as each is
   // accepted"). Failure: a READY low (or high) in such a cycle. Cover:
   // c_idle_ready, c_aw_only_waiting, c_w_only_waiting.
+  // The first RELEASE_MAX edges after reset release are excluded: there the
+  // bridge may still be leaving reset through its synchronizer (FD-3,
+  // a_release_ready).
   wire idle_clean = !wr_busy && !rd_busy && !bvalid && !rvalid && !psel;
   a_ready_idle: assert property (@(posedge clk) disable iff (!aresetn)
-      idle_clean |-> awready && wready && (arready || awvalid || wvalid))
+      idle_clean && released |-> awready && wready && (arready || awvalid || wvalid))
     else sva_fail($sformatf("%m: idle with AWREADY=%0b WREADY=%0b ARREADY=%0b (AWVALID=%0b WVALID=%0b)",
                             $sampled(awready), $sampled(wready), $sampled(arready), $sampled(awvalid), $sampled(wvalid)));
   a_ready_after_aw: assert property (@(posedge clk) disable iff (!aresetn)
@@ -343,17 +410,39 @@ module brg_sva import brg_params_pkg::*; (
                             $sampled(paddr), APB_BASE));
 
   // ------------------------------------------------------------------ reset
-  // BRG-REQ-013 (§4.1): while ARESETn is low, AWREADY/WREADY/ARREADY are 0.
-  // (The RTL drives them from the IDLE state: BRG-BUG-003.)
-  a_reset_ready_low: assert property (@(posedge clk) !aresetn |-> !(awready || wready || arready))
-    else known(3, $sformatf("%m: during reset AWREADY=%0b WREADY=%0b ARREADY=%0b",
-                            $sampled(awready), $sampled(wready), $sampled(arready)));
   // edge_seen: at least one clock edge has passed, so $past() below refers
   // to a sampled value. At the very first edge $past() has no history, and
   // with random power-up state (make xinit) its register holds a random
   // value, which could make the first edge look like a held reset.
   bit edge_seen = 1'b0;
   always @(posedge clk) edge_seen <= 1'b1;
+  // BRG-REQ-013 (§4.1): while ARESETn is low, AWREADY/WREADY/ARREADY are 0.
+  // BRG-BUG-003 symptom, the only one routed to known(3): the RTL drives the
+  // READYs from the IDLE state, so once its synchronous reset has taken
+  // effect all three are 1; at the first reset edge (or the first edge of
+  // the run) they still show the state before reset. Any other READY
+  // pattern later in a held reset is an error even with the waiver.
+  a_reset_ready_low: assert property (@(posedge clk) !aresetn |-> !(awready || wready || arready))
+    else begin
+      if (!edge_seen || $past(aresetn) || ($sampled(awready) && $sampled(wready) && $sampled(arready)))
+        known(3, $sformatf("%m: during reset AWREADY=%0b WREADY=%0b ARREADY=%0b",
+                           $sampled(awready), $sampled(wready), $sampled(arready)));
+      else
+        sva_fail($sformatf("%m: reset held, READYs neither all low nor the IDLE pattern: AWREADY=%0b WREADY=%0b ARREADY=%0b",
+                           $sampled(awready), $sampled(wready), $sampled(arready)));
+    end
+  // FD-3 (§4.1 "reset release is passed through a two-flop synchronizer so
+  // the FSM leaves reset on a clean rising ACLK edge"): the MAS gives no
+  // cycle count, so the bound is RELEASE_MAX = 3 edges after the first edge
+  // that samples ARESETn high (two synchronizer flops plus the FSM edge).
+  // Intent: by then the idle bridge asserts a READY (§4.1 "re-asserted in
+  // IDLE after release"), so a request presented after release is accepted
+  // within the bound. Failure: no READY in that window. Cover: c_release,
+  // release= counter.
+  a_release_ready: assert property (@(posedge clk)
+      edge_seen && aresetn && rel_edges == 0 |-> ##[0:RELEASE_MAX] (awready | wready | arready))
+    else sva_fail($sformatf("%m: no AWREADY/WREADY/ARREADY within %0d edges of reset release", RELEASE_MAX));
+  c_release: cover property (@(posedge clk) edge_seen && aresetn && rel_edges == 0);
   // Reset asserts asynchronously: at the first edge that samples ARESETn low,
   // VALIDs and PSEL/PENABLE must already be 0. A synchronous reset leaves
   // them as they were until that edge (BRG-BUG-003).
@@ -386,8 +475,11 @@ module brg_sva import brg_params_pkg::*; (
   // transaction outstanding, the response VALID rises exactly
   //   4 + 2 x (partial WSTRB: the read-modify-write read leg) + APB waits
   // cycles after acceptance (a write is accepted in the cycle its later
-  // channel, AW or W, is handshaken; a read at AR). The term for response
-  // back-pressure in §10 counts after VALID, so it does not enter here.
+  // channel, AW or W, is handshaken; a read at AR). §10 adds one cycle per
+  // cycle of response back-pressure (BREADY/RREADY low): a_latency_bp checks
+  // that the response handshake of a checked transaction comes exactly
+  // that many cycles after the predicted VALID, i.e. back-pressure delays
+  // the transaction by one cycle per stall cycle and by nothing more.
   // The expected value comes from the spec inputs (the WSTRB of the
   // request) and the waits the APB completer inserted; the DUT's own
   // transfer count is not used. Checked for every APB-window transaction
@@ -405,6 +497,17 @@ module brg_sva import brg_params_pkg::*; (
   logic [ADDR_W-1:0] lw_addr;
   logic [STRB_W-1:0] lw_strb;
   int unsigned n_lat_wr, n_lat_rd, n_lat_rmw, n_lat_skip;
+  // a_latency_bp state, per channel: armed at the VALID edge of a checked
+  // transaction; cnt = cycles since acceptance, exp = the §10 figure
+  // without back-pressure, stall = edges with VALID && !READY so far.
+  bit          bb_on, rb_on;
+  int unsigned bb_cnt, bb_exp, bb_stall, rb_cnt, rb_exp, rb_stall, n_lat_bp;
+  function automatic void bp_check(string ch, int unsigned cnt, int unsigned exp, int unsigned stall);
+    n_lat_bp++;
+    if (cnt != exp + stall)
+      sva_fail($sformatf("a_latency_bp: %s handshake %0d cycles after acceptance; MAS §10 gives %0d (%0d + %0d back-pressure cycles)",
+                         ch, cnt, exp + stall, exp, stall));
+  endfunction
   wire acc_w  = (aw_hs || aw_done) && (w_hs || w_done) && !(aw_done && w_done);
   wire [ADDR_W-1:0] acc_w_addr = aw_hs ? awaddr : aw_lat;
   wire [STRB_W-1:0] acc_w_strb = w_hs ? wstrb : w_strb_lat;
@@ -413,8 +516,19 @@ module brg_sva import brg_params_pkg::*; (
   logic        bvalid_q, rvalid_q, wait_q;
   always_ff @(posedge clk) begin
     if (!aresetn) begin
-      lw_on <= 0; lr_on <= 0; bvalid_q <= 0; rvalid_q <= 0; wait_q <= 0;
+      lw_on <= 0; lr_on <= 0; bvalid_q <= 0; rvalid_q <= 0; wait_q <= 0; bb_on <= 0; rb_on <= 0;
     end else begin
+      // ---- back-pressure term (armed below at the VALID edge)
+      if (bb_on) begin
+        if (!bvalid) bb_on <= 0;                     // dropped unaccepted: a_bvalid_hold reports it
+        else if (b_hs) begin bb_on <= 0; bp_check("B", bb_cnt + 1, bb_exp, bb_stall); end
+        else begin bb_cnt <= bb_cnt + 1; bb_stall <= bb_stall + 1; end
+      end
+      if (rb_on) begin
+        if (!rvalid) rb_on <= 0;                     // dropped unaccepted: a_rvalid_hold reports it
+        else if (r_hs) begin rb_on <= 0; bp_check("R", rb_cnt + 1, rb_exp, rb_stall); end
+        else begin rb_cnt <= rb_cnt + 1; rb_stall <= rb_stall + 1; end
+      end
       bvalid_q <= bvalid; rvalid_q <= rvalid; wait_q <= apb_wait;
       // ---- write
       if (acc_w) begin
@@ -434,6 +548,8 @@ module brg_sva import brg_params_pkg::*; (
           if (lw_cnt + 1 != 4 + (lw_part ? 2 : 0) + lw_waits)
             sva_fail($sformatf("%m: a_latency_wr: write addr=%08h WSTRB=%h: BVALID %0d cycles after it was accepted; MAS §10 gives %0d (4%s + %0d APB waits)",
                                lw_addr, lw_strb, lw_cnt + 1, 4 + (lw_part ? 2 : 0) + lw_waits, lw_part ? " + 2 for the partial-write read leg" : "", lw_waits));
+          if (b_hs) bp_check("B", lw_cnt + 1, 4 + (lw_part ? 2 : 0) + lw_waits, 0);
+          else begin bb_on <= 1; bb_cnt <= lw_cnt + 1; bb_exp <= 4 + (lw_part ? 2 : 0) + lw_waits; bb_stall <= 1; end
         end
       end
       // ---- read
@@ -453,11 +569,13 @@ module brg_sva import brg_params_pkg::*; (
           if (lr_cnt + 1 != 4 + lr_waits)
             sva_fail($sformatf("%m: a_latency_rd: RVALID %0d cycles after the read was accepted; MAS §10 gives %0d (4 + %0d APB waits)",
                                lr_cnt + 1, 4 + lr_waits, lr_waits));
+          if (r_hs) bp_check("R", lr_cnt + 1, 4 + lr_waits, 0);
+          else begin rb_on <= 1; rb_cnt <= lr_cnt + 1; rb_exp <= 4 + lr_waits; rb_stall <= 1; end
         end
       end
     end
   end
-  final $display("BRG_LATENCY lat_wr=%0d lat_rd=%0d lat_rmw=%0d lat_skipped=%0d", n_lat_wr, n_lat_rd, n_lat_rmw, n_lat_skip);
+  final $display("BRG_LATENCY lat_wr=%0d lat_rd=%0d lat_rmw=%0d lat_skipped=%0d lat_bp=%0d", n_lat_wr, n_lat_rd, n_lat_rmw, n_lat_skip, n_lat_bp);
 
   // ------------------------------------------------- antecedent coverage
   // One cover per assertion antecedent (plus handshakes), so no implication
