@@ -1,8 +1,8 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in axi_fabric/tb)
-# generated: 2026-12-11 16:35 UTC
+# generated: 2026-12-11 20:51 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git bbcac1e, axi_fabric/tb unmodified
+# source:    git c94a5da, axi_fabric/tb unmodified
 
 == default: 45 runs merged into build/default/merged_cov.dat
    cg_arb         24/24   bins hit  100.0%
@@ -10,6 +10,7 @@
    cg_conc        50/50   bins hit  100.0%
    cg_convert     43/43   bins hit  100.0%
    cg_id         141/141  bins hit  100.0%
+   cg_issue       29/29   bins hit  100.0%
    cg_mgr         74/74   bins hit  100.0%
    cg_reset        4/4    bins hit  100.0%
    cg_resp        32/32   bins hit  100.0%

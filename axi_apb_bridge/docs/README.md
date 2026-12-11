@@ -31,7 +31,7 @@ All commands run from `tb/`.
 
 ## Results (2026-12-11)
 
-All results come from one `make evidence` run on the final code (CI run 48825843004, commit bbcac1e; `tb/` is unchanged since), captured by `scripts/evidence.sh`. Its captured output is in `docs/results/`, and every number below can be checked there:
+All results come from one `make evidence` run on the final code (CI run 48872441107, commit c94a5da; `tb/` is unchanged since), captured by `scripts/evidence.sh`. Its captured output is in `docs/results/`, and every number below can be checked there:
 
 | File | Content |
 | --- | --- |
@@ -43,12 +43,12 @@ All results come from one `make evidence` run on the final code (CI run 48825843
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,785 AXI transactions and 18,544 APB transfers (275 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 417, -002 2,384, -004 445 (d64 only) (scoreboard counts, summed from the `checked=` lines; `WAIVED_TOTAL` also counts the assertion-side waivers) |
+| Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,815 AXI transactions and 18,566 APB transfers (275 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 417, -002 2,396, -004 445 (d64 only) (scoreboard counts, summed from the `checked=` lines; `WAIVED_TOTAL` also counts the assertion-side waivers) |
 | Known defects | `make known-bug` | All 5 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low`, `BRG_SB_MISMATCH` (64-bit register lanes, d64) |
 | Checker efficacy | `make checkers` | **20/20 mutants caught by their intended checker**; the scoreboard also fired on 16 of them. Scoreboard alone (every assertion silenced, no coverage collector): **17/20**; M17 (RMW write leg skips SETUP), M18 (read response one cycle late) and M19 (ARREADY waits for ARVALID) are protocol or timing faults only the assertions see |
 | Uninitialized state | `make xinit` | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `aw_seen` alone fails with `a_b_after_aw_and_w` (seed 7) |
-| Merged coverage, d32 (39 runs) | `make cov-summary` | All 12 covergroups at 100%: `cg_txn` 109/109, `cg_order` 37/37, `cg_timing` 26/26, `cg_csr` 43/43, `cg_ctrl` 6/6, `cg_timeout` 29/29, `cg_errrec` 19/19, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 9/9. 17 illegal bins, 0 hit. Cover properties **36/36**. 0 key clashes |
-| Merged coverage, d64 (39 runs) | `make cov-summary` | 11 of 12 covergroups at 100% (`cg_lane` 16/16). `cg_errrec` 0/19: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 17 illegal bins, 0 hit. Cover properties 36/36 |
+| Merged coverage, d32 (39 runs) | `make cov-summary` | All 13 covergroups at 100%: `cg_txn` 109/109, `cg_decode` 20/20, `cg_order` 37/37, `cg_timing` 26/26, `cg_csr` 43/43, `cg_ctrl` 6/6, `cg_timeout` 29/29, `cg_errrec` 19/19, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 9/9. 23 illegal bins, 0 hit. Cover properties **38/38**. 0 key clashes |
+| Merged coverage, d64 (39 runs) | `make cov-summary` | 12 of 13 covergroups at 100% (`cg_lane` 16/16, `cg_decode` 20/20). `cg_errrec` 0/19: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 23 illegal bins, 0 hit. Cover properties 38/38 |
 | Plan traceability | `make plan-csv` | Requirement table, test table and each test's `reqs()` agree in both directions (62 links); CSV copies written |
 
 | Mutant | Fault | Test | Caught by |
@@ -176,4 +176,5 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - `cg_apb` gap bins use a validity flag instead of the 999 sentinel; the per-run coverage line lists every covergroup.
   - SVA: `a_apb_routed_b` / `a_apb_routed_r` (an enabled APB-window access is answered only after an APB transfer for it; the bounded-progress checks alone accepted a response that skipped the bus); X/Z checks `a_ctrl_no_x`, `a_b_no_x`, `a_r_no_x`, `a_apb_no_x`. 38 cover properties.
   - `make regress` runs `scripts/regress.sh` through `bash` (the file is not executable in the repository).
-  - Local check: regression 78 runs, 0 failed; d32 all 13 covergroups 100% (`cg_decode` 20/20); d64 the same except the `cg_errrec` exception; 23 illegal bins, 0 hit; 38/38 cover properties at both widths. CI results to follow.
+  - Local check: regression 78 runs, 0 failed; d32 all 13 covergroups 100% (`cg_decode` 20/20); d64 the same except the `cg_errrec` exception; 23 illegal bins, 0 hit; 38/38 cover properties at both widths.
+  - CI run 48872441107 (commit c94a5da) regenerated `results/`: regression 78/0 (14,815 AXI transactions, 18,566 APB transfers), coverage as above (23 illegal bins, 0 hit; 38/38 cover properties at both widths), 20/20 mutants by the intended checker (17/20 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5.

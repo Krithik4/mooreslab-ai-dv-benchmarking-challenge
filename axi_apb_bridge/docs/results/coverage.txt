@@ -1,14 +1,15 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 16:42 UTC
+# generated: 2026-12-11 20:56 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git bbcac1e, axi_apb_bridge/tb unmodified
+# source:    git c94a5da, axi_apb_bridge/tb unmodified
 
 == d32: 39 runs merged into build/d32/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
    cg_apb_fsm      9/9    bins hit  100.0%
    cg_csr         43/43   bins hit  100.0%
    cg_ctrl         6/6    bins hit  100.0%
+   cg_decode      20/20   bins hit  100.0%
    cg_errrec      19/19   bins hit  100.0%
    cg_lane         8/8    bins hit  100.0%
    cg_leg          5/5    bins hit  100.0%
@@ -18,13 +19,14 @@
    cg_timing      26/26   bins hit  100.0%
    cg_txn        109/109  bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 17 defined, 0 hit
-   cover properties: 36/36 hit
+   illegal bins: 23 defined, 0 hit
+   cover properties: 38/38 hit
 == d64: 39 runs merged into build/d64/merged_cov.dat
    cg_apb         36/36   bins hit  100.0%
    cg_apb_fsm      9/9    bins hit  100.0%
    cg_csr         43/43   bins hit  100.0%
    cg_ctrl         6/6    bins hit  100.0%
+   cg_decode      20/20   bins hit  100.0%
    cg_errrec       0/19   bins hit    0.0%
       HOLE cg_errrec.cp_cause.decode
       HOLE cg_errrec.cp_cause.pslverr
@@ -53,7 +55,7 @@
    cg_timing      26/26   bins hit  100.0%
    cg_txn        109/109  bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 17 defined, 0 hit
-   cover properties: 36/36 hit
+   illegal bins: 23 defined, 0 hit
+   cover properties: 38/38 hit
 
 # exit status: 0

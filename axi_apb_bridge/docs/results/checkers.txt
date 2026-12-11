@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 17:44 UTC
+# generated: 2026-12-11 21:42 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git bbcac1e, axi_apb_bridge/tb unmodified
+# source:    git c94a5da, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
@@ -59,7 +59,7 @@ DETECTED M11_bvalid_not_held [d32]: BVALID dropped before BREADY (BRG-REQ-001)
 DETECTED M12_pslverr_read_rdata_zeroed [d32]: PSLVERR read returns 0 instead of the captured PRDATA (BRG-REQ-010, D1)
          XFAIL brg_error_test             seed=1    rc=1, signature BRG_SB_MISMATCH] RDATA found (expected)  log=build/mut/M12_pslverr_read_rdata_zeroed/obj/brg_error_test_s1.log
       UVM_ERROR src/brg_scoreboard.svh(128) @ 106000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected 5a5ad2c3 | READ  addr=00001100 data=00000000 resp=2
-      UVM_ERROR src/brg_scoreboard.svh(128) @ 3616000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected a5a53cff | READ  addr=ffffff3c data=00000000 resp=2
+      UVM_ERROR src/brg_scoreboard.svh(128) @ 2976000: uvm_test_top.env.sb [BRG_SB_MISMATCH] RDATA 00000000, expected bd89e7fa | READ  addr=fffffffc data=00000000 resp=2
          checkers that fired: scoreboard
 DETECTED M13_status_busy_zero [d32]: STATUS.BUSY reads 0 during the STATUS read (BRG-REQ-011, FD-1)
          XFAIL brg_csr_test               seed=1    rc=1, signature BRG_SB_MISMATCH found (expected)  log=build/mut/M13_status_busy_zero/obj/brg_csr_test_s1.log
@@ -82,7 +82,7 @@ DETECTED M16_d64_upper_lanes_not_merged [d64]: DATA_W = 64 read-modify-write mer
          checkers that fired: scoreboard
 DETECTED M17_rmw_write_leg_skips_setup [d32]: RMW write leg enters ACCESS without SETUP (BRG-REQ-004; illegal APB transition bin)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature cg_apb_fsm found (expected)  log=build/mut/M17_rmw_write_leg_skips_setup/obj/brg_partial_write_test_s1.log
-      [105000] %Error: brg_coverage.svh:390: Assertion failed in brg_pkg.brg_coverage.__vlAnonCG_cg_apb_fsm.sample: Illegal bin 'access_again' hit in coverpoint 'cp_trans'
+      [105000] %Error: brg_coverage.svh:435: Assertion failed in brg_pkg.brg_coverage.__vlAnonCG_cg_apb_fsm.sample: Illegal bin 'access_again' hit in coverpoint 'cp_trans'
          checkers that fired: assertions, illegal coverage bin
 DETECTED M18_read_response_one_cycle_late [d32]: RVALID rises one cycle after the read data is ready (MAS §10 latency; data and protocol unchanged)
          XFAIL brg_apb_rw_test            seed=1    rc=1, signature a_latency_rd found (expected)  log=build/mut/M18_read_response_one_cycle_late/obj/brg_apb_rw_test_s1.log

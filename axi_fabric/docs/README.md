@@ -47,7 +47,7 @@ Debug overrides of the target model: `+fab_reorder_pct=N`, `+fab_interleave_pct=
 ## Results (2026-12-11)
 
 All results come from the current code, captured by `scripts/evidence.sh` (the steps
-of `make evidence`, each run once on the final code: CI run 48825843004, commit bbcac1e). The captured output is in `docs/results/`, and every
+of `make evidence`, each run once on the final code: CI run 48872441107, commit c94a5da). The captured output is in `docs/results/`, and every
 number below can be checked there:
 
 | File | Content |
@@ -60,8 +60,8 @@ number below can be checked there:
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 15 tests × seeds 1, 7, 42, all waivers) | **45 runs, 0 failed**, 0 mismatches; 3 runs (`fab_recovery_test`, every seed) pass only with a waived defect and are listed as `WAIVED`. Waived symptoms over the 45 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 10 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 26; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
-| Merged coverage (`make cov-summary`, same 45 runs) | 14 of 16 covergroups at 100% (`cg_route` 86/86, `cg_attr` 81/81, `cg_convert` 43/43, `cg_resp` 32/32, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 111/111, `cg_wstrb` 59/59, `cg_wlanes` 583/583, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 23 defined, 0 hit. Cover properties: 171/171 hit. 0 key clashes. |
+| Regression (`make regress`, 15 tests × seeds 1, 7, 42, all waivers) | **45 runs, 0 failed**, 0 mismatches; 3 runs (`fab_recovery_test`, every seed) pass only with a waived defect and are listed as `WAIVED`. Waived symptoms over the 45 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 10 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 25 (`a_issue_limit`; the D9 bound excess `bound_waived=` in 2); FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
+| Merged coverage (`make cov-summary`, same 45 runs) | 15 of 17 covergroups at 100% (`cg_issue` 29/29, `cg_route` 86/86, `cg_attr` 81/81, `cg_convert` 43/43, `cg_resp` 32/32, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 111/111, `cg_wstrb` 59/59, `cg_wlanes` 583/583, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 23 defined, 0 hit. Cover properties: 171/171 hit. 0 key clashes. |
 | Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
 | Checker efficacy (`make checkers`, 16 mutants) | **16/16 mutants detected by the intended checker** on the final code. In an earlier iteration M12 and M13 were missed; both exposed weak checks, fixed then (see notes below). **16/16 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out). |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with random power-up values (3 tests × seeds 1, 7, 42, 1001, 2002; the RTL declares power-up values for its control registers, so this reaches its data registers); the RTL copy whose reset leaves the crossbar address stage's request valid alone fails `fab_reset_test` with `a_w_beats` |
@@ -103,7 +103,7 @@ once while every manager has an AW and an AR waiting.
 
 Scale (seed 1, `FAB_SB` lines): `fab_burst_test` 376 transactions, 7,893 read beats, 95 KB written;
 `fab_outstanding_test` 1,694 transactions; `fab_same_id_test` 508 transactions;
-`fab_exclusive_test` 549 transactions with 125 EXOKAY and 32 failed exclusives;
+`fab_exclusive_test` 562 transactions with 153 EXOKAY and 25 failed exclusives;
 `fab_error_test` 380 transactions with 106 SLVERR and 94 target DECERR responses;
 `fab_reset_test` 494 transactions checked across its resets, 77 dropped by resets,
 1 manager request dropped by a reset before it was accepted (D12). All figures are
@@ -232,4 +232,5 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - Exclusive stimulus: WRAP as well as INCR, AxCACHE bufferable or not (D17; modifiable exclusives are left out, see D17).
   - Test plan: a Checkers column in the test table; the requirement and test tables now list each other in both directions; FAB-REQ-015 has checks and coverage; D9 marked provisional pending a §8.3 ruling; D7 open question; D17.
   - `a_id_extend` prints the offending IDs.
-  - Local check: regression 45 runs, 0 failed, 3 `WAIVED`; coverage 100% except the 9 FAB-BUG-002 shape bins (`cg_issue` 29/29; 23 illegal bins, 0 hit; 171/171 cover properties); `fab_exclusive_test` seeds 1, 7, 11, 42 pass. CI results to follow.
+  - Local check: regression 45 runs, 0 failed, 3 `WAIVED`; coverage 100% except the 9 FAB-BUG-002 shape bins (`cg_issue` 29/29; 23 illegal bins, 0 hit; 171/171 cover properties); `fab_exclusive_test` seeds 1, 7, 11, 42 pass.
+  - CI run 48872441107 (commit c94a5da) regenerated `results/`: regression 45 runs, 0 failed, 3 `WAIVED`, no `FAB_PERF_BOUND` error; coverage 100% except the 9 FAB-BUG-002 shape bins (`cg_issue` 29/29; 23 illegal bins, 0 hit; 171/171 cover properties); 16/16 mutants by the intended checker (16/16 scoreboard alone); `xinit` 15/15 plus the mutant; known bugs 5/5.
