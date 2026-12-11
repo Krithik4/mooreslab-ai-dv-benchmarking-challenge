@@ -1,6 +1,10 @@
 // Scoreboard. The bridge executes one transaction at a time (§2), so the APB
 // transfers observed since the previous AXI response belong to the AXI
-// transaction completing now. Every completed AXI transaction is checked:
+// transaction completing now. An AXI response is judged 1 ns after the clock
+// edge that published it, once every monitor has published for that edge, so
+// the pairing does not depend on the order the monitors run in (a timeout
+// abort and a pre-accepted B/R can be seen at the same edge). Every completed
+// AXI transaction is checked:
 //   - which APB transfers happened (none for control block / DECERR; one write;
 //     read then merged write for partial strobes; one read), their PADDR,
 //     PWRITE, PWDATA (merge computed from the observed PRDATA), and wait/abort
@@ -47,6 +51,7 @@ class brg_scoreboard extends uvm_scoreboard;
   brg_cfg      cfg;
   brg_model    model;
   brg_apb_item apb_q[$];
+  brg_axi_item axi_pend[$];        // responses published at the current edge, judged 1 ns later
   bit          waive001, waive002, waive004;
   longint unsigned n_txn, n_apb, n_mismatch, n_waived001, n_waived002, n_waived004, n_resets, n_aborts;
   // Result of the transaction just checked (coverage samples only transactions
@@ -80,7 +85,25 @@ class brg_scoreboard extends uvm_scoreboard;
     `uvm_warning($sformatf("BRG_WAIVED_BRG_BUG_%03d", bug), $sformatf("%s | %s", what, t.convert2string()))
   endfunction
 
+  // AXI responses wait for the APB monitor of the same edge (see header).
+  function void write_axi(brg_axi_item t);
+    axi_pend.push_back(t);
+  endfunction
+
+  function void drain();
+    while (axi_pend.size() != 0) check_axi(axi_pend.pop_front());
+  endfunction
+
+  task run_phase(uvm_phase phase);
+    forever begin
+      wait (axi_pend.size() != 0);
+      #1ns;
+      drain();
+    end
+  endtask
+
   function void write_rst(bit b);
+    drain();   // responses before the reset edge are judged against the pre-reset state
     model.reset();
     apb_q.delete();
     n_resets++;
@@ -125,7 +148,7 @@ class brg_scoreboard extends uvm_scoreboard;
     n_aborts += p.aborted;
   endfunction
 
-  function void write_axi(brg_axi_item t);
+  function void check_axi(brg_axi_item t);
     brg_apb_item ops[$] = apb_q;
     logic [1:0]  exp_resp = RESP_OKAY;
     logic [DATA_W-1:0] exp_rdata = '0;
@@ -238,6 +261,7 @@ class brg_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void check_phase(uvm_phase phase);
+    drain();
     if (n_txn < 64'(cfg.min_axi_txns))
       `uvm_error("BRG_SB_NOCHECK", $sformatf("only %0d AXI transactions checked, need >= %0d", n_txn, cfg.min_axi_txns))
     if (apb_q.size() != 0)

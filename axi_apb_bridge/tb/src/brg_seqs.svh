@@ -173,6 +173,25 @@ class brg_traffic_seq extends brg_base_seq;
     if (recent.size() > 8) void'(recent.pop_front());
     return a;
   endfunction
+  // One transaction drawn by randomize() with {...}: the solver picks the data
+  // and the delays within max_delay; the address, the strobe and the
+  // percentage choices are passed in, since `dist` weights are ignored by
+  // this tool and the pickers above weight the window edges and the strobe
+  // corners on purpose.
+  task rand_txn(bit wr, logic [ADDR_W-1:0] a_pick, logic [STRB_W-1:0] s_pick,
+                bit race_pick, logic [ADDR_W-1:0] ra_pick, bit rf_pick);
+    brg_axi_item t = brg_axi_item::type_id::create(wr ? "wr" : "rd");
+    int unsigned dmax = max_delay;
+    start_item(t);
+    t.kind = wr ? AXI_WRITE : AXI_READ;
+    if (t.randomize() with {
+          addr == a_pick; race_addr == ra_pick; ready_first == rf_pick;
+          strb == (wr ? s_pick : '0); with_read == (wr && race_pick);
+          aw_delay <= dmax; w_delay <= dmax; ar_delay <= dmax; resp_delay <= dmax;
+        } == 0) `uvm_fatal("BRG_RAND", "brg_axi_item randomize failed")
+    finish_item(t);
+    n_sent += 1 + t.with_read;
+  endtask
   task body();
     repeat (n) begin
       if (brg_chance(csr_pct)) begin
@@ -181,11 +200,9 @@ class brg_traffic_seq extends brg_base_seq;
         csr_read(off);
       end else if (brg_chance(write_pct)) begin
         logic [STRB_W-1:0] s = brg_chance(partial_pct) ? rand_strb() : '1;
-        write(pick_addr(), rand_data(), s, $urandom_range(0, max_delay), $urandom_range(0, max_delay),
-              $urandom_range(0, max_delay), brg_chance(race_pct), pick_addr(), $urandom_range(0, max_delay),
-              brg_chance(ready_first_pct));
+        rand_txn(1, pick_addr(), s, brg_chance(race_pct), pick_addr(), brg_chance(ready_first_pct));
       end else begin
-        read(pick_addr(), $urandom_range(0, max_delay), $urandom_range(0, max_delay), brg_chance(ready_first_pct));
+        rand_txn(0, pick_addr(), '0, 0, '0, brg_chance(ready_first_pct));
       end
     end
   endtask
