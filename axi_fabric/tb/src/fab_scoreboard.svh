@@ -47,6 +47,12 @@ class fab_scoreboard extends uvm_scoreboard;
   // (e.g. right after a reset). fab_fairness_test, where the victim's VALID
   // always rises on an idle port behind saturated competitors, tightens it
   // to one round, S_COUNT - 1.
+  // Grant order (§11 round-robin): in the same window no single other port
+  // may reach the manager more than cfg.starve_port_max times. Default 4
+  // (two rounds, as starve_max); fab_fairness_test tightens it to 2: once
+  // for a request already in the pipeline when the victim's VALID rose, once
+  // in the round. A priority arbiter that serves one port repeatedly fails
+  // this even when the total stays under the bound.
 
   logic [7:0] ref_mem [logic [ADDR_W-1:0]];
   bit         undef   [logic [ADDR_W-1:0]];
@@ -62,6 +68,12 @@ class fab_scoreboard extends uvm_scoreboard;
   longint unsigned n_waived[1:4];
   bit waive[1:4];
   bit signoff;          // +fab_signoff: any waived symptom fails the run (for use once the RTL is fixed)
+  bit chk_outst_bound;  // D9 bound check on (FAB-BUG-005 not waived, or sign-off)
+  int unsigned max_port_passes;
+  // Bytes a target has performed whose subordinate B has not been seen yet:
+  // a read overlapping them may return the old or the new value (S5).
+  logic [7:0] pend_mem [logic [ADDR_W-1:0]];
+  longint unsigned n_pend_new;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -75,6 +87,7 @@ class fab_scoreboard extends uvm_scoreboard;
     if (!uvm_config_db#(fab_cfg)::get(this, "", "cfg", cfg)) `uvm_fatal("FAB_CFG", "no fab_cfg")
     for (int b = 1; b <= 4; b++) waive[b] = fab_waived(b);
     signoff = $test$plusargs("fab_signoff");
+    chk_outst_bound = !fab_waived(5) || signoff;
   endfunction
 
   // Unwritten bytes: the memory's initial pattern (stimulus, not DUT behavior).
@@ -192,13 +205,22 @@ class fab_scoreboard extends uvm_scoreboard;
     if (s.outst_at_valid == 0) begin
       longint unsigned t0 = s.t_req - s.req_wait;   // cycle its VALID rose
       longint unsigned others = 0;
+      int unsigned per_port[S_COUNT];
       foreach (glog_cyc[m.port][d][i])
-        if (glog_cyc[m.port][d][i] > t0 && glog_cyc[m.port][d][i] < m.t_req && glog_src[m.port][d][i] != src) others++;
+        if (glog_cyc[m.port][d][i] > t0 && glog_cyc[m.port][d][i] < m.t_req && glog_src[m.port][d][i] != src) begin
+          others++; per_port[glog_src[m.port][d][i]]++;
+        end
       n_starve_checked++;
       if (others > max_others) max_others = int'(others);
       if (others > cfg.starve_max)
         fail($sformatf("%s: %0d requests of other ports reached M[%0d] first (round-robin bound %0d, §11)", what,
                        others, m.port, cfg.starve_max), m);
+      foreach (per_port[k]) begin
+        if (per_port[k] > max_port_passes) max_port_passes = per_port[k];
+        if (per_port[k] > cfg.starve_port_max)
+          fail($sformatf("%s: S[%0d] reached M[%0d] %0d times while this request waited (round-robin grant order: at most %0d, §11)",
+                         what, k, m.port, per_port[k], cfg.starve_port_max), m);
+      end
       if (cov != null) cov.sample_arb(m.port, d, int'(others), src);
     end
     if (cov != null) begin
@@ -230,6 +252,13 @@ class fab_scoreboard extends uvm_scoreboard;
 
   function void write_mcpl(fab_txn m);
     int src = int'(m.id[S_ID_W +: 3]);
+    // The target has now performed this write: until its subordinate B, a
+    // read of the same bytes may see either value.
+    if (m.is_write && (m.resp.size() != 0) && (m.lock ? m.resp[0] == 2'b01 : m.resp[0] == 2'b00)) begin
+      logic [7:0] mmap [logic [ADDR_W-1:0]];
+      fab_burst::write_map(m.addr, m.size, m.len, m.burst, MAX_SB, m.data, m.strb, mmap);
+      foreach (mmap[a]) pend_mem[a] = mmap[a];
+    end
     if (src < S_COUNT && mgr_out[src][m.is_write] != 0) mgr_out[src][m.is_write]--;
     if (src < S_COUNT && out_by[m.port][m.is_write][m.id[3:0]][src] != 0) out_by[m.port][m.is_write][m.id[3:0]][src]--;
     if (m.peer == null) begin
@@ -278,7 +307,11 @@ class fab_scoreboard extends uvm_scoreboard;
     logic [1:0] exp_b;
     n_txn++;
     `uvm_info("FAB_SB", $sformatf("complete %s resp0=%0d", t.convert2string(), t.resp[0]), UVM_HIGH)
-    if (t.id[M_ID_W-1:S_ID_W] != '0) fail($sformatf("returned ID %0h wider than the %0d-bit subordinate ID", t.id, S_ID_W), t);
+    // The returned BID/RID is checked where it is observed: the monitor pairs
+    // each response with the oldest outstanding request of that ID and flags
+    // a response no request of that ID is waiting for; a_b_id / a_r_id do the
+    // same per cycle. A response with another outstanding ID shows here as a
+    // data/response mismatch.
     if (!t.last_ok) fail("LAST not on the final beat", t);
     if (t.b_early >= 0) begin
       string msg = $sformatf("B response after %0d of %0d W beats (must follow the last W, A3.3.1)", t.b_early, t.beats());
@@ -296,6 +329,14 @@ class fab_scoreboard extends uvm_scoreboard;
     end
     if (t.is_write) check_write(t, m, win, dwb);
     else check_read(t, m, win, dwb, merged);
+    // D9: a 512-bit port never holds more than 7 others of a direction
+    // (2 ID threads x 4 issued per manager). FAB-BUG-005 (a fifth transaction
+    // issued to a manager) lets a port exceed it, so while that symptom is
+    // waived the bound is left to a_issue_limit; with +fab_signoff or the
+    // waiver off it is an error here.
+    if (!adapted(t.port) && chk_outst_bound && t.outst_at_req >= 8)
+      `uvm_error("FAB_SB_BOUND", $sformatf("S[%0d] %s accepted with %0d others outstanding: above the D9 bound of 7 (FAB-BUG-005 shape)",
+                                         t.port, t.is_write ? "write" : "read", t.outst_at_req))
     if (cov != null) cov.sample_sub(t, win, merged);
   endfunction
 
@@ -351,6 +392,12 @@ class fab_scoreboard extends uvm_scoreboard;
     if (t.lock && m.resp[0] == 2'b00) n_excl_fail++;
     if (performed) foreach (smap[a]) begin ref_mem[a] = smap[a]; if (undef.exists(a)) undef.delete(a); end
     else if (m.resp[0][1]) foreach (smap[a]) undef[a] = 1;   // error: target may have written part
+    // The write is complete at the initiator: no longer in flight.
+    if (m != null) begin
+      logic [7:0] mmap [logic [ADDR_W-1:0]];
+      fab_burst::write_map(m.addr, m.size, m.len, m.burst, MAX_SB, m.data, m.strb, mmap);
+      foreach (mmap[a]) if (pend_mem.exists(a)) pend_mem.delete(a);
+    end
   endfunction
 
   function void check_read(fab_txn t, fab_txn m, int win, int dwb, bit merged);
@@ -381,6 +428,8 @@ class fab_scoreboard extends uvm_scoreboard;
       if (t.resp[i][1]) continue;   // error beats carry no defined data
       for (int j = 0; j < dwb; j++) if (ln[j]) begin
         if (undef.exists(base + j)) begin n_undef_skipped++; continue; end
+        // In flight (target performed, B not yet seen): old or new is correct.
+        if (pend_mem.exists(base + j) && t.data[i][j*8 +: 8] == pend_mem[base + j]) begin n_pend_new++; continue; end
         if (t.data[i][j*8 +: 8] != ref_rd(base + j)) begin
           string msg = $sformatf("beat %0d lane %0d (addr %010h) = %02h, expected %02h", i, j, base + j,
                                  t.data[i][j*8 +: 8], ref_rd(base + j));
@@ -410,9 +459,9 @@ class fab_scoreboard extends uvm_scoreboard;
       `uvm_error("FAB_SB_NOCHECK", $sformatf("only %0d transactions checked, need >= %0d", n_txn, cfg.min_txns))
   endfunction
   function void report_phase(uvm_phase phase);
-    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d orphan_dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
+    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d orphan_dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d max_port_passes=%0d inflight_new=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
               n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_tdecerr, n_slverr, n_exokay,
-              n_excl_fail, n_dropped, n_orphan_dropped, n_undef_skipped, n_starve_checked, max_others, n_waived[1], n_waived[2],
+              n_excl_fail, n_dropped, n_orphan_dropped, n_undef_skipped, n_starve_checked, max_others, max_port_passes, n_pend_new, n_waived[1], n_waived[2],
               n_waived[3], n_mismatch), UVM_NONE)
   endfunction
 endclass

@@ -283,6 +283,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   int k, q, bq;
   int unsigned wdone0;
   bit exp_last;
+  int unsigned new_aw;   // 1 if this cycle's AW handshake added the last wo_* entry
   always @(posedge p.clk) begin
     if (p.rst) begin
       aw_seq = 0; wb_seq = 0; wbeat = 0;
@@ -356,20 +357,25 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       // a_b_id. Intent (A3.3.1, A5.3): a B response carries the ID of a
       // write that is outstanding on this port. Checked once per response
       // (first BVALID cycle), before this cycle's B handshake retires the
-      // write. Failure: BVALID whose ID has no accepted, unanswered AW; the
-      // message gives the ID and response. Cover: c_b_p (b= counter).
-      if (p.bvalid && b_stall_run == 0 && wr_w[idx(p.bid)] == 0)
+      // write, against the writes accepted in EARLIER cycles: an AW taken in
+      // this same cycle does not count (A3.3.1: the B may only follow the AW
+      // handshake). Failure: BVALID whose ID has no accepted, unanswered AW;
+      // the message gives the ID and response. Cover: c_b_p (b= counter).
+      new_aw = aw_hs ? 1 : 0;
+      if (p.bvalid && b_stall_run == 0 &&
+          int'(wr_w[idx(p.bid)]) - ((aw_hs && idx(p.awid) == idx(p.bid)) ? 1 : 0) <= 0)
         sva_fail($sformatf("a_b_id: BVALID id=%0h resp=%0d with no write of that ID outstanding", p.bid, p.bresp));
       // a_b_after_w. Intent (A3.3.1): a write response follows the AW and
       // the last W beat of its own transaction. The B is attributed to the
       // oldest unanswered AW of its ID (same-ID responses return in order,
       // A5.3), and that AW's W burst (number = its AW number, W follows AW
       // order) must have completed with WLAST in an earlier cycle. Checked
-      // once per response (first BVALID cycle). Failure: BVALID before the
+      // once per response (first BVALID cycle), against AWs accepted before
+      // this cycle (same-cycle AW excluded). Failure: BVALID before the
       // WLAST of its burst; waivable as FAB-BUG-001 only for a DECERR to an
       // unmapped address on a subordinate port. Cover: b_matched=, c_b_p.
       bq = -1;
-      foreach (wo_id[i]) if (bq < 0 && wo_id[i] == idx(p.bid)) bq = i;
+      foreach (wo_id[i]) if (bq < 0 && i < int'(wo_id.size()) - int'(new_aw) && wo_id[i] == idx(p.bid)) bq = i;
       if (p.bvalid && b_stall_run == 0 && bq >= 0) begin
         c_b_matched++;
         if (wo_seq[bq] >= wdone0) begin
@@ -410,8 +416,10 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
       // to an outstanding read of its ID; a read has ARLEN + 1 beats with
       // RLAST on the last only, counted per ID (different IDs may interleave).
       // Failure: an R beat with no read of that ID, or RLAST on the wrong
-      // beat. Cover: r, r_interleave counters, c_rlast_p.
-      if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); rq_lock.push_back(p.arlock); n_ar <= n_ar + 1; c_ar++; end
+      // beat. An R beat is matched only against reads accepted in an
+      // earlier cycle (A3.3.1: R follows the AR handshake), so this cycle's
+      // AR is recorded after the R check. Cover: r, r_interleave counters,
+      // c_rlast_p.
       if (r_hs) begin
         k = idx(p.rid);
         c_r++;
@@ -437,6 +445,7 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
           end else begin rq_cnt[q] = rq_cnt[q] + 1; r_open_id <= k; end
         end
       end
+      if (ar_hs) begin rq_id.push_back(idx(p.arid)); rq_len.push_back(int'(p.arlen) + 1); rq_cnt.push_back(0); rq_lock.push_back(p.arlock); n_ar <= n_ar + 1; c_ar++; end
       // ---- stalls (cover) and liveness on the fabric-driven side.
       aw_stall_run <= (p.awvalid && !p.awready) ? aw_stall_run + 1 : 0;
       w_stall_run  <= (p.wvalid && !p.wready)   ? w_stall_run + 1 : 0;
@@ -515,6 +524,8 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
   c_rlast_p:    cover property (@(posedge p.clk) disable iff (p.rst) r_hs && p.rlast);
   c_b_p:        cover property (@(posedge p.clk) disable iff (p.rst) b_hs);
   c_reset_p:    cover property (@(posedge p.clk) p.rst && !$past(p.rst));
+  // a_reset_quiet's antecedent: reset held for a second cycle or more.
+  c_reset_held_p: cover property (@(posedge p.clk) p.rst && $past(p.rst));
   // Handshake witnesses per channel (antecedents of the hold, legality,
   // a_w_beats and a_wstrb_lanes checks), EXOKAY split by channel (a_exokay,
   // a_r_exokay), exclusive requests (a_aw_excl / a_ar_excl), and a W beat

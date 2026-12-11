@@ -14,12 +14,22 @@
 //   W:  bursts in AW order, optional gaps; a burst marked w_first may start
 //       before its AW handshake (AXI4 A3.3.1 allows it);
 //   AR: requests in order;
-//   B/R ready: random per cycle.
+//   B/R ready: random per cycle; with ready_after_valid, only in a cycle
+//   whose VALID was already high at the previous edge (see below).
+//
+// ready_after_valid (MAS §8.1, AXI A3.2.1 "a source must not wait for READY
+// before asserting VALID"): the READY this agent drives rises only in a cycle
+// that follows an edge where the fabric's VALID was sampled high and not
+// taken, so READY is never high before VALID. A fabric whose VALID waited for
+// READY would then never present it and stall, which the liveness assertions
+// (a_b_live, a_r_live, a_bready_live, a_rready_live, a_w_live, a_*_accept)
+// and the sequences' completion timeout report.
 class fab_init_driver extends uvm_driver #(fab_txn);
   `uvm_component_utils(fab_init_driver)
   virtual fab_axi_if vif;
   int          port;
   int unsigned ready_pct = 80;
+  bit          ready_after_valid = 0;
   int unsigned epoch;                 // incremented at every reset
   int unsigned n_discarded;           // items discarded by a reset before their handshake
   fab_txn      awq[$], wq[$], arq[$];
@@ -138,7 +148,9 @@ class fab_init_driver extends uvm_driver #(fab_txn);
       ar_channel();
       forever begin   // response back-pressure
         @(vif.mon_cb);
-        #1ns vif.bready = fab_chance(ready_pct); vif.rready = fab_chance(ready_pct);
+        #1ns;
+        vif.bready = fab_chance(ready_pct) && (!ready_after_valid || (vif.mon_cb.bvalid && !vif.mon_cb.bready));
+        vif.rready = fab_chance(ready_pct) && (!ready_after_valid || (vif.mon_cb.rvalid && !vif.mon_cb.rready));
       end
     join_none
     forever begin
@@ -216,6 +228,7 @@ class fab_mem_responder extends uvm_component;
   int          port;
   fab_mem      mem;
   int unsigned ready_pct = 80, r_gap_pct = 15, b_delay_max = 3;
+  bit          ready_after_valid = 0;   // AWREADY/WREADY/ARREADY only after VALID (see fab_init_driver)
   int unsigned reorder_pct = 30, interleave_pct = 20;
   int unsigned beat_err_pct = 0;     // per-beat random SLVERR/DECERR on non-exclusive accesses
   bit          early_w = 1;
@@ -292,7 +305,9 @@ class fab_mem_responder extends uvm_component;
       if (vif.mon_cb.arvalid && vif.mon_cb.arready) rq.push_back(capture(0));
       #1ns;
       if (vif.rst) continue;
-      vif.awready = fab_chance(ready_pct); vif.arready = fab_chance(ready_pct);
+      // ready_after_valid: READY only after the fabric's VALID (see fab_init_driver).
+      vif.awready = fab_chance(ready_pct) && (!ready_after_valid || (vif.mon_cb.awvalid && !vif.mon_cb.awready));
+      vif.arready = fab_chance(ready_pct) && (!ready_after_valid || (vif.mon_cb.arvalid && !vif.mon_cb.arready));
     end
   endtask
 
@@ -345,7 +360,8 @@ class fab_mem_responder extends uvm_component;
       apply_w();
       #1ns;
       if (vif.rst) continue;
-      vif.wready = (wq.size() != 0 || (early_w && wb_d.size() < 256)) && fab_chance(ready_pct);
+      vif.wready = (wq.size() != 0 || (early_w && wb_d.size() < 256)) && fab_chance(ready_pct) &&
+                   (!ready_after_valid || (vif.mon_cb.wvalid && !vif.mon_cb.wready));
     end
   endtask
 

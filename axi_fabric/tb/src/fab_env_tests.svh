@@ -762,9 +762,12 @@ endclass
 
 // Arbitration fairness (§11, §12.2, §12.5), once per manager: ports 0-4
 // keep the manager saturated with back-to-back short bursts (writes, then
-// reads) while port 5 issues single requests to it, one at a time.
-// Round-robin must let each of port 5's requests through within the
-// scoreboard's starvation bound, at every manager.
+// reads) while one victim port issues single requests to it, one at a
+// time. The victim rotates with the manager (ports 5, 1, 3: wide and
+// adapted, low and high port numbers, so no fixed priority order can pass
+// by accident). Round-robin must let each victim request through within one
+// round (cfg.starve_max = S_COUNT - 1) and with no other port served more
+// than twice meanwhile (cfg.starve_port_max = 2), at every manager.
 class fab_fairness_test extends fab_base_test;
   `uvm_component_utils(fab_fairness_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
@@ -772,12 +775,15 @@ class fab_fairness_test extends fab_base_test;
     fab_port_seq s[S_COUNT];
     cfg.min_txns = 300 * M_COUNT;
     cfg.starve_max = S_COUNT - 1;   // one round-robin round (§11)
+    cfg.starve_port_max = 2;        // per other port: one already in flight + one in the round
     for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].ready_pct = 100; env.rsp[m].r_gap_pct = 0; env.rsp[m].b_delay_max = 2; end
     for (int mgr = 0; mgr < M_COUNT; mgr++) begin
+      int victim = (S_COUNT - 1 + 2 * mgr) % S_COUNT;
+      `uvm_info("FAB_TEST", $sformatf("fairness: M[%0d], victim S[%0d]", mgr, victim), UVM_LOW)
       for (int p = 0; p < S_COUNT; p++) begin
         s[p] = new_seq(p);
         s[p].only_mgr = mgr; s[p].max_delay = 0; s[p].w_first_pct = 0;
-        if (p < 5) begin s[p].n = 60; s[p].stream_bytes = 64; s[p].max_outst = 8; s[p].id_pool = 2; end
+        if (p != victim) begin s[p].n = 60; s[p].stream_bytes = 64; s[p].max_outst = 8; s[p].id_pool = 2; end
         else begin s[p].n = 40; s[p].max_outst = 1; s[p].max_beats = 4; s[p].unmapped_pct = 0; s[p].edge_pct = 0; end
       end
       for (int p = 0; p < S_COUNT; p++) begin
@@ -818,6 +824,25 @@ class fab_random_test extends fab_base_test;
   endtask
 endclass
 
+// READY only after VALID (MAS §8.1, AXI A3.2.1): every testbench agent
+// raises AWREADY/WREADY/ARREADY (managers) and BREADY/RREADY (initiators)
+// only in a cycle after the fabric's VALID was sampled high and not taken,
+// so a fabric VALID that waited for READY would never appear. All ports,
+// both directions, all burst types, several outstanding; the liveness
+// assertions and the sequences' completion timeout catch a hang, the
+// scoreboard checks every transaction.
+class fab_ready_after_valid_test extends fab_base_test;
+  `uvm_component_utils(fab_ready_after_valid_test)
+  function new(string name, uvm_component parent); super.new(name, parent); endfunction
+  function void configure(fab_port_seq s); s.max_outst = 4; s.w_first_pct = 20; endfunction
+  task body();
+    cfg.min_txns = 300;
+    for (int m = 0; m < M_COUNT; m++) begin env.rsp[m].ready_after_valid = 1; env.rsp[m].ready_pct = 70; end
+    for (int p = 0; p < S_COUNT; p++) begin env.drv[p].ready_after_valid = 1; env.drv[p].ready_pct = 70; end
+    run_ports('1, 60, 16, 3'b111, 0);
+  endtask
+endclass
+
 // FAB-BUG-001 reproduction: multi-beat writes to the unmapped region; the
 // DECERR B must not come before the last W beat.
 class fab_decerr_test extends fab_base_test;
@@ -825,6 +850,7 @@ class fab_decerr_test extends fab_base_test;
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   function void configure(fab_port_seq s); s.max_outst = 1; s.dir_mode = 1; endfunction
   task body();
+    cfg.min_txns = 30;
     run_ports(6'b100011, 10, 16, 3'b010, 100);
   endtask
 endclass
@@ -835,6 +861,7 @@ class fab_narrow_burst_test extends fab_base_test;
   `uvm_component_utils(fab_narrow_burst_test)
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   task body();
+    cfg.min_txns = 60;
     run_ports(6'b011100, 20, 16, 3'b101, 0);
   endtask
 endclass
@@ -850,6 +877,7 @@ class fab_r_interleave_test extends fab_base_test;
     s.max_outst = 4; s.id_pool = 4; s.only_mgr = 0; s.dir_mode = 2; s.max_delay = 0;
   endfunction
   task body();
+    cfg.min_txns = 16;
     env.rsp[0].interleave_pct = 100; env.rsp[0].reorder_pct = 100; env.rsp[0].r_gap_pct = 0;
     run_ports(6'b100001, 8, 8, 3'b010, 0);
   endtask

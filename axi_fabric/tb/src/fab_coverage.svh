@@ -2,6 +2,8 @@
 // samples come from observed traffic (monitors, scoreboard links). Bins are
 // written out explicitly (Verilator drops cross ignore/illegal bins);
 // illegal_bins mark shapes AXI4 or the MAS forbid, so a hit stops the run.
+// Correctness checks live in the scoreboard and the SVA; this component only
+// counts. Each covergroup header states its Vacuity (which samples count).
 
 // Burst shapes per subordinate port width (§8.2, §12.2 "legal AxSIZE per port
 // width"): one covergroup per width class, MAXSZ = log2(bytes per beat).
@@ -11,6 +13,7 @@
 // FIXED 1..16; start aligned to the size or not (A3.4.3);
 // INCR end relative to its 4 KB page (last byte of the page, last 64 bytes,
 // elsewhere; crossing is illegal).
+// Vacuity: every completed subordinate transaction of a port of this width.
 `define FAB_CG_SHAPE(NAME, MAXSZ) \
   covergroup NAME with function sample(logic [1:0] s_burst, int s_beats, int s_size, bit s_unal, int s_4k); \
     cp_type : coverpoint s_burst { bins fixed = {0}; bins incr = {1}; bins wrap = {2}; illegal_bins reserved = {3}; } \
@@ -34,6 +37,7 @@ class fab_coverage extends uvm_component;
 
   // Routing (§6, §12.2): every source to every manager and the unmapped
   // region, both directions; window edges (lowest / highest 1 MB).
+  // Vacuity: every completed subordinate transaction.
   covergroup cg_route with function sample(int s_src, int s_win, bit s_wr, int s_edge, int s_line);
     cp_src : coverpoint s_src { bins port[] = {[0:S_COUNT-1]}; }
     cp_dst : coverpoint s_win { bins mgr[] = {[0:M_COUNT-1]}; bins unmapped = {-1}; }
@@ -54,9 +58,14 @@ class fab_coverage extends uvm_component;
   `FAB_CG_SHAPE(cg_shape_512, 6)
 
   // Attributes forwarded to the target (§2, Appendix A).
-  covergroup cg_attr with function sample(bit s_wr, bit s_lock, int s_prot, int s_qos, bit s_mod, int s_cache);
+  // Vacuity: every completed subordinate transaction.
+  covergroup cg_attr with function sample(bit s_wr, bit s_lock, int s_prot, int s_qos, bit s_mod, int s_cache, int s_src);
     cp_dir  : coverpoint s_wr { bins read = {0}; bins write = {1}; }
     cp_lock : coverpoint s_lock { bins normal = {0}; bins exclusive = {1}; }
+    // Exclusive accesses (A7.2) from every source port, the width-adapted
+    // ports 2/3/4 included, per direction (FAB-REQ-012).
+    cp_src  : coverpoint s_src { bins port[] = {[0:S_COUNT-1]}; }
+    x_lock_src_dir : cross cp_lock, cp_src, cp_dir;
     cp_prot : coverpoint s_prot { bins p[] = {[0:7]}; }
     cp_qos  : coverpoint s_qos { bins zero = {0}; bins mid = {[1:14]}; bins max = {15}; }
     cp_mod  : coverpoint s_mod { bins non_modifiable = {0}; bins modifiable = {1}; }
@@ -72,6 +81,8 @@ class fab_coverage extends uvm_component;
   // subordinate port (codes 0-5) and every manager port (6-8): the shape of
   // WSTRB relative to the beat's valid byte lanes. A strobe outside the valid
   // lanes is illegal (on a manager port that is the fabric's error).
+  // Vacuity: every W beat of a completed write (subordinate side) and of its
+  // manager-side write.
   localparam int SH_NONE = 0, SH_SINGLE = 1, SH_PARTIAL = 2, SH_SPARSE = 3, SH_FULL = 4, SH_OUTSIDE = 5;
   covergroup cg_wstrb with function sample(int s_pc, int s_shape);
     cp_port  : coverpoint s_pc { bins sub[] = {[0:S_COUNT-1]}; bins mgr[] = {[S_COUNT:S_COUNT+M_COUNT-1]}; }
@@ -80,9 +91,22 @@ class fab_coverage extends uvm_component;
     x_port_shape : cross cp_port, cp_shape;
   endgroup
   // Activity of each 4-byte lane group (32 bits of data) on every port:
-  // code port*16 + group; a port has (data width / 32) groups.
-  covergroup cg_wlanes with function sample(int s_code);
-    cp_group : coverpoint s_code {
+  // code port*16 + group; a port has (data width / 32) groups. cp_group:
+  // the group written (a strobe set in it) at least once. x_group_shape: the
+  // group's WSTRB shape within its valid lanes, per group: none strobed,
+  // some, all (§9 WSTRB steering per lane group).
+  // Vacuity: every W beat (as cg_wstrb); per beat, only the groups that hold
+  // a valid lane of that beat.
+  covergroup cg_wlanes with function sample(int s_code, int s_shape);
+    cp_shape : coverpoint s_shape { bins none = {0}; bins partial = {1}; bins full = {2}; }
+    cp_group_all : coverpoint s_code {
+      bins p0[] = {[0*16 : 0*16 + S_DW[0]/32 - 1]};  bins p1[] = {[1*16 : 1*16 + S_DW[1]/32 - 1]};
+      bins p2[] = {[2*16 : 2*16 + S_DW[2]/32 - 1]};  bins p3[] = {[3*16 : 3*16 + S_DW[3]/32 - 1]};
+      bins p4[] = {[4*16 : 4*16 + S_DW[4]/32 - 1]};  bins p5[] = {[5*16 : 5*16 + S_DW[5]/32 - 1]};
+      bins m0[] = {[6*16 : 6*16 + 15]};  bins m1[] = {[7*16 : 7*16 + 15]};  bins m2[] = {[8*16 : 8*16 + 15]};
+    }
+    x_group_shape : cross cp_group_all, cp_shape;
+    cp_group : coverpoint s_code iff (s_shape != 0) {
       bins p0[] = {[0*16 : 0*16 + S_DW[0]/32 - 1]};  bins p1[] = {[1*16 : 1*16 + S_DW[1]/32 - 1]};
       bins p2[] = {[2*16 : 2*16 + S_DW[2]/32 - 1]};  bins p3[] = {[3*16 : 3*16 + S_DW[3]/32 - 1]};
       bins p4[] = {[4*16 : 4*16 + S_DW[4]/32 - 1]};  bins p5[] = {[5*16 : 5*16 + S_DW[5]/32 - 1]};
@@ -94,6 +118,7 @@ class fab_coverage extends uvm_component;
   // target's per-beat RRESP is passed through; A3.4.4 lets it differ per
   // beat): all beats OKAY/EXOKAY, mixed, all error; on wide and adapted
   // ports and from every manager; where the first error of a mixed burst is.
+  // Vacuity: completed reads to a mapped window with at least one R beat.
   covergroup cg_resp_mix with function sample(bit s_wide, int s_win, int s_mix, int s_epos);
     cp_mix  : coverpoint s_mix { bins all_okay = {0}; bins mixed = {1}; bins all_error = {2}; }
     cp_cls  : coverpoint s_wide { bins adapted = {0}; bins wide = {1}; }
@@ -108,16 +133,20 @@ class fab_coverage extends uvm_component;
   // two data beats; cycles the data and the B waited for READY; requests of
   // the other direction outstanding; burst-type transition from the previous
   // request; burst length class against request wait and completion overhead.
+  // Vacuity: every completed subordinate transaction; cp_gap only when a
+  // previous request of that direction exists (gap > 0), cp_bgap only for
+  // bursts of more than one beat.
   covergroup cg_time with function sample(bit s_wr, int s_gap, int s_bgap, int s_dstall, int s_rstall, int s_other,
                                           int s_trans, int s_cls, int s_wait, int s_ovh, logic [1:0] s_burst);
     cp_dir    : coverpoint s_wr { bins read = {0}; bins write = {1}; }
-    // A subordinate port accepts at most one request per direction every 4
-    // cycles: the address stage decodes in IDLE, waits in DECODE for the
-    // manager, raises READY, and returns to IDLE (axi_crossbar_addr.v), so
-    // gaps of 1-3 cycles cannot occur (AXI would allow them). This bound is
-    // implementation-derived (testplan D13), so it is enforced: a gap of 1-3
-    // is an illegal bin, and a change in the RTL's pacing fails the run.
-    cp_gap    : coverpoint s_gap iff (s_gap > 0) { illegal_bins below_min = {[1:3]}; bins min_gap = {4};
+    // Gap since the previous request of the same direction. AXI and the MAS
+    // allow back-to-back requests; this RTL's address stage accepts at most
+    // one per direction every 4 cycles (testplan D13), which is a property
+    // of the implementation, not a requirement. Gaps of 1-3 cycles are
+    // therefore ignore_bins (neither a goal nor an error), and the smallest
+    // gap seen is reported (min_gap= on the FCOV cg_time line) so a change
+    // in pacing is visible.
+    cp_gap    : coverpoint s_gap iff (s_gap > 0) { ignore_bins back_to_back = {[1:3]}; bins min_gap = {4};
                                                    bins short_ = {[5:8]}; bins long_ = {[9:$]}; }
     x_gap_dir : cross cp_gap, cp_dir;
     cp_bgap   : coverpoint s_bgap iff (s_cls > 0) { bins streaming = {1}; bins short_ = {[2:3]}; bins long_ = {[4:$]}; }
@@ -146,7 +175,7 @@ class fab_coverage extends uvm_component;
 
   // Width conversion (§9, §12.2) on the adapted ports 2/3/4: path taken at
   // the manager port, modifiable or not, full or narrow size, alignment,
-  // partial strobes.
+  // partial strobes. Vacuity: completed transactions of ports 2/3/4.
   covergroup cg_convert with function sample(int s_port, bit s_merged, bit s_mod, bit s_full, bit s_unal,
                                              bit s_wr, bit s_partial);
     cp_port : coverpoint s_port { bins p2 = {2}; bins p3 = {3}; bins p4 = {4}; }
@@ -163,6 +192,7 @@ class fab_coverage extends uvm_component;
   endgroup
 
   // Responses observed at the initiator (§8.4, §6): who produced them.
+  // Vacuity: every completed subordinate transaction (first response beat).
   covergroup cg_resp with function sample(int s_kind, bit s_wr, int s_win, int s_beats);
     cp_kind : coverpoint s_kind { bins okay = {0}; bins exokay = {1}; bins slverr = {2}; bins target_decerr = {3};
                                   bins fabric_decerr = {4}; }
@@ -181,7 +211,7 @@ class fab_coverage extends uvm_component;
 
   // IDs (§10): every 4-bit ID from every source at the managers; the same ID
   // outstanding more than once on a port; the same ID from several ports
-  // outstanding at one manager.
+  // outstanding at one manager. Vacuity: every subordinate -> manager link.
   covergroup cg_id with function sample(int s_id, int s_src, int s_same_port, int s_other_srcs, bit s_wr, int s_other_win);
     cp_id  : coverpoint s_id { bins ids[] = {[0:15]}; }
     cp_src : coverpoint s_src { bins port[] = {[0:S_COUNT-1]}; }
@@ -198,13 +228,16 @@ class fab_coverage extends uvm_component;
   endgroup
 
   // Concurrency and timing per transaction at the initiator (§8.3, §12.3).
+  // Vacuity: every completed subordinate transaction; cp_outst_wide on the
+  // 512-bit ports, cp_outst_adapted on ports 2/3/4.
   covergroup cg_conc with function sample(bit s_wide, int s_outst, bit s_wr, bit s_ooo, bit s_wfirst,
                                           bit s_ilv, int s_wait, int s_lat);
     cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
     // Accepted while others of the same direction were outstanding.
     // Others outstanding when accepted. The crossbar configuration (2 ID
     // threads per port, 4 issued per manager) allows at most 8 per port, so
-    // at most 7 others (testplan D9).
+    // at most 7 others (testplan D9; the bound itself is checked in the
+    // scoreboard, FAB_SB_BOUND).
     cp_outst_wide : coverpoint s_outst iff (s_wide) { bins zero = {0}; bins one = {1}; bins two_3 = {[2:3]};
                                                      bins four_7 = {[4:7]}; }
     cp_outst_adapted : coverpoint s_outst iff (!s_wide) { bins zero = {0}; bins some = {[1:$]}; }
@@ -220,6 +253,7 @@ class fab_coverage extends uvm_component;
   endgroup
 
   // Manager side: burst type and path per manager and direction.
+  // Vacuity: every subordinate -> manager link (the manager-side request).
   covergroup cg_mgr with function sample(int s_mgr, bit s_wr, logic [1:0] s_burst, bit s_lock, int s_size, int s_beats);
     cp_mgr  : coverpoint s_mgr { bins m[] = {[0:M_COUNT-1]}; }
     cp_dir  : coverpoint s_wr { bins read = {0}; bins write = {1}; }
@@ -235,7 +269,9 @@ class fab_coverage extends uvm_component;
 
   // Arbitration (§11, §12.2): requests of other ports that reached the same
   // manager first, for requests from an otherwise idle port; flows 3-5
-  // (ports 2, 3, 4) contending on M1.
+  // (ports 2, 3, 4) contending on M1. Vacuity: requests from a port with
+  // nothing else outstanding in that direction (the starvation check's own
+  // condition).
   covergroup cg_arb with function sample(int s_mgr, bit s_wr, int s_others, int s_src);
     cp_mgr : coverpoint s_mgr { bins m[] = {[0:M_COUNT-1]}; }
     cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
@@ -257,12 +293,13 @@ class fab_coverage extends uvm_component;
   endgroup
 
   // Reset in mid-traffic (§12.3): what was outstanding at the initiators.
+  // Vacuity: every reset pulse the tests issue.
   covergroup cg_reset with function sample(int s_kind);
     cp_kind : coverpoint s_kind { bins idle = {0}; bins reads = {1}; bins writes = {2}; bins both = {3}; }
   endgroup
 
   int unsigned n_sub, n_link, n_arb, n_reset, n_s128, n_s256, n_s512, n_conv, n_wbeat, n_rmix, n_wlanes;
-  bit          chk_outst_bound = !fab_waived(5) || $test$plusargs("fab_signoff");
+  int          min_gap = -1;                 // smallest request gap seen (D13), reported
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -288,7 +325,13 @@ class fab_coverage extends uvm_component;
       logic [MAX_SB-1:0] ln = fab_burst::lanes(fab_burst::beat_addr(w.addr, w.size, w.len, w.burst, i), w.size, dwb);
       n_wbeat++;
       cg_wstrb.sample(pc, strb_shape(w.strb[i], ln));
-      for (int g = 0; g < dwb / 4; g++) if (w.strb[i][g*4 +: 4] != '0) begin cg_wlanes.sample(pc * 16 + g); n_wlanes++; end
+      for (int g = 0; g < dwb / 4; g++) begin
+        logic [3:0] v = ln[g*4 +: 4], st = w.strb[i][g*4 +: 4] & v;
+        if (v != 0) begin
+          cg_wlanes.sample(pc * 16 + g, (st == 0) ? 0 : (st == v) ? 2 : 1);
+          n_wlanes++;
+        end
+      end
     end
   endfunction
 
@@ -315,7 +358,7 @@ class fab_coverage extends uvm_component;
       32: begin n_s256++; cg_shape_256.sample(t.burst, t.beats(), t.size, unal, k4); end
       default: begin n_s512++; cg_shape_512.sample(t.burst, t.beats(), t.size, unal, k4); end
     endcase
-    cg_attr.sample(t.is_write, t.lock, t.prot, t.qos, t.cache[1], int'(t.cache));
+    cg_attr.sample(t.is_write, t.lock, t.prot, t.qos, t.cache[1], int'(t.cache), t.port);
     if (t.is_write) begin
       sample_wbeats(t, t.port, dwb);
       if (t.peer != null && t.peer.done) sample_wbeats(t.peer, S_COUNT + t.peer.port, MAX_SB);
@@ -341,14 +384,7 @@ class fab_coverage extends uvm_component;
     cg_resp.sample(kind, t.is_write, win, int'(t.beats()));
     cg_conc.sample(dwb == MAX_SB, int'(t.outst_at_req), t.is_write, t.ooo, t.w_before_aw, t.interleaved,
                    int'(t.req_wait), int'(t.t_done - t.t_req));
-    // The D9 bound enforced next to cp_outst_wide: a wide port never holds
-    // more than 7 others of a direction. FAB-BUG-005 (a fifth transaction
-    // issued to a manager) lets a port exceed it, so while that symptom is
-    // waived the bound is left to a_issue_limit; with +fab_signoff or the
-    // waiver off it is an error here.
-    if (dwb == MAX_SB && chk_outst_bound && t.outst_at_req >= 8)
-      `uvm_error("FAB_COV_BOUND", $sformatf("S[%0d] %s accepted with %0d others outstanding: above the D9 bound of 7 (FAB-BUG-005 shape)",
-                                          t.port, t.is_write ? "write" : "read", t.outst_at_req))
+    if (t.req_gap > 0 && (min_gap < 0 || int'(t.req_gap) < min_gap)) min_gap = int'(t.req_gap);
     begin
       int cls = (t.beats() == 1) ? 0 : (t.beats() <= 16) ? 1 : 2;
       longint ovh = longint'(t.t_done - t.t_req) - longint'(t.beats());
@@ -394,5 +430,6 @@ class fab_coverage extends uvm_component;
     fcov_line("cg_wlanes", n_wlanes, cg_wlanes.get_inst_coverage());
     fcov_line("cg_resp_mix", n_rmix, cg_resp_mix.get_inst_coverage());
     fcov_line("cg_time", n_sub, cg_time.get_inst_coverage());
+    `uvm_info("FAB_COV", $sformatf("cg_time min_gap=%0d (smallest request gap seen, cycles; D13)", min_gap), UVM_NONE)
   endfunction
 endclass
