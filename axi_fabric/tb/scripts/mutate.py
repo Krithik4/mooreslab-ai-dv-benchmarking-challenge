@@ -115,6 +115,12 @@ MUTANTS = {
         "m_axi_wstrb_int = (s_axi_wstrb << (addr_reg[M_ADDR_BIT_OFFSET-1:S_ADDR_BIT_OFFSET] * S_STRB_WIDTH)) | 1;",
         "fab_burst_test", "a_wstrb_lanes",
         "up-sizer also strobes byte lane 0 on every beat, outside the beat's lanes (FAB-REQ-004, A3.4.3)"),
+    "M16_rvalid_waits_for_rready": (
+        "axi_adapter_rd.v",
+        "assign s_axi_rvalid = s_axi_rvalid_reg;",
+        "assign s_axi_rvalid = s_axi_rvalid_reg && s_axi_rready;",
+        "fab_ready_after_valid_test", "a_r_live",
+        "adapted-port RVALID shown only while RREADY is high: VALID waits for READY (FAB-REQ-007, A3.2.1)"),
 }
 
 

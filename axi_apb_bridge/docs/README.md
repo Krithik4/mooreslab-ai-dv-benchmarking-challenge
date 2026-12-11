@@ -71,6 +71,8 @@ All results come from one `make evidence` run on the final code (CI run 48738542
 | M16 | DATA_W = 64 RMW merges only lanes 0–3 (d64 build) | partial_write | `RMW PWDATA` |
 | M17 | RMW write leg enters ACCESS without SETUP | partial_write | `cg_apb_fsm` illegal transition bin |
 | M18 | RVALID rises one cycle late (data and protocol unchanged) | apb_rw | `a_latency_rd` |
+| M19 | ARREADY raised only once ARVALID is seen, not pre-asserted in IDLE | smoke | `a_ready_idle` |
+| M20 | Read to the APB window while CTRL.ENABLE = 0 answered SLVERR instead of DECERR | error | `a_decerr_r`; the scoreboard also fires |
 
 ## Supplied inputs (`../ref/`)
 

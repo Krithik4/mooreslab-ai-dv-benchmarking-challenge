@@ -99,6 +99,7 @@ once while every manager has an AW and an AR waiting.
 | M13 | manager AW register keeps AWVALID through reset | reset | `a_reset_quiet` |
 | M14 | OKAY read responses returned as EXOKAY | smoke | `a_r_exokay` (`EXOKAY on R id=a for a read that was not exclusive`) |
 | M15 | up-sizer also strobes byte lane 0 on every beat | burst | `a_wstrb_lanes` (WSTRB outside the beat's lanes); the scoreboard also fires |
+| M16 | adapted-port RVALID shown only while RREADY is high (VALID waits for READY) | ready_after_valid | `a_r_live` (no R beat for 6000 cycles), then the sequences' completion timeout. The same RTL copy passes `fab_random_test` and `fab_concurrency_test` (seed 1), whose random READYs hide the dependency |
 
 Scale (seed 1, `FAB_SB` lines): `fab_burst_test` 376 transactions, 7,893 read beats, 95 KB written;
 `fab_outstanding_test` 1,694 transactions; `fab_same_id_test` 508 transactions;

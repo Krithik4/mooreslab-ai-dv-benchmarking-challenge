@@ -141,6 +141,12 @@ MUTANTS = {
         "        if (!aw_seen && !w_seen && !ar_seen && axi4_lite.ARVALID) axi4_lite.ARREADY = 1'b1;",
         "brg_smoke_test", "a_ready_idle",
         "ARREADY raised only once ARVALID is seen, not pre-asserted in IDLE (BRG-REQ-018, Fig. 3a; legal AXI)"),
+    "M20_disabled_read_slverr": (
+        "axi2apb_bridge.sv",
+        "              resp_lat        <= RESP_DECERR;\n              err_set         <= 1'b1;\n              err_is_write    <= 1'b0;",
+        "              resp_lat        <= 2'b10;\n              err_set         <= 1'b1;\n              err_is_write    <= 1'b0;",
+        "brg_error_test", "a_decerr_r",
+        "read to the APB window while CTRL.ENABLE = 0 answered SLVERR instead of DECERR (BRG-REQ-008)"),
 }
 
 
