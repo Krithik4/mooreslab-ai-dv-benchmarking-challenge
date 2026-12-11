@@ -69,7 +69,8 @@ endclass
 // legal ranges, so srx_random_test randomizes them and the focused tests set
 // values outside those ranges (testplan.md, per-test table). Per-frame draws
 // use $urandom_range because `dist` weights are ignored (toolchain.md rule 8).
-// Per-frame ranges: missing stop 1-6 cycles; idle gap 1-8 cycles, or 9-40
+// Per-frame ranges: missing stop 1-6 cycles, or 7-64 cycles (a line break
+// longer than a frame) for 5% of the missing stops; idle gap 1-8 cycles, or 9-40
 // cycles for 5% of the frames with a gap (long gaps); mid-frame resets 1-4
 // cycles with the line toggling.
 class srx_frames_seq extends srx_base_seq;
@@ -100,7 +101,9 @@ class srx_frames_seq extends srx_base_seq;
       srx_frame f = srx_frame::type_id::create("f");
       if (f.randomize() == 0) `uvm_fatal("SRX_RAND", "frame randomize failed")
       f.bad_parity = srx_chance(bad_parity_pct);
-      f.stop_low   = srx_chance(bad_stop_pct) ? $urandom_range(1, 6) : 0;
+      f.stop_low   = !srx_chance(bad_stop_pct) ? 0
+                   : srx_chance(5)               ? $urandom_range(7, 64)
+                   :                               $urandom_range(1, 6);
       f.idle_after = srx_chance(b2b_pct) ? 0
                    : srx_chance(5)       ? $urandom_range(9, 40)
                    :                       $urandom_range(1, 8);
@@ -141,14 +144,21 @@ class srx_all_bytes_seq extends srx_base_seq;
 endclass
 
 // SRX-REQ-001/011: random line bits (false starts, breaks of a few cycles).
+// Length and density are rand: srx_noise_test randomizes them, so each seed
+// sees a different mix of false starts (low density) and frames (high).
 class srx_noise_seq extends srx_base_seq;
   `uvm_object_utils(srx_noise_seq)
-  int unsigned cycles = 2000;
-  int unsigned one_pct = 60;
+  rand int unsigned cycles = 2000;
+  rand int unsigned one_pct = 60;   // percentage of line bits at 1
+  constraint c_ranges {
+    cycles  inside {[1000:4000]};
+    one_pct inside {[30:90]};
+  }
   function new(string name = "srx_noise_seq");
     super.new(name);
   endfunction
   task body();
+    `uvm_info("SRX_SEQ", $sformatf("noise cycles=%0d one_pct=%0d", cycles, one_pct), UVM_LOW)
     repeat (cycles) send_bit(srx_chance(one_pct));
     idle(15);
   endtask

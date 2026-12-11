@@ -5,7 +5,7 @@
 // any DUT signal). Frame validity is judged by the framer from the line
 // (parity over data + parity bit, stop bit); `done` is taken from the pins.
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
-//   cg_cycle   per cycle: done in/outside its slot (illegal bins)   SRX-REQ-004
+//   cg_cycle   per cycle: done pulse, quiet, reset (pins only)      SRX-REQ-004, 009
 //   cg_frame   per frame: data, outcome, gaps, start slot, done     SRX-REQ-001..008, 010
 //   cg_out     per delivered byte: each out_byte bit at 0 and 1     SRX-REQ-003, 004
 //   cg_wait    per WAIT_STOP exit: length x cause                   SRX-REQ-006, 007, 011
@@ -17,12 +17,14 @@
 // printed once per run: in report_phase, or, if the run ends early, in
 // pre_abort (UVM_FATAL, error limit) or just before an illegal bin stops it.
 //
-// Coverage measures; the scoreboard and the assertions judge. The one
-// coverage-side check is cg_cycle.cp_done_slot (done outside its slot, or
-// missing in it), an illegal bin sampled one cycle late so that the
-// scoreboard reports a wrong done first. cg_frame.cp_done only records the
-// outcome classes; it has no illegal bins of its own (they would repeat
-// cg_cycle and the scoreboard). cp_data is the byte the line carried
+// Coverage measures; the scoreboard and the assertions judge. Whether done
+// came in the right cycle is not judged here: no covergroup compares done
+// with an expected slot. The one illegal bin is on observed pins alone:
+// cg_cycle.cp_done.held, done high in two consecutive cycles, which MAS §5.4
+// ("for a single clock cycle") rules out whatever the line carried. It is
+// sampled one cycle late so that the scoreboard and a_done_one_cycle report
+// first. cg_frame.cp_done only records the outcome classes; it has no illegal
+// bins (they would repeat the scoreboard). cp_data is the byte the line carried
 // (stimulus side); cg_out holds the result side, the byte the DUT
 // delivered with done.
 //
@@ -32,8 +34,9 @@
 // the defect, which only the outputs reveal. So the framer goes "blind": it
 // keeps following §6, and until the two possible paths agree again it
 // samples only what the line alone decides (frame data, outcome, gaps, waits,
-// hazards, as §6 frames the line). What depends on the DUT's done (cg_cycle,
-// cg_frame.cp_done, cg_out) is not sampled in the window. Knowing when they agree needs the RTL path, which lives in a
+// hazards, as §6 frames the line). What pairs the DUT's done with a frame
+// (cg_frame.cp_done, cg_out) is not sampled in the window; cg_cycle uses the
+// pins only, so it is sampled there too. Knowing when they agree needs the RTL path, which lives in a
 // separate waiver-only helper (srx_bug001_shadow, below), not in the framer.
 // It is deleted with the waiver once the RTL is fixed (testplan, "Retiring
 // the SRX-BUG-001 waiver"). This is correct for both the defective and a
@@ -90,8 +93,6 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   typedef enum {RL_STEADY_HIGH, RL_STEADY_LOW, RL_TOGGLED} srx_reset_line_e;
   // done observed after a frame, against the line's verdict (SRX-REQ-004..007).
   typedef enum {D_VALID_DONE, D_INVALID_NO_DONE, D_VALID_NO_DONE, D_INVALID_DONE} srx_done_check_e;
-  // done in one cycle, against the framer's expected done slot (SRX-REQ-004).
-  typedef enum {DS_DONE_IN_SLOT, DS_QUIET, DS_MISSING_IN_SLOT, DS_DONE_OUTSIDE_SLOT} srx_done_slot_e;
 
   // ------------------------------------------------------ private framer
   srx_state_e   f_state;
@@ -121,8 +122,9 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   // cg_cycle is sampled one cycle late: a hit illegal bin stops the run
   // ($stop), and this subscriber is called before the scoreboard, so the
   // delay lets the scoreboard print its diagnostic for that cycle first.
-  bit             slot_pending;
-  srx_done_slot_e slot_value;
+  bit           cyc_pending;
+  bit           cyc_done, cyc_prev_done, cyc_reset;   // pins of the pending cycle
+  bit           last_done;        // done in the previous cycle
   // +waive_SRX_BUG_001: go blind at the defect's signature (see header).
   bit           waive_bug001;
   bit           blind;            // done-dependent sampling suspended until the paths agree
@@ -196,7 +198,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     // SRX-REQ-004..007: done after a frame, by the line's verdict: both the
     // delivering and the discarding path were observed. Sampled in the cycle
     // after each frame's stop bit. A wrong done is not judged here (it is a
-    // scoreboard mismatch and a cg_cycle illegal bin), so those two values
+    // scoreboard mismatch and an assertion failure), so those two values
     // are ignored, not counted.
     cp_done : coverpoint s_done iff (s_done_known) {
       bins valid_done          = {D_VALID_DONE};
@@ -367,21 +369,23 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
   endgroup
 
   // SRX-REQ-004/009 (MAS §5.4, done "for a single clock cycle on successful
-  // reception"; §10.2 reset): every cycle, done against the framer's
-  // expected done slot (the cycle after a valid stop bit). Bins: done in its
-  // slot, and quiet cycles; done outside the slot (a spurious or late pulse,
-  // a second cycle, a done while reset holds) and no done in the slot (a
-  // dropped frame) are illegal. Sampled in every cycle once the framer is
-  // synchronized, reset cycles included (after the first reset edge no done
-  // is owed), so it cannot be vacuous. Exempt: cycles inside an SRX-BUG-001
-  // blind window, where the slot depends on which path the DUT took; the
-  // scoreboard checks those cycles against both paths (D8).
-  covergroup cg_cycle with function sample(srx_done_slot_e s_slot);
-    cp_done_slot : coverpoint s_slot {
-      bins done_in_slot          = {DS_DONE_IN_SLOT};
-      bins quiet                 = {DS_QUIET};
-      illegal_bins missing       = {DS_MISSING_IN_SLOT};
-      illegal_bins done_outside  = {DS_DONE_OUTSIDE_SLOT};
+  // reception"; §10.2 reset): occurrence of done in every cycle, from the
+  // pins alone (no framer state, no expected slot; whether a done belongs to
+  // a valid frame is the scoreboard's and a_done_after_valid_stop's).
+  // cp_done: the cycle a pulse rises, and quiet cycles (including the cycle
+  // after a pulse). Illegal: done high in two consecutive cycles, which no
+  // line can make legal. cp_reset: cycles with reset low and high, so the
+  // reset cycles are sampled too. Sampled every cycle after the first reset
+  // edge, so it cannot be vacuous.
+  covergroup cg_cycle with function sample(bit s_done, bit s_prev_done, bit s_reset);
+    cp_done : coverpoint {s_prev_done, s_done} {
+      bins quiet         = {2'b00, 2'b10};
+      bins pulse         = {2'b01};
+      illegal_bins held  = {2'b11};
+    }
+    cp_reset : coverpoint s_reset {
+      bins running  = {0};
+      bins in_reset = {1};
     }
   endgroup
 
@@ -414,12 +418,15 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     srx_state_e s;
     bit was_just_done;
     bit was_blind;
-    if (slot_pending) begin
-      if (slot_value inside {DS_MISSING_IN_SLOT, DS_DONE_OUTSIDE_SLOT}) fcov_dump();  // the sample below stops the run
-      cg_cycle.sample(slot_value);
+    bit prev_done;
+    if (cyc_pending) begin
+      if (cyc_prev_done && cyc_done) fcov_dump();  // the sample below stops the run
+      cg_cycle.sample(cyc_done, cyc_prev_done, cyc_reset);
       n_cycle++;
-      slot_pending = 0;
+      cyc_pending = 0;
     end
+    prev_done = last_done;
+    last_done = t.done;
     // A frame that ended at the previous edge: done appears now.
     if (pending_outcome) begin
       bit valid = (last_outcome == OUT_VALID);
@@ -437,12 +444,10 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     end
     // Reset: record the phase it hit and its length; sample at release.
     if (t.reset) begin
-      // done is still checked in reset cycles: owed only in the slot already
-      // due at the first reset edge, never after it.
-      if (f_valid && !blind) begin
-        slot_value = f_just_done ? (t.done ? DS_DONE_IN_SLOT : DS_MISSING_IN_SLOT)
-                                 : (t.done ? DS_DONE_OUTSIDE_SLOT : DS_QUIET);
-        slot_pending = 1;
+      // Reset cycles are sampled too (cp_reset.in_reset).
+      if (f_valid) begin
+        cyc_done = t.done; cyc_prev_done = prev_done; cyc_reset = 1;
+        cyc_pending = 1;
       end
       if (!in_reset) begin
         reset_phase = phase_of(t.in);
@@ -470,12 +475,9 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
       in_reset = 0;
     end
     if (!f_valid) return;
-    // Per-cycle done check: f_just_done marks this cycle as the done slot.
-    if (!blind) begin
-      slot_value = f_just_done ? (t.done ? DS_DONE_IN_SLOT : DS_MISSING_IN_SLOT)
-                               : (t.done ? DS_DONE_OUTSIDE_SLOT : DS_QUIET);
-      slot_pending = 1;
-    end
+    // Per-cycle done occurrence (pins only, so also inside blind windows).
+    cyc_done = t.done; cyc_prev_done = prev_done; cyc_reset = 0;
+    cyc_pending = 1;
     was_blind = blind;
     if (was_blind) shadow.step(t.in);
     s = f_state;

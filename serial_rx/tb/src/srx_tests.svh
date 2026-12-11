@@ -283,6 +283,7 @@ class srx_noise_test extends srx_base_test;
   task body();
     srx_noise_seq n = srx_noise_seq::type_id::create("n");
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
+    if (n.randomize() == 0) `uvm_fatal("SRX_RAND", "noise randomize failed")
     n.start(env.agent.sqr);
     s.n_frames = 20;
     s.start(env.agent.sqr);
