@@ -31,7 +31,7 @@ All commands run from `tb/`.
 
 ## Results (2026-12-11)
 
-All results come from one `make evidence` run on the final code (CI run 48738542730, commit bb1ea0d; `tb/` is unchanged since), captured by `scripts/evidence.sh`. Its captured output is in `docs/results/`, and every number below can be checked there:
+All results come from one `make evidence` run on the final code (CI run 48825843004, commit bbcac1e; `tb/` is unchanged since), captured by `scripts/evidence.sh`. Its captured output is in `docs/results/`, and every number below can be checked there:
 
 | File | Content |
 | --- | --- |
@@ -45,7 +45,7 @@ All results come from one `make evidence` run on the final code (CI run 48738542
 | --- | --- | --- |
 | Regression | `make regress` (13 tests × d32, d64 × seeds 1, 7, 42; four waivers) | **78 runs, 0 failed.** 14,785 AXI transactions and 18,544 APB transfers (275 timeout aborts) checked, 0 mismatches. Waived symptoms over the regression: BRG-BUG-001 417, -002 2,384, -004 445 (d64 only) (scoreboard counts, summed from the `checked=` lines; `WAIVED_TOTAL` also counts the assertion-side waivers) |
 | Known defects | `make known-bug` | All 5 reproductions fail with their own checks: `a_paddr`, `BRG_SB_MISMATCH` (unaligned register), `a_write_first`, `a_reset_ready_low`, `BRG_SB_MISMATCH` (64-bit register lanes, d64) |
-| Checker efficacy | `make checkers` | **19/19 mutants caught by their intended checker**; the scoreboard also fired on 15 of them. Scoreboard alone (every assertion silenced, no coverage collector): **16/19**; M17 (RMW write leg skips SETUP), M18 (read response one cycle late) and M19 (ARREADY waits for ARVALID) are protocol or timing faults only the assertions see |
+| Checker efficacy | `make checkers` | **20/20 mutants caught by their intended checker**; the scoreboard also fired on 16 of them. Scoreboard alone (every assertion silenced, no coverage collector): **17/20**; M17 (RMW write leg skips SETUP), M18 (read response one cycle late) and M19 (ARREADY waits for ARVALID) are protocol or timing faults only the assertions see |
 | Uninitialized state | `make xinit` | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `aw_seen` alone fails with `a_b_after_aw_and_w` (seed 7) |
 | Merged coverage, d32 (39 runs) | `make cov-summary` | All 12 covergroups at 100%: `cg_txn` 109/109, `cg_order` 37/37, `cg_timing` 26/26, `cg_csr` 43/43, `cg_ctrl` 6/6, `cg_timeout` 29/29, `cg_errrec` 19/19, `cg_apb` 36/36, `cg_apb_fsm` 9/9, `cg_leg` 5/5, `cg_lane` 8/8, `cg_reset` 9/9. 17 illegal bins, 0 hit. Cover properties **36/36**. 0 key clashes |
 | Merged coverage, d64 (39 runs) | `make cov-summary` | 11 of 12 covergroups at 100% (`cg_lane` 16/16). `cg_errrec` 0/19: STATUS and ERR_INFO sit in lanes 4–7, which this RTL does not decode (BRG-BUG-004), so every error-record read is waived and none is sampled; the closure exception stated in the test plan. 17 illegal bins, 0 hit. Cover properties 36/36 |
@@ -169,3 +169,4 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - Testplan: FD-3 (release bound), FD-4 (PCLK/PRESETn direction), FD-5 (parameter set); D7 rewritten.
   - Local check: all 12 tests pass at d32 (seeds 1, 42) and d64 (seed 7).
   - CI run 48738542730 (commit bb1ea0d) regenerated `results/`: regression 78/0, coverage 100% at d32 and at d64 except the `cg_errrec` exception (17 illegal bins, 0 hit; 36/36 cover properties at both widths), 19/19 mutants by the intended checker (16/19 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5.
+  - New mutant M20 (read of the APB window with CTRL.ENABLE = 0 answered SLVERR instead of DECERR), caught by `a_decerr_r` and by the scoreboard. CI run 48825843004 (commit bbcac1e) regenerated `results/`: regression 78/0 with the same totals and coverage, 20/20 mutants by the intended checker (17/20 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5.

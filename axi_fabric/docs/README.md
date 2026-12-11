@@ -1,9 +1,9 @@
 # AXI4 NIC Fabric
 
-Status (2026-12-08): fourth iteration complete, from the 93.3% scorecard.
-All evidence was rerun on the final code: 42/42 regression runs pass, 5/5 defect
-reproductions fail as expected, 15/15 mutants are caught by their intended checker
-(`docs/results/`).
+Status (2026-12-11): fifth iteration complete, from the 93.6% scorecard.
+All evidence was rerun on the final code: 45/45 regression runs pass (3 of them
+only with a waived defect), 5/5 defect reproductions fail as expected, 16/16
+mutants are caught by their intended checker (`docs/results/`).
 
 Second iteration (2026-12-05): It addresses the first scorecard
 (66.0%): mid-traffic reset, request correlation at the managers, sideband and
@@ -14,7 +14,7 @@ bins. Five RTL defects are reproduced (`bugs.md`), two of them new: FAB-BUG-004
 issued to a manager; MAS: four).
 
 Documents: `testplan.md` (scoreboard model, assertions, requirements
-FAB-REQ-001..015, coverage plan, tests, decisions D1–D14, known gaps), `bugs.md`
+FAB-REQ-001..015, coverage plan, tests, decisions D1–D16, known gaps), `bugs.md`
 (FAB-BUG-001..005), `toolchain.md` (versions, setup, Verilator rules).
 
 ## How to run
@@ -25,11 +25,11 @@ All commands run from `tb/`.
 | --- | --- |
 | `make run TEST=fab_random_test SEED=7 [WAIVERS=...] [EXTRA=+UVM_VERBOSITY=UVM_HIGH]` | one test; log in `build/default/<test>_s<seed>.log`. `UVM_HIGH` prints every request and completion the scoreboard sees; `EXTRA=+fab_trace` prints AR/R/AW/B handshakes on all ports |
 | `make run TEST=... TRACE=1 BDIR=build/trace` | separate build with `--trace`; VCD in `build/trace/wave.vcd` |
-| `make regress [SEEDS="1 7 42"] [JOBS=6]` | 14 tests × seeds, waivers on; nonzero exit on any failure |
+| `make regress [SEEDS="1 7 42"] [JOBS=6]` | 15 tests × seeds, waivers on; nonzero exit on any failure; a pass that relied on a waived symptom is listed as `WAIVED` |
 | `make cov-summary` | merges the coverage files of the last regression; per-covergroup bins hit, every hole by name, illegal bins, cover properties |
 | `make known-bug` | each FAB-BUG reproduction must fail with its own signature |
 | `make xinit` | Random power-up state (`--x-assign unique --x-initial unique`, `+verilator+rand+reset+2`): 3 tests × 5 seeds must pass, and an RTL copy with one reset removed must fail (testplan, Known gaps) |
-| `make checkers [ONLY=M5_slverr_dropped]` | 15 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
+| `make checkers [ONLY=M5_slverr_dropped]` | 16 RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug and checkers in that order and writes their output to `docs/results/` (below) |
 | `make run ... EXTRA=+fab_signoff` | sign-off mode: every waiver is off and any waived event is an error (`FAB_SB_SIGNOFF`), the gate for a fixed RTL |
 
@@ -44,26 +44,26 @@ Each waiver affects only its own defect's check or stimulus. Waived events are
 counted (`waived00n=` in the scoreboard and `FAB_SVA_COVER` lines).
 Debug overrides of the target model: `+fab_reorder_pct=N`, `+fab_interleave_pct=N`.
 
-## Results (2026-12-06)
+## Results (2026-12-11)
 
 All results come from the current code, captured by `scripts/evidence.sh` (the steps
-of `make evidence`, each run once on the final code). The captured output is in `docs/results/`, and every
+of `make evidence`, each run once on the final code: CI run 48825843004, commit bbcac1e). The captured output is in `docs/results/`, and every
 number below can be checked there:
 
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS line per test × seed with the scoreboard summary |
-| `results/runs.txt` | from each of the 42 regression logs: scoreboard summary (with `waived00n` counts), `FCOV` lines per covergroup, `FAB_PERF` throughput lines, `FAB_SVA_COVER` counters for all 9 ports, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 45 regression logs: scoreboard summary (with `waived00n` counts), `FCOV` lines per covergroup, `FAB_PERF` throughput lines, `FAB_SVA_COVER` counters for all 9 ports, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: merged coverage, every hole by name, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: the five reproductions and their first errors |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
 
 | Check | Result |
 | --- | --- |
-| Regression (`make regress`, 14 tests × seeds 1, 7, 42, all waivers) | **42 runs, 0 failed**, 0 mismatches. Waived symptoms over the 42 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 10 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 21; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
-| Merged coverage (`make cov-summary`, same 42 runs) | 14 of 16 covergroups at 100% (`cg_route` 86/86, `cg_attr` 51/51, `cg_convert` 43/43, `cg_resp` 32/32, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 111/111, `cg_wstrb` 59/59, `cg_wlanes` 116/116, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 24 defined, 0 hit. Cover properties: 162/162 hit. 0 key clashes. |
+| Regression (`make regress`, 15 tests × seeds 1, 7, 42, all waivers) | **45 runs, 0 failed**, 0 mismatches; 3 runs (`fab_recovery_test`, every seed) pass only with a waived defect and are listed as `WAIVED`. Waived symptoms over the 45 runs (scoreboard and `FAB_SVA_COVER` `waived00n` counters in `results/runs.txt`): FAB-BUG-001 in 10 runs, FAB-BUG-003 in 3 (the recovery test, every seed), FAB-BUG-005 in 26; FAB-BUG-002 and FAB-BUG-004 are avoided by their waivers' stimulus limits, so 0. Requests dropped by a reset before they were accepted (`orphan_dropped=`, D12): 5 over the regression, all in `fab_reset_test`. |
+| Merged coverage (`make cov-summary`, same 45 runs) | 14 of 16 covergroups at 100% (`cg_route` 86/86, `cg_attr` 81/81, `cg_convert` 43/43, `cg_resp` 32/32, `cg_resp_mix` 26/26, `cg_id` 141/141, `cg_conc` 50/50, `cg_mgr` 74/74, `cg_arb` 24/24, `cg_reset` 4/4, `cg_time` 111/111, `cg_wstrb` 59/59, `cg_wlanes` 583/583, `cg_shape_512` 49/49). `cg_shape_128` 36/41 and `cg_shape_256` 41/45: the 9 holes are the FAB-BUG-002 shapes (FIXED of 2–16 beats, WRAP under 64 bytes), excluded by its waiver (testplan, Known gaps). Illegal bins: 23 defined, 0 hit. Cover properties: 171/171 hit. 0 key clashes. |
 | Known defects (`make known-bug`) | All 5 reproductions fail with their own signature (FAB-BUG-001, -002, -003, `with no outstanding read` for -004, FAB-BUG-005). |
-| Checker efficacy (`make checkers`, 15 mutants) | **15/15 mutants detected by the intended checker** on the final code. In an earlier iteration M12 and M13 were missed; both exposed weak checks, fixed then (see notes below). **15/15 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out). |
+| Checker efficacy (`make checkers`, 16 mutants) | **16/16 mutants detected by the intended checker** on the final code. In an earlier iteration M12 and M13 were missed; both exposed weak checks, fixed then (see notes below). **16/16 also caught by the scoreboard alone** (every assertion silenced, coverage collector left out). |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with random power-up values (3 tests × seeds 1, 7, 42, 1001, 2002; the RTL declares power-up values for its control registers, so this reaches its data registers); the RTL copy whose reset leaves the crossbar address stage's request valid alone fails `fab_reset_test` with `a_w_beats` |
 
 Development notes: the first runs of the new environment failed for testbench
@@ -104,7 +104,7 @@ once while every manager has an AW and an AR waiting.
 Scale (seed 1, `FAB_SB` lines): `fab_burst_test` 376 transactions, 7,893 read beats, 95 KB written;
 `fab_outstanding_test` 1,694 transactions; `fab_same_id_test` 508 transactions;
 `fab_exclusive_test` 549 transactions with 125 EXOKAY and 32 failed exclusives;
-`fab_error_test` 380 transactions with 113 SLVERR and 94 target DECERR responses;
+`fab_error_test` 380 transactions with 106 SLVERR and 94 target DECERR responses;
 `fab_reset_test` 494 transactions checked across its resets, 77 dropped by resets,
 1 manager request dropped by a reset before it was accepted (D12). All figures are
 in `results/runs.txt`.
@@ -222,4 +222,6 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - `fab_fairness_test` rotates the victim (port 5 at M0, port 1 at M1, port 3 at M2).
   - Coverage: `cg_time.cp_gap` 1–3 cycles is now ignored, not illegal (D13: the 4-cycle spacing is the RTL's, not a requirement) and the smallest gap is reported (`min_gap=`); `cg_wlanes.x_group_shape` (each lane group none / partial / full); `cg_attr.x_lock_src_dir` (exclusive from every source port); every covergroup states its vacuity condition.
   - Reproductions check `min_txns` (30, 60, 16). `scripts/run_test.sh` lists a pass that relied on a waived symptom as `WAIVED` (today `fab_recovery_test`), and the regression total counts them.
-  - Local check: regression on seeds 1, 7, 42: 45 runs, 0 failed, 3 of them `WAIVED` (recovery); `fab_fairness_test` `max_others=5`, `max_port_passes=2`; known bugs 5/5. `make regress EXTRA=+fab_signoff` fails on this RTL as intended (FAB-BUG-003/005 symptoms become errors). CI results to follow.
+  - Local check: regression on seeds 1, 7, 42: 45 runs, 0 failed, 3 of them `WAIVED` (recovery); `fab_fairness_test` `max_others=5`, `max_port_passes=2`; known bugs 5/5. `make regress EXTRA=+fab_signoff` fails on this RTL as intended (FAB-BUG-003/005 symptoms become errors).
+  - New mutant M16 (adapted-port RVALID waits for RREADY), caught by `a_r_live` in `fab_ready_after_valid_test` and by the scoreboard alone; the same RTL copy passes `fab_random_test` and `fab_concurrency_test`.
+  - CI run 48825843004 (commit bbcac1e) regenerated `results/`: regression 45 runs, 0 failed, 3 `WAIVED`; coverage 100% except the 9 FAB-BUG-002 shape bins (23 illegal bins, 0 hit; 171/171 cover properties); 16/16 mutants by the intended checker (16/16 scoreboard alone); `xinit` 15/15 plus the mutant; known bugs 5/5.

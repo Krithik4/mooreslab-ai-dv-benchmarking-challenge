@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 08:35 UTC
+# generated: 2026-12-11 17:44 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git bb1ea0d, axi_apb_bridge/tb unmodified
+# source:    git bbcac1e, axi_apb_bridge/tb unmodified
 
 DETECTED M1_rmw_merge_inverted [d32]: read-modify-write keeps the wrong byte lanes (BRG-REQ-005)
          XFAIL brg_partial_write_test     seed=1    rc=1, signature RMW PWDATA found (expected)  log=build/mut/M1_rmw_merge_inverted/obj/brg_partial_write_test_s1.log
@@ -94,7 +94,12 @@ DETECTED M19_arready_waits_for_arvalid [d32]: ARREADY raised only once ARVALID i
       UVM_ERROR @ 1355000: reporter [BRG_SVA] tb_top.dut.u_sva.a_ready_idle: idle with AWREADY=1 WREADY=1 ARREADY=0 (AWVALID=0 WVALID=0)
       UVM_ERROR @ 1365000: reporter [BRG_SVA] tb_top.dut.u_sva.a_ready_idle: idle with AWREADY=1 WREADY=1 ARREADY=0 (AWVALID=0 WVALID=0)
          checkers that fired: assertions
-CHECKERS: 19/19 mutants detected by the intended checker; scoreboard also fired on 15/19
+DETECTED M20_disabled_read_slverr [d32]: read to the APB window while CTRL.ENABLE = 0 answered SLVERR instead of DECERR (BRG-REQ-008)
+         XFAIL brg_error_test             seed=1    rc=1, signature a_decerr_r found (expected)  log=build/mut/M20_disabled_read_slverr/obj/brg_error_test_s1.log
+      UVM_ERROR @ 1655000: reporter [BRG_SVA] tb_top.dut.u_sva.a_decerr_r: RRESP=2 for a read of 00001100 with CTRL.ENABLE=0 (DECERR expected: 1)
+      UVM_ERROR @ 1665000: reporter [BRG_SVA] tb_top.dut.u_sva.a_decerr_r: RRESP=2 for a read of 00001100 with CTRL.ENABLE=0 (DECERR expected: 1)
+         checkers that fired: scoreboard, assertions
+CHECKERS: 20/20 mutants detected by the intended checker; scoreboard also fired on 16/20
 SB-ALONE M1_rmw_merge_inverted: scoreboard error with every assertion silenced (brg_partial_write_test seed 1)
 SB-ALONE M2_read_pslverr_ignored: scoreboard error with every assertion silenced (brg_error_test seed 1)
 SB-ALONE M3_disabled_write_forwarded: scoreboard error with every assertion silenced (brg_error_test seed 1)
@@ -114,6 +119,7 @@ SB-ALONE M16_d64_upper_lanes_not_merged: scoreboard error with every assertion s
 SVA-ONLY M17_rmw_write_leg_skips_setup: no scoreboard error with assertions silenced (own test, brg_random_test seed 1)
 SVA-ONLY M18_read_response_one_cycle_late: no scoreboard error with assertions silenced (own test, brg_random_test seed 1)
 SVA-ONLY M19_arready_waits_for_arvalid: no scoreboard error with assertions silenced (own test, brg_random_test seed 1)
-SCOREBOARD-ALONE: 16/19 mutants caught by the scoreboard with every assertion silenced
+SB-ALONE M20_disabled_read_slverr: scoreboard error with every assertion silenced (brg_error_test seed 1)
+SCOREBOARD-ALONE: 17/20 mutants caught by the scoreboard with every assertion silenced
 
 # exit status: 0
