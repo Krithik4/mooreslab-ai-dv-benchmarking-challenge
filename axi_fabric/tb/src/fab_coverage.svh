@@ -292,20 +292,36 @@ class fab_coverage extends uvm_component;
     cp_flow345 : coverpoint s_src iff (s_mgr == 1 && s_others > 0) { bins p2 = {2}; bins p3 = {3}; bins p4 = {4}; }
   endgroup
 
+  // Manager-side issue depth (§8.3: at most 4 issued per manager and
+  // direction): transactions outstanding at the manager when one more is
+  // issued, counting the new one. Depth 5 or more is the FAB-BUG-005 symptom,
+  // reported by a_issue_limit (and counted while waived), so it is ignored
+  // here rather than illegal. Vacuity: every manager-side request.
+  covergroup cg_issue with function sample(int s_mgr, bit s_wr, int s_depth);
+    cp_mgr : coverpoint s_mgr { bins m[] = {[0:M_COUNT-1]}; }
+    cp_dir : coverpoint s_wr { bins read = {0}; bins write = {1}; }
+    cp_depth : coverpoint s_depth {
+      bins one = {1}; bins two = {2}; bins three = {3}; bins at_limit = {4};
+      ignore_bins over_limit_bug005 = {[5:$]};
+    }
+    x_mgr_depth : cross cp_mgr, cp_depth;
+    x_dir_depth : cross cp_dir, cp_depth;
+  endgroup
+
   // Reset in mid-traffic (§12.3): what was outstanding at the initiators.
   // Vacuity: every reset pulse the tests issue.
   covergroup cg_reset with function sample(int s_kind);
     cp_kind : coverpoint s_kind { bins idle = {0}; bins reads = {1}; bins writes = {2}; bins both = {3}; }
   endgroup
 
-  int unsigned n_sub, n_link, n_arb, n_reset, n_s128, n_s256, n_s512, n_conv, n_wbeat, n_rmix, n_wlanes;
+  int unsigned n_sub, n_link, n_arb, n_reset, n_issue, n_s128, n_s256, n_s512, n_conv, n_wbeat, n_rmix, n_wlanes;
   int          min_gap = -1;                 // smallest request gap seen (D13), reported
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
     cg_route = new(); cg_shape_128 = new(); cg_shape_256 = new(); cg_shape_512 = new();
     cg_attr = new(); cg_convert = new(); cg_resp = new(); cg_id = new(); cg_conc = new();
-    cg_mgr = new(); cg_arb = new(); cg_reset = new();
+    cg_mgr = new(); cg_arb = new(); cg_reset = new(); cg_issue = new();
     cg_wstrb = new(); cg_wlanes = new(); cg_resp_mix = new(); cg_time = new();
   endfunction
 
@@ -403,6 +419,10 @@ class fab_coverage extends uvm_component;
     n_arb++;
     cg_arb.sample(mgr, wr, others, src);
   endfunction
+  function void sample_issue(int mgr, bit wr, int unsigned depth);
+    n_issue++;
+    cg_issue.sample(mgr, wr, int'(depth));
+  endfunction
   function void sample_reset(int kind);
     n_reset++;
     cg_reset.sample(kind);
@@ -426,6 +446,7 @@ class fab_coverage extends uvm_component;
     fcov_line("cg_mgr", n_link, cg_mgr.get_inst_coverage());
     fcov_line("cg_arb", n_arb, cg_arb.get_inst_coverage());
     fcov_line("cg_reset", n_reset, cg_reset.get_inst_coverage());
+    fcov_line("cg_issue", n_issue, cg_issue.get_inst_coverage());
     fcov_line("cg_wstrb", n_wbeat, cg_wstrb.get_inst_coverage());
     fcov_line("cg_wlanes", n_wlanes, cg_wlanes.get_inst_coverage());
     fcov_line("cg_resp_mix", n_rmix, cg_resp_mix.get_inst_coverage());

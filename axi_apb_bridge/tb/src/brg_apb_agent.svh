@@ -162,13 +162,14 @@ class brg_apb_monitor extends uvm_monitor;
         // back, as in the read-modify-write write leg).
         cur = brg_apb_item::type_id::create("apb");
         cur.addr = tap.mon_cb.paddr; cur.write = tap.mon_cb.pwrite; cur.wdata = tap.mon_cb.pwdata;
-        cur.gap = had_transfer ? int'(cycle - last_end - 1) : 999;
+        cur.gap = had_transfer ? int'(cycle - last_end - 1) : 0;
+        cur.gap_valid = had_transfer;
       end
       if (tap.mon_cb.psel && tap.mon_cb.penable) begin
         if (cur == null) begin       // ACCESS without SETUP (a_access_after_setup reports it)
           cur = brg_apb_item::type_id::create("apb");
           cur.addr = tap.mon_cb.paddr; cur.write = tap.mon_cb.pwrite; cur.wdata = tap.mon_cb.pwdata;
-          cur.gap = 999;
+          cur.gap = 0; cur.gap_valid = 0;
         end
         if (tap.mon_cb.pready) begin
           // PWDATA as the completer takes it: at the completing ACCESS edge

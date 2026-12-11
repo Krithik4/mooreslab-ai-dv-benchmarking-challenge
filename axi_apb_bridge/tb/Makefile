@@ -59,7 +59,7 @@ run: build
 	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),$(ALL_WAIVERS))
 
 regress:
-	@scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)"
+	@bash scripts/regress.sh "$(CFGS)" "$(TESTS)" "$(SEEDS)" "$(ALL_WAIVERS)"
 
 # Each reproduction keeps the other waivers (the initial reset of every test
 # trips BRG-BUG-003) and must fail with its own check. BRG-BUG-004 exists only

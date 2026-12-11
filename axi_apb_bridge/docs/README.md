@@ -170,3 +170,10 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
   - Local check: all 12 tests pass at d32 (seeds 1, 42) and d64 (seed 7).
   - CI run 48738542730 (commit bb1ea0d) regenerated `results/`: regression 78/0, coverage 100% at d32 and at d64 except the `cg_errrec` exception (17 illegal bins, 0 hit; 36/36 cover properties at both widths), 19/19 mutants by the intended checker (16/19 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5.
   - New mutant M20 (read of the APB window with CTRL.ENABLE = 0 answered SLVERR instead of DECERR), caught by `a_decerr_r` and by the scoreboard. CI run 48825843004 (commit bbcac1e) regenerated `results/`: regression 78/0 with the same totals and coverage, 20/20 mutants by the intended checker (17/20 scoreboard alone), `xinit` 15/15 plus the mutant, known bugs 5/5.
+- **2026-12-11: findings of the 94.7% entry (functional coverage).**
+  - `cg_decode` (new): the decode-boundary words (0x0FFC, 0x1000, the top word) × CTRL.ENABLE × outcome × read/write; every other pairing is an illegal bin. `brg_error_test` now also reads and writes the top word, disabled and enabled, and writes 0x0FFC while enabled.
+  - `cg_timeout`: a transfer that completes after more than TIMEOUT wait cycles is an illegal bin (`over`); before, it counted as "below". `cg_txn.cp_en_out`: DECERR while enabled is an illegal bin.
+  - `cg_apb` gap bins use a validity flag instead of the 999 sentinel; the per-run coverage line lists every covergroup.
+  - SVA: `a_apb_routed_b` / `a_apb_routed_r` (an enabled APB-window access is answered only after an APB transfer for it; the bounded-progress checks alone accepted a response that skipped the bus); X/Z checks `a_ctrl_no_x`, `a_b_no_x`, `a_r_no_x`, `a_apb_no_x`. 38 cover properties.
+  - `make regress` runs `scripts/regress.sh` through `bash` (the file is not executable in the repository).
+  - Local check: regression 78 runs, 0 failed; d32 all 13 covergroups 100% (`cg_decode` 20/20); d64 the same except the `cg_errrec` exception; 23 illegal bins, 0 hit; 38/38 cover properties at both widths. CI results to follow.

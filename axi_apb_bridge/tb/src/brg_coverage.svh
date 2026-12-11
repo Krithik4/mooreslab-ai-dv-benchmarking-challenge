@@ -42,7 +42,12 @@ class brg_coverage extends uvm_component;
   // Partial-write legs (§5.1): which leg ended the transaction.
   typedef enum {LEG_BOTH_OK, LEG_READ_SLVERR, LEG_READ_TIMEOUT, LEG_WRITE_SLVERR, LEG_WRITE_TIMEOUT} brg_leg_e;
   // APB wait cycles relative to TIMEOUT when TO_EN=1 (D3).
-  typedef enum {TO_BELOW, TO_AT_LIMIT, TO_ABORT} brg_to_rel_e;
+  // TO_OVER: completed with more wait cycles than TIMEOUT (illegal, §8.1).
+  typedef enum {TO_BELOW, TO_AT_LIMIT, TO_ABORT, TO_OVER} brg_to_rel_e;
+  // Decode boundary words (§9.1): the last control-block word (holds
+  // 0x0FFF), the first APB-window word (0x1000) and the top word of the
+  // address space.
+  typedef enum {EDGE_NONE, EDGE_CTRL_LAST, EDGE_APB_FIRST, EDGE_APB_LAST} brg_edge_e;
   typedef enum {TOV_ZERO, TOV_SMALL, TOV_DEFAULT, TOV_MAX, TOV_OTHER} brg_to_val_e;
   // In flight when reset asserted (§4.1, §8.2).
   // RP_RMW_READ: the read leg of a partial write (§5.1) is on the APB bus.
@@ -58,6 +63,7 @@ class brg_coverage extends uvm_component;
   brg_cfg        cfg;
   brg_scoreboard sb;               // set by the env: last_ok and the checked model state
   brg_apb_item   ops_q[$];         // APB transfers since the previous AXI response
+  int unsigned n_decode;
   int unsigned n_txn, n_lane, n_order, n_timing, n_csr, n_timeout, n_leg, n_errrec, n_apb, n_fsm, n_reset,
                n_unchecked, n_ctrl;
   bit          err_seen, err_before_reset;   // error record seen set; then a reset followed
@@ -111,6 +117,9 @@ class brg_coverage extends uvm_component;
       bins en_csr = {8+OUT_CSR}; bins en_okay = {8+OUT_OKAY}; bins en_slverr = {8+OUT_SLVERR};
       bins en_timeout = {8+OUT_TIMEOUT};
       illegal_bins dis_apb_path = {0*8+OUT_OKAY, 0*8+OUT_SLVERR, 0*8+OUT_TIMEOUT};
+      // DECERR only answers a disabled APB-window access (§8.1, §9.1): every
+      // address is decoded, so DECERR with ENABLE = 1 is an error.
+      illegal_bins en_decerr = {8+OUT_DECERR};
     }
     // §9: register offsets, reserved control space, APB window bottom/middle/top.
     cp_region : coverpoint s_region {
@@ -161,6 +170,37 @@ class brg_coverage extends uvm_component;
                                    REG_RESERVED*8+OUT_DECERR, REG_RESERVED*8+OUT_TIMEOUT};
       illegal_bins apb_as_csr   = {APB_BOTTOM*8+OUT_CSR, APB_MID*8+OUT_CSR, APB_TOP*8+OUT_CSR};
     }
+  endgroup
+
+  // BRG-REQ-008 (§8.1, §9.1): the decode boundary. Each boundary word with
+  // ENABLE off and on, as edge*16 + en*8 + outcome (cross illegal_bins are
+  // not supported by this tool). The last control-block word is a CSR
+  // access either way; the first and the top APB-window words answer DECERR
+  // while disabled and go to APB while enabled. Every other pairing is an
+  // illegal bin. Outcome and ENABLE are observed (observed_outcome, obs_en).
+  // Vacuity: only accesses to a boundary word are sampled.
+  covergroup cg_decode with function sample(brg_edge_e s_edge, bit s_en, brg_out_e s_out, bit s_wr);
+    cp_edge_out : coverpoint int'(s_edge) * 16 + int'(s_en) * 8 + int'(s_out) iff (s_edge != EDGE_NONE) {
+      bins ctrl_last_dis       = {EDGE_CTRL_LAST*16 + OUT_CSR};
+      bins ctrl_last_en        = {EDGE_CTRL_LAST*16 + 8 + OUT_CSR};
+      bins apb_first_dis_decerr = {EDGE_APB_FIRST*16 + OUT_DECERR};
+      bins apb_first_en_okay   = {EDGE_APB_FIRST*16 + 8 + OUT_OKAY};
+      bins apb_last_dis_decerr = {EDGE_APB_LAST*16 + OUT_DECERR};
+      bins apb_last_en_okay    = {EDGE_APB_LAST*16 + 8 + OUT_OKAY};
+      illegal_bins ctrl_last_not_csr = {EDGE_CTRL_LAST*16 + OUT_OKAY, EDGE_CTRL_LAST*16 + OUT_SLVERR,
+                                        EDGE_CTRL_LAST*16 + OUT_DECERR, EDGE_CTRL_LAST*16 + OUT_TIMEOUT,
+                                        EDGE_CTRL_LAST*16 + 8 + OUT_OKAY, EDGE_CTRL_LAST*16 + 8 + OUT_SLVERR,
+                                        EDGE_CTRL_LAST*16 + 8 + OUT_DECERR, EDGE_CTRL_LAST*16 + 8 + OUT_TIMEOUT};
+      illegal_bins apb_edge_as_csr = {EDGE_APB_FIRST*16 + OUT_CSR, EDGE_APB_FIRST*16 + 8 + OUT_CSR,
+                                      EDGE_APB_LAST*16 + OUT_CSR, EDGE_APB_LAST*16 + 8 + OUT_CSR};
+      illegal_bins apb_edge_dis_apb = {EDGE_APB_FIRST*16 + OUT_OKAY, EDGE_APB_FIRST*16 + OUT_SLVERR,
+                                       EDGE_APB_FIRST*16 + OUT_TIMEOUT, EDGE_APB_LAST*16 + OUT_OKAY,
+                                       EDGE_APB_LAST*16 + OUT_SLVERR, EDGE_APB_LAST*16 + OUT_TIMEOUT};
+      illegal_bins apb_edge_en_decerr = {EDGE_APB_FIRST*16 + 8 + OUT_DECERR, EDGE_APB_LAST*16 + 8 + OUT_DECERR};
+    }
+    cp_kind : coverpoint s_wr iff (s_edge != EDGE_NONE) { bins read = {0}; bins write = {1}; }
+    // Every legal boundary case as a read and as a write.
+    x_edge_kind : cross cp_edge_out, cp_kind;
   endgroup
 
   // BRG-REQ-005: byte lanes. Bins: each lane as the only lane of a single-byte
@@ -260,8 +300,13 @@ class brg_coverage extends uvm_component;
   // BRG-REQ-009 (D3): APB wait cycles against TIMEOUT, per TIMEOUT value class.
   covergroup cg_timeout with function sample(brg_to_rel_e s_rel, brg_to_val_e s_val, bit s_wr);
     // Intent: a transfer below, exactly at and over the limit (D3). Bins:
-    // waits < TIMEOUT, waits == TIMEOUT (completes), abandoned.
-    cp_rel : coverpoint s_rel { bins below = {TO_BELOW}; bins at_limit = {TO_AT_LIMIT}; bins abort = {TO_ABORT}; }
+    // waits < TIMEOUT, waits == TIMEOUT (completes), abandoned. A transfer
+    // that completes after more than TIMEOUT wait cycles is illegal: the
+    // bridge must have abandoned it (§8.1, D3).
+    cp_rel : coverpoint s_rel {
+      bins below = {TO_BELOW}; bins at_limit = {TO_AT_LIMIT}; bins abort = {TO_ABORT};
+      illegal_bins over = {TO_OVER};
+    }
     // Intent: the TIMEOUT value classes of §9.4: small (1-15), the reset
     // default 0x1000, the maximum 0xFFFF, any other. TIMEOUT = 0 has no
     // "below the limit" case (zero waits is at the limit), so it is covered
@@ -271,7 +316,7 @@ class brg_coverage extends uvm_component;
     }
     cp_zero : coverpoint s_rel iff (s_val == TOV_ZERO) {
       bins at_limit = {TO_AT_LIMIT}; bins abort = {TO_ABORT};
-      illegal_bins below = {TO_BELOW};
+      illegal_bins below = {TO_BELOW, TO_OVER};
     }
     // Intent: abort and at-limit cases on reads and on writes (the write may
     // be either RMW leg). Vacuity: only transfers with TO_EN = 1 are sampled.
@@ -335,7 +380,7 @@ class brg_coverage extends uvm_component;
 
   // BRG-REQ-004/007/009/016: every APB transfer as seen on the bus.
   covergroup cg_apb with function sample(bit s_write, int unsigned s_waits, bit s_slverr, bit s_aborted,
-                                         bit s_noisy, int unsigned s_gap);
+                                         bit s_noisy, int unsigned s_gap, bit s_gap_valid);
     // Intent: reads and writes on APB (a partial write gives one of each).
     cp_dir : coverpoint s_write { bins read = {0}; bins write = {1}; }
     // Intent: PREADY low for 0, 1, a few, many ACCESS cycles (§6.3 waits).
@@ -353,11 +398,11 @@ class brg_coverage extends uvm_component;
     // AXI response and pass through IDLE before the next SETUP (§7.3), so the
     // nearest bin is 1-4 cycles. Gap 0 is the RMW write leg directly after its
     // read leg (§5.1); a read can never start with gap 0 (illegal).
-    cp_gap_wr : coverpoint s_gap iff (s_gap != 999 && s_write) {
-      bins rmw_write_leg = {0}; bins near = {[1:4]}; bins far = {[5:998]};
+    cp_gap_wr : coverpoint s_gap iff (s_gap_valid && s_write) {
+      bins rmw_write_leg = {0}; bins near = {[1:4]}; bins far = {[5:$]};
     }
-    cp_gap_rd : coverpoint s_gap iff (s_gap != 999 && !s_write) {
-      bins near = {[1:4]}; bins far = {[5:998]};
+    cp_gap_rd : coverpoint s_gap iff (s_gap_valid && !s_write) {
+      bins near = {[1:4]}; bins far = {[5:$]};
       illegal_bins back_to_back = {0};
     }
     x_dir_waits : cross cp_dir, cp_waits;
@@ -411,6 +456,7 @@ class brg_coverage extends uvm_component;
     rst_imp = new("rst_imp", this);
     cg_txn = new(); cg_lane = new(); cg_order = new(); cg_timing = new(); cg_csr = new(); cg_timeout = new();
     cg_leg = new(); cg_errrec = new(); cg_apb = new(); cg_apb_fsm = new(); cg_reset = new(); cg_ctrl = new();
+    cg_decode = new();
   endfunction
 
   function void build_phase(uvm_phase phase);
@@ -444,6 +490,14 @@ class brg_coverage extends uvm_component;
     return APB_MID;
   endfunction
 
+  static function brg_edge_e edge_of(logic [ADDR_W-1:0] a);
+    logic [ADDR_W-1:0] al = brg_model::aligned(a);
+    if (al == ADDR_W'(APB_BASE) - ADDR_W'(STRB_W)) return EDGE_CTRL_LAST;
+    if (al == ADDR_W'(APB_BASE)) return EDGE_APB_FIRST;
+    if (al == brg_model::aligned('1)) return EDGE_APB_LAST;
+    return EDGE_NONE;
+  endfunction
+
   static function brg_to_val_e to_val(logic [15:0] v);
     if (v == 0) return TOV_ZERO;
     if (v < 16) return TOV_SMALL;
@@ -472,6 +526,7 @@ class brg_coverage extends uvm_component;
     if (!obs_to_en) return;
     if (p.aborted) r = TO_ABORT;
     else if (p.waits == 32'(obs_to)) r = TO_AT_LIMIT;
+    else if (p.waits > 32'(obs_to)) r = TO_OVER;
     else r = TO_BELOW;
     cg_timeout.sample(r, to_val(obs_to), wr);
     n_timeout++;
@@ -552,6 +607,7 @@ class brg_coverage extends uvm_component;
     foreach (ops[i]) if (!ops[i].aborted) waits += ops[i].waits;
     cg_txn.sample(wr, o, classify(t.strb), waits, unaligned, obs_to_en, region(t.addr), t.resp, obs_en);
     n_txn++;
+    if (edge_of(t.addr) != EDGE_NONE) begin cg_decode.sample(edge_of(t.addr), obs_en, o, wr); n_decode++; end
     if (wr && t.strb != '1 && t.strb != '0)
       for (int i = 0; i < STRB_W; i++) if (t.strb[i]) begin cg_lane.sample(i, $countones(t.strb) == 1); n_lane++; end
     cg_order.sample(wr, t.aw_minus_w, t.race_kind, t.backpressure, t.ready_early, t.during_read);
@@ -575,7 +631,7 @@ class brg_coverage extends uvm_component;
 
   function void write_cov_apb(brg_apb_item p);
     ops_q.push_back(p);
-    cg_apb.sample(p.write, p.waits, p.slverr, p.aborted, p.noisy, p.gap);
+    cg_apb.sample(p.write, p.waits, p.slverr, p.aborted, p.noisy, p.gap, p.gap_valid);
     n_apb++;
   endfunction
 
@@ -635,10 +691,13 @@ class brg_coverage extends uvm_component;
     `uvm_info("BRG_COV", $sformatf("FCOV cg_apb_fsm samples=%0d pct=%0.1f", n_fsm, cg_apb_fsm.get_inst_coverage()), UVM_NONE)
     `uvm_info("BRG_COV", $sformatf("FCOV cg_reset samples=%0d pct=%0.1f", n_reset, cg_reset.get_inst_coverage()), UVM_NONE)
     `uvm_info("BRG_COV", $sformatf("FCOV cg_ctrl samples=%0d pct=%0.1f", n_ctrl, cg_ctrl.get_inst_coverage()), UVM_NONE)
+    `uvm_info("BRG_COV", $sformatf("FCOV cg_decode samples=%0d pct=%0.1f", n_decode, cg_decode.get_inst_coverage()), UVM_NONE)
     `uvm_info("BRG_COV", $sformatf("FCOV not sampled (scoreboard mismatch): %0d transactions", n_unchecked), UVM_NONE)
-    `uvm_info("BRG_COV", $sformatf("cg_txn=%0.1f%% cg_order=%0.1f%% cg_timing=%0.1f%% cg_csr=%0.1f%% cg_timeout=%0.1f%% cg_errrec=%0.1f%% cg_apb=%0.1f%% cg_apb_fsm=%0.1f%% cg_reset=%0.1f%%",
+    `uvm_info("BRG_COV", $sformatf("cg_txn=%0.1f%% cg_order=%0.1f%% cg_timing=%0.1f%% cg_csr=%0.1f%% cg_timeout=%0.1f%% cg_errrec=%0.1f%% cg_apb=%0.1f%% cg_apb_fsm=%0.1f%% cg_reset=%0.1f%% cg_lane=%0.1f%% cg_leg=%0.1f%% cg_ctrl=%0.1f%% cg_decode=%0.1f%%",
               cg_txn.get_inst_coverage(), cg_order.get_inst_coverage(), cg_timing.get_inst_coverage(),
               cg_csr.get_inst_coverage(), cg_timeout.get_inst_coverage(), cg_errrec.get_inst_coverage(),
-              cg_apb.get_inst_coverage(), cg_apb_fsm.get_inst_coverage(), cg_reset.get_inst_coverage()), UVM_NONE)
+              cg_apb.get_inst_coverage(), cg_apb_fsm.get_inst_coverage(), cg_reset.get_inst_coverage(),
+              cg_lane.get_inst_coverage(), cg_leg.get_inst_coverage(), cg_ctrl.get_inst_coverage(),
+              cg_decode.get_inst_coverage()), UVM_NONE)
   endfunction
 endclass

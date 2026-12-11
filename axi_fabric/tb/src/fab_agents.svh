@@ -179,8 +179,11 @@ class fab_mem extends uvm_object;
   function new(string name = "fab_mem");
     super.new(name);
   endfunction
+  // Unwritten bytes: a multiplicative hash of the full 40-bit address, so
+  // nearby addresses and addresses differing only in bits 39:32 differ.
   static function logic [7:0] init_val(logic [ADDR_W-1:0] a);
-    return a[7:0] ^ a[15:8] ^ a[23:16] ^ a[31:24] ^ 8'hA5;
+    logic [63:0] h = 64'(a) * 64'h9E37_79B9_7F4A_7C15;
+    return h[63:56] ^ h[39:32] ^ 8'hA5;
   endfunction
   function logic [7:0] rd(logic [ADDR_W-1:0] a);
     if (m.exists(a)) return m[a];

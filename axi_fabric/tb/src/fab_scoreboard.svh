@@ -69,6 +69,7 @@ class fab_scoreboard extends uvm_scoreboard;
   bit waive[1:4];
   bit signoff;          // +fab_signoff: any waived symptom fails the run (for use once the RTL is fixed)
   bit chk_outst_bound;  // D9 bound check on (FAB-BUG-005 not waived, or sign-off)
+  int unsigned n_bound_waived;  // D9 bound excesses counted under the FAB-BUG-005 waiver
   int unsigned max_port_passes;
   // Bytes a target has performed whose subordinate B has not been seen yet:
   // a read overlapping them may return the old or the new value (S5).
@@ -240,6 +241,11 @@ class fab_scoreboard extends uvm_scoreboard;
     // A3.4.1: the bytes touched run from the size-aligned start address.
     if (m.burst == 2'b01 && ((m.addr & ~ADDR_W'((1 << m.size) - 1)) % 4096) + (m.beats() << m.size) > 4096)
       fail("INCR burst crosses a 4 KB boundary", m);
+    if (cov != null) begin
+      int unsigned depth = 1;   // this request plus those already issued to the manager
+      for (int i = 0; i < 16; i++) for (int j = 0; j < S_COUNT; j++) depth += out_by[m.port][m.is_write][i][j];
+      cov.sample_issue(m.port, m.is_write, depth);
+    end
     if (src < S_COUNT) begin mgr_out[src][m.is_write]++; out_by[m.port][m.is_write][m.id[3:0]][src]++; end
     if (!try_link(m)) orphan.push_back(m);
     if (src < S_COUNT) begin
@@ -331,12 +337,19 @@ class fab_scoreboard extends uvm_scoreboard;
     else check_read(t, m, win, dwb, merged);
     // D9: a 512-bit port never holds more than 7 others of a direction
     // (2 ID threads x 4 issued per manager). FAB-BUG-005 (a fifth transaction
-    // issued to a manager) lets a port exceed it, so while that symptom is
-    // waived the bound is left to a_issue_limit; with +fab_signoff or the
-    // waiver off it is an error here.
-    if (!adapted(t.port) && chk_outst_bound && t.outst_at_req >= 8)
-      `uvm_error("FAB_SB_BOUND", $sformatf("S[%0d] %s accepted with %0d others outstanding: above the D9 bound of 7 (FAB-BUG-005 shape)",
-                                         t.port, t.is_write ? "write" : "read", t.outst_at_req))
+    // issued to a manager) lets a port exceed it. The check always runs:
+    // while that symptom is waived an excess is counted (bound_waived=) and
+    // logged as a FAB-BUG-005 warning; with +fab_signoff or the waiver off
+    // it is an error.
+    if (!adapted(t.port) && t.outst_at_req >= 8) begin
+      string msg = $sformatf("S[%0d] %s accepted with %0d others outstanding: above the D9 bound of 7 (FAB-BUG-005 shape)",
+                             t.port, t.is_write ? "write" : "read", t.outst_at_req);
+      if (chk_outst_bound) `uvm_error("FAB_SB_BOUND", msg)
+      else begin
+        n_bound_waived++;
+        `uvm_warning("FAB_WAIVED_BUG_005", $sformatf("%s | %s", msg, t.convert2string()))
+      end
+    end
     if (cov != null) cov.sample_sub(t, win, merged);
   endfunction
 
@@ -459,9 +472,9 @@ class fab_scoreboard extends uvm_scoreboard;
       `uvm_error("FAB_SB_NOCHECK", $sformatf("only %0d transactions checked, need >= %0d", n_txn, cfg.min_txns))
   endfunction
   function void report_phase(uvm_phase phase);
-    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d orphan_dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d max_port_passes=%0d inflight_new=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
+    `uvm_info("FAB_SB", $sformatf("checked=%0d read_beats=%0d write_bytes=%0d mgr_requests=%0d linked=%0d merged=%0d decerr=%0d target_decerr=%0d slverr=%0d exokay=%0d excl_fail=%0d dropped=%0d orphan_dropped=%0d undef_skipped=%0d starve_checked=%0d max_others=%0d max_port_passes=%0d inflight_new=%0d bound_waived=%0d waived001=%0d waived002=%0d waived003=%0d mismatches=%0d",
               n_txn, n_beats, n_wbytes, n_mgr_req, n_linked, n_merged, n_decerr, n_tdecerr, n_slverr, n_exokay,
-              n_excl_fail, n_dropped, n_orphan_dropped, n_undef_skipped, n_starve_checked, max_others, max_port_passes, n_pend_new, n_waived[1], n_waived[2],
+              n_excl_fail, n_dropped, n_orphan_dropped, n_undef_skipped, n_starve_checked, max_others, max_port_passes, n_pend_new, n_bound_waived, n_waived[1], n_waived[2],
               n_waived[3], n_mismatch), UVM_NONE)
   endfunction
 endclass

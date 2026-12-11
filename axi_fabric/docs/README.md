@@ -14,7 +14,7 @@ bins. Five RTL defects are reproduced (`bugs.md`), two of them new: FAB-BUG-004
 issued to a manager; MAS: four).
 
 Documents: `testplan.md` (scoreboard model, assertions, requirements
-FAB-REQ-001..015, coverage plan, tests, decisions D1–D16, known gaps), `bugs.md`
+FAB-REQ-001..015, coverage plan, tests, decisions D1–D17, known gaps), `bugs.md`
 (FAB-BUG-001..005), `toolchain.md` (versions, setup, Verilator rules).
 
 ## How to run
@@ -225,3 +225,11 @@ write-response dependency (A3.3.1) and burst addressing/byte-lane (A3.4) rules.
   - Local check: regression on seeds 1, 7, 42: 45 runs, 0 failed, 3 of them `WAIVED` (recovery); `fab_fairness_test` `max_others=5`, `max_port_passes=2`; known bugs 5/5. `make regress EXTRA=+fab_signoff` fails on this RTL as intended (FAB-BUG-003/005 symptoms become errors).
   - New mutant M16 (adapted-port RVALID waits for RREADY), caught by `a_r_live` in `fab_ready_after_valid_test` and by the scoreboard alone; the same RTL copy passes `fab_random_test` and `fab_concurrency_test`.
   - CI run 48825843004 (commit bbcac1e) regenerated `results/`: regression 45 runs, 0 failed, 3 `WAIVED`; coverage 100% except the 9 FAB-BUG-002 shape bins (23 illegal bins, 0 hit; 171/171 cover properties); 16/16 mutants by the intended checker (16/16 scoreboard alone); `xinit` 15/15 plus the mutant; known bugs 5/5.
+- **2026-12-11: findings of the 95.7% entry.**
+  - Scoreboard: the D9 bound is evaluated in every run; under the FAB-BUG-005 waiver an excess is a counted FAB-BUG-005 warning (`bound_waived=`), an error with the waiver off or `+fab_signoff`. The unwritten-memory pattern hashes all 40 address bits (it used to fold bits 31:0 only).
+  - Coverage: `cg_issue` (new): transactions outstanding at each manager when one more is issued, 1 to the §8.3 limit of 4, per manager and direction.
+  - `fab_perf_test`: `FAB_PERF_BOUND` checks every uncontended source (each port alone, flow 6) at 85–100 % of its port width (D11).
+  - Exclusive stimulus: WRAP as well as INCR, AxCACHE bufferable or not (D17; modifiable exclusives are left out, see D17).
+  - Test plan: a Checkers column in the test table; the requirement and test tables now list each other in both directions; FAB-REQ-015 has checks and coverage; D9 marked provisional pending a §8.3 ruling; D7 open question; D17.
+  - `a_id_extend` prints the offending IDs.
+  - Local check: regression 45 runs, 0 failed, 3 `WAIVED`; coverage 100% except the 9 FAB-BUG-002 shape bins (`cg_issue` 29/29; 23 illegal bins, 0 hit; 171/171 cover properties); `fab_exclusive_test` seeds 1, 7, 11, 42 pass. CI results to follow.

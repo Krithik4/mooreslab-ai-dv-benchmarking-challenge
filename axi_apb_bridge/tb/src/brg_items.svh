@@ -61,6 +61,7 @@ class brg_apb_item extends uvm_sequence_item;
   bit                aborted;   // PSEL dropped without PREADY (timeout)
   bit                noisy;     // PSLVERR seen high in a wait state (must be ignored, IHI0024 §3.4)
   int unsigned       gap;       // idle cycles between the previous transfer's end and this SETUP
+  bit                gap_valid; // 0 for the first transfer after reset (no previous transfer)
   longint unsigned   t_end;
   function new(string name = "brg_apb_item");
     super.new(name);

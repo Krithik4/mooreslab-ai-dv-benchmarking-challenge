@@ -236,6 +236,50 @@ module brg_sva import brg_params_pkg::*; (
       rvalid |-> ((rresp == RESP_DECERR) == rd_decerr_due))
     else sva_fail($sformatf("%m: RRESP=%0d for a read of %08h with CTRL.ENABLE=%0b (DECERR expected: %0b)",
                             $sampled(rresp), $sampled(ar_lat), $sampled(sh_en), $sampled(rd_decerr_due)));
+  // BRG-REQ-003/008 (§8.1, §9.1): an APB-window access made while enabled is
+  // carried out on APB. wr_apb_seen / rd_apb_seen record an APB SETUP for
+  // the captured write (PADDR is its address; BRG-BUG-001 may leave the
+  // low bits set) or read since it was captured. Failure: an OKAY or
+  // SLVERR response to such an access with no APB transfer (the response
+  // skipped the bus). Cover: c_write_routed, c_read_routed.
+  logic wr_apb_seen, rd_apb_seen;
+  always_ff @(posedge clk) begin
+    if (!aresetn || b_hs) wr_apb_seen <= 0;
+    else if (psel && !penable && wr_ready && (paddr == aligned(aw_lat) || paddr == aw_lat)) wr_apb_seen <= 1;
+    if (!aresetn || r_hs) rd_apb_seen <= 0;
+    else if (psel && !penable && !pwrite && rd_busy && (paddr == aligned(ar_lat) || paddr == ar_lat)) rd_apb_seen <= 1;
+  end
+  wire wr_apb_due = (aw_lat >= ADDR_W'(APB_BASE)) && sh_en;
+  wire rd_apb_due = (ar_lat >= ADDR_W'(APB_BASE)) && sh_en;
+  a_apb_routed_b: assert property (@(posedge clk) disable iff (!aresetn)
+      bvalid && wr_apb_due |-> wr_apb_seen)
+    else sva_fail($sformatf("%m: BRESP=%0d for an enabled write to %08h with no APB transfer",
+                            $sampled(bresp), $sampled(aw_lat)));
+  a_apb_routed_r: assert property (@(posedge clk) disable iff (!aresetn)
+      rvalid && rd_apb_due |-> rd_apb_seen)
+    else sva_fail($sformatf("%m: RRESP=%0d for an enabled read of %08h with no APB transfer",
+                            $sampled(rresp), $sampled(ar_lat)));
+  c_write_routed: cover property (@(posedge clk) disable iff (!aresetn) bvalid && wr_apb_due && wr_apb_seen);
+  c_read_routed:  cover property (@(posedge clk) disable iff (!aresetn) rvalid && rd_apb_due && rd_apb_seen);
+
+  // BRG-REQ-001/004 (AXI A3.2.1, IHI0024 §3): no X or Z on a control
+  // signal out of reset, nor on the payload a VALID or PSEL qualifies.
+  // The simulator used here is two-state, so these fire only on a four-state one;
+  // `make xinit` covers random power-up values instead. Failure: the
+  // offending signal is printed. Cover: the handshake covers above.
+  a_ctrl_no_x: assert property (@(posedge clk) disable iff (!aresetn)
+      !$isunknown({awready, wready, arready, bvalid, rvalid, psel, penable}))
+    else sva_fail($sformatf("%m: X/Z on AWREADY=%b WREADY=%b ARREADY=%b BVALID=%b RVALID=%b PSEL=%b PENABLE=%b",
+                            $sampled(awready), $sampled(wready), $sampled(arready), $sampled(bvalid),
+                            $sampled(rvalid), $sampled(psel), $sampled(penable)));
+  a_b_no_x: assert property (@(posedge clk) disable iff (!aresetn) bvalid |-> !$isunknown(bresp))
+    else sva_fail($sformatf("%m: X/Z on BRESP=%b", $sampled(bresp)));
+  a_r_no_x: assert property (@(posedge clk) disable iff (!aresetn) rvalid |-> !$isunknown({rresp, rdata}))
+    else sva_fail($sformatf("%m: X/Z on RRESP=%b RDATA=%h", $sampled(rresp), $sampled(rdata)));
+  a_apb_no_x: assert property (@(posedge clk) disable iff (!aresetn)
+      psel |-> !$isunknown({paddr, pwrite}) && (!pwrite || !$isunknown(pwdata)))
+    else sva_fail($sformatf("%m: X/Z on PADDR=%h PWRITE=%b PWDATA=%h", $sampled(paddr), $sampled(pwrite), $sampled(pwdata)));
+
   c_pslverr:  cover property (@(posedge clk) disable iff (!aresetn) psel && penable && pready && pslverr);
   c_decerr_b: cover property (@(posedge clk) disable iff (!aresetn) bvalid && wr_decerr_due);
   c_decerr_r: cover property (@(posedge clk) disable iff (!aresetn) rvalid && rd_decerr_due);

@@ -217,7 +217,8 @@ module fab_port_sva #(parameter bit IS_MGR = 0, parameter int PORT = 0) (fab_axi
     // manager's ID width. Failure: a nonzero upper ID bit. Cover: aw/ar counts.
     a_id_extend: assert property (@(posedge p.clk) disable iff (p.rst)
         (p.awvalid |-> p.awid[M_ID_W-1:7] == '0) and (p.arvalid |-> p.arid[M_ID_W-1:7] == '0))
-      else sva_fail("a_id_extend: manager ID not zero-extended from 7 bits");
+      else sva_fail($sformatf("a_id_extend: manager ID not zero-extended from 7 bits (AWVALID=%0b AWID=%0h ARVALID=%0b ARID=%0h)",
+                              $sampled(p.awvalid), $sampled(p.awid), $sampled(p.arvalid), $sampled(p.arid)));
   end
 
   // ------------------------------------------------------------ bookkeeping

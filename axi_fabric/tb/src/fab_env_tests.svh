@@ -231,8 +231,16 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
     t.len = 8'((1 << (total_log - t.size)) - 1);
     if (t.len > 15) begin t.len = 15; total_log = t.size + 4; end
     t.addr = page + ADDR_W'($urandom_range(0, 4096 / (1 << total_log) - 1) << total_log);
+    // A7.2.4 allows any burst type within these limits: WRAP when the
+    // length is 2/4/8/16 (the start is aligned to the total, so to the
+    // wrap boundary) and the burst is at least 64 bytes (shorter WRAPs on
+    // the adapted ports are the FAB-BUG-002 shapes). AxCACHE: device,
+    // bufferable or not, never modifiable: §9 lets ports 2/3/4 upsize a
+    // modifiable burst, and the MAS does not say how an upsized exclusive
+    // keeps A7.2.4 at the manager (D17).
+    if (t.len inside {1, 3, 7, 15} && total_log >= 6 && $urandom_range(0, 2) == 0) t.burst = 2'b10;
     t.lock = 1;
-    t.cache = 4'h0;
+    t.cache = 4'($urandom_range(0, 1));
     if (wr) fill(t);
     return t;
   endfunction
@@ -287,7 +295,7 @@ class fab_port_seq extends uvm_sequence #(fab_txn);
       // Exclusive writes completing last batch's exclusive reads.
       foreach (excl_rd[i]) begin
         fab_txn w = make_excl(1, excl_rd[i].addr & ~ADDR_W'(4095), int'(excl_rd[i].id));
-        w.addr = excl_rd[i].addr; w.len = excl_rd[i].len; w.size = excl_rd[i].size; fill(w);
+        w.addr = excl_rd[i].addr; w.len = excl_rd[i].len; w.size = excl_rd[i].size; w.burst = excl_rd[i].burst; fill(w);
         win_of_id[int'(excl_rd[i].id)] = win_of(w.addr);
         if (dir_mode != 2) begin todo.push_back(w); cur.push_back(w); end
       end
@@ -722,6 +730,16 @@ class fab_perf_test extends fab_base_test;
   int flow_mgr[S_COUNT]   = '{0, 0, 1, 1, 1, 2};
   int flow_dir[S_COUNT]   = '{1, 1, 0, 1, 2, 2};
   int flow_bytes[S_COUNT] = '{512, 512, 64, 64, 64, 4096};
+  // Sanity bounds (D11): an uncontended source streaming back-to-back
+  // INCR bursts into an always-ready target reaches at least PERF_FLOOR % of
+  // its port's data width per cycle, and never more than 100 %. The MAS
+  // sets no efficiency; the floor is a testbench bound that flags a
+  // pipeline stall per beat (50 %) or per burst on short bursts.
+  real PERF_FLOOR = 85.0;
+  function void perf_bound(string what, real pct);
+    if (pct < PERF_FLOOR || pct > 100.0)
+      `uvm_error("FAB_PERF_BOUND", $sformatf("%s: %0.1f%% of the port width, outside [%0.0f%%, 100%%]", what, pct, PERF_FLOOR))
+  endfunction
   task body();
     fab_port_seq s[S_COUNT];
     cfg.min_txns = 200;
@@ -737,6 +755,8 @@ class fab_perf_test extends fab_base_test;
       `uvm_info("FAB_PERF", $sformatf("S[%0d] alone -> M[%0d]: writes %0d B in %0d cycles (%0.1f%% of %0d B/cycle), reads %0d B in %0d cycles (%0.1f%%)",
                 p, flow_mgr[p], q.bytes_w, q.cyc_w, 100.0 * q.bytes_w / (q.cyc_w * dwb), dwb,
                 q.bytes_r, q.cyc_r, 100.0 * q.bytes_r / (q.cyc_r * dwb)), UVM_NONE)
+      perf_bound($sformatf("S[%0d] alone writes", p), 100.0 * q.bytes_w / (q.cyc_w * dwb));
+      perf_bound($sformatf("S[%0d] alone reads", p), 100.0 * q.bytes_r / (q.cyc_r * dwb));
     end
     // The six reference flows at once.
     for (int p = 0; p < S_COUNT; p++) begin
@@ -757,6 +777,8 @@ class fab_perf_test extends fab_base_test;
       if (s[p].cyc_r) `uvm_info("FAB_PERF", $sformatf("flow %0d S[%0d] -> M[%0d] reads: %0d B in %0d cycles (%0.1f%% of port)",
                                 p + 1, p, flow_mgr[p], s[p].bytes_r, s[p].cyc_r, 100.0 * s[p].bytes_r / (s[p].cyc_r * dwb)), UVM_NONE)
     end
+    // Flow 6 is the only source at M2: uncontended, so the same floor.
+    if (s[S_COUNT-1].cyc_r) perf_bound("flow 6 reads", 100.0 * s[S_COUNT-1].bytes_r / (s[S_COUNT-1].cyc_r * (S_DW[S_COUNT-1] / 8)));
   endtask
 endclass
 

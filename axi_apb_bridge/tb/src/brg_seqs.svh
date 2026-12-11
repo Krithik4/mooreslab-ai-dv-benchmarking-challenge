@@ -254,13 +254,15 @@ class brg_error_seq extends brg_base_seq;
     // answers DECERR, the highest control-block word answers OKAY (reserved).
     read(APB_BASE); write(APB_BASE, rand_data());
     csr_read(12'hFFC); csr_write(12'hFFC, 32'h1234_5678);
+    read(brg_model::aligned('1)); write(brg_model::aligned('1), rand_data());   // top word
     read_error_record();
     csr_program(OFF_CTRL, 32'h1);                         // re-enable
     read(a); write(a + 16, rand_data());
     read_error_record();
     // The same boundary enabled: 0x1000 goes to APB, 0x0FFC stays inside.
     write(APB_BASE, rand_data()); read(APB_BASE);
-    csr_read(12'hFFC);
+    csr_read(12'hFFC); csr_write(12'hFFC, 32'h8765_4321);
+    write(brg_model::aligned('1), rand_data()); read(brg_model::aligned('1));
   endtask
 endclass
 
