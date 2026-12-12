@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in axi_apb_bridge/tb)
-# generated: 2026-12-11 20:56 UTC
+# generated: 2026-12-12 07:51 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c94a5da, axi_apb_bridge/tb unmodified
+# source:    git 18fc9af, axi_apb_bridge/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 make[1]: Nothing to be done for 'build'.

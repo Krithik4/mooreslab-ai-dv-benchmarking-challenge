@@ -1,13 +1,13 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-11 01:52 UTC
+# generated: 2026-12-12 08:04 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 3b6d743, serial_rx/tb unmodified
+# source:    git 18fc9af, serial_rx/tb unmodified
 
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003)
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(146) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=80 | expected done=1 out_byte=01 (model state S_IDLE)
-      UVM_ERROR src/srx_scoreboard.svh(146) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=40 | expected done=1 out_byte=02 (model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(151) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=1 out_byte=80 | expected done=1 out_byte=01 (model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(151) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=1 done=1 out_byte=40 | expected done=1 out_byte=02 (model state S_IDLE)
          checkers that fired: scoreboard, assertions
 DETECTED M2_even_parity: accepts even parity instead of odd (SRX-REQ-005)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_stop_valid found (expected)  log=build/mut/M2_even_parity/obj/srx_smoke_test_s1.log
@@ -51,21 +51,26 @@ DETECTED M9_reset_ignored_in_stop: a reset in the STOP cycle is ignored (SRX-REQ
          checkers that fired: scoreboard, assertions
 DETECTED M10_out_byte_drifts_in_idle: out_byte changes while idle between frames; the delivered byte stays right (D2)
          XFAIL srx_smoke_test             seed=1    rc=1, signature SRX_SB_OUT_BYTE_VALUE found (expected)  log=build/mut/M10_out_byte_drifts_in_idle/obj/srx_smoke_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(188) @ 175000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=17 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
-      UVM_ERROR src/srx_scoreboard.svh(188) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=19 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(210) @ 175000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=17 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
+      UVM_ERROR src/srx_scoreboard.svh(210) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=19 reset=0 in=1 done=0 out_byte=37 | out_byte is neither the byte delivered with the last done (c8, MAS §7.1) nor the shift register (top 8 bits of c8, MAS §4.2/§7.1; model state S_IDLE)
          checkers that fired: scoreboard, assertions
 DETECTED M11_out_byte_corrupted_at_stop: the verified stop bit writes a wrong value into out_byte (SRX-REQ-014)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_out_byte_stop found (expected)  log=build/mut/M11_out_byte_corrupted_at_stop/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_out_byte_stop: out_byte c8 -> 37 at the verified stop bit, received c8
       UVM_ERROR @ 335000: reporter [SRX_SVA] tb_top.dut.u_srx_sva.a_out_byte_stop: out_byte 52 -> ad at the verified stop bit, received 52
          checkers that fired: scoreboard, assertions
-CHECKERS: 11/11 mutants detected by the intended checker; scoreboard also fired on 11/11
+DETECTED M12_out_byte_drifts_after_reject: out_byte changes in WAIT_STOP after a rejected frame: neither the delivered byte nor the rejected bits (D2)
+         XFAIL srx_stop_error_test        seed=1    rc=1, signature SRX_SB_OUT_BYTE_VALUE found (expected)  log=build/mut/M12_out_byte_drifts_after_reject/obj/srx_stop_error_test_s1.log
+      UVM_ERROR src/srx_scoreboard.svh(210) @ 1345000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=134 reset=0 in=0 done=0 out_byte=65 | out_byte is neither the byte delivered with the last done (26, MAS §7.1) nor the shift register (top 0 bits of 9a, MAS §4.2/§7.1; model state S_WAIT_STOP; rejected-frame window, rejected bits 9a)
+      UVM_ERROR src/srx_scoreboard.svh(210) @ 1365000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=136 reset=0 in=1 done=0 out_byte=65 | out_byte is neither the byte delivered with the last done (26, MAS §7.1) nor the shift register (top 0 bits of 9a, MAS §4.2/§7.1; model state S_IDLE; rejected-frame window, rejected bits 9a)
+         checkers that fired: scoreboard, assertions
+CHECKERS: 12/12 mutants detected by the intended checker; scoreboard also fired on 12/12
 OK        F1_bug001_fixed srx_invalid_b2b_test waiver on: waived_bug001=0 bug001_spec=8
-         PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=8 resets=4 bad_parity_stops=12 bug001_windows=12 waived_bug001=0 bug001_spec=8 bug001_undecided=0 followed_cycles=0 out_byte_moves=283 out_byte_checked=469 (held=11 shreg=458 rejected_window=116) done_period_min=0 mismatches=0  cg_frame=20.8% cg_wait=68.4% cg_reset=0.0% cg_hazard=100.0% cg_cycle=75.0% cg_out=54.2%
+         PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=8 resets=4 bad_parity_stops=12 bug001_windows=12 waived_bug001=0 bug001_spec=8 bug001_undecided=0 followed_cycles=0 out_byte_moves=283 out_byte_checked=469 (held=11 shreg=458 rejected_window=116) out_byte_alt_blind=0 done_period_min=0 mismatches=0  cg_frame=20.8% cg_wait=68.4% cg_reset=0.0% cg_hazard=100.0% cg_cycle=62.5% cg_out=54.2%
 OK        F1_bug001_fixed srx_random_test waiver on: waived_bug001=0 bug001_spec=12
-         PASS  srx_random_test            seed=1      0s  checked=7204 done=316 resets=37 bad_parity_stops=56 bug001_windows=15 waived_bug001=0 bug001_spec=12 bug001_undecided=2 followed_cycles=0 out_byte_moves=3480 out_byte_checked=5788 (held=822 shreg=4966 rejected_window=781) done_period_min=113 mismatches=0  cg_frame=73.9% cg_wait=89.5% cg_reset=56.7% cg_hazard=100.0% cg_cycle=100.0% cg_out=91.7%
+         PASS  srx_random_test            seed=1      1s  checked=7204 done=316 resets=37 bad_parity_stops=56 bug001_windows=15 waived_bug001=0 bug001_spec=12 bug001_undecided=2 followed_cycles=0 out_byte_moves=3480 out_byte_checked=5788 (held=822 shreg=4966 rejected_window=781) out_byte_alt_blind=0 done_period_min=113 mismatches=0  cg_frame=73.9% cg_wait=89.5% cg_reset=56.7% cg_hazard=100.0% cg_cycle=100.0% cg_out=91.7%
 OK        F1_bug001_fixed srx_parity_b2b_test no waiver: waived_bug001=0 bug001_spec=0
-         PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=0 followed_cycles=0 out_byte_moves=15 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) done_period_min=0 mismatches=0  cg_frame=7.1% cg_wait=26.3% cg_reset=0.0% cg_hazard=33.3% cg_cycle=75.0% cg_out=33.3%
+         PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=0 followed_cycles=0 out_byte_moves=15 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) out_byte_alt_blind=0 done_period_min=0 mismatches=0  cg_frame=7.1% cg_wait=26.3% cg_reset=0.0% cg_hazard=33.3% cg_cycle=62.5% cg_out=33.3%
 FIX-CHECK: 3/3 runs as expected with SRX-BUG-001 fixed
 
 # exit status: 0
