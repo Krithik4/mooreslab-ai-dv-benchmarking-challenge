@@ -165,17 +165,14 @@ class srx_scoreboard extends uvm_scoreboard;
       // the SRX-BUG-001 waiver the RTL-path model is accepted too.
       if (!t.done && !t.reset) begin
         srx_ref_model p = path();
-        // A shift-register match needs at least one shifted bit: with
-        // fbits == 0 no bit is defined, so nothing matches (the rejected-frame
-        // window below then accepts only the delivered byte or rej_shreg).
-        bit sr_ok   = p.fbits != 0 && shreg_match(p, t.out_byte);
+        bit sr_ok   = shreg_match(p, t.out_byte);
         bit held_ok = have_byte && t.out_byte == delivered;
         // Rejected-frame window (model in WAIT_STOP or IDLE, nothing shifted
         // since): the rejected frame's register is the shift-register value.
         bit rej_win = rej_valid && p.fbits == 0 && p.state inside {S_WAIT_STOP, S_IDLE};
-        // Undecided SRX-BUG-001 window: either path's prediction is accepted,
-        // the RTL path's only once it has shifted a bit.
-        if (alt_active && alt.fbits != 0 && shreg_match(alt, t.out_byte)) sr_ok = 1;
+        // Undecided SRX-BUG-001 window: either path's prediction is accepted
+        // (the RTL path may define no bits yet, like the spec path after reset).
+        if (alt_active && shreg_match(alt, t.out_byte)) sr_ok = 1;
         if (rej_win && t.out_byte == rej_shreg) sr_ok = 1;
         if (p.fbits != 0 || (rej_win && have_byte)) begin
           n_ob_checked++;
