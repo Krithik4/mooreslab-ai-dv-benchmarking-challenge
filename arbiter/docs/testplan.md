@@ -10,7 +10,8 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053). The source files are:
 | `tb/src/wrr_agent.svh` | driver (one item per cycle; ack decided from the visible grant), passive monitor |
 | `tb/src/wrr_ref_model.svh` | reference model written from §6–§8, independent of DUT state |
 | `tb/src/wrr_scoreboard.svh` | per-cycle comparison of `gnt_w`/`gnt_id`, configuration check, completion check |
-| `tb/src/wrr_sva.sv` | assertions, antecedent covers and counters, bound into the DUT |
+| `tb/src/wrr_pin_sva.sv` | tier-1 assertions on the MAS §5 pins only (grant encoding, grant to a requestor, progress, held grant, X/Z) with their own antecedent covers, bound into the interface `wrr_if` |
+| `tb/src/wrr_sva.sv` | tier-2 assertions on the debug-visible state (selection, credits, pointer, refill, weights, reset values, bounded waits), antecedent covers and counters, bound into the DUT |
 | `tb/src/wrr_coverage.svh` | covergroups sampled from observed pins |
 | `tb/src/wrr_seqs.svh`, `wrr_tests.svh` | sequences and tests |
 | `tb/scripts/` | `run_test.sh` (one run, judged by exit code and log), `regress.sh`, `mutate.py` (checker efficacy), `cov_merge.py` (coverage merge), `sweep.sh` (seed sweep), `plan_csv.py` (traceability check) |
@@ -35,9 +36,12 @@ How each requirement is closed:
 1. A reference model written from the spec text (`wrr_ref_model.svh`, independent
    of DUT state) predicts `gnt_w`/`gnt_id` every cycle; the scoreboard compares
    every non-reset cycle and fails the run if too few cycles were compared.
-2. Assertions bound into the DUT check the next-state rules on the debug-visible
-   state (credits, pointer, weights) every cycle, with frame conditions for what
-   must not change, and antecedent covers so no property passes vacuously.
+2. Assertions in two tiers, with antecedent covers so no property passes
+   vacuously. Tier 1 (`wrr_pin_sva`, bound into the pin interface) checks every
+   rule that the MAS §5 ports alone decide, so it holds for any implementation of
+   the block. Tier 2 (`wrr_sva`, bound into the DUT) checks the next-state rules on
+   the debug-visible state (credits, pointer, weights) every cycle, with frame
+   conditions for what must not change. No rule is checked in both tiers.
 3. Covergroups sampled from the pins measure that each rule, corner and
    combination was actually exercised; closure is judged on the merged regression.
 4. Directed tests pin down the spec examples and corners; constrained-random tests
@@ -285,7 +289,7 @@ ends early (UVM_FATAL, the error limit or an illegal bin) prints the lines befor
 | `cg_reset` | reset with/without traffic, with ack, with update, with programmed/default weights; crosses `x_reset_traffic_prog` (traffic × weights), `x_reset_traffic_ack` (ack with and without requests pending) and `x_reset_upt_prog` (weight write during reset × weights) | 100% | `wrr_reset_test` |
 | `cg_fair` | per grant: grants to others since this requestor's previous grant (none, within one pass 1..N-2, a full pass N-1, more than N-1 only across a refill, and near the overall bound: at least (N-1)·2^PRIORITY_W, every other requestor using a full quota of the highest weight), crossed with the granted requestor's weight class (zero, middle, max; `x_fair_weight`), ARB-REQ-019 | 100% | `wrr_weights_test`, `wrr_random_test` |
 | `cg_progress` | the cycle after a refill (requests, no grant): grant consumed, grant held without ack, no request; illegal: requests and still no grant (`no_progress`, also `a_progress_after_refill`) | 100% | `wrr_random_test`, `wrr_ack_stall_test`, `wrr_req_churn_test` |
-| cover properties | every `c_*` antecedent cover in `wrr_sva` hit, including `c_wait_eligible_long` (a requestor with credit waiting at least N/2 grants to others) and `c_wait_total_long` (a wait longer than N-1 grants, so it spans a refill: `a_wait_total`'s long case) and `c_refill_leftover` (a refill replacing the unused credit of a requestor that is not requesting) and `c_consume_other` (a consume of another requestor while i holds credit, `a_consume_frame[i]`'s antecedent) | 19/19 | `wrr_random_test`, `wrr_reset_test`, `wrr_weights_test` |
+| cover properties | every `c_*` antecedent cover in `wrr_pin_sva` and `wrr_sva` hit, including `c_wait_eligible_long` (a requestor with credit waiting at least N/2 grants to others) and `c_wait_total_long` (a wait longer than N-1 grants, so it spans a refill: `a_wait_total`'s long case) and `c_refill_leftover` (a refill replacing the unused credit of a requestor that is not requesting) and `c_consume_other` (a consume of another requestor while i holds credit, `a_consume_frame[i]`'s antecedent) | 18/18 | `wrr_random_test`, `wrr_reset_test`, `wrr_weights_test` |
 
 Closure rule: a hole in the merged result is closed with stimulus, or recorded in
 `README.md` as unreachable for that build with the reason. The only hole of the first
@@ -316,7 +320,7 @@ count (0 on every build).
 | D3 | What happens to a grant that is not acked? §6.2 consumes credit "only ... upon ack=1" and §5 defines `ack` as "grant was accepted"; §6.3 moves the pointer to i+1 whenever a requestor i is found, with no ack condition. | Nothing changes, pointer included: an unaccepted grant is not a decision that took effect (§5, §6.2). The §6.3 reading is a recorded conflict, FD-4, with its own tracked expected failure. |
 | D4 | Is an update in the same cycle as a refill used by that refill? | Yes: updates "do not interfere with arbitration" (§11.1) and may coincide with ack (§6.1). |
 | D5 | §7.1 says "always increment pointer after decision", but §6.3 moves it only on a match. | The pointer is unchanged by a refill cycle (§6.3 is specific); the model self-test and `a_refill_pointer` pin this down. |
-| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Testbench assumption: `gnt_id` is 0 on every no-grant cycle. Where §5–§16 are silent, §17 is the only source, so it is used; FD-1 sets §17 aside only where it contradicts §6–§8, which this does not. Checked by the scoreboard and `a_gnt_id_idle` (mutant M10). If the spec owner rules `gnt_id` don't-care without a grant, `+wrr_d6_dontcare` turns both checks off with no code change (in `wrr_sva` also the parameter `CHECK_GNT_ID_IDLE`); the run prints `WRR_SVA_MODE` and `WRR_SB_MODE` lines at time 0, and the regression runs `wrr_smoke_test` once with it to show the switch works (Known gaps, question 5). `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
+| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Testbench assumption: `gnt_id` is 0 on every no-grant cycle. Where §5–§16 are silent, §17 is the only source, so it is used; FD-1 sets §17 aside only where it contradicts §6–§8, which this does not. Checked by the scoreboard and `a_gnt_id_idle` (mutant M10). If the spec owner rules `gnt_id` don't-care without a grant, `+wrr_d6_dontcare` turns both checks off with no code change (in `wrr_pin_sva` also the parameter `CHECK_GNT_ID_IDLE`); the run prints `WRR_SVA_MODE` and `WRR_SB_MODE` lines at time 0, and the regression runs `wrr_smoke_test` once with it to show the switch works (Known gaps, question 5). `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
 | D7 | Ack with no grant (§16.2 suggests an integrator `illegal_ack`). | Legal stimulus with no extra effect; covered by `cp_ack_without_grant`. |
 | D8 | The RTL updates its flops `#2` after the edge; the spec has no delays. | Cycle-level checking only: the monitor samples just before each rising edge. The `#2` is ignored in simulation because of a Verilator defect (see README). |
 | D9 | §12.4 says "works efficiently up to N = 64"; §19 says it "does not scale well beyond 128 requestors"; §15 only requires a power of 2. | N = 128 is legal and is built (`n128`); larger N is outside the stated range. |
@@ -436,7 +440,7 @@ reported", not as passing.
     outside reset, one input at a time, and require `gnt_w`/`gnt_id` to stay known and the
     weights, credits and pointer to stay unchanged except as the known bits allow. The
     checkers for it are already in place: `a_no_x_rst`, `a_no_x_inputs` and `a_no_x_outputs`
-    in `wrr_sva` (inert under 2-state Verilator, where no signal can hold X), the existing
+    in `wrr_pin_sva` (inert under 2-state Verilator, where no signal can hold X), the existing
     frame assertions on the state, 4-state (`logic`) pin fields in the monitor's item, and
     `!==` compares in the scoreboard, so an X on an output is a mismatch. What is missing is
     only a simulator that can drive X into this RTL. Owner: the

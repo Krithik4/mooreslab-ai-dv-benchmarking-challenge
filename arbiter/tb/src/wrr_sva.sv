@@ -1,7 +1,13 @@
 `timescale 1ns/1ps
-// Assertions for weighted_round_robin, bound into the DUT (no RTL edits).
-// Port connections use .* so the internal state listed in MAS §8.1/§14.1 as
-// debug-visible (pointer_r, credit_r, prio_reg) is checked directly.
+// Internal-state assertions for weighted_round_robin (tier 2), bound into the
+// DUT (no RTL edits). Port connections use .* so the internal state listed in
+// MAS §8.1/§14.1 as debug-visible (pointer_r, credit_r, prio_reg) is checked
+// directly: selection, credit and pointer updates, refill, weight writes,
+// reset values, bounded waits, and the configuration checks at time 0.
+// The rules that need only the pins (one-hot grant, gnt_id, grant to a
+// requestor, progress after a refill, held grant without ack, X/Z) are in
+// wrr_pin_sva (tier 1), bound into the pin interface wrr_if, so they hold for
+// any implementation of the MAS §5 ports; nothing is checked in both.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
@@ -18,12 +24,7 @@ module wrr_sva #(
   parameter int N          = 32,
   parameter int PRIORITY_W = 4,
   parameter int ID_BITS    = $clog2(N),
-  parameter int CREDIT_W   = 8,
-  // D6 (testplan): a_gnt_id_idle checks gnt_id == 0 on cycles with no grant,
-  // a value the MAS gives only in the §17 Scenario A waveform. Set to 0 (or
-  // run with +wrr_d6_dontcare) if the spec owner rules gnt_id a don't-care
-  // there; the checker needs no edit either way.
-  parameter bit CHECK_GNT_ID_IDLE = 1'b1
+  parameter int CREDIT_W   = 8
 ) (
   input wire                  clk,
   input wire                  rst,
@@ -51,17 +52,9 @@ module wrr_sva #(
   // own. Such a run is announced at time 0 (WRR_SVA_MODE) and never passes
   // (wrr_base_test report_phase).
   bit          sva_silent = $test$plusargs("wrr_sva_silent");
-  // D6 switch (see CHECK_GNT_ID_IDLE). Off by default; the regression runs it
-  // once (wrr_smoke_test, +wrr_d6_dontcare) to show the switch works.
-  bit          gnt_id_idle_on = CHECK_GNT_ID_IDLE && !$test$plusargs("wrr_d6_dontcare");
-  // Every switch that changes what is checked is announced at time 0, so a
-  // log always shows which checks were live.
-  initial begin
-    if (sva_silent)
-      $display("WRR_SVA_MODE %m: +wrr_sva_silent: assertion failures are not reported (checker-efficacy runs only; such a run never passes)");
-    if (!gnt_id_idle_on)
-      $display("WRR_SVA_MODE %m: D6 don't-care: a_gnt_id_idle is off (gnt_id not checked on no-grant cycles)");
-  end
+  // A switch that changes what is checked is announced at time 0.
+  initial if (sva_silent)
+    $display("WRR_SVA_MODE %m: +wrr_sva_silent: assertion failures are not reported (checker-efficacy runs only; such a run never passes)");
   function automatic void sva_fail(string msg);
     if (sva_silent) return;
 `ifdef WRR_SVA_UVM
@@ -159,71 +152,9 @@ module wrr_sva #(
     if (exp_found) exp_w[exp_idx] = 1'b1;
   end
 
-  // ------------------------------------------------------------- X / Z
-  // Planned item XZ-1 (testplan Known gaps; MAS §5 ports): no X or Z on the control
-  // inputs or on the outputs outside reset, and none on rst itself. In
-  // the Verilator 2-state flow no signal can hold X or Z, so these never fire here
-  // (documented in docs/testplan.md, Known gaps XZ-1); they are here so
-  // the checker is complete when bound in a 4-state simulator or a formal
-  // tool, which is the planned way to close XZ-1.
-  // a_no_x_rst
-  //   Intent:   rst is always 0 or 1.
-  //   Spec:     XZ-1; MAS §5, §10.2.
-  //   Fails if: rst is X or Z at a clock edge.
-  //   Cover:    c_grant (any cycle out of reset), c_reset_with_req.
-  a_no_x_rst: assert property (@(posedge clk) !$isunknown(rst))
-    else sva_fail($sformatf("%m: rst=%b", $sampled(rst)));
-  // a_no_x_inputs
-  //   Intent:   req, ack and prio_upt are known outside reset; prio and prio_id are known when prio_upt is 1.
-  //   Spec:     XZ-1; MAS §5.
-  //   Fails if: one of them is X or Z at an edge where it is used.
-  //   Cover:    c_grant, c_prio_write.
-  a_no_x_inputs: assert property (@(posedge clk)
-      !rst |-> !$isunknown({req, ack, prio_upt}) && (!prio_upt || !$isunknown({prio, prio_id})))
-    else sva_fail($sformatf("%m: req=%b ack=%b prio_upt=%b prio=%b prio_id=%b",
-                            $sampled(req), $sampled(ack), $sampled(prio_upt), $sampled(prio), $sampled(prio_id)));
-  // a_no_x_outputs
-  //   Intent:   gnt_w and gnt_id are known outside reset.
-  //   Spec:     XZ-1; MAS §5, §16.1.
-  //   Fails if: gnt_w or gnt_id is X or Z at an edge with rst low.
-  //   Cover:    c_grant.
-  a_no_x_outputs: assert property (@(posedge clk) !rst |-> !$isunknown({gnt_w, gnt_id}))
-    else sva_fail($sformatf("%m: gnt_w=%b gnt_id=%b", $sampled(gnt_w), $sampled(gnt_id)));
-
   // ---------------------------------------------------------------- grant
-  // ARB-REQ-001 (MAS §5, §7.2, §16.1): at most one grant, and gnt_id names it.
-  // a_gnt_onehot0
-  //   Intent:   at most one grant bit per cycle.
-  //   Spec:     ARB-REQ-001; MAS §5, §7.2.
-  //   Fails if: two or more gnt_w bits are high.
-  //   Cover:    c_grant.
-  a_gnt_onehot0: assert property (@(posedge clk) !rst |-> $onehot0(gnt_w))
-    else sva_fail($sformatf("%m: gnt_w=%h", $sampled(gnt_w)));
-  // a_gnt_id_idle
-  //   Intent:   gnt_id is 0 when nothing is granted (testbench assumption D6).
-  //   Spec:     ARB-REQ-001; MAS §17 Scenario A (the only value the MAS gives).
-  //   Fails if: gnt_id is non-zero on a cycle with gnt_w == 0.
-  //   Switch:   CHECK_GNT_ID_IDLE / +wrr_d6_dontcare turn it off (D6 open).
-  //   Cover:    c_refill_with_req; no_grant counter.
-  a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_id_idle_on && gnt_w == '0 |-> gnt_id == '0)
-    else sva_fail($sformatf("%m: gnt_id=%0d with no grant", $sampled(gnt_id)));
-
-  // a_gnt_id_match
-  //   Intent:   the encoded id names the one-hot grant.
-  //   Spec:     ARB-REQ-001; MAS §5, §16.1 "gnt_w[gnt_id] == 1".
-  //   Fails if: a grant is given and gnt_w[gnt_id] is 0.
-  //   Cover:    c_grant.
-  a_gnt_id_match: assert property (@(posedge clk) !rst && gnt_w != '0 |-> gnt_w[gnt_id])
-    else sva_fail($sformatf("%m: gnt_w=%h gnt_id=%0d", $sampled(gnt_w), $sampled(gnt_id)));
-
-  // ARB-REQ-002 (MAS §6.3): only a requesting requestor with credit is granted.
-  // a_gnt_to_requestor
-  //   Intent:   only a requesting requestor is granted.
-  //   Spec:     ARB-REQ-002; MAS §6.3.
-  //   Fails if: the granted requestor's req bit is 0.
-  //   Cover:    c_grant.
-  a_gnt_to_requestor: assert property (@(posedge clk) !rst && gnt_w != '0 |-> req[gnt_id])
-    else sva_fail($sformatf("%m: gnt_id=%0d req=%h", $sampled(gnt_id), $sampled(req)));
+  // ARB-REQ-002 (MAS §6.3): only a requestor with credit is granted (the
+  // request half, a pin rule, is a_gnt_to_requestor in wrr_pin_sva).
   // a_gnt_has_credit
   //   Intent:   only a requestor with credit is granted.
   //   Spec:     ARB-REQ-002; MAS §6.3.
@@ -244,35 +175,6 @@ module wrr_sva #(
     else sva_fail($sformatf("%m: req=%h pointer_r=%0d gnt_w=%h gnt_id=%0d, expected gnt_w=%h gnt_id=%0d",
                             $sampled(req), $sampled(pointer_r), $sampled(gnt_w), $sampled(gnt_id),
                             $sampled(exp_w), $sampled(exp_idx)));
-
-  // ARB-REQ-008 (MAS §9.2 worst case 2 cycles, §16.1 progress): a cycle with
-  // requests but no grant refills every credit, so the next cycle grants.
-  // a_progress_after_refill
-  //   Intent:   a cycle with requests and no grant is followed by a grant.
-  //   Spec:     ARB-REQ-008; MAS §6.2, §9.2, §16.1.
-  //   Fails if: two consecutive cycles with requests and no grant.
-  //   Cover:    c_refill_with_req.
-  a_progress_after_refill: assert property (@(posedge clk)
-      (!rst && req != '0 && gnt_w == '0) |-> ##1 (rst || req == '0 || gnt_w != '0))
-    else sva_fail($sformatf("%m: req=%h but no grant after the refill cycle", $sampled(req)));
-
-  // ARB-REQ-006 (D3): without ack the grant stays on the same requestor while
-  // it keeps requesting. The only allowed move is to a requestor that was not
-  // requesting in the stalled cycle (it may now be first in scan order; which
-  // one is checked by a_select).
-  property p_hold;
-    logic [ID_BITS-1:0] g;
-    @(posedge clk) (!rst && gnt_w != '0 && !ack, g = gnt_id)
-      |-> ##1 (rst || gnt_w == $past(gnt_w) || !req[g] || (gnt_w & ~$past(req)) != '0);
-  endproperty
-  // a_hold_without_ack
-  //   Intent:   an unacknowledged grant stays on its requestor while it requests.
-  //   Spec:     ARB-REQ-006; D3/FD-4; MAS §5, §6.2.
-  //   Fails if: the grant moves without ack to a requestor that was already requesting.
-  //   Cover:    c_stall, c_stall_req_stable.
-  a_hold_without_ack: assert property (p_hold)
-    else sva_fail($sformatf("%m: grant moved from %h to %h without ack (req %h -> %h)",
-                            $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req)));
 
   // ARB-REQ-006 frame condition: a stalled cycle changes no credit and not the pointer.
   // a_state_frozen_without_ack
@@ -462,20 +364,21 @@ module wrr_sva #(
                             $sampled(pointer_r), first_non_reset($sampled(credit_vec), $sampled(prio_vec))));
 
   // ------------------------------------------------- antecedent coverage
-  // Cover properties for the antecedents. Their action blocks are not
-  // executed by this tool, so the same conditions are also counted by plain
-  // clocked counters, printed at the end of every run: a zero count means
-  // the corresponding assertions were never exercised (vacuous).
-  //   refill_with_req  a_progress_after_refill, a_refill, a_refill_pointer
-  //   stall            a_hold_without_ack, a_state_frozen_without_ack
-  //   stall_req_stable a_hold_without_ack with the held requestor still requesting
+  // Cover properties for this checker's antecedents (wrr_pin_sva has its own
+  // set). Their action blocks are not executed by this tool, so the same
+  // conditions are also counted by plain clocked counters, printed at the end
+  // of every run (WRR_SVA_COVER): a zero count means the corresponding
+  // assertions were never exercised (vacuous). The counters also give the
+  // antecedent counts of the wrr_pin_sva rules named in brackets.
+  //   refill_with_req  a_refill, a_refill_pointer [a_progress_after_refill]
+  //   stall            a_state_frozen_without_ack [a_hold_without_ack]
+  //   stall_req_stable [a_hold_without_ack with the held requestor still requesting]
   //   consume          a_consume, a_consume_frame
   //   prio_write       a_prio_write; upt_with_ack / upt_in_refill: a_refill (D4)
-  //   grant            a_gnt_*, a_select with a grant; no_grant: a_select without
+  //   grant            a_gnt_has_credit, a_select with a grant; no_grant: a_select without
   //   reset_*          a_reset_values with requests / ack / update in the reset cycle
   c_refill_with_req:   cover property (@(posedge clk) !rst && req != '0 && gnt_w == '0);
   c_stall:             cover property (@(posedge clk) !rst && gnt_w != '0 && !ack);
-  c_stall_req_stable:  cover property (@(posedge clk) (!rst && gnt_w != '0 && !ack) ##1 (!rst && req == $past(req)));
   c_consume:           cover property (@(posedge clk) !rst && gnt_w != '0 && ack);
   c_prio_write:        cover property (@(posedge clk) !rst && prio_upt);
   c_upt_with_ack:      cover property (@(posedge clk) !rst && prio_upt && ack && gnt_w != '0);

@@ -24,7 +24,8 @@ module tb_top;
     .prio_upt(vif.prio_upt)
   );
 
-  // The checker is bound by src/wrr_sva_bind.sv (shipped with wrr_sva.sv).
+  // The checkers are bound by src/wrr_pin_sva_bind.sv (pin checker, into wrr_if)
+  // and src/wrr_sva_bind.sv (internal-state checker, into the DUT).
 
   initial begin
     if ($test$plusargs("trace")) begin

@@ -52,7 +52,8 @@ CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT
 # (MAS §16.1, ARB-REQ-014/015). Only used by cfg-check.
 CFG_DEFS_badid   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4
 
-TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
+TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_pin_sva.sv src/wrr_pin_sva_bind.sv \
+           src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
 
 # DECLFILENAME off: probe/top files hold several units by design.
@@ -106,10 +107,12 @@ sweep:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
-# The assertion checker compiled on its own, without UVM (its default; the
-# testbench build adds WRR_SVA_UVM): shows it can be reused in a non-UVM
-# bench or a formal tool.
+# Both assertion checkers compiled on their own, without UVM (their default;
+# the testbench build adds WRR_SVA_UVM): shows each can be reused in a non-UVM
+# bench or a formal tool: wrr_pin_sva (pins only) and wrr_sva (internal state).
 sva-lint:
+	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
+	  --top-module wrr_pin_sva src/wrr_pin_sva.sv && echo "sva-lint: wrr_pin_sva compiles without UVM"
 	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
 	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
 
