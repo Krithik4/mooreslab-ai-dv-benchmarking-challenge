@@ -1,0 +1,38 @@
+# Supplied RTL linted alone, every warning enabled (MAS §18.1 record, not a gate)
+# command:   make --no-print-directory rtl-lint   (run in arbiter/tb)
+# generated: 2026-12-12 18:59 UTC
+# simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
+# source:    git 420a853, arbiter/tb unmodified
+
+WIDTHEXPAND weighted_round_robin.sv:74 Operator ADD expects 32 bits on the LHS, but LHS's VARREF 'pointer_r' generates 5 bits.
+WIDTHTRUNC weighted_round_robin.sv:74 Operator ASSIGN expects 5 bits on the Assign RHS, but Assign RHS's MODDIV generates 32 bits.
+WIDTHEXPAND weighted_round_robin.sv:102 Operator ADD expects 32 bits on the LHS, but LHS's VARREF 'pointer_r' generates 5 bits.
+WIDTHTRUNC weighted_round_robin.sv:102 Operator ASSIGN expects 5 bits on the Assign RHS, but Assign RHS's MODDIV generates 32 bits.
+WIDTHEXPAND weighted_round_robin.sv:110 Operator ADD expects 32 bits on the LHS, but LHS's VARREF 'idx' generates 5 bits.
+WIDTHTRUNC weighted_round_robin.sv:110 Operator ASSIGN expects 5 bits on the Assign RHS, but Assign RHS's MODDIV generates 32 bits.
+WIDTHEXPAND weighted_round_robin.sv:121 Operator ADD expects 32 bits on the LHS, but LHS's VARREF 'pointer_r' generates 5 bits.
+WIDTHTRUNC weighted_round_robin.sv:121 Operator ASSIGN expects 5 bits on the Assign RHS, but Assign RHS's MODDIV generates 32 bits.
+WIDTHEXPAND weighted_round_robin.sv:124 Operator ADD expects 32 or 8 bits on the LHS, but LHS's ARRAYSEL generates 4 bits.
+WIDTHEXPAND weighted_round_robin.sv:127 Operator ADD expects 32 or 8 bits on the LHS, but LHS's ARRAYSEL generates 4 bits.
+WIDTHEXPAND weighted_round_robin.sv:130 Operator ADD expects 32 bits on the LHS, but LHS's VARREF 'idx' generates 5 bits.
+WIDTHTRUNC weighted_round_robin.sv:130 Operator ASSIGN expects 5 bits on the Assign RHS, but Assign RHS's MODDIV generates 32 bits.
+ALWCOMBORDER weighted_round_robin.sv:95 always_comb reads 'gnt_id' before assigning it later in the same block; behavior may imply latch/state-like behavior and is not purely combinational
+ALWCOMBORDER weighted_round_robin.sv:96 always_comb reads 'gnt_w' before assigning it later in the same block; behavior may imply latch/state-like behavior and is not purely combinational
+ALWCOMBORDER weighted_round_robin.sv:110 always_comb reads 'pointer_n' before assigning it later in the same block; behavior may imply latch/state-like behavior and is not purely combinational
+UNUSEDSIGNAL weighted_round_robin.sv:61 Signal is not driven, nor used: 'j'
+LATCH weighted_round_robin.sv:60 Latch inferred for signal 'weighted_round_robin.wrr_next_state.match_found.update_credits.index' (not all control paths of combinational always assign a value)
+LATCH weighted_round_robin.sv:60 Latch inferred for signal 'weighted_round_robin.credit_n' (not all control paths of combinational always assign a value)
+LATCH weighted_round_robin.sv:60 Latch inferred for signal 'weighted_round_robin.pointer_n' (not all control paths of combinational always assign a value)
+LATCH weighted_round_robin.sv:60 Latch inferred for signal 'weighted_round_robin.wrr_next_state.update_credits.index' (not all control paths of combinational always assign a value)
+UNOPTFLAT weighted_round_robin.sv:20 Signal unoptimizable: Circular combinational logic: 'gnt_id'
+UNOPTFLAT weighted_round_robin.sv:19 Signal unoptimizable: Circular combinational logic: 'gnt_w'
+UNOPTFLAT weighted_round_robin.sv:55 Signal unoptimizable: Circular combinational logic: 'weighted_round_robin.pointer_n'
+rtl-lint: 23 warning(s) on the supplied RTL, by rule:
+      3 ALWCOMBORDER
+      4 LATCH
+      3 UNOPTFLAT
+      1 UNUSEDSIGNAL
+      7 WIDTHEXPAND
+      5 WIDTHTRUNC
+
+# exit status: 0
