@@ -72,6 +72,11 @@ MUTANTS = {
         "done <= 1'b1; out_byte <= ~out_byte;  // Good frame + correct parity",
         "srx_smoke_test", 1, "a_out_byte_stop",
         "the verified stop bit writes a wrong value into out_byte (SRX-REQ-014)"),
+    "M12_out_byte_drifts_after_reject": (
+        "// Wait until line is high, then we",
+        "out_byte <= ~out_byte;\n                    // Wait until line is high, then we",
+        "srx_stop_error_test", 1, "SRX_SB_OUT_BYTE_VALUE",
+        "out_byte changes in WAIT_STOP after a rejected frame: neither the delivered byte nor the rejected bits (D2)"),
 }
 
 

@@ -387,6 +387,15 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
       bins running  = {0};
       bins in_reset = {1};
     }
+    // done x reset (§5.4, §10.2): a pulse and a quiet cycle with reset low,
+    // and with reset high (a reset asserted in the cycle a done is shown,
+    // and quiet reset cycles). Encoded as one coverpoint on the pair.
+    cp_done_reset : coverpoint {s_reset, s_prev_done, s_done} {
+      bins running_quiet = {3'b000, 3'b010};
+      bins running_pulse = {3'b001};
+      bins reset_quiet   = {3'b100, 3'b110};
+      bins reset_pulse   = {3'b101};
+    }
   endgroup
 
   function new(string name, uvm_component parent);
@@ -586,7 +595,7 @@ class srx_coverage extends uvm_subscriber #(srx_cycle_item);
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_wait samples=%0d pct=%0.1f", p, n_wait, c_wait), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_hazard samples=%0d pct=%0.1f", p, n_hazard, c_hazard), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("blind_windows=%0d (SRX-BUG-001 signature, waiver on)", n_blind), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("blind_windows=%0d (SRX-BUG-001 signature, waiver %s)", n_blind, waive_bug001 ? "on" : "off"), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_wait=%0.1f%% cg_reset=%0.1f%% cg_hazard=%0.1f%% cg_cycle=%0.1f%% cg_out=%0.1f%%",
               c_frame, c_wait, c_reset, c_hazard, c_cycle, c_out), UVM_NONE)
   endfunction

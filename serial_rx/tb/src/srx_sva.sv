@@ -111,10 +111,12 @@ module srx_sva #(
     start_hist <= {start_hist[LATENCY-2:0], !reset && state == IDLE && !in};
 
   // ------------------------------------------------------------ outputs
+  // The output assertions below start at the first reset edge (seen_reset):
+  // before it the RTL's registers hold power-up values that no rule covers.
   // a_done_one_cycle. SRX-REQ-004 (MAS §5.4): done is a single-cycle pulse.
   // Fails if: done stays high in the cycle after a done cycle.
   // Cover: c_done.
-  a_done_one_cycle: assert property (@(posedge clk) done |=> !done)
+  a_done_one_cycle: assert property (@(posedge clk) seen_reset && done |=> !done)
     else sva_fail($sformatf("%m: done high for two cycles (out_byte=%02h)", $sampled(out_byte)));
 
   // a_done_after_valid_stop. SRX-REQ-004/005/006/007 (MAS §5.4, §6, §8.3):
@@ -123,7 +125,7 @@ module srx_sva #(
   // Fails if: done rises after an invalid frame, or outside the post-stop cycle.
   // Cover: c_done, c_stop_valid.
   a_done_after_valid_stop: assert property (@(posedge clk)
-      done |-> $past(!reset && state == STOP && in && tb_par))
+      seen_reset && done |-> $past(!reset && state == STOP && in && tb_par))
     else sva_fail($sformatf("%m: done without a valid frame (previous state=%0d in=%0b tracked parity=%0b)",
                             $past(state), $past(in), $past(tb_par)));
 
@@ -132,7 +134,7 @@ module srx_sva #(
   // Fails if: out_byte differs from the tracker's byte in a done cycle
   // (wrong bit order, a lost or extra bit).
   // Cover: c_done.
-  a_done_byte: assert property (@(posedge clk) done |-> out_byte == tb_shreg)
+  a_done_byte: assert property (@(posedge clk) seen_reset && done |-> out_byte == tb_shreg)
     else sva_fail($sformatf("%m: out_byte=%02h, received %02h", $sampled(out_byte), $sampled(tb_shreg)));
 
   // a_out_byte_hold. SRX-REQ-003, D2/FD-4 (MAS §7.1 "out_byte latched when
@@ -169,7 +171,7 @@ module srx_sva #(
   // frame (fixed latency).
   // Fails if: a frame takes more or fewer cycles from start bit to done.
   // Cover: c_done (every done is measured; counted as latency_ok).
-  a_latency: assert property (@(posedge clk) done |-> start_hist[LATENCY-1])
+  a_latency: assert property (@(posedge clk) seen_reset && done |-> start_hist[LATENCY-1])
     else sva_fail($sformatf("%m: done without a start bit %0d cycles earlier (start-bit history, newest first: %b)",
                             LATENCY, $sampled(start_hist)));
 
@@ -185,7 +187,7 @@ module srx_sva #(
   int unsigned since_done = 32'hFFFF;   // cycles since the last done (saturating)
   always_ff @(posedge clk)
     since_done <= done ? 1 : (since_done == 32'hFFFF ? since_done : since_done + 1);
-  a_done_spacing: assert property (@(posedge clk) done |-> since_done >= FRAME_CYCLES)
+  a_done_spacing: assert property (@(posedge clk) seen_reset && done |-> since_done >= FRAME_CYCLES)
     else sva_fail($sformatf("%m: done %0d cycles after the previous done (a frame is %0d cycles)",
                             $sampled(since_done), FRAME_CYCLES));
 

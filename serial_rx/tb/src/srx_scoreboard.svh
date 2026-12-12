@@ -28,8 +28,10 @@
 //   - only the spec model matches: the DUT followed MAS §6 here, so the
 //     waiver was not needed (SRX_BUG001_NOT_SEEN, bug001_spec=). Once the RTL
 //     is fixed this count replaces waived_bug001, which then stays 0.
-//   - both match until the two models reach the same state (or a reset):
-//     the outputs could not tell them apart (bug001_undecided=).
+//   - both match until the two models start the same frame (or a reset):
+//     the outputs could not tell them apart (bug001_undecided=). Ending
+//     earlier, at the same FSM state, is not enough: both can wait in
+//     WAIT_STOP with different rejected bits in their shift registers.
 //   - neither matches: SRX_SB_MISMATCH against the spec model.
 // Without the plusarg the spec model alone is used and any divergence fails.
 // +srx_rtl_fixed (used by the fix check on the corrected RTL): any waived
@@ -74,7 +76,10 @@ class srx_scoreboard extends uvm_scoreboard;
   // start bit, out_byte must be the delivered byte (§7.1) or those 8 bits.
   bit              rej_valid;
   bit [7:0]        rej_shreg;
+  bit              alt_rej_valid;  // the same for the RTL-path model (alt)
+  bit [7:0]        alt_rej_shreg;
   longint unsigned n_ob_rejected;
+  longint unsigned n_ob_alt_blind;   // undecided SRX-BUG-001 cycles where the RTL-path model defines no bits
 
   // Bits of out_byte the shift-register reading defines: the top fbits.
   function bit shreg_match(srx_ref_model m, bit [7:0] ob);
@@ -165,16 +170,32 @@ class srx_scoreboard extends uvm_scoreboard;
       // the SRX-BUG-001 waiver the RTL-path model is accepted too.
       if (!t.done && !t.reset) begin
         srx_ref_model p = path();
-        bit sr_ok   = shreg_match(p, t.out_byte);
+        // A model with no bits shifted defines no shift-register value, so it
+        // matches nothing (fbits == 0 is "skip", never "match").
+        bit sr_ok   = p.fbits != 0 && shreg_match(p, t.out_byte);
         bit held_ok = have_byte && t.out_byte == delivered;
         // Rejected-frame window (model in WAIT_STOP or IDLE, nothing shifted
-        // since): the rejected frame's register is the shift-register value.
-        bit rej_win = rej_valid && p.fbits == 0 && p.state inside {S_WAIT_STOP, S_IDLE};
-        // Undecided SRX-BUG-001 window: either path's prediction is accepted
-        // (the RTL path may define no bits yet, like the spec path after reset).
-        if (alt_active && shreg_match(alt, t.out_byte)) sr_ok = 1;
-        if (rej_win && t.out_byte == rej_shreg) sr_ok = 1;
-        if (p.fbits != 0 || (rej_win && have_byte)) begin
+        // since): out_byte must be the delivered byte or the rejected frame's
+        // 8 bits (rej_shreg), and nothing else.
+        // Each model has its own rejected-frame register (rej_* for MAS §6,
+        // alt_rej_* for the RTL-path model).
+        bit p_rej_valid = alt_followed ? alt_rej_valid : rej_valid;
+        bit [7:0] p_rej_shreg = alt_followed ? alt_rej_shreg : rej_shreg;
+        bit rej_win = p_rej_valid && p.fbits == 0 && p.state inside {S_WAIT_STOP, S_IDLE};
+        // Undecided SRX-BUG-001 window (alt_active, not yet followed): the
+        // RTL-path model's prediction is accepted too, but only a value it
+        // defines: its shifted bits, or its own rejected frame's 8 bits. While
+        // it defines none (its frame has just started: START, or DATA before
+        // the first shift) the two hypotheses cannot both be tested, so the
+        // cycle is not counted as checked (alt_blind=).
+        bit undecided = alt_active && !alt_followed;
+        bit alt_rej_win = undecided && alt_rej_valid && alt.fbits == 0 && alt.state inside {S_WAIT_STOP, S_IDLE};
+        bit alt_blind = undecided && alt.fbits == 0 && !alt_rej_win;
+        if (undecided && alt.fbits != 0 && shreg_match(alt, t.out_byte)) sr_ok = 1;
+        if (alt_rej_win && t.out_byte == alt_rej_shreg) sr_ok = 1;
+        if (rej_win && t.out_byte == p_rej_shreg) sr_ok = 1;
+        if (alt_blind && !held_ok && !sr_ok) n_ob_alt_blind++;
+        else if (p.fbits != 0 || (rej_win && have_byte)) begin
           n_ob_checked++;
           if (rej_win) n_ob_rejected++;
           if (held_ok) n_ob_held++;
@@ -182,10 +203,11 @@ class srx_scoreboard extends uvm_scoreboard;
           else begin
             n_mismatch++;
             `uvm_error("SRX_SB_OUT_BYTE_VALUE",
-              $sformatf("%s | out_byte is neither the byte delivered with the last done (%s, MAS §7.1) nor the shift register (top %0d bits of %02h, MAS §4.2/§7.1; model state %s%s)",
+              $sformatf("%s | out_byte is neither the byte delivered with the last done (%s, MAS §7.1) nor the shift register (top %0d bits of %02h, MAS §4.2/§7.1; model state %s%s%s)",
                         t.convert2string(), have_byte ? $sformatf("%02h", delivered) : "none since reset",
                         p.fbits, p.shreg, p.state.name(),
-                        alt_active ? $sformatf(", RTL-path model %s fbits=%0d shreg=%02h", alt.state.name(), alt.fbits, alt.shreg) : ""))
+                        alt_active ? $sformatf(", RTL-path model %s fbits=%0d shreg=%02h", alt.state.name(), alt.fbits, alt.shreg) : "",
+                        rej_win ? $sformatf("; rejected-frame window, rejected bits %02h", p_rej_shreg) : ""))
           end
         end
       end
@@ -230,6 +252,10 @@ class srx_scoreboard extends uvm_scoreboard;
       if (waive_bug001 && !alt_active) begin
         alt.copy_state(model);
         alt.state = S_IDLE;
+        // The RTL path left the bad-parity frame for IDLE: its register still
+        // holds that frame's bits, as on the spec path.
+        alt_rej_valid = rej_valid;
+        alt_rej_shreg = rej_shreg;
         alt_active = 1;
         alt_window = 0;
       end
@@ -237,20 +263,29 @@ class srx_scoreboard extends uvm_scoreboard;
     // 3) Advance the models with the inputs the DUT samples at this edge.
     begin
       srx_ref_model p = path();
-      bit was_stop = !t.reset && p.state == S_STOP;
+      bit was_stop = !t.reset && model.state == S_STOP;
+      bit alt_was_stop = !t.reset && alt.state == S_STOP;
       if (!t.reset && p.state == S_IDLE && !t.in) start_cycle = t.cycle;
       model.step(t.reset, t.in);
       if (alt_active) alt.step(t.reset, t.in);
-      if (t.reset || p.state inside {S_START, S_DATA}) rej_valid = 0;
-      if (was_stop && p.state == S_WAIT_STOP) begin rej_valid = 1; rej_shreg = p.shreg; end
+      // Rejected-frame register of each model: set when STOP goes to
+      // WAIT_STOP, cleared when the next frame starts or at reset.
+      if (t.reset || model.state inside {S_START, S_DATA}) rej_valid = 0;
+      if (was_stop && model.state == S_WAIT_STOP) begin rej_valid = 1; rej_shreg = model.shreg; end
+      if (alt_active) begin
+        if (t.reset || alt.state inside {S_START, S_DATA}) alt_rej_valid = 0;
+        if (alt_was_stop && alt.state == S_WAIT_STOP) begin alt_rej_valid = 1; alt_rej_shreg = alt.shreg; end
+      end
       n_bad_parity_stops += p.bad_parity_stop;
     end
     bug001_window = model.bad_parity_stop;
     if (alt_active) begin
       alt_window = alt.bad_parity_stop;
-      // A followed path ends where both models start the same frame: between
-      // frames their shift registers still hold different bits (D2 check).
-      if (t.reset || (model.same_state(alt) && (!alt_followed || model.state == S_START))) begin
+      // The second hypothesis ends where both models start the same frame
+      // (or at a reset): before that, even in the same FSM state (both in
+      // WAIT_STOP, say), their shift registers can hold different rejected
+      // bits, and the D2 out_byte check needs both.
+      if (t.reset || (model.same_state(alt) && model.state == S_START)) begin
         if (!alt_followed) n_bug001_undecided++;
         alt_active = 0;
         alt_followed = 0;
@@ -286,8 +321,9 @@ class srx_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d followed_cycles=%0d out_byte_moves=%0d out_byte_checked=%0d (held=%0d shreg=%0d rejected_window=%0d) done_period_min=%0d mismatches=%0d",
+    `uvm_info("SRX_SB", $sformatf("checked=%0d done=%0d resets=%0d bad_parity_stops=%0d bug001_windows=%0d waived_bug001=%0d bug001_spec=%0d bug001_undecided=%0d followed_cycles=%0d out_byte_moves=%0d out_byte_checked=%0d (held=%0d shreg=%0d rejected_window=%0d) out_byte_alt_blind=%0d done_period_min=%0d mismatches=%0d",
               n_checked, n_done, n_resets, n_bad_parity_stops, n_bug001_windows, n_waived_bug001,
-              n_bug001_spec, n_bug001_undecided, n_followed, n_out_byte_moves, n_ob_checked, n_ob_held, n_ob_shreg, n_ob_rejected, n_done_period_min, n_mismatch), UVM_NONE)
+              n_bug001_spec, n_bug001_undecided, n_followed, n_out_byte_moves, n_ob_checked, n_ob_held, n_ob_shreg, n_ob_rejected,
+              n_ob_alt_blind, n_done_period_min, n_mismatch), UVM_NONE)
   endfunction
 endclass
