@@ -93,6 +93,57 @@ class wrr_smoke_test extends wrr_base_test;
   endtask
 endclass
 
+// +wrr_scenario=<letters> (A-E, any subset, e.g. +wrr_scenario=BD) picks
+// the §17 scenarios to run; the default is all five, which is what the
+// regression runs. Shared by the two §17 tests below.
+virtual class wrr_spec_base_test extends wrr_base_test;
+  string scn = "ABCDE";
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  // Non-reset cycles each scenario drives, A..E (the completion check).
+  pure virtual function int unsigned scn_cycles(bit [2:0] k);
+  function void build_phase(uvm_phase phase);
+    string arg;
+    if ($value$plusargs("wrr_scenario=%s", arg)) begin
+      if (arg.len() == 0) `uvm_fatal("WRR_SCN", "+wrr_scenario= names no scenario")
+      foreach (arg[k])
+        if (arg[k] < "A" || arg[k] > "E") `uvm_fatal("WRR_SCN", $sformatf("+wrr_scenario=%s: only the letters A-E", arg))
+      scn = arg;
+    end
+    super.build_phase(phase);
+    `uvm_info("WRR_SCN", $sformatf("§17 scenarios run: %s", scn), UVM_NONE)
+  endfunction
+  function bit sel(int k);
+    foreach (scn[j]) if (scn[j] == byte'("A" + k)) return 1;
+    return 0;
+  endfunction
+  function int unsigned min_checked();
+    int unsigned n = 0;
+    for (int k = 0; k < 5; k++) if (sel(k)) n += scn_cycles(3'(k));
+    return n;
+  endfunction
+endclass
+
+// MAS §17 scenarios A-E under the §6-§8 rules (D1): pass/fail from the
+// scoreboard and every assertion, like any other test.
+class wrr_spec_scenario_test extends wrr_spec_base_test;
+  `uvm_component_utils(wrr_spec_scenario_test)
+  function string reqs(); return "003-007,009,010,012"; endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  function int unsigned scn_cycles(bit [2:0] k);
+    int unsigned c[5] = '{20, 35, 21, 47, 44};
+    return c[k];
+  endfunction
+  task body();
+    wrr_spec_scenario_seq s = wrr_spec_scenario_seq::type_id::create("s");
+    s.scn = scn;
+    s.start(env.agent.sqr);
+  endtask
+endclass
+
 // Records gnt_id (-1: no grant) of every non-reset cycle, and where each
 // stretch of non-reset cycles after a reset starts (FD-1 as-drawn check).
 class wrr_fd1_recorder extends uvm_subscriber #(wrr_cycle_item);
@@ -111,15 +162,24 @@ class wrr_fd1_recorder extends uvm_subscriber #(wrr_cycle_item);
   endfunction
 endclass
 
-class wrr_spec_scenario_test extends wrr_base_test;
-  `uvm_component_utils(wrr_spec_scenario_test)
+// FD-1 characterization: the selected §17 tables driven as drawn. For each
+// table: the gnt_id column as printed, the observed gnt_id per row plus one
+// more row, and how many rows agree as printed (same cycle) or when the
+// table is read one cycle later. The observed rows are the characterized
+// result under §6-§8 (identical in the reference model, so the scoreboard
+// and assertions pass them); if they ever change, WRR_FD1_CHANGED fails the
+// run, like the other tracked deviations. Needs requestors 0..3: on N < 4
+// it drives nothing and says so (WRR_FD1 not applicable).
+class wrr_spec_as_drawn_test extends wrr_spec_base_test;
+  `uvm_component_utils(wrr_spec_as_drawn_test)
   wrr_fd1_recorder rec;
-  function string reqs(); return "003-007,009,010,012"; endfunction
-  function int unsigned min_checked();
-    return 150;
-  endfunction
+  function string reqs(); return "003,004,007,009"; endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
+  endfunction
+  function int unsigned scn_cycles(bit [2:0] k);
+    int unsigned c[5] = '{8, 7, 3, 8, 5};
+    return N >= 4 ? c[k] : 0;
   endfunction
   function void build_phase(uvm_phase phase);
     super.build_phase(phase);
@@ -129,7 +189,12 @@ class wrr_spec_scenario_test extends wrr_base_test;
     env.agent.mon.ap.connect(rec.analysis_export);
   endfunction
   task body();
-    wrr_spec_scenario_seq s = wrr_spec_scenario_seq::type_id::create("s");
+    wrr_spec_as_drawn_seq s = wrr_spec_as_drawn_seq::type_id::create("s");
+    if (N < 4) begin
+      `uvm_info("WRR_FD1", $sformatf("not applicable on N=%0d: the §17 tables need requestors 0..3; nothing driven", N), UVM_NONE)
+      return;
+    end
+    s.scn = scn;
     s.start(env.agent.sqr);
   endtask
 
@@ -137,14 +202,6 @@ class wrr_spec_scenario_test extends wrr_base_test;
     return v < 0 ? "-" : $sformatf("%0d", v);
   endfunction
 
-  // FD-1: the §17 tables driven as drawn (second half of the sequence; the
-  // first five stretches after a reset are scenarios A-E under §6-§8). For
-  // each table: the gnt_id column as printed, the observed gnt_id per row
-  // plus one more row, and how many rows agree as printed (same cycle) or
-  // when the table is read one cycle later. The observed rows are the
-  // characterized result under §6-§8 (identical in the reference model, so
-  // the scoreboard passes them); if they ever change, WRR_FD1_CHANGED fails
-  // the run, like the other tracked deviations.
   function void check_phase(uvm_phase phase);
     string names[5] = '{"A", "B", "C", "D", "E"};
     int setup[5]    = '{3, 3, 0, 3, 0};          // weight-write cycles before row 0
@@ -152,19 +209,18 @@ class wrr_spec_scenario_test extends wrr_base_test;
     int s17[5][4]   = '{'{1, 2, -1, 1}, '{0, 0, 2, 0}, '{0, 1, 0, 0}, '{1, 0, 2, 1}, '{1, 2, 0, 0}};
     int chr[5][5]   = '{'{1, 1, 2, -1, 1}, '{0, 0, 0, 2, 0}, '{0, 1, 1, 0, 0},
                         '{0, 0, 1, 2, 2}, '{0, 0, 1, 1, 2}};
-    if (N < 4) begin
-      `uvm_info("WRR_FD1", $sformatf("§17 as drawn needs requestors 0..3; not run on N=%0d", N), UVM_NONE)
-      return;
-    end
-    if (rec.seg_start.size() != 10) begin
-      `uvm_error("WRR_FD1_CHANGED", $sformatf("expected 10 stretches after a reset, saw %0d", rec.seg_start.size()))
+    int seg = 0;
+    if (N < 4) return;
+    if (rec.seg_start.size() != scn.len()) begin
+      `uvm_error("WRR_FD1_CHANGED", $sformatf("expected %0d stretches after a reset, saw %0d", scn.len(), rec.seg_start.size()))
       return;
     end
     foreach (names[j]) begin
-      int base = rec.seg_start[5 + j] + setup[j];
-      int same = 0, later = 0;
+      int base, same = 0, later = 0;
       bit changed = 0;
       string stated = "", seen = "";
+      if (!sel(j)) continue;
+      base = rec.seg_start[seg++] + setup[j];
       if (base + rows[j] >= rec.ids.size()) begin
         `uvm_error("WRR_FD1_CHANGED", $sformatf("scenario %s: too few recorded cycles", names[j]))
         continue;

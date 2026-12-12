@@ -71,7 +71,8 @@ CFGS    ?= default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6
 # The regression excludes the expected-defect test (see make known-bug).
 # Directed tests draw nothing from the seed (identical results on every seed),
 # so they run once per configuration (seed 1); the others run on every seed.
-DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_update_test
+DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_spec_as_drawn_test \
+           wrr_refill_update_test
 TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
            wrr_reset_test wrr_random_test
 

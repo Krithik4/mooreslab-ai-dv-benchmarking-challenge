@@ -9,17 +9,22 @@
 // assertions. Its state is observation of the pins only: the weights last
 // written on prio_upt (shadow_prio), which weights were rewritten since the
 // last no-grant cycle, the last consumed winner, grants per requestor since
-// the last no-grant cycle, whether a refill cycle came since the last
+// the last no-grant cycle (and whether another requestor's grant came
+// between two of them), whether a refill cycle came since the last
 // consumed grant, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
 // Illegal bins mark outcomes the MAS forbids, read off the pins: two grant
 // bits, a grant to a requestor that is not requesting, gnt_id not naming the
 // gnt_w bit (one cycle each; they mirror a_gnt_onehot0, a_gnt_to_requestor,
-// a_gnt_id_match), and a second cycle with requests and no grant right after
-// a refill (cg_progress; mirrors a_progress_after_refill, MAS §6.2, §9.2).
-// They classify what was observed; none uses a predicted value. The round-
-// quota bound is the assertions' (a_gnt_has_credit, a_consume).
+// a_gnt_id_match), a second cycle with requests and no grant right after
+// a refill (cg_progress; mirrors a_progress_after_refill, MAS §6.2, §9.2),
+// and a wait of more grants to others than the ARB-REQ-019 bound
+// (N-1)*(MAX_PRIO+2) (cg_fair over_bound; mirrors a_wait_total, MAS §4.1,
+// §14.2). They classify what was observed; none uses a predicted value. The
+// round-quota bound is the assertions' (a_gnt_has_credit, a_consume):
+// cg_round records how much of its quota each requestor used in a round,
+// it does not judge it.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
@@ -31,6 +36,9 @@
 //   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
 //   cg_fair      grants to others before a requestor's grant,    ARB-REQ-019
 //                by the weight class of the granted requestor
+//   cg_round     per requestor at the end of each round: whole    ARB-REQ-011, 018
+//                quota used, used interleaved with others, or
+//                partly used, by weight class
 //   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
 // Each covergroup's FCOV report line carries this component's full path. The
 // lines are printed once per run (fcov_dump): in report_phase, or, if the run
@@ -153,8 +161,6 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins lower = {UPT_LOWER};
       bins same  = {UPT_SAME};
     }
-    // ARB-REQ-010: weight update of each value class during ack, stall, idle and refill.
-    x_upt_event : cross cp_event, cp_upt_val;
     // ARB-REQ-009/010: each update context with each value class.
     x_upt_kind_val : cross cp_upt_kind, cp_upt_val;
     // ARB-REQ-009/010: each update context with each direction of change.
@@ -316,7 +322,9 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // credit can see (a_wait_eligible); more, which needs a refill inside the
   // wait (the requestor had used its credit); and near the overall bound
   // (N-1)*(MAX_PRIO+2) that a_wait_total checks: every other requestor used a
-  // full quota of the highest weight, (N-1)*(MAX_PRIO+1) grants or more.
+  // full quota of the highest weight, (N-1)*(MAX_PRIO+1) grants or more, up
+  // to the bound. A wait past the bound is an illegal bin.
+  localparam int unsigned WAIT_BOUND = (N - 1) * (MAX_PRIO + 2);
   covergroup cg_fair with function sample(int unsigned s_others, int unsigned s_weight);
     // ARB-REQ-019: grants to others waited through, against the N-1 bound.
     cp_wait_grants : coverpoint s_others {
@@ -324,7 +332,9 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins within_pass = {[1:N-2]};
       bins full_pass   = {N-1};
       bins over_refill = {[N:(N-1)*(MAX_PRIO+1)-1]};
-      bins near_bound  = {[(N-1)*(MAX_PRIO+1):$]};
+      bins near_bound  = {[(N-1)*(MAX_PRIO+1):WAIT_BOUND]};
+      // More than the bound: a requestor starved (a_wait_total fails too).
+      illegal_bins over_bound = {[WAIT_BOUND+1:$]};
     }
     // ARB-REQ-011/019: weight class of the requestor that waited (the weight
     // last written to it on prio_upt, observed), so the bound is seen to
@@ -353,6 +363,38 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       illegal_bins no_progress = {3};
     }
   endgroup
+  // ARB-REQ-011/018 (MAS §6.2, §14.2): how much of its quota (weight + 1
+  // grants) each requestor used in a round, sampled for every requestor at
+  // the no-grant cycle that ends the round, whether its grants came back to
+  // back or interleaved with other requestors' grants. Not sampled for a
+  // requestor whose weight was rewritten in a granted cycle of the round (its
+  // credits still come from the old weight). Records, does not judge: more
+  // grants than weight + 1 fall in no bin, and a_gnt_has_credit / a_consume
+  // and the scoreboard fail them.
+  covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed);
+    // The whole quota used in the round, per weight class.
+    cp_round_full : coverpoint s_weight iff (s_used == s_weight + 1) {
+      bins zero = {0};
+      bins mid  = {[1:MAX_PRIO-1]};
+      bins max  = {MAX_PRIO};
+    }
+    // The whole quota used with other requestors' grants in between (the
+    // round-robin case with several requestors; a weight-0 quota is one grant,
+    // so it cannot be interleaved).
+    cp_round_full_mixed : coverpoint s_weight iff (s_used == s_weight + 1 && s_mixed) {
+      bins mid  = {[1:MAX_PRIO-1]};
+      bins max  = {MAX_PRIO};
+    }
+    // Some but not all of the quota used before the round ended (the
+    // requestor stopped requesting; the refill then replaces its leftover).
+    cp_round_partial : coverpoint s_weight iff (s_used != 0 && s_used <= s_weight) {
+      bins mid  = {[1:MAX_PRIO-1]};
+      bins max  = {MAX_PRIO};
+    }
+  endgroup
+  int unsigned round_used[N];   // grants consumed by i since the last no-grant cycle or reset
+  bit          round_mixed[N];  // another requestor's grant came between two of i's grants this round
+  int unsigned n_round;
   int unsigned others[N];       // grants to others since requestor i started waiting
   bit          prev_refill;     // previous cycle: requests, no grant
   int unsigned n_fair, n_progress;
@@ -366,6 +408,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_grant    = new();
     cg_temporal = new();
     cg_reset    = new();
+    cg_round    = new();
     // Unique instance names, so a merged report keeps each instance apart.
     cg_fair.set_inst_name({get_full_name(), ".cg_fair"});
     cg_progress.set_inst_name({get_full_name(), ".cg_progress"});
@@ -373,6 +416,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_grant.set_inst_name({get_full_name(), ".cg_grant"});
     cg_temporal.set_inst_name({get_full_name(), ".cg_temporal"});
     cg_reset.set_inst_name({get_full_name(), ".cg_reset"});
+    cg_round.set_inst_name({get_full_name(), ".cg_round"});
     last_consumed_id = -1;
   endfunction
 
@@ -392,6 +436,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
         n_temporal++;
       end
       foreach (used[i]) used[i] = 0;
+      foreach (round_used[i]) round_used[i] = 0;
+      foreach (round_mixed[i]) round_mixed[i] = 0;
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
       foreach (wait_len[i]) wait_len[i] = 0;
       foreach (others[i]) others[i] = 0;
@@ -416,7 +462,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
        : (32'(t.prio) < shadow_prio[t.prio_id]) ? UPT_LOWER : UPT_SAME;
     // An illegal bin stops the run inside sample(), so print the lines first.
     if ($countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id])
-        || (prev_refill && !granted && t.req != '0))
+        || (prev_refill && !granted && t.req != '0)
+        || (granted && others[t.gnt_id] > WAIT_BOUND))
       fcov_dump();
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
@@ -465,6 +512,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
       run_len = (id == last_consumed_id) ? run_len + 1 : 1;
       used[id]++;
+      if (round_used[id] != 0 && last_consumed_id != id) round_mixed[id] = 1;
+      round_used[id]++;
       cg_grant.sample(id, shadow_prio[id], wrap, rewritten[id] ? 0 : run_len, skip, wait_len[id], refill_seen);
       refill_seen = 0;
       n_grant++;
@@ -481,6 +530,14 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // of grants cannot continue across one, and weights written before it
     // (or in it: D4) are the weights of the new round.
     if (!granted) begin
+      for (int i = 0; i < N; i++) begin
+        if (!rewritten[i] && round_used[i] != 0) begin
+          cg_round.sample(shadow_prio[i], round_used[i], round_mixed[i]);
+          n_round++;
+        end
+        round_used[i] = 0;
+        round_mixed[i] = 0;
+      end
       run_len = 0;
       foreach (rewritten[i]) rewritten[i] = 0;
     end
@@ -524,6 +581,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_fair samples=%0d pct=%0.1f", p, n_fair, cg_fair.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_progress samples=%0d pct=%0.1f", p, n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_round samples=%0d pct=%0.1f", p, n_round, cg_round.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("cg_cycle=%0.1f%% cg_grant=%0.1f%% cg_temporal=%0.1f%% cg_reset=%0.1f%%",
               c_cycle, c_grant, c_temporal, c_reset), UVM_NONE)
   endfunction
