@@ -57,20 +57,20 @@ scoreboard compared at least the test's minimum number of cycles (`testplan.md`)
 The RTL prints a line for every combinational evaluation; `scripts/run_test.sh`
 drops those lines (`RTL: ...`) from the saved log.
 
-## Results (2026-12-10, CI run 48642340830)
+## Results (2026-12-12, CI run 49025042657)
 
-All results come from one `make evidence` run on the final code (CI run 49007859189,
-commit 420a853). Its captured output is in `docs/results/`, and every number below can be
+All results come from one `make evidence` run on the final code (CI run 49025042657,
+commit 4a367a1). Its captured output is in `docs/results/`, and every number below can be
 checked there, except the longest waits, whose source is given in their row:
 
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one PASS/FAIL line per config × test × seed, with the scoreboard summary |
-| `results/runs.txt` | from each of the 198 passing regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
+| `results/runs.txt` | from each of the 208 passing regression logs: scoreboard summary, per-covergroup `FCOV` lines, `WRR_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
 | `results/coverage.txt` | `make cov-summary`: coverage merged per configuration, holes, key clashes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: ARB-BUG-001 reproduction and its first errors |
 | `results/cfg_check.txt` | `make cfg-check`: the illegal `badcw`, `badn` and `badid` builds rejected |
-| `results/plan_check.txt` | `make plan-csv`: the requirement table, test table and every test's `reqs()` agree (50 links) |
+| `results/plan_check.txt` | `make plan-csv`: the requirement table, test table and every test's `reqs()` agree (54 links) |
 | `results/seed_sweep.txt` | `make sweep`: the random tests on five fresh seeds, with the seeds used |
 | `results/xinit.txt` | `make xinit`: the random-initial-state runs and the missing-reset mutant |
 | `results/checkers.txt` | `make checkers`: each mutant and the error that caught it |
@@ -78,7 +78,7 @@ checked there, except the longest waits, whose source is given in their row:
 
 | Check | Result |
 | --- | --- |
-| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 4 directed tests once)) | **198 runs, 0 failed**, plus the 4 tracked expected failures below and 1 D6 switch run (`wrr_smoke_test` seed 1005 with `+wrr_d6_dontcare`: passes, `gnt_id` unchecked on no-grant cycles), 203 in `regression.txt`; 1,326,336 cycles compared by the scoreboard, 0 mismatches |
+| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 5 directed tests once)) | **207 runs, 0 failed**, plus the 4 tracked expected failures below and 1 D6 switch run (`wrr_smoke_test` seed 1005 with `+wrr_d6_dontcare`: passes, `gnt_id` unchecked on no-grant cycles), 212 in `regression.txt`; 1,326,368 cycles compared by the scoreboard, 0 mismatches |
 | Tracked expected failures (FD-2 to FD-5) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio), `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer), `wrr_ack_stall_test` seed 1003 with `+wrr_alt_fd4` (a grant without ack moves the pointer) and `wrr_weights_test` seed 1004 with `+wrr_alt_fd5` (a requestor is refilled on its own when its credit reaches 0): all four XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
 | Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
@@ -88,19 +88,19 @@ checked there, except the longest waits, whose source is given in their row:
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 22 runs of each configuration (`make cov-summary`; CI run 49007859189, commit 420a853):
+Functional coverage merged over the 23 runs of each configuration (`make cov-summary`; CI run 49025042657, commit 4a367a1):
 
-| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | Key clashes | Illegal bins hit | Cover properties |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 92/92 | 82/82 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| n2 | 86/86 (6 n/a) | 42/42 (10 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 0 | 0 of 4 | 19/19 |
-| n4 | 92/92 | 54/54 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| n64 | 92/92 | 114/114 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| n128 | 92/92 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| pw1 | 81/81 (11 n/a) | 50/50 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 0 | 0 of 4 | 19/19 |
-| pw2 | 92/92 | 58/58 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| pw6 | 92/92 | 66/66 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
-| n128pw6 | 92/92 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 0 | 0 of 4 | 19/19 |
+| Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | cg_round | Key clashes | Illegal bins hit | Cover properties |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| default | 80/80 | 82/82 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| n2 | 74/74 (6 n/a) | 42/42 (10 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| n4 | 80/80 | 54/54 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| n64 | 80/80 | 114/114 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| n128 | 80/80 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| pw1 | 73/73 (7 n/a) | 50/50 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 4/4 (3 n/a) | 0 | 0 of 5 | 24/24 |
+| pw2 | 80/80 | 58/58 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| pw6 | 80/80 | 66/66 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
+| n128pw6 | 80/80 | 178/178 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 0 | 0 of 5 | 24/24 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -352,3 +352,8 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Coverage: `cp_quota_complete` is not sampled for a requestor whose weight was rewritten in a granted cycle of the current round, and every no-grant cycle starts a round.
   - `make rtl-lint` (new `results/rtl_lint.txt`): the supplied RTL alone under Verilator `-Wall` gives 23 warnings (4 LATCH, 3 UNOPTFLAT, 3 ALWCOMBORDER, 12 WIDTH, 1 UNUSEDSIGNAL), so MAS §18.1 "lint-clean" is not met; recorded in the test plan, not filed as a functional bug (no behaviour difference in any run).
   - CI run 49007859189 (commit 420a853) regenerated `results/`: 203 runs as expected (198 pass, 4 tracked XFAIL, 1 D6 run pass), 1,326,336 cycles compared, coverage 100% on all 9 builds (4 illegal bins, 0 hit; 19/19 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3, ARB-BUG-001 reproduced, plan check 50 links.
+- **2026-12-12: two-tier checkers, round coverage, §17 tests split.**
+  - Assertions: `wrr_pin_sva` (tier 1, MAS §5 pins only, bound into `wrr_if`) and `wrr_sva` (tier 2, internal state, bound into the DUT); `make sva-lint` compiles each alone without UVM.
+  - Coverage: `cg_round` records, per requestor and round, a whole quota used (weight+1 consumed grants; per weight class, and interleaved with other winners) and a round cut short by a refill (ARB-REQ-011, 018). `cg_fair.near_bound` now ends at the `a_wait_total` bound (N-1)·(2^PRIORITY_W+1), and a longer wait is the illegal bin `over_bound` (ARB-REQ-019). The cross `x_upt_event` is removed: it repeated `x_upt_kind_val` (`cg_cycle` 80 bins, was 92).
+  - Tests: `wrr_spec_scenario_test` runs §17 scenarios A–E under the §6–§8 rules; the as-drawn characterization (FD-1) is its own test, `wrr_spec_as_drawn_test`. Both take `+wrr_scenario=<letters>` to run any subset, and each test's minimum compared cycles is the sum over the scenarios run.
+  - CI run 49025042657 (commit 4a367a1) regenerated `results/`: 212 runs as expected (207 pass, 4 tracked XFAIL, 1 D6 run pass), 1,326,368 cycles compared, coverage 100% on all 9 builds (5 illegal bins, 0 hit; 24/24 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 30/30, `xinit` 15/15 plus the mutant, `cfg-check` 3/3, ARB-BUG-001 reproduced, plan check 54 links.
