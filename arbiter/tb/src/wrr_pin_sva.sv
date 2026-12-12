@@ -1,8 +1,8 @@
 `timescale 1ns/1ps
 // Pin-level assertions for the weighted round robin arbiter (tier 1). They
 // read only the MAS §5 ports, so they hold for any implementation of the
-// block, and are bound into the pin interface wrr_if (wrr_pin_sva_bind.sv),
-// not into the RTL. The rules that need the debug-visible state (credits,
+// block; wrr_pin_sva_bind.sv binds the module to the DUT's ports by name and
+// to nothing inside it. The rules that need the debug-visible state (credits,
 // pointer, weights) are in wrr_sva (tier 2, bound into the DUT); nothing is
 // checked in both.
 //
@@ -32,10 +32,13 @@ module wrr_pin_sva #(
   input logic                  prio_upt
 );
 
-  // Reporting as in wrr_sva: $error by default (no UVM dependency; `make
-  // sva-lint` compiles it that way), UVM_ERROR id WRR_SVA when the testbench
-  // build defines WRR_SVA_UVM. +wrr_sva_silent (checker-efficacy runs only)
-  // suppresses reports; such a run never passes (wrr_base_test).
+  // Reporting: $error only, in every build, so this checker has no UVM
+  // dependency at all. Under Verilator the first $error stops the run with a
+  // nonzero exit status (default +verilator+error+limit of 1); the regression
+  // and checker-efficacy scripts (run_test.sh) require exit 0 and TEST PASSED
+  // for a pass and match the assertion name for an expected failure.
+  // +wrr_sva_silent (checker-efficacy runs only) suppresses reports; such a
+  // run never passes (wrr_base_test).
   bit sva_silent = $test$plusargs("wrr_sva_silent");
   // D6 switch (see CHECK_GNT_ID_IDLE). Off by default; the regression runs it
   // once (wrr_smoke_test, +wrr_d6_dontcare) to show the switch works.
@@ -49,11 +52,7 @@ module wrr_pin_sva #(
   end
   function automatic void sva_fail(string msg);
     if (sva_silent) return;
-`ifdef WRR_SVA_UVM
-    uvm_pkg::uvm_report_error("WRR_SVA", msg, uvm_pkg::UVM_NONE);
-`else
     $error("WRR_SVA %s", msg);
-`endif
   endfunction
 
   // ------------------------------------------------------------- X / Z

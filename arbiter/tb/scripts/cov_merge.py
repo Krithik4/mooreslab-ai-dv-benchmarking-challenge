@@ -10,7 +10,7 @@ Cover properties are listed with their total hit counts.
 
 Bins whose value range is empty on a build are not holes: on the N=2 build,
 for example, `cp_id_class.mid` = [1:N-2] = [1:0] holds no value. The ranges
-below are copied from src/wrr_coverage.svh and evaluated with the build's N and
+below are copied from src/wrr_coverage.svh and src/wrr_fair_coverage.svh and evaluated with the build's N and
 MAX_PRIO (from CFG_DEFS_<cfg> in the Makefile). Such a bin, and every cross bin
 built on it, is listed as "n/a" with its range and left out of the percentage.
 A hit on one is reported as an error, since it would mean the range is wrong.
@@ -47,8 +47,9 @@ RANGES = {
     ("cp_id_class", "mid"):            lambda N, M: (1, N - 2),
     ("cp_weight", "mid"):              lambda N, M: (1, M - 1),
     ("cp_quota_complete", "mid"):      lambda N, M: (1, M - 1),
+    ("cp_skip", "one"):                lambda N, M: (1, 1 if N > 2 else 0),
     ("cp_skip", "near"):               lambda N, M: (2, N // 2),
-    ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 1),
+    ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 2),
     ("cp_wait_grants", "within_pass"): lambda N, M: (1, N - 2),
     ("cp_fair_weight", "mid"):         lambda N, M: (1, M - 1),
     ("cp_round_full", "mid"):          lambda N, M: (1, M - 1),

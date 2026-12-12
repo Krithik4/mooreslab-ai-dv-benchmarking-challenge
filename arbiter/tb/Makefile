@@ -108,9 +108,10 @@ sweep:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
-# Both assertion checkers compiled on their own, without UVM (their default;
-# the testbench build adds WRR_SVA_UVM): shows each can be reused in a non-UVM
-# bench or a formal tool: wrr_pin_sva (pins only) and wrr_sva (internal state).
+# Both assertion checkers compiled on their own, without UVM: shows each can
+# be reused in a non-UVM bench or a formal tool. wrr_pin_sva (pins only)
+# reports with $error in every build; wrr_sva (internal state) does so by
+# default, and the testbench build adds WRR_SVA_UVM to route it to UVM.
 sva-lint:
 	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
 	  --top-module wrr_pin_sva src/wrr_pin_sva.sv && echo "sva-lint: wrr_pin_sva compiles without UVM"

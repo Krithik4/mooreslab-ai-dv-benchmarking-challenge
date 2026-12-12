@@ -6,7 +6,9 @@
 set -u
 cd "$(dirname "$0")/.."
 cfgs=$1; tests=$2; seeds=$3; dtests=${4:-}
-fails=0; runs=0; xfail=0
+fails=0; runs=0; xfail=0; na=0
+# N of a build, from its CFG_DEFS line in the Makefile (32 when not set).
+build_n() { local n; n=$(grep -E "^CFG_DEFS_$1[[:space:]]*:=" Makefile | grep -oE 'WRR_N=[0-9]+' | cut -d= -f2); echo "${n:-32}"; }
 t0=$(mktemp)   # logs newer than this file belong to this regression
 for cfg in $cfgs; do
   make --no-print-directory build CFG="$cfg" || { echo "BUILD FAILED: $cfg"; fails=$((fails + 1)); continue; }
@@ -14,6 +16,13 @@ for cfg in $cfgs; do
   # test list or an older build) must not be merged by cov-summary.
   rm -f "build/$cfg"/*_s*.dat
   for t in $dtests; do
+    # The §17 tables use requestors 0..3: on a build with N < 4 the as-drawn
+    # characterization has nothing to drive, so it is listed N/A, not run.
+    if [ "$t" = wrr_spec_as_drawn_test ] && [ "$(build_n "$cfg")" -lt 4 ]; then
+      na=$((na + 1))
+      printf "[%-7s] N/A   %-26s N=%s: the MAS §17 tables need requestors 0..3 (not run)\n" "$cfg" "$t" "$(build_n "$cfg")"
+      continue
+    fi
     runs=$((runs + 1))
     printf "[%-7s] " "$cfg"
     scripts/run_test.sh "build/$cfg" "$t" 1 pass || fails=$((fails + 1))
@@ -55,5 +64,5 @@ fi
 nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_MODE.*wrr_sva_silent" | wc -l)
 rm -f "$t0"
 if [ "$nsil" -ne 0 ]; then echo "SVA SILENCED: $nsil regression log(s) ran with +wrr_sva_silent"; fails=$((fails + 1)); fi
-echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings; 1 D6 don't-care run), $fails not as expected"
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings; 1 D6 don't-care run; $na not applicable, not run), $fails not as expected"
 [ "$fails" -eq 0 ]

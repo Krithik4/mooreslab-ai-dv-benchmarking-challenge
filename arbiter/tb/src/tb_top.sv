@@ -24,7 +24,7 @@ module tb_top;
     .prio_upt(vif.prio_upt)
   );
 
-  // The checkers are bound by src/wrr_pin_sva_bind.sv (pin checker, into wrr_if)
+  // The checkers are bound by src/wrr_pin_sva_bind.sv (pin checker, to the DUT ports)
   // and src/wrr_sva_bind.sv (internal-state checker, into the DUT).
 
   initial begin
