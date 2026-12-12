@@ -51,12 +51,28 @@ class wrr_base_test extends uvm_test;
     return 20;
   endfunction
 
+  // Pass rule. Two run modes exist only to show that something fails, and
+  // never pass, whatever happens in the run:
+  //   +wrr_sva_silent   checker-efficacy runs (scripts/mutate.py): assertion
+  //                     failures are counted, not reported;
+  //   +wrr_alt_fd2..5   the tracked expected-failure runs of the alternative
+  //                     MAS readings (scripts/regress.sh).
+  // They end through $fatal like a failing test, so a stray plusarg turns a
+  // run red instead of green; the scripts expect a nonzero exit for them and
+  // judge them by their log signature (WRR_SB_MISMATCH).
   function void report_phase(uvm_phase phase);
     uvm_report_server rs = uvm_report_server::get_server();
     int n = rs.get_severity_count(UVM_ERROR) + rs.get_severity_count(UVM_FATAL);
+    string mode = "";
+    if ($test$plusargs("wrr_sva_silent")) mode = {mode, " +wrr_sva_silent"};
+    foreach (ALT_PLUSARGS[i]) if ($test$plusargs(ALT_PLUSARGS[i])) mode = {mode, " +", ALT_PLUSARGS[i]};
     if (n != 0) $fatal(1, "TEST FAILED: %s (%0d errors)", get_type_name(), n);
-    `uvm_info("WRR_TEST", $sformatf("TEST PASSED: %s", get_type_name()), UVM_NONE)
+    if (mode != "") $fatal(1, "TEST NOT PASSED: %s ran with%s, a mode that never passes (no errors were reported)",
+                           get_type_name(), mode);
+    `uvm_info("WRR_TEST", $sformatf("TEST PASSED: %s%s", get_type_name(),
+              $test$plusargs("wrr_d6_dontcare") ? " (D6 don't-care: gnt_id not checked on no-grant cycles)" : ""), UVM_NONE)
   endfunction
+  static const string ALT_PLUSARGS[4] = '{"wrr_alt_fd2", "wrr_alt_fd3", "wrr_alt_fd4", "wrr_alt_fd5"};
 endclass
 
 // Strict round-robin with all weights 0 (reset default), every requestor active.

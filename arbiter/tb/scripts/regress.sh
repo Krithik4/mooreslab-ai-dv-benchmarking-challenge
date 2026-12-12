@@ -41,10 +41,19 @@ if [ -x "build/$first/Vtb_top" ]; then
     rm -f "build/$first/${1}_s${2}.dat"
   done
 fi
-# +wrr_sva_silent is for scripts/mutate.py only: a regression log that
-# shows silenced assertion failures (WRR_SVA_SILENCED) fails the regression.
-nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_SILENCED" | wc -l)
+# D6 switch (+wrr_d6_dontcare, off in every other run): it must build and
+# pass, with gnt_id then unchecked on no-grant cycles. Its coverage file is
+# removed, like the alternative readings'.
+if [ -x "build/$first/Vtb_top" ]; then
+  runs=$((runs + 1))
+  printf "[%-7s] " "$first"
+  scripts/run_test.sh "build/$first" wrr_smoke_test 1005 pass +wrr_d6_dontcare || fails=$((fails + 1))
+  rm -f "build/$first/wrr_smoke_test_s1005.dat"
+fi
+# +wrr_sva_silent is for scripts/mutate.py only (such a run never passes): a
+# regression log that ran with it (time-0 WRR_SVA_MODE line) fails the regression.
+nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_MODE.*wrr_sva_silent" | wc -l)
 rm -f "$t0"
 if [ "$nsil" -ne 0 ]; then echo "SVA SILENCED: $nsil regression log(s) ran with +wrr_sva_silent"; fails=$((fails + 1)); fi
-echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings), $fails not as expected"
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings; 1 D6 don't-care run), $fails not as expected"
 [ "$fails" -eq 0 ]

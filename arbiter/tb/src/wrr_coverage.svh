@@ -7,9 +7,10 @@
 // keeps no credits, no round quota and no pointer: refill, selection and
 // pointer movement live only in the reference model (scoreboard) and the
 // assertions. Its state is observation of the pins only: the weights last
-// written on prio_upt (shadow_prio), the last consumed winner, grants per
-// requestor since the last no-grant cycle, whether a refill cycle came since
-// the last consumed grant, and wait and stall counters. That
+// written on prio_upt (shadow_prio), which weights were rewritten since the
+// last no-grant cycle, the last consumed winner, grants per requestor since
+// the last no-grant cycle, whether a refill cycle came since the last
+// consumed grant, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
 // Illegal bins mark outcomes the MAS forbids, read off the pins: two grant
@@ -56,6 +57,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned used[N];            // grants consumed by i since the last no-grant cycle (observed)
   int unsigned stall_id;           // requestor held by the current stall run
   bit          refill_seen;        // a refill cycle (requests, no grant) since the last consumed grant
+  bit          rewritten[N];       // weight written in a granted cycle since the last no-grant cycle
   longint unsigned n_cycle, n_grant, n_temporal, n_reset;
 
   // Per-cycle behavior (ARB-REQ-001..010). Every bin and cross bin below is
@@ -187,7 +189,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins wrap    = {1};
     }
     // ARB-REQ-011: a requestor's whole quota (weight + 1 grants) consumed back
-    // to back within one round, for zero, middle and maximum weights.
+    // to back within one round, for zero, middle and maximum weights. s_run is
+    // passed as 0 (no sample) when the requestor's weight was rewritten in a
+    // granted cycle of this round: its credits still come from the weight in
+    // force at the last refill, so run == new weight + 1 would not be a quota.
     cp_quota_complete : coverpoint s_weight iff (s_run == s_weight + 1) {
       bins zero = {0};
       bins mid  = {[1:MAX_PRIO-1]};
@@ -390,6 +395,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
       foreach (wait_len[i]) wait_len[i] = 0;
       foreach (others[i]) others[i] = 0;
+      foreach (rewritten[i]) rewritten[i] = 0;
       prev_refill = 0;
       refill_seen = 0;
       last_consumed_id = -1;
@@ -459,7 +465,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
       run_len = (id == last_consumed_id) ? run_len + 1 : 1;
       used[id]++;
-      cg_grant.sample(id, shadow_prio[id], wrap, run_len, skip, wait_len[id], refill_seen);
+      cg_grant.sample(id, shadow_prio[id], wrap, rewritten[id] ? 0 : run_len, skip, wait_len[id], refill_seen);
       refill_seen = 0;
       n_grant++;
       cg_temporal.sample(0, wait_len[id], 0, STALL_END_ACK);
@@ -470,12 +476,20 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     for (int i = 0; i < N; i++)
       if (t.req[i] && !(granted && t.ack && int'(t.gnt_id) == i)) wait_len[i]++;
       else if (!t.req[i]) wait_len[i] = 0;
-    // A refill starts a new round: a run of grants cannot continue across it.
-    if (!granted && t.req != '0) run_len = 0;
+    // Every no-grant cycle refills all credits (MAS §6.2: no eligible
+    // requestor; with no request at all nobody is eligible either), so a run
+    // of grants cannot continue across one, and weights written before it
+    // (or in it: D4) are the weights of the new round.
+    if (!granted) begin
+      run_len = 0;
+      foreach (rewritten[i]) rewritten[i] = 0;
+    end
     // A cycle with requests but no grant ends the round (observed).
     if (!granted && t.req != '0) foreach (used[i]) used[i] = 0;
     if (t.prio_upt) begin
       shadow_prio[t.prio_id] = 32'(t.prio);
+      // Written in a granted cycle: takes effect at the next refill only.
+      if (granted) rewritten[t.prio_id] = 1;
       // The running requestor's quota changed: its run no longer measures one quota.
       if (int'(t.prio_id) == last_consumed_id) run_len = 0;
     end

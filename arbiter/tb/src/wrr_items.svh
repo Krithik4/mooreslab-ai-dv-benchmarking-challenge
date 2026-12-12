@@ -23,18 +23,21 @@ class wrr_stim_item extends uvm_sequence_item;
 endclass
 
 // Observed item: every port value at one rising edge (built by the monitor).
+// The pin fields are 4-state (logic), so on a 4-state simulator an X or Z on
+// a pin reaches the scoreboard (which compares with !==) instead of being
+// turned into 0 here. Under Verilator (2-state) they behave like bit.
 class wrr_cycle_item extends uvm_sequence_item;
   `uvm_object_utils(wrr_cycle_item)
 
   longint unsigned       cycle;
-  bit                    rst;
-  bit [N-1:0]            req;
-  bit                    ack;
-  bit [N-1:0]            gnt_w;
-  bit [ID_BITS-1:0]      gnt_id;
-  bit                    prio_upt;
-  bit [ID_BITS-1:0]      prio_id;
-  bit [PRIORITY_W-1:0]   prio;
+  logic                  rst;
+  logic [N-1:0]          req;
+  logic                  ack;
+  logic [N-1:0]          gnt_w;
+  logic [ID_BITS-1:0]    gnt_id;
+  logic                  prio_upt;
+  logic [ID_BITS-1:0]    prio_id;
+  logic [PRIORITY_W-1:0] prio;
 
   function new(string name = "wrr_cycle_item");
     super.new(name);

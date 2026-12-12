@@ -18,7 +18,12 @@ module wrr_sva #(
   parameter int N          = 32,
   parameter int PRIORITY_W = 4,
   parameter int ID_BITS    = $clog2(N),
-  parameter int CREDIT_W   = 8
+  parameter int CREDIT_W   = 8,
+  // D6 (testplan): a_gnt_id_idle checks gnt_id == 0 on cycles with no grant,
+  // a value the MAS gives only in the §17 Scenario A waveform. Set to 0 (or
+  // run with +wrr_d6_dontcare) if the spec owner rules gnt_id a don't-care
+  // there; the checker needs no edit either way.
+  parameter bit CHECK_GNT_ID_IDLE = 1'b1
 ) (
   input wire                  clk,
   input wire                  rst,
@@ -42,15 +47,23 @@ module wrr_sva #(
   // $error would stop the simulation at the first failure) and the test's
   // end-of-test check fails the run.
   // +wrr_sva_silent (checker-efficacy runs only, scripts/mutate.py): failures
-  // are counted (WRR_SVA_SILENCED at the end of a run that completes) but not
-  // reported, so a mutant run shows what the scoreboard catches on its own.
+  // are not reported, so a mutant run shows what the scoreboard catches on its
+  // own. Such a run is announced at time 0 (WRR_SVA_MODE) and never passes
+  // (wrr_base_test report_phase).
   bit          sva_silent = $test$plusargs("wrr_sva_silent");
-  int unsigned n_sva_silenced;
+  // D6 switch (see CHECK_GNT_ID_IDLE). Off by default; the regression runs it
+  // once (wrr_smoke_test, +wrr_d6_dontcare) to show the switch works.
+  bit          gnt_id_idle_on = CHECK_GNT_ID_IDLE && !$test$plusargs("wrr_d6_dontcare");
+  // Every switch that changes what is checked is announced at time 0, so a
+  // log always shows which checks were live.
+  initial begin
+    if (sva_silent)
+      $display("WRR_SVA_MODE %m: +wrr_sva_silent: assertion failures are not reported (checker-efficacy runs only; such a run never passes)");
+    if (!gnt_id_idle_on)
+      $display("WRR_SVA_MODE %m: D6 don't-care: a_gnt_id_idle is off (gnt_id not checked on no-grant cycles)");
+  end
   function automatic void sva_fail(string msg);
-    if (sva_silent) begin
-      n_sva_silenced++;
-      return;
-    end
+    if (sva_silent) return;
 `ifdef WRR_SVA_UVM
     uvm_pkg::uvm_report_error("WRR_SVA", msg, uvm_pkg::UVM_NONE);
 `else
@@ -146,6 +159,37 @@ module wrr_sva #(
     if (exp_found) exp_w[exp_idx] = 1'b1;
   end
 
+  // ------------------------------------------------------------- X / Z
+  // Planned item XZ-1 (testplan Known gaps; MAS §5 ports): no X or Z on the control
+  // inputs or on the outputs outside reset, and none on rst itself. In
+  // the Verilator 2-state flow no signal can hold X or Z, so these never fire here
+  // (documented in docs/testplan.md, Known gaps XZ-1); they are here so
+  // the checker is complete when bound in a 4-state simulator or a formal
+  // tool, which is the planned way to close XZ-1.
+  // a_no_x_rst
+  //   Intent:   rst is always 0 or 1.
+  //   Spec:     XZ-1; MAS §5, §10.2.
+  //   Fails if: rst is X or Z at a clock edge.
+  //   Cover:    c_grant (any cycle out of reset), c_reset_with_req.
+  a_no_x_rst: assert property (@(posedge clk) !$isunknown(rst))
+    else sva_fail($sformatf("%m: rst=%b", $sampled(rst)));
+  // a_no_x_inputs
+  //   Intent:   req, ack and prio_upt are known outside reset; prio and prio_id are known when prio_upt is 1.
+  //   Spec:     XZ-1; MAS §5.
+  //   Fails if: one of them is X or Z at an edge where it is used.
+  //   Cover:    c_grant, c_prio_write.
+  a_no_x_inputs: assert property (@(posedge clk)
+      !rst |-> !$isunknown({req, ack, prio_upt}) && (!prio_upt || !$isunknown({prio, prio_id})))
+    else sva_fail($sformatf("%m: req=%b ack=%b prio_upt=%b prio=%b prio_id=%b",
+                            $sampled(req), $sampled(ack), $sampled(prio_upt), $sampled(prio), $sampled(prio_id)));
+  // a_no_x_outputs
+  //   Intent:   gnt_w and gnt_id are known outside reset.
+  //   Spec:     XZ-1; MAS §5, §16.1.
+  //   Fails if: gnt_w or gnt_id is X or Z at an edge with rst low.
+  //   Cover:    c_grant.
+  a_no_x_outputs: assert property (@(posedge clk) !rst |-> !$isunknown({gnt_w, gnt_id}))
+    else sva_fail($sformatf("%m: gnt_w=%b gnt_id=%b", $sampled(gnt_w), $sampled(gnt_id)));
+
   // ---------------------------------------------------------------- grant
   // ARB-REQ-001 (MAS §5, §7.2, §16.1): at most one grant, and gnt_id names it.
   // a_gnt_onehot0
@@ -159,8 +203,9 @@ module wrr_sva #(
   //   Intent:   gnt_id is 0 when nothing is granted (testbench assumption D6).
   //   Spec:     ARB-REQ-001; MAS §17 Scenario A (the only value the MAS gives).
   //   Fails if: gnt_id is non-zero on a cycle with gnt_w == 0.
+  //   Switch:   CHECK_GNT_ID_IDLE / +wrr_d6_dontcare turn it off (D6 open).
   //   Cover:    c_refill_with_req; no_grant counter.
-  a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_w == '0 |-> gnt_id == '0)
+  a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_id_idle_on && gnt_w == '0 |-> gnt_id == '0)
     else sva_fail($sformatf("%m: gnt_id=%0d with no grant", $sampled(gnt_id)));
 
   // a_gnt_id_match
@@ -268,11 +313,16 @@ module wrr_sva #(
         |-> ##1 (rst || credit_r[i] == c);
     endproperty
     c_consume_id: cover property (@(posedge clk) !rst && gnt_w[i] && ack);
+    // The antecedent of a_consume_frame[i] doing work: another requestor's
+    // grant is consumed while i holds credit (a frame violation would show
+    // as a change of that nonzero credit).
+    c_consume_other: cover property (@(posedge clk) !rst && gnt_w != '0 && ack && gnt_id != ID_BITS'(i)
+                                     && credit_r[i] != '0);
     // a_consume_frame
     //   Intent:   a consumed grant leaves every other credit unchanged.
     //   Spec:     ARB-REQ-005; MAS §6.2.
     //   Fails if: credit[i] of a non-winner changes on a consume cycle.
-    //   Cover:    c_consume_id[i].
+    //   Cover:    c_consume_other[i].
     a_consume_frame: assert property (p_consume_frame)
       else sva_fail($sformatf("%m: credit[%0d] changed %0d -> %0d while id %0d was consumed",
                               i, credit_at($past(credit_vec), i), $sampled(credit_r[i]), $past(gnt_id)));
@@ -483,7 +533,6 @@ module wrr_sva #(
     $display("WRR_RST_GLITCH %m: reset pulse #%0d rose and fell between two clock edges (t=%0t)", n_rst_glitch, $time);
   end
 
-  final if (sva_silent) $display("WRR_SVA_SILENCED failures=%0d (+wrr_sva_silent: assertion failures counted, not reported)", n_sva_silenced);
   final $display("WRR_SVA_WAIT wait_eligible_max=%0d (bound %0d) wait_total_max=%0d (bound %0d)",
                  n_wait_elig_max, N - 1, n_wait_total_max, WAIT_BOUND);
   final $display("WRR_SVA_COVER refill_with_req=%0d stall=%0d stall_req_stable=%0d consume=%0d prio_write=%0d upt_with_ack=%0d upt_in_refill=%0d ack_without_grant=%0d pointer_wrap=%0d grant=%0d no_grant=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d rst_glitch=%0d",

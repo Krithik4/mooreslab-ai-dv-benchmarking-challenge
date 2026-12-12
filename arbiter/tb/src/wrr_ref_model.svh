@@ -13,8 +13,9 @@
 //   D5           the pointer is unchanged by a refill cycle
 //   ARB-REQ-012  reset: prio = 0, credit = 1, pointer = 0 (§10.3)
 // Alternative readings, for the tracked expected-failure runs of the
-// regression (testplan FD-2..FD-5; never used by a passing test; a run that
-// selects one prints a WRR_ALT_READING warning):
+// regression (testplan FD-2..FD-5). A run that selects one prints a
+// WRR_ALT_READING warning and can never end as TEST PASSED (wrr_base_test
+// report_phase), so a stray plusarg cannot turn a weaker check into a pass:
 //   +wrr_alt_fd2  §14.2 "weight 0 does not get replenished": refill = prio
 //   +wrr_alt_fd3  §7.1 "always increment pointer after decision": a refill
 //                 cycle also moves the pointer by one

@@ -1,13 +1,18 @@
 // Scoreboard: compares every observed cycle with the reference model.
-// Checks gnt_w and gnt_id each non-reset cycle (ARB-REQ-001..008, 011);
-// outputs are not compared while rst is asserted and gnt_id is not compared
-// when no grant is expected (D6: both unspecified by the MAS).
+// Checks gnt_w and gnt_id each non-reset cycle (ARB-REQ-001..008, 011).
+// Outputs are not compared while rst is asserted (the MAS gives no output
+// values during reset). On a cycle with no grant expected, gnt_id is
+// compared with 0 (D6, from MAS §17 Scenario A); +wrr_d6_dontcare turns that
+// one compare off, for use if the spec owner rules gnt_id a don't-care there.
+// Compares use !==, so an X or Z on an output (4-state simulator) is a
+// mismatch, not a silent pass.
 class wrr_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(wrr_scoreboard)
 
   uvm_analysis_imp #(wrr_cycle_item, wrr_scoreboard) imp;
   wrr_cfg       cfg;
   wrr_ref_model model;
+  bit           d6_dontcare;   // +wrr_d6_dontcare: gnt_id not compared on no-grant cycles
 
   longint unsigned n_checked, n_grants, n_consumed, n_refills, n_resets, n_mismatch;
   longint unsigned consumed_per_id[N];
@@ -27,6 +32,9 @@ class wrr_scoreboard extends uvm_scoreboard;
     if (!uvm_config_db#(wrr_cfg)::get(this, "", "cfg", cfg))
       `uvm_fatal("WRR_CFG", "no wrr_cfg")
     model = wrr_ref_model::type_id::create("model");
+    d6_dontcare = $test$plusargs("wrr_d6_dontcare");
+    if (d6_dontcare)
+      `uvm_info("WRR_SB_MODE", "D6 don't-care (+wrr_d6_dontcare): gnt_id is not compared on cycles with no grant", UVM_NONE)
     // MAS §15: CREDIT_W must hold the largest refill value MAX_PRIO + 1.
     if (MAX_PRIO + 1 > (1 << CREDIT_W) - 1)
       `uvm_error("WRR_CFG", $sformatf("CREDIT_W=%0d cannot hold prio+1=%0d", CREDIT_W, MAX_PRIO + 1))
@@ -48,8 +56,9 @@ class wrr_scoreboard extends uvm_scoreboard;
     n_checked++;
     // gnt_id is compared on every cycle: the winner when there is a grant,
     // 0 when there is none (MAS §17 Scenario A shows gnt_id 0x0 with no
-    // grant; testplan D6).
-    if (t.gnt_w != exp_w || t.gnt_id != (found ? ID_BITS'(idx) : '0)) begin
+    // grant; testplan D6), unless +wrr_d6_dontcare.
+    if (t.gnt_w !== exp_w ||
+        ((found || !d6_dontcare) && t.gnt_id !== (found ? ID_BITS'(idx) : ID_BITS'(0)))) begin
       string msg = $sformatf("%s | expected gnt_w=%h gnt_id=%s (ptr=%0d %s)",
                   t.convert2string(), exp_w, found ? $sformatf("%0d", idx) : "0 (no grant)",
                   model.ptr, found ? $sformatf("credit[exp]=%0d", model.credit[idx]) : "no eligible requestor: refill");

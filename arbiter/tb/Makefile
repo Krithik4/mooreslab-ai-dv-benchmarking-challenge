@@ -8,6 +8,7 @@
 #   make cov-summary                               coverage merged over all runs, per config, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
+#   make rtl-lint                                  lint of the supplied RTL alone (MAS §18.1 record)
 #   make probe                                     toolchain probe
 #
 # Tool paths are explicit so non-interactive shells work.
@@ -73,7 +74,7 @@ DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_u
 TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
            wrr_reset_test wrr_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
+.PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint rtl-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
 
 # ------------------------------------------------------------------ build/run
@@ -111,6 +112,17 @@ sweep:
 sva-lint:
 	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
 	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
+
+# MAS §18.1 "Lint-clean under standard tools": the supplied RTL linted on its
+# own with every warning enabled and no waivers (waivers.vlt is not passed).
+# A record, not a gate: the findings belong to the RTL, which is never edited
+# (testplan, "MAS text with no requirement row"). Exit status 0 either way.
+rtl-lint:
+	@mkdir -p $(BUILD)
+	@$(VERILATOR) --lint-only -Wall --top-module weighted_round_robin -F $(RTL_VF) > $(BUILD)/rtl_lint.log 2>&1; \
+	  grep -E '^%Warning' $(BUILD)/rtl_lint.log | sed -E 's|^%Warning-([A-Z0-9]+): [^:]*/([^/:]+):([0-9]+):[0-9]+: |\1 \2:\3 |'; \
+	  echo "rtl-lint: $$(grep -c '^%Warning' $(BUILD)/rtl_lint.log) warning(s) on the supplied RTL, by rule:"; \
+	  grep -oE '^%Warning-[A-Z0-9]+' $(BUILD)/rtl_lint.log | sed 's/^%Warning-//' | sort | uniq -c
 
 known-bug:
 	@for c in default n64; do \
