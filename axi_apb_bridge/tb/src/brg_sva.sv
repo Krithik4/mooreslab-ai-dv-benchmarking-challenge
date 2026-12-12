@@ -284,8 +284,11 @@ module brg_sva import brg_params_pkg::*; (
   c_decerr_b: cover property (@(posedge clk) disable iff (!aresetn) bvalid && wr_decerr_due);
   c_decerr_r: cover property (@(posedge clk) disable iff (!aresetn) rvalid && rd_decerr_due);
 
-  // BRG-REQ-002 (§2, §5.1, §11): single outstanding transaction. A channel
-  // already captured is not accepted again before the response ...
+  // BRG-REQ-002 (§2, §5.1, §11): single outstanding transaction.
+  // a_one_aw / a_one_w / a_one_ar. Intent: a channel already captured is not
+  // accepted again before its response handshake. Failure: a second
+  // AW/W/AR handshake while aw_done / w_done / rd_busy (the address is
+  // printed). Cover: c_aw_done, c_w_done, c_rd_busy (a channel held captured).
   a_one_aw: assert property (@(posedge clk) disable iff (!aresetn) aw_done |-> !aw_hs)
     else sva_fail($sformatf("%m: second AW accepted (AWADDR=%08h) before BRESP", $sampled(awaddr)));
   a_one_w: assert property (@(posedge clk) disable iff (!aresetn) w_done |-> !w_hs)
@@ -325,6 +328,10 @@ module brg_sva import brg_params_pkg::*; (
         sva_fail($sformatf("%m: read accepted (ARADDR=%08h) with a write channel already captured (aw_done=%0b w_done=%0b)",
                            $sampled(araddr), $sampled(aw_done), $sampled(w_done)));
     end
+  // a_no_apb_while_responding. Intent (§7.3 FSM): the bridge starts no APB
+  // transfer while an AXI response is presented, since one transaction is
+  // in flight at a time. Failure: PSEL with BVALID or RVALID (both printed).
+  // Cover: c_b_backpressure, c_r_backpressure (a response held presented).
   a_no_apb_while_responding: assert property (@(posedge clk) disable iff (!aresetn)
       (bvalid || rvalid) |-> !psel)
     else sva_fail($sformatf("%m: PSEL with BVALID=%0b RVALID=%0b", $sampled(bvalid), $sampled(rvalid)));
@@ -379,15 +386,26 @@ module brg_sva import brg_params_pkg::*; (
 
   // ------------------------------------------------------ APB3 (requester)
   // BRG-REQ-004 (IHI0024 ch.3; MAS §6, §7.3).
+  // a_penable_needs_psel. Intent: PENABLE is only asserted inside a selected
+  // transfer (IHI0024 §3.1). Failure: PENABLE with PSEL low (PADDR printed).
+  // Cover: c_apb_access.
   a_penable_needs_psel: assert property (@(posedge clk) disable iff (!aresetn) penable |-> psel)
     else sva_fail($sformatf("%m: PENABLE without PSEL (PADDR=%08h)", $sampled(paddr)));
-  // ACCESS is only entered from SETUP (no IDLE -> ACCESS).
+  // a_access_after_setup. Intent: ACCESS is only entered from SETUP, never
+  // IDLE -> ACCESS (IHI0024 §3.1, Fig. 3-1). Failure: PENABLE rose without a
+  // SETUP cycle before it. Cover: c_apb_access, cg_apb_fsm SETUP->ACCESS.
   a_access_after_setup: assert property (@(posedge clk) disable iff (!aresetn)
       $rose(penable) |-> $past(psel && !penable))
     else sva_fail($sformatf("%m: PENABLE rose without a SETUP cycle (previous PSEL=%0b)", $past(psel)));
+  // a_setup_to_access. Intent: SETUP lasts exactly one cycle and is followed
+  // by ACCESS (IHI0024 §3.1). Failure: the cycle after SETUP is not
+  // PSEL && PENABLE. Cover: c_apb_setup.
   a_setup_to_access: assert property (@(posedge clk) disable iff (!aresetn)
       psel && !penable |=> psel && penable)
     else sva_fail($sformatf("%m: SETUP not followed by ACCESS (PSEL=%0b PENABLE=%0b)", $sampled(psel), $sampled(penable)));
+  // a_setup_stable. Intent: PADDR, PWRITE and (for writes) PWDATA do not
+  // change from SETUP into ACCESS (IHI0024 §3.1, MAS §6). Failure: either
+  // value changed (old and new printed). Cover: c_apb_setup.
   a_setup_stable: assert property (@(posedge clk) disable iff (!aresetn)
       psel && !penable |-> ##1 ($stable(paddr) && $stable(pwrite) && (!pwrite || $stable(pwdata))))
     else sva_fail($sformatf("%m: SETUP->ACCESS PADDR %08h->%08h PWRITE %0b->%0b",
@@ -417,6 +435,10 @@ module brg_sva import brg_params_pkg::*; (
       (psel && penable && !pready) ##1 !psel |-> ##[0:1] ((bvalid & (bresp == RESP_SLVERR)) | (rvalid & (rresp == RESP_SLVERR))))
     else sva_fail($sformatf("%m: APB transfer abandoned without a SLVERR response (BVALID=%0b BRESP=%0d RVALID=%0b RRESP=%0d)",
                             $sampled(bvalid), $sampled(bresp), $sampled(rvalid), $sampled(rresp)));
+  // a_access_ends. Intent: a transfer that completes (PREADY high in
+  // ACCESS) leaves ACCESS at the next edge: back-to-back transfers go
+  // through SETUP again (IHI0024 §3.1, MAS §7.3). Failure: PENABLE still
+  // high the cycle after completion. Cover: c_apb_complete.
   a_access_ends: assert property (@(posedge clk) disable iff (!aresetn)
       psel && penable && pready |=> !penable)
     else sva_fail($sformatf("%m: PENABLE held after a completed transfer"));
@@ -482,8 +504,9 @@ module brg_sva import brg_params_pkg::*; (
   // Intent: by then the idle bridge asserts a READY (§4.1 "re-asserted in
   // IDLE after release"), so a request presented after release is accepted
   // within the bound. Failure: no READY in that window. Cover: c_release,
-  // release= counter.
-  a_release_ready: assert property (@(posedge clk)
+  // release= counter. A reset that re-asserts inside the window cancels the
+  // attempt (disable iff); its own release starts a new one.
+  a_release_ready: assert property (@(posedge clk) disable iff (!aresetn)
       edge_seen && aresetn && rel_edges == 0 |-> ##[0:RELEASE_MAX] (awready | wready | arready))
     else sva_fail($sformatf("%m: no AWREADY/WREADY/ARREADY within %0d edges of reset release", RELEASE_MAX));
   c_release: cover property (@(posedge clk) edge_seen && aresetn && rel_edges == 0);

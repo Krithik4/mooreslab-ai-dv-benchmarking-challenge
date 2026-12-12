@@ -265,7 +265,7 @@ class brg_reset_phase_test extends brg_base_test;
                 PH_RMW_READ} ph_e;
   function new(string name, uvm_component parent); super.new(name, parent); endfunction
   function string reqs(); return "013,015"; endfunction
-  function int unsigned min_txns(); return 8; endfunction
+  function int unsigned min_txns(); return 9; endfunction   // one checked read per phase
 
   // True at an edge where the bus shows phase p of the write.
   function bit at_phase(ph_e p);

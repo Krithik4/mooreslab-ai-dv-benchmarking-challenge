@@ -13,7 +13,8 @@ Both tables state which tests exercise which requirement (the requirement
 row's Tests column, the test row's Requirements column), and each test class
 in ../src/*_tests.svh states it a third time in its reqs() string (printed in
 the test's log). The script checks that all three agree, in both directions,
-and exits 1, naming each one-sided link, if they do not.
+and exits 1, naming each one-sided link, if they do not. It also checks the
+test table's "Min checked" column against each test's min_txns().
 
   plan_csv.py [testplan.md]     (default: ../docs/testplan.md)
   plan_csv.py --check           exit 1 if the CSV files are out of date or the
@@ -133,7 +134,31 @@ def main():
         print(f"plan_csv: plan links test {t} to {rid}, but the test's reqs() in the source does not")
     for rid, t in sorted(in_src - plan_dut):
         print(f"plan_csv: the test {t}'s reqs() names {rid}, but the plan does not link them")
-    if by_req != by_test or (srcs and in_src != plan_dut):
+    # The test table's "Min checked" column against each test's min_txns():
+    # a number must be the value the source returns, "all" means the test
+    # keeps the base class default (every transaction issued), "half" means
+    # issued / 2; "n/a" (known-bug tests) is not compared.
+    min_bad = 0
+    hdr, rows = parsed["test"]
+    if "Min checked" in hdr:
+        mcol = hdr.index("Min checked")
+        plan_min = {r[0].split()[0]: r[mcol] for r in rows}
+        for src in srcs:
+            for chunk in src.read_text(encoding="utf-8").split("\nclass ")[1:]:
+                name = chunk.split()[0]
+                if name not in plan_min:
+                    continue
+                want_min = plan_min[name].split()[0].strip(" (")
+                m = re.search(r"function int unsigned min_txns\(\); return ([^;]+);", chunk)
+                got = m.group(1).strip() if m else "all"
+                ok = (want_min == "n/a" or
+                      (want_min == "all" and got == "all") or
+                      (want_min == "half" and got.replace(" ", "") == "issued/2") or
+                      (want_min.isdigit() and got == want_min))
+                if not ok:
+                    print(f"plan_csv: {name}: plan Min checked '{plan_min[name]}' but min_txns() returns {got}")
+                    min_bad = 1
+    if by_req != by_test or (srcs and in_src != plan_dut) or min_bad:
         sys.exit(1)
     print(f"plan_csv: requirement table, test table and tests' reqs() agree "
           f"({len(by_req)} links, both directions)")

@@ -133,6 +133,13 @@ class brg_coverage extends uvm_component;
       bins okay = {OUT_OKAY}; bins slverr = {OUT_SLVERR}; bins timeout = {OUT_TIMEOUT};
     }
     x_strb_out : cross cp_strb, cp_apb_out;
+    // Strobe class of APB-window writes refused with DECERR while disabled
+    // (§8.1, §9.3): a partial or zero-strobe write is refused like a full one,
+    // with no RMW read leg (a_apb_enabled checks that no SETUP occurs).
+    cp_strb_decerr : coverpoint s_strb iff (s_wr && s_out == OUT_DECERR) {
+      bins full = {STRB_FULL}; bins zero = {STRB_ZERO}; bins one_byte = {STRB_BYTE};
+      bins half_lo = {STRB_HALF_LO}; bins half_hi = {STRB_HALF_HI}; bins other = {STRB_OTHER};
+    }
     x_waits_kind : cross cp_waits, cp_kind;       // wait states on reads and writes
     // OKAY and SLVERR with the timeout enabled and disabled. A timeout needs
     // TO_EN = 1: timeout with TO_EN = 0 is an illegal bin (cross illegal_bins

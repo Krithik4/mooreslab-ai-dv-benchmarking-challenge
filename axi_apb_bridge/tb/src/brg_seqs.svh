@@ -248,6 +248,12 @@ class brg_error_seq extends brg_base_seq;
     read_error_record();
     csr_program(OFF_CTRL, 32'h0);                         // disable
     read(a); write(a, rand_data()); write(a, rand_data(), STRB_W'(1));
+    // Every other strobe class while disabled: zero, lower half, upper half,
+    // other (0101). Each must answer DECERR with no RMW read leg.
+    write(a + 4, rand_data(), '0);
+    write(a + 8, rand_data(), STRB_W'((1 << (STRB_W / 2)) - 1));
+    write(a + 12, rand_data(), ~STRB_W'((1 << (STRB_W / 2)) - 1));
+    write(a + 16, rand_data(), STRB_W'(5));
     read_error_record();
     csr_read(OFF_ID);                                     // control block still reachable
     // Decode boundary (§9.1) while disabled: the lowest APB-window address

@@ -106,6 +106,7 @@ class brg_apb_responder extends uvm_component;
       forever begin
         bit done = !p.hang && (n == p.waits);
         #1ns;
+        if (!vif.PRESETn) break;                          // reset fell inside the offset: drive nothing
         vif.PREADY  = done;
         vif.PSLVERR = done ? p.slverr : p.noisy;
         vif.PRDATA  = done ? mem.read_word(vif.PADDR) : (p.noisy ? DATA_W'({(DATA_W / 32){$urandom}}) : '0);
