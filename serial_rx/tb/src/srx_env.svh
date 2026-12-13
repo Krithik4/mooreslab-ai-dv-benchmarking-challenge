@@ -2,6 +2,9 @@ class srx_env extends uvm_env;
   `uvm_component_utils(srx_env)
   srx_agent          agent;
   srx_scoreboard     sb;
+  // DUT FSM state against the MAS §6 model (srx_state_scoreboard.svh).
+  srx_state_agent      sagent;
+  srx_state_scoreboard ssb;
   // Coverage: three collectors reading one shared line framer
   // (srx_coverage.svh header).
   srx_line_framer    framer;
@@ -16,6 +19,8 @@ class srx_env extends uvm_env;
   function void build_phase(uvm_phase phase);
     agent     = srx_agent::type_id::create("agent", this);
     sb        = srx_scoreboard::type_id::create("sb", this);
+    sagent    = srx_state_agent::type_id::create("sagent", this);
+    ssb       = srx_state_scoreboard::type_id::create("ssb", this);
     cov       = srx_coverage::type_id::create("cov", this);
     frame_cov = srx_frame_coverage::type_id::create("frame_cov", this);
     err_cov   = srx_error_coverage::type_id::create("err_cov", this);
@@ -27,6 +32,8 @@ class srx_env extends uvm_env;
 
   function void connect_phase(uvm_phase phase);
     agent.mon.ap.connect(sb.imp);
+    agent.mon.ap.connect(ssb.pins_imp);
+    sagent.mon.ap.connect(ssb.state_imp);
     agent.mon.ap.connect(cov.analysis_export);
     agent.mon.ap.connect(frame_cov.analysis_export);
     agent.mon.ap.connect(err_cov.analysis_export);

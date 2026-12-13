@@ -30,7 +30,9 @@ in every regression as a tracked expected failure.
 **Detected by:**
 - the scoreboard:
   `[SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)`;
-- the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP.
+- the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP;
+- the state scoreboard, at the transition itself (cycle 32, 12 cycles before the pin scoreboard):
+  `[SRX_SSB_MISMATCH] cyc=32 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001)`.
 
 The assertion fires on every bad-parity frame, even when the frames are not back to back. The scoreboard fires only when the next frame starts in the cycle after the bad-parity stop bit, which is when the behaviors differ on the outputs.
 
@@ -38,6 +40,7 @@ The assertion fires on every bad-parity frame, even when the frames are not back
 - The reference model is pure specification: after a bad-parity stop bit it sets `bad_parity_stop` and goes to WAIT_STOP.
 - The scoreboard handles the exception at the compare. In the cycle after such a stop bit, if the line is 0, it starts a second model that takes the RTL path (IDLE, so this bit is a start bit) and checks the outputs against both. It counts a waived use (`SRX_WAIVED_BUG_001`, `waived_bug001=`) only when the outputs match the RTL path and not MAS §6; the DUT must then match that path on every cycle until the MAS §6 model, which is never overwritten, starts the same frame. If they match MAS §6, the use is counted as `bug001_spec=` and nothing is waived. If they match neither, the result is `SRX_SB_MISMATCH`.
 - `a_stop_bad_parity` turns into a counted `SRX_WAIVED_BUG_001` warning only for the exact signature: state IDLE with `done` low. Any other wrong outcome is still an error. The count is printed in the `SRX_SVA_COVER [srx_stop_sva]` line as `sva_waived_bug001=`; on this RTL it equals `bad_parity=` (every bad-parity frame with a good stop bit takes the defective transition), while the scoreboard's `waived_bug001=` counts only the frames where the outputs differ (at most `bug001_windows=`, checked).
+- The state scoreboard decides from the DUT state itself, so it has no undecided window: at the signature (the model just rejected a bad-parity frame with a good stop bit) a DUT in IDLE is a counted waived use (`waived_bug001=` in its `SRX_SSB` line), after which it follows an RTL-path copy of the model until both models are in the same state; a DUT in WAIT_STOP is counted as `bug001_spec=`. Any other state is `SRX_SSB_MISMATCH`.
 - The coverage framer follows MAS §6 only and stops sampling until the two paths agree (testplan D8).
 
 **Fix check** (`make checkers`, `scripts/mutate.py`): the suggested fix below is applied to a copy of the RTL. Then:

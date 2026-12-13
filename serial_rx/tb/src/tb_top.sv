@@ -17,6 +17,12 @@ module tb_top;
     .done    (vif.done)
   );
 
+  // Read-only view of the FSM state register and the parity checker for
+  // the state agent (srx_state_if.sv).
+  srx_state_if svif (clk);
+  assign svif.state      = dut.state;
+  assign svif.odd_parity = dut.odd_parity;
+
   // Assertions: srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva and
   // srx_reset_sva each bind themselves to serial_dp.
 
@@ -26,6 +32,7 @@ module tb_top;
       $dumpvars(0, tb_top);
     end
     uvm_config_db#(virtual srx_if)::set(null, "uvm_test_top", "vif", vif);
+    uvm_config_db#(virtual srx_state_if)::set(null, "uvm_test_top", "state_vif", svif);
     run_test();
   end
 endmodule

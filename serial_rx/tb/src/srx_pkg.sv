@@ -10,6 +10,8 @@ package srx_pkg;
   `include "srx_ref_model.svh"
   `include "srx_agent.svh"
   `include "srx_scoreboard.svh"
+  `include "srx_state_agent.svh"
+  `include "srx_state_scoreboard.svh"
   `include "srx_line_framer.svh"
   `include "srx_coverage.svh"
   `include "srx_frame_coverage.svh"

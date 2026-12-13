@@ -7,6 +7,7 @@ typedef enum int {S_IDLE, S_START, S_DATA, S_PARITY, S_STOP, S_WAIT_STOP} srx_st
 class srx_cfg extends uvm_object;
   `uvm_object_utils(srx_cfg)
   virtual srx_if vif;
+  virtual srx_state_if state_vif;   // DUT internals for the state agent (tb_top)
   // Completion check: a test that saw fewer valid frames fails.
   int unsigned min_done_frames = 1;
   function new(string name = "srx_cfg");

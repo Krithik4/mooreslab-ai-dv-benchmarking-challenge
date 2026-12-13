@@ -142,6 +142,7 @@ def fix_check():
 def main():
     missed = 0
     sb_hits = 0
+    ssb_hits = []
     only = set(sys.argv[1:])          # optional: mutant names to run (or "fix")
     todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
     for name, (orig, mut, test, seed, sig, what) in todo.items():
@@ -158,15 +159,25 @@ def main():
         # The scoreboard's default compare: done/out_byte on done cycles
         # (SRX_SB_MISMATCH) and out_byte between dones (SRX_SB_OUT_BYTE_VALUE).
         sb = "[SRX_SB_MISMATCH]" in text or "[SRX_SB_OUT_BYTE_VALUE]" in text
-        also = [lbl for lbl, hit in (("scoreboard", sb), ("assertions", "[SRX_SVA]" in text),
+        # The state scoreboard (DUT FSM state and parity verdict against the
+        # MAS §6 model) sees only mutants that change the state path or the
+        # parity checker, not those that change done/out_byte alone.
+        ssb = "[SRX_SSB_MISMATCH]" in text
+        also = [lbl for lbl, hit in (("scoreboard", sb), ("state scoreboard", ssb),
+                                     ("assertions", "[SRX_SVA]" in text),
                                      ("illegal-bin", "Illegal bin" in text)) if hit]
         sb_hits += sb
+        if ssb:
+            ssb_hits.append(name)
         print(f"{'DETECTED' if ok else 'MISSED  '} {name}: {what}\n         {r.stdout.strip()}"
               f"\n         checkers that fired: {', '.join(also) or 'none'}")
         missed += not ok
     if todo:
         print(f"CHECKERS: {len(todo) - missed}/{len(todo)} mutants detected by the intended checker; "
               f"scoreboard also fired on {sb_hits}/{len(todo)}")
+        print(f"STATE-SCOREBOARD: fired on {len(ssb_hits)}/{len(todo)} mutants "
+              f"({', '.join(ssb_hits) or 'none'}); not flagged: "
+              f"{', '.join(n for n in todo if n not in ssb_hits) or 'none'}")
     fix_bad = fix_check() if (not only or "fix" in only) else 0
     sys.exit(missed + fix_bad)
 

@@ -28,7 +28,7 @@ RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 XFLAGS    ?=
 
-TB_SRCS := src/srx_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
+TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
            src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
@@ -63,12 +63,17 @@ regress: build
 	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
 
 # SRX-BUG-001 without the waiver: a frame right after a bad-parity frame must be
-# lost (MAS §6). Must fail with the scoreboard and the FSM assertion.
+# lost (MAS §6). Must fail with the scoreboard, the FSM assertion and the
+# state scoreboard (DUT in IDLE where MAS §6 gives WAIT_STOP).
 known-bug: build
 	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
 	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
+	@grep -m1 "SRX_SSB_MISMATCH" $(BDIR)/srx_parity_b2b_test_s1.log | sed 's/^/      /' \
+	  && echo "      the state scoreboard also fired (required)" \
+	  || (echo "UNEXPECTED: the state scoreboard did not fire"; exit 1)
+	@grep -h "\[SRX_SSB\] checked=" $(BDIR)/srx_parity_b2b_test_s1.log | sed 's/.*\[SRX_SSB\] /      state scoreboard: /'
 
 # Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
 # with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,
