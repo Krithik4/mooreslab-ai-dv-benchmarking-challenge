@@ -9,7 +9,7 @@
 #                                      the Makefile has them)
 #
 #   regression.txt  make regress: one PASS/FAIL line per config x test x seed
-#   runs.txt        from each regression log: scoreboard summary, coverage lines,
+#   runs.txt        from each regression log: scoreboard and state-scoreboard summaries, coverage lines,
 #                   performance lines, SVA cover counters, final UVM error/warning
 #                   counts
 #   coverage.txt    make cov-summary: coverage merged over the regression
@@ -78,7 +78,7 @@ runs_summary() {
       log=build/$cfg/${t}_s${s}.log
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
-        grep -E '_SB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
+        grep -E '_SB\] |_SSB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
           | sed -E 's/^UVM_INFO [^[]*\[/[/' | grep -vE '^\[[A-Z0-9_/]+\] +[0-9]+$' | sed "s|$HOME|~|g"
       else
         echo "(log not found: $log)"

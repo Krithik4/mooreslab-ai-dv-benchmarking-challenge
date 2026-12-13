@@ -139,10 +139,10 @@ def main():
                 break
         sb_alone += hit is not None
         ssb_alone += ssb_hit
-        print(f"         state scoreboard: {'WRR_SSB_MISMATCH' if ssb_hit else 'no state mismatch'}")
         print(f"{'SB-ALONE' if hit else 'SVA-ONLY'} {name}: " +
               (f"WRR_SB_MISMATCH with every assertion silenced ({hit})" if hit else
                "no scoreboard mismatch with assertions silenced (own test, wrr_random_test seed 1)"))
+        print(f"         state scoreboard: {'WRR_SSB_MISMATCH' if ssb_hit else 'no state mismatch'} ({name})")
     print(f"SCOREBOARD-ALONE: {sb_alone}/{total} mutants caught by the scoreboard with every assertion silenced")
     print(f"STATE-SCOREBOARD: {ssb_alone}/{total} mutants also flagged by the state scoreboard in those runs")
     sys.exit(missed)
