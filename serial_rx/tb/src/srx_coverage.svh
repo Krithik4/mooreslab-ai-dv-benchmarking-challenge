@@ -16,12 +16,13 @@
 // The framer's last step is applied in extract_phase, so the final cycle of
 // the run is sampled too.
 //
-// Coverage measures; the scoreboard and the assertions judge. The illegal
-// bins are outcomes MAS §5.4 rules out whatever the line carried:
-// cg_cycle.cp_done.held (done high in two consecutive cycles) and
-// cg_frame.cp_done.wrong_done (a valid frame without done, or done after an
-// invalid frame). Both are sampled one cycle late (framer timing), so the
-// scoreboard and the assertions report first.
+// Coverage measures; the scoreboard and the assertions judge. The pin-level
+// illegal bin is an outcome MAS §5.4 rules out whatever the line carried:
+// cg_cycle.cp_done.held (done high in two consecutive cycles), read off the
+// done pin alone and sampled one cycle late (framer timing), so the
+// scoreboard and the assertions report first. srx_state_coverage holds the
+// other one (cg_state.cp_state.bad_encoding: a state register value that
+// encodes no MAS §6.1 state).
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the

@@ -6,7 +6,7 @@ throughput by 2 cycles (SRX-DISC-001); six specification conflicts are recorded 
 (`testplan.md`, FD-1..6).
 
 Documents:
-- `testplan.md`: scope and strategy, requirements SRX-REQ-001..014, the test list, coverage closure, decisions D1–D12, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
+- `testplan.md`: scope and strategy, requirements SRX-REQ-001..014, the test list, coverage closure, decisions D1–D13, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
 - `bugs.md`: SRX-BUG-001 and its fix check, plus the §17 framing and latency inconsistencies.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
@@ -124,7 +124,7 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
 
 ## Spec notes
 
-Each ambiguity is resolved in `testplan.md` (D1–D12); the six that are spec
+Each ambiguity is resolved in `testplan.md` (D1–D13); the six that are spec
 conflicts are formal deviations FD-1..6, open for the specification owner. Other notes:
 - §4.3 names `top_module.sv`; the supplied file is `serial_dp.sv`.
 
@@ -208,3 +208,8 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - State scoreboard: a passive state agent (`srx_state_if`, `srx_state_agent`) and `srx_state_scoreboard` compare the RTL's `state` and `odd_parity` each cycle with an independent §6 model; SRX-BUG-001 is a counted waiver there too.
   - FD-1: `srx_spec_as_drawn_test` with `+srx_strict_frame` runs as the fifth tracked expected failure.
   - CI run 49146002765 (commit 555c6a6) regenerated `results/`, all steps as expected: 27 pass plus 5 tracked XFAIL, 100% coverage, 2 illegal bins and 0 hits, 31/31 cover properties, state scoreboard 69,703 cycles and 0 mismatches, 12/12 mutants by the intended checker and the scoreboard (4/12 by the state scoreboard), fix check 3/3, xinit 15/15, seed sweep 41 pass plus the same 5.
+- **2026-12-13: findings of the 99.2% entry; white-box FSM coverage.**
+  - Coverage: new `srx_state_coverage` on the passive state agent (`srx_state_if` now also carries the DUT's `reset` pin): `cg_state` (each MAS §6.1 state, the parity verdict at STOP; illegal: encodings 6 and 7), `cg_arc` (the ten §6 arcs taken without reset), `cg_reset_from` (a reset edge from each state), `cg_dwell` (DATA 8 cycles or cut by a reset; WAIT_STOP 1 or more). Occurrence only; it samples from the first reset edge, so `make xinit` power-up values are never sampled (local: 15/15 pass).
+  - Coverage: `cg_frame.cp_done` is occurrence only (valid delivered, invalid discarded); the illegal bin `wrong_done` is removed, since whether a `done` was right is the scoreboard's and `a_done_after_valid_stop`'s verdict.
+  - Test plan: sign-off criterion 2 lists the five tracked expected failures; criterion 6 cites D1–D13; FD-2/FD-5 point at `srx_timing_sva.sv`; the state coverage is linked from SRX-REQ-001/002/005/006/009.
+  - Local check: `make regress SEEDS=1`: 18 runs as expected; `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4; 2 illegal bins (`cg_cycle.cp_done.held`, `cg_state.cp_state.bad_encoding`), 0 hit.

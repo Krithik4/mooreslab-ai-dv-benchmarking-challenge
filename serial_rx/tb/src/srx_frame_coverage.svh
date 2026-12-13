@@ -70,17 +70,16 @@ class srx_frame_coverage extends srx_cov_base;
       bins one  = {1};
     }
     // SRX-REQ-004..007 (MAS §5.4, §6, §8.3): done in the cycle after each
-    // frame's stop bit, against the line's verdict. The two legal answers
-    // (a valid frame delivered, an invalid one discarded) must both be seen.
-    // The two wrong answers (a valid frame without done, done after an
-    // invalid frame) are illegal: the spec rules them out whatever the line
-    // carried. Not sampled inside an SRX-BUG-001 blind window under the
+    // frame's stop bit, against the line's verdict. The two outcomes the spec
+    // asks for (a valid frame delivered, an invalid one discarded) must both
+    // be seen. Occurrence only: whether a done was right is the scoreboard's
+    // and a_done_after_valid_stop's verdict, so the two wrong combinations
+    // are not binned here. Not sampled inside an SRX-BUG-001 blind window under the
     // waiver (s_done_known = 0), where the frame the DUT receives depends on
     // the open discrepancy (testplan D8).
     cp_done : coverpoint s_done iff (s_done_known) {
       bins valid_done          = {srx_line_framer::D_VALID_DONE};
       bins invalid_no_done     = {srx_line_framer::D_INVALID_NO_DONE};
-      illegal_bins wrong_done  = {srx_line_framer::D_VALID_NO_DONE, srx_line_framer::D_INVALID_DONE};
     }
     // Each verdict at each spacing: an error frame followed closely by the
     // next start bit is where a recovery bug would show.
@@ -143,9 +142,6 @@ class srx_frame_coverage extends srx_cov_base;
 
   function void sample_step();
     if (!fr.ev_frame) return;
-    // An illegal cp_done value stops the run: print the FCOV lines first.
-    if (fr.ev_done_known && (fr.ev_done == srx_line_framer::D_VALID_NO_DONE ||
-                             fr.ev_done == srx_line_framer::D_INVALID_DONE)) fcov_dump();
     cg_frame.sample(fr.ev_data, fr.ev_outcome, fr.ev_prev, fr.ev_gap, fr.ev_start_slot, fr.ev_done,
                     fr.ev_done_known, fr.ev_after);
     n_frame++;

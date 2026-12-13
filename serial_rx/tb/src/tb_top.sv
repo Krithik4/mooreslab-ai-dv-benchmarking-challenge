@@ -22,6 +22,7 @@ module tb_top;
   srx_state_if svif (clk);
   assign svif.state      = dut.state;
   assign svif.odd_parity = dut.odd_parity;
+  assign svif.reset      = dut.reset;
 
   // Assertions: srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva and
   // srx_reset_sva each bind themselves to serial_dp.

@@ -7,6 +7,7 @@ class srx_state_item extends uvm_sequence_item;
   longint unsigned cycle;       // same numbering as srx_cycle_item (edges since run start)
   bit [2:0]        state;       // RTL encoding, MAS §6.1 order (srx_state_if header)
   bit              odd_parity;
+  bit              reset;       // the DUT's reset pin, sampled at the same edge
   bit              known;       // no X/Z on either field (always 1 under 2-state Verilator)
   function new(string name = "srx_state_item");
     super.new(name);
@@ -46,7 +47,8 @@ class srx_state_monitor extends uvm_monitor;
       t.cycle      = n_cycles++;
       t.state      = vif.mon_cb.state;
       t.odd_parity = vif.mon_cb.odd_parity;
-      t.known      = !$isunknown({vif.mon_cb.state, vif.mon_cb.odd_parity});
+      t.reset      = vif.mon_cb.reset;
+      t.known      = !$isunknown({vif.mon_cb.state, vif.mon_cb.odd_parity, vif.mon_cb.reset});
       ap.write(t);
     end
   endtask
