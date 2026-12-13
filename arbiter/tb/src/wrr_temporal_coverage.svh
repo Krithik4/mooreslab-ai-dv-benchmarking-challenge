@@ -6,10 +6,12 @@
 // wrr_coverage.svh), sampled from observed pin activity only, never from the
 // reference model or DUT internals.
 //
-// Its state is observation of the pins only: the current stall run (its
-// length, the requestor held and the request population when it started)
-// and how long each requestor has been requesting. That state only chooses
-// the bin a sample falls in; it never supplies an expected value. Pass/fail
+// Its own state is the current stall run (its length, the requestor held and
+// the request population when it started), counted from the pins; how long
+// each requestor has been requesting comes from the history shared by all
+// four collectors, wrr_pin_history (wrr_pin_history.svh). That state only
+// chooses the bin a sample falls in; it never supplies an expected value. It
+// has no illegal bins. Pass/fail
 // comes from the scoreboard and the assertions (a_hold_without_ack,
 // a_credit_frozen_without_ack, a_pointer_frozen_without_ack).
 //
@@ -28,7 +30,7 @@ class wrr_temporal_coverage extends uvm_subscriber #(wrr_cycle_item);
   int unsigned stall_len;          // length of the current run of stalled cycles
   int unsigned stall_pop;          // request population when the stall run started
   int unsigned stall_id;           // requestor held by the current stall run
-  int unsigned wait_len[N];        // cycles requestor i has requested since its last consumed grant
+  wrr_pin_history  hist;           // shared pin-observed history (wrr_pin_history.svh)
   longint unsigned n_temporal;
   bit          dumped;             // FCOV line already printed
 
@@ -81,9 +83,18 @@ class wrr_temporal_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_temporal.set_inst_name({get_full_name(), ".cg_temporal"});
   endfunction
 
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    // The environment hands every collector the same history; used on its
+    // own, a collector keeps its own.
+    if (hist == null) hist = new();
+  endfunction
+
   function void write(wrr_cycle_item t);
     bit granted = (t.gnt_w != '0);
     bit stalled = granted && !t.ack;
+    hist.observe(t);
     if (t.rst) begin
       // A reset ends a stall run (D3).
       if (stall_len != 0) begin
@@ -91,7 +102,6 @@ class wrr_temporal_coverage extends uvm_subscriber #(wrr_cycle_item);
         n_temporal++;
       end
       stall_len = 0;
-      foreach (wait_len[i]) wait_len[i] = 0;
       return;
     end
     // Stall runs: sampled when the run ends.
@@ -113,13 +123,9 @@ class wrr_temporal_coverage extends uvm_subscriber #(wrr_cycle_item);
     end
     // Wait before a consumed grant: sampled when the grant is consumed.
     if (granted && t.ack) begin
-      cg_temporal.sample(0, wait_len[t.gnt_id], 0, STALL_END_ACK);
+      cg_temporal.sample(0, hist.wait_len[t.gnt_id], 0, STALL_END_ACK);
       n_temporal++;
-      wait_len[t.gnt_id] = 0;
     end
-    for (int i = 0; i < N; i++)
-      if (t.req[i] && !(granted && t.ack && int'(t.gnt_id) == i)) wait_len[i]++;
-      else if (!t.req[i]) wait_len[i] = 0;
   endfunction
 
   function void report_phase(uvm_phase phase);

@@ -12,10 +12,11 @@
 // The coverage records what happened; it does not model the arbiter. It
 // keeps no credits, no round quota and no pointer: refill, selection and
 // pointer movement live only in the reference model (scoreboard) and the
-// assertions. This component's state is observation of the pins only: the
-// weights last written on prio_upt (shadow_prio) and the grants consumed by
-// each requestor since the last no-grant cycle (used). That state only
-// chooses the bin a sample falls in; it never supplies an expected value.
+// assertions. The pin history it reads (the weights last written on
+// prio_upt, grants consumed by each requestor since the last no-grant cycle)
+// is kept once for all four collectors in wrr_pin_history
+// (wrr_pin_history.svh). It only chooses the bin a sample falls in; it
+// never supplies an expected value.
 // Pass/fail comes from the scoreboard and the assertions. Illegal bins mark
 // outcomes the MAS forbids, read off the pins in one cycle: two grant bits,
 // a grant to a requestor that is not requesting, gnt_id not naming the gnt_w
@@ -25,6 +26,11 @@
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
 //   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
+// The collectors are built in every run. In the scoreboard-alone efficacy
+// runs (+wrr_sva_silent, scripts/mutate.py; such a run never passes) a cycle
+// that would hit an illegal bin is not sampled, so the run reaches the
+// scoreboard's compare instead of stopping in the covergroup; those cycles
+// are counted (illegal_skipped= on the FCOV line).
 // Each covergroup's FCOV report line carries this component's full path. The
 // lines are printed once per run (fcov_dump): in report_phase, or, if the run
 // ends early, in pre_abort (UVM_FATAL, error limit) or just before an illegal
@@ -39,9 +45,9 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // Written weight against the weight last written to the same requestor (ARB-REQ-009/010).
   typedef enum {UPT_RAISE, UPT_LOWER, UPT_SAME} wrr_upt_dir_e;
 
-  int unsigned shadow_prio[N];     // weight last written to i on prio_upt (observed)
-  int unsigned used[N];            // grants consumed by i since the last no-grant cycle (observed)
-  longint unsigned n_cycle, n_reset;
+  wrr_pin_history  hist;           // shared pin-observed history (wrr_pin_history.svh)
+  bit              checks_silent;  // +wrr_sva_silent: skip cycles that would hit an illegal bin
+  longint unsigned n_cycle, n_reset, n_illegal_skipped;
   bit          dumped;             // FCOV lines already printed
 
   // Per-cycle behavior (ARB-REQ-001..010). Every bin and cross bin below is
@@ -186,18 +192,27 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_reset.set_inst_name({get_full_name(), ".cg_reset"});
   endfunction
 
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    // The environment hands every collector the same history; used on its
+    // own, a collector keeps its own.
+    if (hist == null) hist = new();
+    checks_silent = $test$plusargs("wrr_sva_silent");
+  endfunction
+
   function void write(wrr_cycle_item t);
     wrr_event_e    ev;
     wrr_upt_kind_e uk;
     wrr_upt_dir_e  ud;
     bit granted = (t.gnt_w != '0);
+    bit illegal;
+    hist.observe(t);
     if (t.rst) begin
       bit programmed = 0;
-      foreach (shadow_prio[i]) if (shadow_prio[i] != 0) programmed = 1;
+      foreach (hist.shadow_prio[i]) if (hist.shadow_prio[i] != 0) programmed = 1;
       cg_reset.sample(t.req != '0, t.ack, t.prio_upt, programmed);
       n_reset++;
-      foreach (used[i]) used[i] = 0;
-      foreach (shadow_prio[i]) shadow_prio[i] = 0;
       return;
     end
     if (granted) ev = t.ack ? EV_GRANT_ACK : EV_GRANT_STALL;
@@ -208,21 +223,20 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       EV_NOGRANT_IDLE: uk = UPT_OTHER_IDLE;
       default:         uk = UPT_OTHER_REFILL;
     endcase
-    ud = (32'(t.prio) > shadow_prio[t.prio_id]) ? UPT_RAISE
-       : (32'(t.prio) < shadow_prio[t.prio_id]) ? UPT_LOWER : UPT_SAME;
+    ud = (32'(t.prio) > hist.shadow_prio[t.prio_id]) ? UPT_RAISE
+       : (32'(t.prio) < hist.shadow_prio[t.prio_id]) ? UPT_LOWER : UPT_SAME;
+    illegal = $countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id]);
+    if (illegal && checks_silent) begin
+      n_illegal_skipped++;
+      return;
+    end
     // An illegal bin stops the run inside sample(), so print the lines first.
-    if ($countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id]))
-      fcov_dump();
+    if (illegal) fcov_dump();
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
                     granted && !t.gnt_w[t.gnt_id],
-                    used[t.prio_id] > 0, ud);
+                    hist.used[t.prio_id] > 0, ud);
     n_cycle++;
-    if (granted && t.ack) used[t.gnt_id]++;
-    if (t.prio_upt) shadow_prio[t.prio_id] = 32'(t.prio);
-    // Every no-grant cycle refills all credits (MAS §6.2), so it ends the
-    // round and the per-round grant counts start again.
-    if (!granted) foreach (used[i]) used[i] = 0;
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -243,7 +257,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // component's path: samples=0 means the percentage says nothing (the
     // covergroup was never exercised).
     p = get_full_name();
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, cg_cycle.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f illegal_skipped=%0d", p, n_cycle, cg_cycle.get_inst_coverage(), n_illegal_skipped), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, cg_reset.get_inst_coverage()), UVM_NONE)
   endfunction
 endclass

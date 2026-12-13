@@ -7,15 +7,15 @@
 // reference model or DUT internals.
 //
 // Like the other collectors it records what happened and does not model the
-// arbiter: no credits, no quota and no pointer. Its state is observation of
-// the pins only: the weights last written on prio_upt (shadow_prio), the
-// weight in force for each requestor (round_prio: shadow_prio as it stood at
-// the last no-grant cycle, including a write in that cycle, D4; every
-// no-grant cycle refills all credits from it, MAS §6.2), the last consumed
-// winner (the skip reference), the run of consecutive grants to it, whether
-// a refill cycle came since the last consumed grant, and how long each
-// requestor has been requesting. That state only chooses the bin a sample
-// falls in; it never supplies an expected value.
+// arbiter: no credits, no quota and no pointer. It keeps no state of its own;
+// the pin history it reads is kept once for all four collectors in
+// wrr_pin_history (wrr_pin_history.svh): the weight in force for each
+// requestor (the weights as written up to the last no-grant cycle, D4; every
+// no-grant cycle refills all credits, MAS §6.2), the last consumed winner
+// (the skip reference), the run of consecutive grants to it, whether a
+// refill cycle came since the last consumed grant, and how long each
+// requestor has been requesting. That history only chooses the bin a sample
+// falls in; it never supplies an expected value. It has no illegal bins.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_grant     per consumed grant: id, weight in force, wrap,  ARB-REQ-003, 004, 007, 011, 017, 018
@@ -27,12 +27,7 @@
 class wrr_grant_coverage extends uvm_subscriber #(wrr_cycle_item);
   `uvm_component_utils(wrr_grant_coverage)
 
-  int unsigned shadow_prio[N];     // weight last written to i on prio_upt (observed)
-  int unsigned round_prio[N];      // weight in force: shadow_prio at the last no-grant cycle (D4)
-  int          last_consumed_id;   // -1: none since reset
-  int unsigned run_len;            // consecutive consumed grants to one requestor in one round
-  int unsigned wait_len[N];        // cycles requestor i has requested since its last consumed grant
-  bit          refill_seen;        // a refill cycle (requests, no grant) since the last consumed grant
+  wrr_pin_history  hist;           // shared pin-observed history (wrr_pin_history.svh)
   longint unsigned n_grant;
   bit          dumped;             // FCOV line already printed
 
@@ -116,45 +111,28 @@ class wrr_grant_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_grant    = new();
     // Unique instance name, so a merged report keeps each instance apart.
     cg_grant.set_inst_name({get_full_name(), ".cg_grant"});
-    last_consumed_id = -1;
+  endfunction
+
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    // The environment hands every collector the same history; used on its
+    // own, a collector keeps its own.
+    if (hist == null) hist = new();
   endfunction
 
   function void write(wrr_cycle_item t);
-    bit granted = (t.gnt_w != '0);
-    if (t.rst) begin
-      foreach (shadow_prio[i]) shadow_prio[i] = 0;
-      foreach (round_prio[i]) round_prio[i] = 0;
-      foreach (wait_len[i]) wait_len[i] = 0;
-      refill_seen = 0;
-      last_consumed_id = -1;
-      run_len = 0;
-      return;
-    end
-    if (!granted && t.req != '0) refill_seen = 1;
-    if (granted && t.ack) begin
-      int id = int'(t.gnt_id);
+    hist.observe(t);
+    if (!t.rst && t.gnt_w != '0 && t.ack) begin
+      int id   = int'(t.gnt_id);
+      int last = hist.last_consumed_id;
       // Same id again: the scan went all the way round, so that is a wrap too.
-      bit wrap = last_consumed_id >= 0 && id <= last_consumed_id;
-      int prev = (last_consumed_id < 0) ? N - 1 : last_consumed_id;
+      bit wrap = last >= 0 && id <= last;
+      int prev = (last < 0) ? N - 1 : last;
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
-      run_len = (id == last_consumed_id) ? run_len + 1 : 1;
-      cg_grant.sample(id, round_prio[id], wrap, run_len, skip, wait_len[id], refill_seen);
-      refill_seen = 0;
+      int unsigned run  = (id == last) ? hist.run_len + 1 : 1;
+      cg_grant.sample(id, hist.round_prio[id], wrap, run, skip, hist.wait_len[id], hist.refill_seen);
       n_grant++;
-      wait_len[id] = 0;
-      last_consumed_id = id;
-    end
-    for (int i = 0; i < N; i++)
-      if (t.req[i] && !(granted && t.ack && int'(t.gnt_id) == i)) wait_len[i]++;
-      else if (!t.req[i]) wait_len[i] = 0;
-    if (t.prio_upt) shadow_prio[t.prio_id] = 32'(t.prio);
-    // Every no-grant cycle refills all credits (MAS §6.2: no eligible
-    // requestor; with no request at all nobody is eligible either) from the
-    // weights as written up to and including this cycle (D4). It ends the
-    // round: a run of grants cannot continue across it.
-    if (!granted) begin
-      run_len = 0;
-      foreach (round_prio[i]) round_prio[i] = shadow_prio[i];
     end
   endfunction
 

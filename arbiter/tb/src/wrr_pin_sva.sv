@@ -2,7 +2,8 @@
 // Pin-level assertions for the weighted round robin arbiter (tier 1). They
 // read only the MAS §5 ports, so they hold for any implementation of the
 // block; wrr_pin_sva_bind.sv binds the module to the DUT's ports by name and
-// to nothing inside it. The rules that need the debug-visible state (credits,
+// to nothing inside it. Its one piece of state, scan_start, is derived from
+// the pins (reset and consumed grants) for a_hold_without_ack. The rules that need the debug-visible state (credits,
 // pointer, weights) are in the tier-2 modules (wrr_credit_sva, wrr_select_sva,
 // wrr_prio_sva, wrr_reset_sva, bound into the DUT); nothing is
 // checked in both.
@@ -134,23 +135,42 @@ module wrr_pin_sva #(
       (!rst && req != '0 && gnt_w == '0) |-> ##1 (rst || req == '0 || gnt_w != '0))
     else sva_fail($sformatf("%m: req=%h but no grant after the refill cycle", $sampled(req)));
 
+  // Scan start as seen on the pins: 0 after a reset edge, winner + 1 after
+  // each consumed grant, unchanged otherwise (MAS §6.3, §10.3; D3: a grant
+  // without ack moves nothing; D5: a refill cycle moves nothing). Used only
+  // by a_hold_without_ack, to tell which newly arrived requestors come before
+  // the held one in scan order.
+  logic [ID_BITS-1:0] scan_start;
+  always @(posedge clk)
+    if (rst)                    scan_start <= '0;
+    else if (gnt_w != '0 && ack) scan_start <= ID_BITS'((32'(gnt_id) + 1) % N);
+  // Scan-order distance from the scan start p to requestor i.
+  function automatic int unsigned scan_dist(logic [ID_BITS-1:0] p, logic [ID_BITS-1:0] i);
+    return (32'(i) + N - 32'(p)) % N;
+  endfunction
+
   // ARB-REQ-006 (D3): without ack the grant stays on the same requestor while
-  // it keeps requesting. The only allowed move is to a requestor that was not
-  // requesting in the stalled cycle (it may now be first in scan order; which
-  // one is checked by a_select).
+  // it keeps requesting. Nothing moved (no credit, no pointer), so the only
+  // allowed move is to a requestor that was not requesting in the stalled
+  // cycle and comes before the held one in scan order from the scan start
+  // (MAS §6.3: the first requestor with credit wins; whether the newcomer has
+  // credit is wrr_select_sva's a_select).
   property p_hold;
-    logic [ID_BITS-1:0] g;
-    @(posedge clk) (!rst && gnt_w != '0 && !ack, g = gnt_id)
-      |-> ##1 (rst || gnt_w == $past(gnt_w) || !req[g] || (gnt_w & ~$past(req)) != '0);
+    logic [ID_BITS-1:0] g, p;
+    logic [N-1:0]       r;
+    @(posedge clk) (!rst && gnt_w != '0 && !ack, g = gnt_id, p = scan_start, r = req)
+      |-> ##1 (rst || gnt_w == $past(gnt_w) || !req[g]
+               || (gnt_w != '0 && !r[gnt_id] && scan_dist(p, gnt_id) < scan_dist(p, g)));
   endproperty
   // a_hold_without_ack
   //   Intent:   an unacknowledged grant stays on its requestor while it requests.
-  //   Spec:     ARB-REQ-006; D3/FD-4; MAS §5, §6.2.
-  //   Fails if: the grant moves without ack to a requestor that was already requesting.
-  //   Cover:    c_stall, c_stall_req_stable.
+  //   Spec:     ARB-REQ-006; D3/FD-4; MAS §5, §6.2, §6.3.
+  //   Fails if: the grant moves without ack while the held requestor still requests,
+  //             except to a newly arrived requestor before it in scan order.
+  //   Cover:    c_stall, c_stall_req_stable, c_stall_preempted.
   a_hold_without_ack: assert property (p_hold)
-    else sva_fail($sformatf("%m: grant moved from %h to %h without ack (req %h -> %h)",
-                            $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req)));
+    else sva_fail($sformatf("%m: grant moved from %h to %h without ack (req %h -> %h, scan start %0d)",
+                            $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req), $past(scan_start)));
 
 
   // ------------------------------------------------- antecedent coverage
@@ -161,11 +181,14 @@ module wrr_pin_sva #(
   //   c_refill_with_req  a_progress_after_refill
   //   c_stall            a_hold_without_ack
   //   c_stall_req_stable a_hold_without_ack with the held requestor still requesting
+  //   c_stall_preempted  a_hold_without_ack's allowed move: a newcomer before the held requestor
   //   c_prio_write       a_no_x_inputs (prio and prio_id in use)
   c_grant:            cover property (@(posedge clk) !rst && gnt_w != '0);
   c_no_grant:         cover property (@(posedge clk) !rst && gnt_w == '0);
   c_refill_with_req:  cover property (@(posedge clk) !rst && req != '0 && gnt_w == '0);
   c_stall:            cover property (@(posedge clk) !rst && gnt_w != '0 && !ack);
   c_stall_req_stable: cover property (@(posedge clk) (!rst && gnt_w != '0 && !ack) ##1 (!rst && req == $past(req)));
+  c_stall_preempted:  cover property (@(posedge clk) (!rst && gnt_w != '0 && !ack)
+                                       ##1 (!rst && gnt_w != '0 && gnt_w != $past(gnt_w) && req[$past(gnt_id)]));
   c_prio_write:       cover property (@(posedge clk) !rst && prio_upt);
 endmodule

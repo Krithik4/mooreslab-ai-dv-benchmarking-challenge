@@ -19,6 +19,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053). The source files are:
 | `tb/src/wrr_coverage.svh` | cycle and reset covergroups sampled from observed pins (`cg_cycle`, `cg_reset`) |
 | `tb/src/wrr_grant_coverage.svh` | per-grant covergroup sampled from observed pins (`cg_grant`) |
 | `tb/src/wrr_temporal_coverage.svh` | stall-run and wait covergroup sampled from observed pins (`cg_temporal`) |
+| `tb/src/wrr_pin_history.svh` | pin-observed history shared by the four collectors (weights as written, weight in force, grants this round, last winner, wait counts); chooses bins, never predicts |
 | `tb/src/wrr_fair_coverage.svh` | fairness, round-quota and progress covergroups sampled from observed pins (`cg_fair`, `cg_round`, `cg_progress`); one of four subscribers on the monitor port |
 | `tb/src/wrr_seqs.svh`, `wrr_tests.svh` | sequences and tests |
 | `tb/scripts/` | `run_test.sh` (one run, judged by exit code and log), `regress.sh`, `mutate.py` (checker efficacy), `cov_merge.py` (coverage merge), `sweep.sh` (seed sweep), `plan_csv.py` (traceability check) |
@@ -311,7 +312,10 @@ the monitor's port hold them: `uvm_test_top.env.cov` (`wrr_coverage`: `cg_cycle`
 `cg_reset`), `uvm_test_top.env.grant_cov` (`wrr_grant_coverage`: `cg_grant`),
 `uvm_test_top.env.temporal_cov` (`wrr_temporal_coverage`: `cg_temporal`) and
 `uvm_test_top.env.fair_cov` (`wrr_fair_coverage`: `cg_fair`, `cg_round`,
-`cg_progress`). `samples=0` means
+`cg_progress`). All four are built in every run and read one shared pin history,
+`wrr_pin_history`, so it is kept in one place; in the scoreboard-alone efficacy runs
+(`+wrr_sva_silent`) they skip, and count (`illegal_skipped=`), a sample that would hit an
+illegal bin, so the run reaches the scoreboard's compare. `samples=0` means
 the covergroup was not exercised in that run, whatever the percentage. A run that
 ends early (UVM_FATAL, the error limit or an illegal bin) prints the lines before it stops.
 

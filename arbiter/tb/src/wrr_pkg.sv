@@ -11,6 +11,7 @@ package wrr_pkg;
   `include "wrr_ref_model.svh"
   `include "wrr_agent.svh"
   `include "wrr_scoreboard.svh"
+  `include "wrr_pin_history.svh"
   `include "wrr_coverage.svh"
   `include "wrr_grant_coverage.svh"
   `include "wrr_temporal_coverage.svh"

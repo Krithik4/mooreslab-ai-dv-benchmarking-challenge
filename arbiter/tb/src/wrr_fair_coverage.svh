@@ -5,17 +5,17 @@
 // internals.
 //
 // Like wrr_coverage it records what happened and does not model the
-// arbiter: no credits, no quota and no pointer. Its state is observation of
-// the pins only: the weights last written on prio_upt (shadow_prio), the
-// weight in force for each requestor (round_prio: shadow_prio as it stood at
-// the last no-grant cycle, including a write in that cycle, D4; every
-// no-grant cycle refills all credits from it, MAS §6.2), grants to others
-// since each requestor started waiting, grants per requestor in the current
-// round and whether another requestor's grant came between two of them, the
-// last consumed winner, and whether the previous cycle was a refill or a
-// stalled grant. That state only chooses the bin a sample falls in; it never
-// supplies an expected value. Pass/fail comes from the scoreboard and the
-// assertions.
+// arbiter: no credits, no quota and no pointer. Its own state is the grants
+// to others since each requestor started waiting and whether the previous
+// cycle was a stalled grant, counted from the pins. The rest of the pin
+// history it reads is kept once for all four collectors in wrr_pin_history
+// (wrr_pin_history.svh): the weight in force for each requestor (the weights
+// as written up to the last no-grant cycle, D4; every no-grant cycle refills
+// all credits, MAS §6.2), grants per requestor in the current round and
+// whether another requestor's grant came between two of them, and whether
+// the previous cycle was a refill. That state only chooses the bin a sample
+// falls in; it never supplies an expected value. Pass/fail comes from the
+// scoreboard and the assertions.
 //
 // Illegal bins mark outcomes the MAS forbids, read off the pins: a second
 // cycle with requests and no grant right after a refill (cg_progress; mirrors
@@ -32,6 +32,9 @@
 //                quota used, used interleaved with others, or
 //                partly used, by weight class
 //   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
+// In the scoreboard-alone efficacy runs (+wrr_sva_silent; such a run never
+// passes) a sample that would hit an illegal bin is skipped and counted
+// (illegal_skipped= on the cg_fair FCOV line), as in wrr_coverage.
 // Each covergroup's FCOV report line carries this component's full path. The
 // lines are printed once per run (fcov_dump): in report_phase, or, if the run
 // ends early, in pre_abort (UVM_FATAL, error limit) or just before one of
@@ -39,9 +42,9 @@
 class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   `uvm_component_utils(wrr_fair_coverage)
 
-  int unsigned shadow_prio[N];  // weight last written to i on prio_upt (observed)
-  int unsigned round_prio[N];   // weight in force: shadow_prio at the last no-grant cycle (D4)
-  int          last_consumed_id; // -1: none since reset
+  wrr_pin_history  hist;          // shared pin-observed history (wrr_pin_history.svh)
+  bit              checks_silent; // +wrr_sva_silent: skip samples that would hit an illegal bin
+  longint unsigned n_illegal_skipped;
   bit          prev_stall;      // previous cycle: a grant held without ack
   int unsigned prev_stall_id;   // the requestor held in that cycle
   longint unsigned n_fair, n_progress, n_round;
@@ -123,10 +126,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins max  = {MAX_PRIO};
     }
   endgroup
-  int unsigned round_used[N];   // grants consumed by i since the last no-grant cycle or reset
-  bit          round_mixed[N];  // another requestor's grant came between two of i's grants this round
   int unsigned others[N];       // grants to others since requestor i started waiting
-  bit          prev_refill;     // previous cycle: requests, no grant
   bit          dumped;          // FCOV lines already printed
 
   function new(string name, uvm_component parent);
@@ -138,61 +138,63 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_fair.set_inst_name({get_full_name(), ".cg_fair"});
     cg_round.set_inst_name({get_full_name(), ".cg_round"});
     cg_progress.set_inst_name({get_full_name(), ".cg_progress"});
-    last_consumed_id = -1;
+  endfunction
+
+
+  function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    // The environment hands every collector the same history; used on its
+    // own, a collector keeps its own.
+    if (hist == null) hist = new();
+    checks_silent = $test$plusargs("wrr_sva_silent");
   endfunction
 
   function void write(wrr_cycle_item t);
     bit granted = (t.gnt_w != '0);
+    bit new_grant;
+    bit progress_bad, wait_bad;
+    hist.observe(t);
     if (t.rst) begin
-      foreach (shadow_prio[i]) shadow_prio[i] = 0;
-      foreach (round_prio[i]) round_prio[i] = 0;
       foreach (others[i]) others[i] = 0;
-      foreach (round_used[i]) round_used[i] = 0;
-      foreach (round_mixed[i]) round_mixed[i] = 0;
-      last_consumed_id = -1;
-      prev_refill = 0;
       prev_stall = 0;
       return;
     end
-    // An illegal bin stops the run inside sample(), so print the lines first.
-    if ((prev_refill && !granted && t.req != '0) || (granted && others[t.gnt_id] > WAIT_BOUND))
-      fcov_dump();
-    if (prev_refill) begin
-      cg_progress.sample(granted ? (t.ack ? 0 : 1) : (t.req == '0 ? 2 : 3));
-      n_progress++;
-    end
-    prev_refill = !granted && t.req != '0;
     // Once per grant: a held (stalled) grant continuing from the previous
     // cycle is the same grant, not another sample of `none`.
-    if (granted && !(prev_stall && int'(t.gnt_id) == prev_stall_id)) begin
-      cg_fair.sample(others[t.gnt_id], round_prio[t.gnt_id]);
-      n_fair++;
+    new_grant    = granted && !(prev_stall && int'(t.gnt_id) == prev_stall_id);
+    progress_bad = hist.prev_refill && !granted && t.req != '0;
+    wait_bad     = new_grant && others[t.gnt_id] > WAIT_BOUND;
+    // An illegal bin stops the run inside sample(), so print the lines first
+    // (or, in a scoreboard-alone efficacy run, skip the sample).
+    if ((progress_bad || wait_bad) && !checks_silent) fcov_dump();
+    if (hist.prev_refill) begin
+      if (progress_bad && checks_silent) n_illegal_skipped++;
+      else begin
+        cg_progress.sample(granted ? (t.ack ? 0 : 1) : (t.req == '0 ? 2 : 3));
+        n_progress++;
+      end
+    end
+    if (new_grant) begin
+      if (wait_bad && checks_silent) n_illegal_skipped++;
+      else begin
+        cg_fair.sample(others[t.gnt_id], hist.round_prio[t.gnt_id]);
+        n_fair++;
+      end
     end
     for (int i = 0; i < N; i++)
       if (!t.req[i] || (granted && int'(t.gnt_id) == i)) others[i] = 0;
       else if (granted && t.ack) others[i]++;
     prev_stall    = granted && !t.ack;
     prev_stall_id = int'(t.gnt_id);
-    if (granted && t.ack) begin
-      int id = int'(t.gnt_id);
-      if (round_used[id] != 0 && last_consumed_id != id) round_mixed[id] = 1;
-      round_used[id]++;
-      last_consumed_id = id;
-    end
-    if (t.prio_upt) shadow_prio[t.prio_id] = 32'(t.prio);
-    // Every no-grant cycle refills all credits (MAS §6.2) from the weights as
-    // written up to and including this cycle (D4): the round ends here.
-    if (!granted) begin
-      for (int i = 0; i < N; i++) begin
-        if (round_used[i] != 0) begin
-          cg_round.sample(round_prio[i], round_used[i], round_mixed[i]);
+    // A no-grant cycle ends the round (every one refills all credits, MAS
+    // §6.2): one sample per requestor served in it, with the weight that was
+    // in force for the round. The history starts the next round from here.
+    if (!granted)
+      for (int i = 0; i < N; i++)
+        if (hist.used[i] != 0) begin
+          cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i]);
           n_round++;
         end
-        round_used[i] = 0;
-        round_mixed[i] = 0;
-      end
-      foreach (round_prio[i]) round_prio[i] = shadow_prio[i];
-    end
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -209,7 +211,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     if (dumped) return;
     dumped = 1;
     p = get_full_name();
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_fair samples=%0d pct=%0.1f", p, n_fair, cg_fair.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_fair samples=%0d pct=%0.1f illegal_skipped=%0d", p, n_fair, cg_fair.get_inst_coverage(), n_illegal_skipped), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_round samples=%0d pct=%0.1f", p, n_round, cg_round.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_progress samples=%0d pct=%0.1f", p, n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
   endfunction
