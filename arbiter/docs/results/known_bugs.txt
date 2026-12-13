@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in arbiter/tb)
-# generated: 2026-12-13 17:22 UTC
+# generated: 2026-12-13 19:12 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 972e7e7, arbiter/tb unmodified
+# source:    git 37f69aa, arbiter/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_reset_glitch_test_s1.log
@@ -28,5 +28,14 @@ XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found
       a_consume_credit failures: 1
       a_consume_pointer failures: 1
       a_wait_eligible failures: 15
+XFAIL wrr_reset_test             seed=1    rc=1, signature a_reset_is_sync found (expected)  log=build/default/wrr_reset_test_s1.log
+      UVM_ERROR @ 2035000: reporter [WRR_SVA] tb_top.dut.u_reset_sva.a_reset_is_sync: state at the reset values at the first edge that samples rst: the reset acted before the edge (MAS §10.2 synchronous; ARB-BUG-001)
+      UVM_ERROR @ 4415000: reporter [WRR_SVA] tb_top.dut.u_reset_sva.a_reset_is_sync: state at the reset values at the first edge that samples rst: the reset acted before the edge (MAS §10.2 synchronous; ARB-BUG-001)
+      state scoreboard: checked=1022 mismatches=4 (pointer 0, credit 0, prio 0) rst_cycles=16 rst_checked=12 waived_bug001=0
+      a_reset_is_sync failures: 4
+      a_consume_frame failures: 85
+      a_prio_frame failures: 76
+      a_consume_credit failures: 3
+      a_consume_pointer failures: 3
 
 # exit status: 0
