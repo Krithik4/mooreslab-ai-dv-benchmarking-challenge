@@ -4,8 +4,11 @@
 // wrr_state_agent). The pin-level collectors see only the ports; this one
 // shows which register movements the design itself went through.
 //
-// Occurrence only: every value sampled here is read from the DUT; there is no
-// model, no expected value and no illegal bin. Whether a movement was right
+// Every value sampled here is read from the DUT; there is no model and no
+// expected value. The one illegal bin is a register value the MAS rules out
+// whatever the inputs: a credit refilled above the largest quota, 2**PRIORITY_W
+// (MAS §6.2, §15: a refill is prio + 1, and prio < 2**PRIORITY_W); it mirrors
+// a_refill and the state scoreboard. Whether any other movement was right
 // is the state scoreboard's (wrr_state_scoreboard) and the tier-2
 // assertions' (wrr_select_sva, wrr_credit_sva, wrr_prio_sva) verdict. In
 // particular the weight a refill used is read here from the credit the
@@ -59,6 +62,13 @@ class wrr_state_coverage extends uvm_subscriber #(wrr_state_item);
       bins forward = {0};
       bins wrap    = {1};
     }
+    // A move, by its length, with and without passing N-1: a wrap by one
+    // (winner N-1) and a wrap over a skip (a winner after the end of the scan).
+    cp_s_move : coverpoint s_dist iff (s_dist != 0) {
+      bins one     = {1};
+      bins several = {[2:N-1]};
+    }
+    x_s_move_wrap : cross cp_s_move, cp_s_ptr_wrap;
   endgroup
 
   // ARB-REQ-007/008/011 (MAS §6.2, §7.1): a credit counter that changed.
@@ -77,6 +87,8 @@ class wrr_state_coverage extends uvm_subscriber #(wrr_state_item);
       bins weight_zero = {1};
       bins weight_mid  = {[2:MAX_PRIO]};
       bins weight_max  = {MAX_PRIO + 1};
+      // Above the largest quota: no weight gives it (MAS §6.2, §15).
+      illegal_bins over_quota = {[MAX_PRIO + 2:$]};
     }
   endgroup
 
@@ -98,6 +110,8 @@ class wrr_state_coverage extends uvm_subscriber #(wrr_state_item);
       bins first_write   = {0};
       bins rewrite_before_refill = {1};
     }
+    // Each new weight class written first and as a rewrite before the refill.
+    x_s_prio_rewrite : cross cp_s_prio_new, cp_s_prio_rewrite;
   endgroup
 
   function new(string name, uvm_component parent);
@@ -126,6 +140,8 @@ class wrr_state_coverage extends uvm_subscriber #(wrr_state_item);
           bit rise = c > o;
           int unsigned kind = rise ? (o == 0 ? 2 : 3) : (c == 0 ? 0 : 1);
           if (!rise && c + 1 != o) continue;       // not a consume or a rise: not binned
+          // An illegal bin stops the run inside sample(): print the lines first.
+          if (rise && c > MAX_PRIO + 1) fcov_dump();
           cg_s_credit.sample(kind, c, rise);
           n_credit++;
           if (rise) refilled = 1;

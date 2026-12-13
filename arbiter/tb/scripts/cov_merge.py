@@ -58,6 +58,7 @@ RANGES = {
     # wrr_state_coverage (white-box)
     ("cp_s_ptr", "middle"):            lambda N, M: (1, N - 2),
     ("cp_s_ptr_dist", "several"):      lambda N, M: (2, N - 1),
+    ("cp_s_move", "several"):          lambda N, M: (2, N - 1),
     ("cp_s_refill_level", "weight_mid"): lambda N, M: (2, M),
     ("cp_s_prio_new", "mid"):          lambda N, M: (1, M - 1),
 }
@@ -82,6 +83,8 @@ CROSSES = {
     "x_id_weight": ("cp_id_class", "cp_weight"),
     "x_weight_wait": ("cp_weight", "cp_grant_wait"),
     "x_fair_weight": ("cp_wait_grants", "cp_fair_weight"),
+    "x_s_move_wrap": ("cp_s_move", "cp_s_ptr_wrap"),
+    "x_s_prio_rewrite": ("cp_s_prio_new", "cp_s_prio_rewrite"),
 }
 
 
