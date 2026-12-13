@@ -22,7 +22,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053). The source files are:
 | `tb/src/wrr_grant_coverage.svh` | per-grant covergroup sampled from observed pins (`cg_grant`) |
 | `tb/src/wrr_temporal_coverage.svh` | stall-run and wait covergroup sampled from observed pins (`cg_temporal`) |
 | `tb/src/wrr_pin_history.svh` | pin-observed history shared by the four collectors (weights as written, weight in force, grants this round, last winner, wait counts); chooses bins, never predicts |
-| `tb/src/wrr_fair_coverage.svh` | fairness, round-quota and progress covergroups sampled from observed pins (`cg_fair`, `cg_round`, `cg_progress`); one of four subscribers on the monitor port |
+| `tb/src/wrr_fair_coverage.svh` | fairness, round-quota and progress covergroups sampled from observed pins (`cg_fair`, `cg_round`, `cg_round_mix`, `cg_progress`); one of four subscribers on the monitor port |
 | `tb/src/wrr_seqs.svh`, `wrr_tests.svh` | sequences and tests |
 | `tb/scripts/` | `run_test.sh` (one run, judged by exit code and log), `regress.sh`, `mutate.py` (checker efficacy), `cov_merge.py` (coverage merge), `sweep.sh` (seed sweep), `plan_csv.py` (traceability check) |
 
@@ -93,7 +93,7 @@ How each requirement is closed:
 | `ack` | in | driver, at the falling edge, from the visible grant | scoreboard, `a_consume_credit`, `a_consume_pointer`, `a_hold_without_ack` |
 | `prio`, `prio_id`, `prio_upt` | in | driver | scoreboard (later grants), `a_prio_write`, `a_refill` |
 | `gnt_w[N-1:0]`, `gnt_id` | out | monitor | scoreboard, `a_gnt_*`, `a_select` |
-| `pointer_r`, `credit_r[]`, `prio_reg[]` | internal | SVA via `bind` (§14.1 lists them as debug-visible) | next-state and frame assertions |
+| `pointer_r`, `credit_r[]`, `prio_reg[]` | internal | SVA via `bind`; `tb_top` connects them by name to `wrr_state_if` for the passive state agent (§14.1 lists them as debug-visible) | next-state and frame assertions; state scoreboard (SSB) every cycle |
 
 ## Requirements and traceability
 
@@ -121,14 +121,14 @@ the tests designed to exercise the requirement.
 | ARB-REQ-008 | P2 | Progress: a refill cycle is followed by a grant if anyone requests | §9.2, §12.2, §16.1 | `a_progress_after_refill`; SB | `c_refill_with_req`, `cp_wait_len`, `cp_after_refill` (illegal_bins `no_progress`) | `wrr_smoke_test`, `wrr_random_test` |
 | ARB-REQ-009 | P2 | `prio_upt` writes `prio` into `prio_reg[prio_id]`; nothing else changes a weight except a reset edge | §6.1 | `a_prio_write`, `a_prio_frame[i]` (cover `c_prio_held[i]`: a nonzero weight held across an edge); SB, SSB via later grants | `cp_upt_val`, `cp_upt_id`, `cp_upt_dir`, `c_prio_write` | `wrr_spec_scenario_test`, `wrr_spec_as_drawn_test`, `wrr_prio_update_test`, `wrr_random_test` |
 | ARB-REQ-010 | P2 | Updates are allowed at any time, including with ack; a same-cycle update feeds that cycle's refill (D4) | §5, §6.1, §11.1 | `a_refill[i]`; SB (`wrr_refill_update_test` makes it visible in the grant order) | `cp_upt_kind`, `x_upt_kind_val`, `x_upt_kind_dir`, `cp_upt_in_round`, `c_upt_with_ack`, `c_upt_in_refill` | `wrr_spec_scenario_test`, `wrr_prio_update_test`, `wrr_refill_update_test`, `wrr_random_test` |
-| ARB-REQ-011 | P1 | Weighted share: per round each continuous requestor gets weight+1 grants | §6.2, §14.2 | SB (exact grant sequence) | `cp_quota_complete`, `cg_round` (`cp_round_full`, `cp_round_full_mixed`, `cp_round_partial`), `cp_weight`, `x_id_weight`, `x_weight_wait` | `wrr_weights_test`, `wrr_refill_update_test`, `wrr_random_test` |
+| ARB-REQ-011 | P1 | Weighted share: per round each continuous requestor gets weight+1 grants | §6.2, §14.2 | SB (exact grant sequence) | `cp_quota_complete`, `cg_round` (`cp_round_full`, `cp_round_full_mixed`, `cp_round_partial`; illegal `cp_quota_overrun.overrun`), `cg_round_mix`, `cp_weight`, `x_id_weight`, `x_weight_wait` | `wrr_weights_test`, `wrr_refill_update_test`, `wrr_random_test` |
 | ARB-REQ-012 | P1 | Reset: prio=0, credit=1, pointer=0, whatever `req`/`ack`/`prio_upt` do during reset | §10.2, §10.3 | `a_reset_values`; model reset, SSB (reset values at the next edge) | `cg_reset` (traffic, ack, update, programmed weights; crosses traffic × weights, traffic × ack and update × weights), `c_reset_with_*` | `wrr_spec_scenario_test`, `wrr_reset_test`, `wrr_random_test` |
 | ARB-REQ-013 | P1 | Reset is synchronous: a pulse between edges has no effect | §5, §10.2 | SB, SSB; `a_prio_frame`, `a_consume_frame`, `a_consume_credit`, `a_consume_pointer`, `a_wait_eligible` (no property uses an asynchronous `disable iff`) | `rst_glitch` count (`wrr_reset_sva`) | `wrr_reset_glitch_test` |
 | ARB-REQ-014 | P3 | `pointer_r < N` | §16.1 | `wrr_select_sva` time-0 checks (`WRR_CFG`) | none possible: an index ≥ N cannot be formed on a legal build | `cfg-check` |
 | ARB-REQ-015 | P3 | `prio_id < N` when updating (input legality) | §16.1 | `wrr_select_sva` time-0 checks (`WRR_CFG`) | none possible: an index ≥ N cannot be formed on a legal build | `cfg-check` |
 | ARB-REQ-016 | P1 | Grant is combinational, in the same cycle as the request | §5, §9.1, §9.2 | SB samples request and grant of the same cycle; `a_select` | `cp_event`, `cp_wait_len.wait_0` | `wrr_smoke_test`, `wrr_random_test` |
 | ARB-REQ-017 | P2 | Parameterization: N a power of 2; CREDIT_W holds prio+1 | §3, §12.4, §15, §19 | SB config check and the `wrr_select_sva` (N) and `wrr_credit_sva` (CREDIT_W) time-0 checks (`WRR_CFG`) | `cp_id` per build | `cfg-check` |
-| ARB-REQ-018 | P2 | Zero weight still gets one grant per round (D2) | §6.2 formula | SB | `cp_weight.zero`, `cp_quota_complete.zero`, `cp_round_full.zero` | `wrr_weights_test`, `wrr_refill_update_test`, `wrr_random_test` |
+| ARB-REQ-018 | P2 | Zero weight still gets one grant per round (D2) | §6.2 formula | SB | `cp_weight.zero`, `cp_quota_complete.zero`, `cp_round_full.zero`, `cp_full_classes.zero_mid`/`zero_max` | `wrr_weights_test`, `wrr_refill_update_test`, `wrr_random_test` |
 | ARB-REQ-019 | P1 | No starvation: a requestor that keeps requesting is granted within a bounded number of grants to others: N-1 while it has credit, (N-1)·(2^PRIORITY_W+1) in all (stalls consume nothing and do not count) | §4.1, §14.2 | `a_wait_eligible`, `a_wait_total` (per requestor); SB (exact order) | `c_wait_eligible_long` (a wait of at least N/2 grants with credit); `x_fair_weight` (each wait class for each weight class); illegal bin `cg_fair.over_bound` (a wait past (N-1)·(2^PRIORITY_W+1)); `WRR_SVA_WAIT` reports the longest waits per run against both bounds | `wrr_weights_test`, `wrr_req_churn_test`, `wrr_random_test` |
 
 Priority: P1 is the core grant contract (a failure gives a wrong or missing grant);
@@ -233,8 +233,8 @@ its log). The five directed tests (`model_selftest`, `smoke`, `spec_scenario`,
 they run once per build (seed 1), because more seeds would repeat the same cycles. A run passes
 only if the simulator exits 0, the log contains `TEST PASSED`, there is no
 UVM_ERROR/UVM_FATAL (every assertion failure is a UVM_ERROR), no illegal bin was hit,
-and the scoreboard compared at least the minimum number of non-reset cycles listed
-(otherwise `WRR_SB_NOCHECK`). Two run modes exist only to show that something fails and
+and both scoreboards compared at least the minimum number of non-reset cycles listed
+(otherwise `WRR_SB_NOCHECK` or `WRR_SSB_NOCHECK`). Two run modes exist only to show that something fails and
 never pass, whatever the run does: `+wrr_sva_silent` (checker efficacy) and `+wrr_alt_fd2..5`
 (the alternative readings). They end through `$fatal` (`TEST NOT PASSED`), so a stray
 plusarg turns a run red, never green.
@@ -276,10 +276,13 @@ Test notes:
 Checker efficacy is shown separately: `make checkers` injects 11 faults into copies of
 the RTL (or uses its `+bug` path) and requires each to be caught by its intended checker
 (list in `README.md`). It then reruns every mutant with all assertion failures silenced
-(`+wrr_sva_silent`) and without the coverage collector (whose illegal bins would otherwise
-stop the simulation first), on its own test and on `wrr_random_test` seed 1, and reports
+(`+wrr_sva_silent`; the coverage collectors stay built but skip any sample that would hit
+an illegal bin, which would otherwise stop the simulation first), on its own test and on `wrr_random_test` seed 1, and reports
 which ones the scoreboard catches alone (`SB-ALONE`) and which only an assertion sees
-(`SVA-ONLY`), so the scoreboard's own detection is shown, not inferred.
+(`SVA-ONLY`), so the scoreboard's own detection is shown, not inferred. In the same runs it
+records whether the state scoreboard also reported a mismatch (`STATE-SCOREBOARD` total);
+a fault that changes only `gnt_id` (M4, M10) leaves every register right, so only the pin
+scoreboard can see it.
 
 ## Coverage closure
 
@@ -463,10 +466,10 @@ by a captured run in `docs/results/` (`make evidence`):
 | --- | --- | --- | --- |
 | 1 | Every requirement ARB-REQ-001..019 has at least one checker and one test that exercises it (table above; `make plan-csv` checks all 54 links) | this plan, `plan_check.txt` | met |
 | 2 | Regression on 9 legal builds: 6 random tests × seeds 1, 7, 42 plus 5 directed tests once = 23 runs per build (22 on `n2`, where `wrr_spec_as_drawn_test` is N/A), 206 in all; all pass with zero UVM_ERROR/FATAL and every test's minimum compared cycles; the FD-2 to FD-5 alternative readings (4 runs on `default`) fail as tracked expected failures, and the D6 switch run (`wrr_smoke_test` with `+wrr_d6_dontcare`, 1 run on `default`) passes: 211 runs in all | `regression.txt`, `runs.txt` | met (206/206 pass, 4/4 XFAIL as expected, D6 run pass) |
-| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 24/24 cover properties hit | `coverage.txt` | met on all 9 builds (bins with an empty range on `n2`/`pw1`, and the one unreachable bin on `n2`, listed as n/a; 0 of 5 illegal bins hit) |
+| 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 30/30 cover properties hit | `coverage.txt` | met on all 9 builds (bins with an empty range on `n2`/`pw1`, and the one unreachable bin on `n2`, listed as n/a; 0 of 5 illegal bins hit) |
 | 4 | Every known RTL defect reproduced by a test that fails with its signature, and reported in `bugs.md` | `known_bugs.txt` | met (ARB-BUG-001) |
 | 5 | Illegal configurations rejected at time 0 | `cfg_check.txt` | met (`badcw`, `badn`, `badid`) |
-| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (11/11); the scoreboard's own detection with assertions silenced is listed per mutant |
+| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (11/11); the scoreboard's own detection with assertions silenced is listed per mutant (11/11), and the state scoreboard's in the same runs (9/11: M4 and M10 change only `gnt_id`) |
 | 7 | Every ambiguity recorded with a decision (D1–D13); every spec conflict a recorded formal deviation (FD-1..5) | this plan | met, with FD-1..5 open for the spec owner (asked 2026-12-09) |
 | 8 | X/Z on the inputs: not checkable with the 2-state simulator (Known gaps); uninitialized state is covered by `make xinit` instead | `xinit.txt` | waived: tool limitation, not a design question. Planned item XZ-1 (Known gaps) names the check, its owner and its reopen trigger |
 
