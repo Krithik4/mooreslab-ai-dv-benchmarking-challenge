@@ -77,6 +77,31 @@ MUTANTS = {
         "out_byte <= ~out_byte;\n                    // Wait until line is high, then we",
         "srx_stop_error_test", 1, "SRX_SB_OUT_BYTE_VALUE",
         "out_byte changes in WAIT_STOP after a rejected frame: neither the delivered byte nor the rejected bits (D2)"),
+    "M13_wait_stop_to_start": (
+        "// Stay here until the line goes high to re-sync\n                if (in == 1'b1)\n                    next_state = IDLE;",
+        "// Stay here until the line goes high to re-sync\n                if (in == 1'b1)\n                    next_state = START;",
+        "srx_stop_error_test", 1, "a_wait_exit",
+        "WAIT_STOP goes to START instead of IDLE when the line rises (SRX-REQ-006, MAS §6)"),
+    "M14_start_two_cycles": (
+        "// Move to DATA after 1 cycle in START\n                next_state = DATA;",
+        "// Move to DATA after 1 cycle in START\n                next_state = (out_byte == 8'd0) ? DATA : START;",
+        "srx_smoke_test", 1, "a_start_to_data",
+        "START lasts two cycles when the previous byte was nonzero (SRX-REQ-002, MAS §6)"),
+    "M15_illegal_state": (
+        "// Single parity bit. Next cycle, check stop bit.\n                next_state = STOP;",
+        "// Single parity bit. Next cycle, check stop bit.\n                next_state = state_t'(3'd6);",
+        "srx_smoke_test", 1, "a_state_legal",
+        "PARITY moves to the unused encoding 6 and the FSM sticks there (MAS §6.1)"),
+    # Three edits (a delay register): done one cycle after the STOP cycle.
+    "M16_done_one_cycle_late": (
+        ("reg [3:0] bit_count;",
+         "done         <= 1'b0;\n            parity_reset <= 1'b0;",
+         "done <= 1'b1;  // Good frame + correct parity"),
+        ("reg [3:0] bit_count;\n    reg done_d = 1'b0;",
+         "done         <= done_d;\n            done_d       <= 1'b0;\n            parity_reset <= 1'b0;",
+         "done_d <= 1'b1;  // Good frame + correct parity"),
+        "srx_smoke_test", 1, "a_done_after_valid_stop",
+        "done rises one cycle late, after the post-stop cycle (SRX-REQ-004, MAS §5.4)"),
 }
 
 
@@ -99,7 +124,10 @@ def run(cmd):
 
 
 def build_copy(name, orig, mut):
-    """Copy the RTL, apply one edit, build. Returns an error string or None."""
+    """Copy the RTL, apply the edit(s), build. Returns an error string or None.
+
+    orig/mut are one text each, or equal-length tuples of texts (applied in
+    order, each must occur exactly once)."""
     rtl_copy = TB / "build" / "mut" / name / "ref" / "rtl"
     if rtl_copy.exists():
         shutil.rmtree(rtl_copy)
@@ -109,9 +137,12 @@ def build_copy(name, orig, mut):
             shutil.copy2(f, rtl_copy / f.name)
     src = rtl_copy / "serial_dp.sv"
     text = src.read_text()
-    if text.count(orig) != 1:
-        return f"edit applies {text.count(orig)} times (need 1)"
-    src.write_text(text.replace(orig, mut))
+    origs, muts = (orig, mut) if isinstance(orig, tuple) else ((orig,), (mut,))
+    for o, m in zip(origs, muts):
+        if text.count(o) != 1:
+            return f"edit applies {text.count(o)} times (need 1)"
+        text = text.replace(o, m)
+    src.write_text(text)
     b = run(["make", "--no-print-directory", "build",
              f"BDIR=build/mut/{name}/obj", f"RTL_VF=build/mut/{name}/ref/rtl/rtl.vf"])
     if b.returncode != 0:

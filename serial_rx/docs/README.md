@@ -97,6 +97,10 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | `a_out_byte_hold` (SVA) |
 | M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-014) | smoke | `a_out_byte_stop` | scoreboard |
 | M12 | `out_byte` changes in WAIT_STOP after a rejected frame (D2) | stop_error | `SRX_SB_OUT_BYTE_VALUE` (rejected window) | — |
+| M13 | WAIT_STOP goes to START instead of IDLE when the line rises (MAS §6) | stop_error | `a_wait_exit` | state scoreboard, illegal bin `cg_arc.cp_arc.undrawn` |
+| M14 | START lasts two cycles after a nonzero byte (MAS §6) | smoke | `a_start_to_data` | state scoreboard, illegal bin `cg_arc.cp_arc.undrawn` |
+| M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, illegal bin `cg_state.bad_encoding` |
+| M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
 the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`
@@ -217,3 +221,9 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
 - **2026-12-13: findings of the 97.8% entry (white-box coverage).**
   - Coverage: `srx_state_coverage` gains `cg_stop_exit` (how STOP was left × the parity verdict, `x_exit_verdict`, which shows the SRX-BUG-001 path) and the illegal bin `cg_arc.cp_arc.undrawn` (an arc the §6 diagram does not draw, taken without reset, read off the DUT register).
   - Local check: `make regress` 32 runs as expected; 11 covergroups 100% (`cg_stop_exit` 8/8); 3 illegal bins, 0 hit; 31/31 cover properties.
+- **2026-12-13: findings carried over from the earlier scorecards.**
+  - Checker efficacy: four RTL mutants added (M13 WAIT_STOP→START, M14 START held two cycles, M15 illegal state 6, M16 `done` one cycle late), each caught by its intended assertion in a local `mutate.py` run; the illegal bins of `srx_state_coverage` also fire on M13–M15. `mutate.py` takes a tuple of edits for a mutant that needs more than one (M16 adds a delay register). The summary row above (12/12) is from the last CI run; the next CI run regenerates `checkers.txt` for 16.
+  - Timing assertions: `a_latency` and `a_stop_timing` read the latency from the same `+srx_strict_latency` switch as the scoreboard (12 by default, the MAS literal 10 under the switch), so the tracked FD-2 run now fails in the assertions as well as with `SRX_SB_LATENCY`.
+  - Monitor: an X on `in` or `reset` after the first reset is an `SRX_MON_X` error (it would read as 0 in the 2-state item). Inert under 2-state Verilator, like the output check.
+  - Driver: the mid-frame stall warning now also covers a stall while the stop bit is held low; its position comment is corrected.
+  - Test plan: SRX-REQ-014 split into three atomic parts; the waiver vocabulary is one glossary table; the missing §16.2 internal error flags are recorded with D13.

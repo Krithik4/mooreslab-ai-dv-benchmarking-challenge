@@ -35,17 +35,23 @@ module srx_timing_sva #(
     u_trk (.*);
 
   // Start bit sampled in IDLE -> done visible: START slot + 8 DATA + PARITY +
-  // STOP cycles, then the registered done (testplan D1, D9).
-  localparam int LATENCY = 12;
+  // STOP cycles, then the registered done (testplan D1, D9). LATENCY_FSM is
+  // the §6-FSM reading (the default); +srx_strict_latency selects the MAS
+  // §5.4/§9.2 literal 10 (FD-2), the same switch as the scoreboard, so the
+  // assertions and the scoreboard always check the same reading.
+  localparam int LATENCY_FSM = 12;
+  localparam int LATENCY_MAS = 10;
+  int unsigned LATENCY = LATENCY_FSM;
+  initial if ($test$plusargs("srx_strict_latency")) LATENCY = LATENCY_MAS;
   // One frame occupies FRAME_CYCLES line cycles under the §6 FSM (start bit,
   // START slot, 8 data, parity, stop); FD-5.
   localparam int FRAME_CYCLES = 12;
 
   // start_hist[i]: a start bit was sampled in IDLE i+1 edges before the
   // current one (shift register instead of $past(..., 12)).
-  logic [LATENCY-1:0] start_hist;
+  logic [LATENCY_FSM-1:0] start_hist;
   always_ff @(posedge clk)
-    start_hist <= {start_hist[LATENCY-2:0], !reset && st_idle && !in};
+    start_hist <= {start_hist[LATENCY_FSM-2:0], !reset && st_idle && !in};
 
   int unsigned since_done = 32'hFFFF;   // cycles since the last done (saturating)
   always_ff @(posedge clk)

@@ -38,7 +38,7 @@ class srx_driver extends uvm_driver #(srx_bit_item);
         n_idle_cycles++;
         // A sequence that stalls inside a frame gets a forced high bit in
         // the middle of it, which silently changes the frame it meant to send.
-        if (fpos inside {[1:10]}) begin
+        if (fpos inside {[1:10]} || (fpos == 11 && !last_in)) begin
           n_mid_frame_fills++;
           `uvm_warning("SRX_DRV_IDLE_FILL",
             $sformatf("no item ready at bit %0d of a frame: the line was driven idle high (sequence stalled mid-frame)", fpos))
@@ -55,11 +55,17 @@ class srx_driver extends uvm_driver #(srx_bit_item);
 
   longint unsigned n_idle_cycles;   // cycles driven idle because no item was pending
   longint unsigned n_mid_frame_fills;   // of those, inside a frame (warned)
-  // Position in the frame being driven: 0 between frames, 1 after the start
-  // bit, ... 10 after the parity bit, 11 at the stop bit (stays 11 while
-  // the stop bit is held low). Only used for the mid-frame warning.
+  // Position in the frame being driven, counted after each driven bit: 0
+  // between frames, 1 after the start bit, 2..9 after data bits 0..7, 10
+  // after the parity bit (the stop-bit slot is next), 11 after the stop bit
+  // (stays 11 while the line is held low after it). A stall is mid-frame at
+  // 1..10, and at 11 only while the line is held low (a fill would end the
+  // hold); 11 after a high stop bit is the normal end of the frame.
+  // Only used for the mid-frame warning.
   int unsigned fpos;
+  bit          last_in = 1'b1;
   function void track(bit rst, bit in);
+    last_in = in;
     if (rst)            fpos = 0;
     else if (fpos == 0) fpos = in ? 0 : 1;
     else if (fpos < 11) fpos++;
@@ -118,6 +124,11 @@ class srx_monitor extends uvm_monitor;
       if (seen_reset && !vif.mon_cb.reset && $isunknown({vif.mon_cb.done, vif.mon_cb.out_byte}))
         `uvm_error("SRX_MON_X", $sformatf("cyc=%0d unknown output: done=%b out_byte=%b",
                                           t.cycle, vif.mon_cb.done, vif.mon_cb.out_byte))
+      // The inputs too: an X on in or reset would read as 0 in the 2-state
+      // item and be checked as a real 0.
+      if (seen_reset && $isunknown({vif.mon_cb.in, vif.mon_cb.reset}))
+        `uvm_error("SRX_MON_X", $sformatf("cyc=%0d unknown input: in=%b reset=%b",
+                                          t.cycle, vif.mon_cb.in, vif.mon_cb.reset))
       if (vif.mon_cb.reset === 1'b1) seen_reset = 1;
       ap.write(t);
     end
