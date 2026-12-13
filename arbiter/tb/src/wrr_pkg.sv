@@ -18,6 +18,7 @@ package wrr_pkg;
   `include "wrr_grant_coverage.svh"
   `include "wrr_temporal_coverage.svh"
   `include "wrr_fair_coverage.svh"
+  `include "wrr_state_coverage.svh"
   `include "wrr_env.svh"
   `include "wrr_seqs.svh"
   `include "wrr_tests.svh"

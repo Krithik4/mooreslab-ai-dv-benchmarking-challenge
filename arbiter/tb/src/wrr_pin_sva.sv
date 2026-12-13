@@ -3,10 +3,15 @@
 // read only the MAS §5 ports, so they hold for any implementation of the
 // block; wrr_pin_sva_bind.sv binds the module to the DUT's ports by name and
 // to nothing inside it. Its one piece of state, scan_start, is derived from
-// the pins (reset and consumed grants) for a_hold_without_ack. The rules that need the debug-visible state (credits,
-// pointer, weights) are in the tier-2 modules (wrr_credit_sva, wrr_select_sva,
-// wrr_prio_sva, wrr_reset_sva, bound into the DUT); nothing is
-// checked in both.
+// the pins (reset and consumed grants) for a_hold_without_ack, and a wait
+// counter per requestor for a_wait_bounded. The rules that need the
+// debug-visible state (credits, pointer, weights) are in the tier-2 modules
+// (wrr_credit_sva, wrr_select_sva, wrr_prio_sva, wrr_reset_sva, bound into
+// the DUT). Two rules are deliberately stated in both tiers, so this checker
+// is complete on its own where the internals are not visible: the overall
+// starvation bound (a_wait_bounded here, a_wait_total in wrr_select_sva) and
+// the grant choice (a_select in wrr_select_sva restates this module's grant
+// rules against the internal pointer).
 //
 // Reset handling is the same as in the tier-2 modules: no `disable iff (rst)`, which is
 // evaluated asynchronously; every property is qualified by rst as sampled at
@@ -173,6 +178,36 @@ module wrr_pin_sva #(
                             $past(gnt_w), $sampled(gnt_w), $past(req), $sampled(req), $past(scan_start)));
 
 
+  // ARB-REQ-019 (MAS §4.1, §6.2, §14.2): no starvation, from the pins alone.
+  // A requestor that keeps requesting waits through at most
+  // (N-1)*(2**PRIORITY_W + 1) consumed grants to others: the others' credits
+  // from the last refill (at most 2**PRIORITY_W each, the largest weight + 1),
+  // then a refill that gives it credit, then at most N-1 more. A grant to it
+  // (even without ack), a dropped request or a reset ends the wait; a stalled
+  // grant consumes nothing and does not count.
+  localparam int unsigned WAIT_BOUND = (N - 1) * ((1 << PRIORITY_W) + 1);
+  int unsigned pin_wait [N];
+  int unsigned pin_wait_max_now;
+  always @(posedge clk)
+    for (int i = 0; i < N; i++)
+      if (rst || !req[i] || gnt_w[i]) pin_wait[i] <= 0;
+      else if (gnt_w != '0 && ack)    pin_wait[i] <= pin_wait[i] + 1;
+  always_comb begin
+    pin_wait_max_now = 0;
+    for (int i = 0; i < N; i++) if (pin_wait[i] > pin_wait_max_now) pin_wait_max_now = pin_wait[i];
+  end
+  for (genvar i = 0; i < N; i++) begin : g_wait
+    // a_wait_bounded
+    //   Intent:   no requestor that keeps requesting starves.
+    //   Spec:     ARB-REQ-019; MAS §4.1, §6.2, §14.2.
+    //   Fails if: requestor i keeps requesting through more than
+    //             (N-1)*(2**PRIORITY_W+1) consumed grants to others.
+    //   Cover:    c_wait_past_pass.
+    a_wait_bounded: assert property (@(posedge clk) !rst |-> pin_wait[i] <= WAIT_BOUND)
+      else sva_fail($sformatf("%m: requestor %0d kept requesting through %0d grants to others (bound %0d)",
+                              i, $sampled(pin_wait[i]), WAIT_BOUND));
+  end
+
   // ------------------------------------------------- antecedent coverage
   // This checker's own antecedent covers, so it shows its properties doing
   // work wherever it is reused (each tier-2 module keeps its own set):
@@ -183,6 +218,8 @@ module wrr_pin_sva #(
   //   c_stall_req_stable a_hold_without_ack with the held requestor still requesting
   //   c_stall_preempted  a_hold_without_ack's allowed move: a newcomer before the held requestor
   //   c_prio_write       a_no_x_inputs (prio and prio_id in use)
+  //   c_wait_past_pass   a_wait_bounded's long case: a wait of more than N-1 grants
+  //                      to others, which needs a refill inside the wait
   c_grant:            cover property (@(posedge clk) !rst && gnt_w != '0);
   c_no_grant:         cover property (@(posedge clk) !rst && gnt_w == '0);
   c_refill_with_req:  cover property (@(posedge clk) !rst && req != '0 && gnt_w == '0);
@@ -191,4 +228,5 @@ module wrr_pin_sva #(
   c_stall_preempted:  cover property (@(posedge clk) (!rst && gnt_w != '0 && !ack)
                                        ##1 (!rst && gnt_w != '0 && gnt_w != $past(gnt_w) && req[$past(gnt_id)]));
   c_prio_write:       cover property (@(posedge clk) !rst && prio_upt);
+  c_wait_past_pass:   cover property (@(posedge clk) !rst && pin_wait_max_now > N - 1);
 endmodule

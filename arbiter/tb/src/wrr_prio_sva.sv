@@ -7,9 +7,10 @@
 // except a reset sampled at an edge. How a written weight reaches the
 // credits is wrr_credit_sva's a_refill (D4); the reset values are
 // wrr_reset_sva's.
-// The one deliberate overlap: a_select (wrr_select_sva) restates
-// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
-// checker stays usable on a DUT without visible internals.
+// Two deliberate overlaps keep the pin-only checker usable on a DUT without
+// visible internals: a_select (wrr_select_sva) restates wrr_pin_sva's grant
+// rules against the internal pointer, and wrr_pin_sva's a_wait_bounded
+// restates a_wait_total (wrr_select_sva) from the pins alone.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and

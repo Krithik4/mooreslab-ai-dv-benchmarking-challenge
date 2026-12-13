@@ -26,7 +26,10 @@ summary=$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' "$log")
 cov=$(grep -m1 -oE 'cg_cycle=.*' "$log")
 case "$expect" in
   pass)
-    if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log"; then
+    # Every checker report fails a pass run, whatever the exit status: the
+    # tier-2 modules report through UVM ([WRR_SVA]) and wrr_pin_sva through
+    # $error ("WRR_SVA ..."), so neither depends on how the simulator exits.
+    if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log" && ! grep -qE '\[WRR_SVA\]|WRR_SVA [^ ]' "$log"; then
       printf "PASS  %-26s seed=%-4s %3ss  %s  %s\n" "$test" "$seed" "$secs" "$summary" "$cov"; exit 0
     fi
     printf "FAIL  %-26s seed=%-4s rc=%s  log=%s\n" "$test" "$seed" "$rc" "$log"

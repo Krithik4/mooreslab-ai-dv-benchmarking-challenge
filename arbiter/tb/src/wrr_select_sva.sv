@@ -10,9 +10,10 @@
 // every id below N.
 // Credits are wrr_credit_sva's, weight writes wrr_prio_sva's, reset values
 // wrr_reset_sva's, and the rules on the pins alone wrr_pin_sva's.
-// The one deliberate overlap: a_select (wrr_select_sva) restates
-// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
-// checker stays usable on a DUT without visible internals.
+// Two deliberate overlaps keep the pin-only checker usable on a DUT without
+// visible internals: a_select (wrr_select_sva) restates wrr_pin_sva's grant
+// rules against the internal pointer, and wrr_pin_sva's a_wait_bounded
+// restates a_wait_total (wrr_select_sva) from the pins alone.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
@@ -206,7 +207,8 @@ module wrr_select_sva #(
     a_wait_eligible: assert property (@(posedge clk) !rst |-> wait_elig[i] <= N - 1)
       else sva_fail($sformatf("%m: requestor %0d had credit and waited while %0d grants to others were consumed (bound %0d)",
                               i, $sampled(wait_elig[i]), N - 1));
-    // a_wait_total
+    // a_wait_total (restated from the pins alone by wrr_pin_sva's
+    // a_wait_bounded, so the pin checker is complete on its own)
     //   Intent:   any wait is bounded by (N-1)*(2**PRIORITY_W+1) grants to others.
     //   Spec:     ARB-REQ-019; MAS §4.1, §6.2, §14.2.
     //   Fails if: the total wait exceeds WAIT_BOUND.

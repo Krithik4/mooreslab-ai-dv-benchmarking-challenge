@@ -55,6 +55,11 @@ RANGES = {
     ("cp_round_full", "mid"):          lambda N, M: (1, M - 1),
     ("cp_round_full_mixed", "mid"):    lambda N, M: (1, M - 1),
     ("cp_round_partial", "mid"):       lambda N, M: (1, M - 1),
+    # wrr_state_coverage (white-box)
+    ("cp_s_ptr", "middle"):            lambda N, M: (1, N - 2),
+    ("cp_s_ptr_dist", "several"):      lambda N, M: (2, N - 1),
+    ("cp_s_refill_level", "weight_mid"): lambda N, M: (2, M),
+    ("cp_s_prio_new", "mid"):          lambda N, M: (1, M - 1),
 }
 # (coverpoint or cross, bin) -> (condition on N, MAX_PRIO for "unreachable", reason).
 UNREACHABLE = {

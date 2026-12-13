@@ -8,6 +8,7 @@ class wrr_env extends uvm_env;
   wrr_grant_coverage    grant_cov;
   wrr_temporal_coverage temporal_cov;
   wrr_fair_coverage     fair_cov;
+  wrr_state_coverage    state_cov; // white-box: pointer, credit and weight registers (MAS §14.1)
   wrr_pin_history       hist;   // one pin history for all four collectors
 
   function new(string name, uvm_component parent);
@@ -27,6 +28,7 @@ class wrr_env extends uvm_env;
     grant_cov    = wrr_grant_coverage::type_id::create("grant_cov", this);
     temporal_cov = wrr_temporal_coverage::type_id::create("temporal_cov", this);
     fair_cov     = wrr_fair_coverage::type_id::create("fair_cov", this);
+    state_cov    = wrr_state_coverage::type_id::create("state_cov", this);
     cov.hist          = hist;
     grant_cov.hist    = hist;
     temporal_cov.hist = hist;
@@ -41,5 +43,6 @@ class wrr_env extends uvm_env;
     agent.mon.ap.connect(grant_cov.analysis_export);
     agent.mon.ap.connect(temporal_cov.analysis_export);
     agent.mon.ap.connect(fair_cov.analysis_export);
+    sagent.mon.ap.connect(state_cov.analysis_export);
   endfunction
 endclass

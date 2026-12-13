@@ -7,9 +7,10 @@
 // its weight + 1, including a weight written in that cycle (D4).
 // Selection and the pointer are wrr_select_sva's, weight writes
 // wrr_prio_sva's, reset values wrr_reset_sva's, and the rules on the pins
-// alone wrr_pin_sva's. The one overlap is deliberate: a_select restates
-// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
-// checker stays usable without DUT internals.
+// alone wrr_pin_sva's. Two overlaps are deliberate, so the pin-only checker
+// stays usable without DUT internals: a_select restates wrr_pin_sva's grant
+// rules against the internal pointer, and wrr_pin_sva's a_wait_bounded
+// restates a_wait_total from the pins alone.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
