@@ -57,9 +57,10 @@ module srx_reset_sva #(
 
   // a_reset_hold. MAS §10.3: while reset stays high the receiver stays in
   // IDLE whatever the line does (a start bit during reset is ignored).
-  // Fails if: a low line during a held reset starts a frame.
+  // Fails if: a low line during a held reset starts a frame. From the first
+  // reset edge on (seen_reset): before it $past(reset) is a power-up value.
   // Cover: c_reset_held_line_low.
-  a_reset_hold: assert property (@(posedge clk) reset && $past(reset) |-> st_idle && !done)
+  a_reset_hold: assert property (@(posedge clk) seen_reset && reset && $past(reset) |-> st_idle && !done)
     else sva_fail($sformatf("%m: reset held: state=%0d done=%0b", $sampled(state), $sampled(done)));
 
   // ------------------------------------------------- antecedent coverage
@@ -70,7 +71,7 @@ module srx_reset_sva #(
   c_reset_in_frame:       cover property (@(posedge clk) reset && !st_idle);
   c_reset_in_data:        cover property (@(posedge clk) reset && st_data);
   c_reset_in_wait:        cover property (@(posedge clk) reset && st_wait);
-  c_reset_held_line_low:  cover property (@(posedge clk) reset && $past(reset) && !in);
+  c_reset_held_line_low:  cover property (@(posedge clk) seen_reset && reset && $past(reset) && !in);
   c_done_after_reset_min: cover property (@(posedge clk) seen_reset && done && since_reset == LATENCY + 1);
 
   int unsigned n_reset, n_reset_in_frame, n_reset_in_data, n_reset_in_wait, n_reset_held_low, n_done_after_reset_min;
@@ -82,7 +83,7 @@ module srx_reset_sva #(
       if (!st_idle) n_reset_in_frame <= n_reset_in_frame + 1;
       if (st_data)  n_reset_in_data  <= n_reset_in_data + 1;
       if (st_wait)  n_reset_in_wait  <= n_reset_in_wait + 1;
-      if (prev_reset && !in) n_reset_held_low <= n_reset_held_low + 1;
+      if (seen_reset && prev_reset && !in) n_reset_held_low <= n_reset_held_low + 1;
     end
     if (seen_reset && done && since_reset == LATENCY + 1) n_done_after_reset_min <= n_done_after_reset_min + 1;
   end
