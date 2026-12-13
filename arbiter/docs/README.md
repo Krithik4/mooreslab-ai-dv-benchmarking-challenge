@@ -88,19 +88,27 @@ checked there, except the longest waits, whose source is given in their row:
 | Illegal configurations | all three stop at time 0 in a bound tier-2 module (`wrr_credit_sva` for CREDIT_W, `wrr_select_sva` for N and ID_BITS): `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 23 runs of each configuration, 22 on `n2` (`make cov-summary`; CI run 49146905667, commit 37f69aa). Four collectors share one pin history: `wrr_coverage` (`cg_cycle`, `cg_reset`), `wrr_grant_coverage` (`cg_grant`), `wrr_temporal_coverage` (`cg_temporal`) and `wrr_fair_coverage` (`cg_fair`, `cg_round`, `cg_round_mix`, `cg_progress`):
+Functional coverage merged over the 23 runs of each configuration, 22 on `n2` (`make cov-summary`; CI run 49160982489, commit bbdfe46). Four collectors share one pin history: `wrr_coverage` (`cg_cycle`, `cg_reset`), `wrr_grant_coverage` (`cg_grant`), `wrr_temporal_coverage` (`cg_temporal`) and `wrr_fair_coverage` (`cg_fair`, `cg_round`, `cg_round_mix`, `cg_progress`):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | cg_round | cg_round_mix | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 80/80 | 85/85 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| n2 | 74/74 (6 n/a) | 42/42 (13 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 7/7 | 3/3 (1 n/a) | 0 | 0 of 4 | 31/31 |
-| n4 | 80/80 | 54/54 (3 n/a) | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| n64 | 80/80 | 117/117 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| n128 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| pw1 | 73/73 (7 n/a) | 53/53 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 4/4 (3 n/a) | 1/1 (3 n/a) | 0 | 0 of 4 | 31/31 |
-| pw2 | 80/80 | 61/61 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| pw6 | 80/80 | 69/69 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
-| n128pw6 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 31/31 |
+| default | 80/80 | 85/85 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| n2 | 74/74 (6 n/a) | 42/42 (13 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 7/7 | 3/3 (1 n/a) | 0 | 0 of 4 | 32/32 |
+| n4 | 80/80 | 54/54 (3 n/a) | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| n64 | 80/80 | 117/117 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| n128 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| pw1 | 73/73 (7 n/a) | 53/53 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 4/4 (3 n/a) | 1/1 (3 n/a) | 0 | 0 of 4 | 32/32 |
+| pw2 | 80/80 | 61/61 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| pw6 | 80/80 | 69/69 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| n128pw6 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+
+White-box coverage of the debug-visible state (`wrr_state_coverage`, fed by the passive state agent), same runs:
+
+| Config | cg_s_pointer | cg_s_credit | cg_s_prio |
+| --- | --- | --- | --- |
+| default, n4, n64, n128, pw2, pw6, n128pw6 | 8/8 | 7/7 | 7/7 |
+| n2 | 6/6 (2 n/a: no middle position, no move of 2 or more with N=2) | 7/7 | 7/7 |
+| pw1 | 8/8 | 6/6 (1 n/a: no weight between 0 and 1) | 6/6 (1 n/a: same) |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -384,3 +392,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Assertions: `wrr_pin_sva` gains `a_wait_bounded` (ARB-REQ-019 from the pins alone: at most (N-1)·(2^PRIORITY_W+1) consumed grants to others while a requestor keeps requesting) and its cover `c_wait_past_pass`, so the pin-only checker covers starvation without the internals. The overlap with `a_wait_total` is stated in every module header.
   - Runs: `scripts/run_test.sh` fails a pass run whose log holds any checker report (`[WRR_SVA]` from the tier-2 modules, `WRR_SVA ...` from `wrr_pin_sva`'s `$error`), whatever the exit status.
   - Docs: the requirement-test link count is no longer written by hand (it is in `results/plan_check.txt`); the state coverage is linked from ARB-REQ-003..007, 009..011.
+  - CI run 49160982489 (commit bbdfe46) regenerated `results/`: 212 runs as expected (206 pass, 5 tracked XFAIL, 1 D6 run pass, 1 N/A not run), 1,447,544 cycles compared by each scoreboard with 0 mismatches, coverage 100% on all 9 builds including the three white-box covergroups (4 illegal bins, 0 hit; 32/32 cover properties, `c_wait_past_pass` included), 11/11 mutants by the intended checker, 11/11 by the scoreboard alone, 9/11 also by the state scoreboard, sweep 30/30, xinit 15/15, cfg-check 3/3, `make known-bug` as required.
