@@ -30,14 +30,14 @@ in every regression as a tracked expected failure.
 **Detected by:**
 - the scoreboard:
   `[SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)`;
-- the assertion `a_stop_bad_parity` (`srx_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP.
+- the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP.
 
 The assertion fires on every bad-parity frame, even when the frames are not back to back. The scoreboard fires only when the next frame starts in the cycle after the bad-parity stop bit, which is when the behaviors differ on the outputs.
 
 **Waiver used by the regression** (`+waive_SRX_BUG_001`; testplan D7): the waiver covers only this signature, every use is counted, and it retires itself.
 - The reference model is pure specification: after a bad-parity stop bit it sets `bad_parity_stop` and goes to WAIT_STOP.
 - The scoreboard handles the exception at the compare. In the cycle after such a stop bit, if the line is 0, it starts a second model that takes the RTL path (IDLE, so this bit is a start bit) and checks the outputs against both. It counts a waived use (`SRX_WAIVED_BUG_001`, `waived_bug001=`) only when the outputs match the RTL path and not MAS §6; the DUT must then match that path on every cycle until the MAS §6 model, which is never overwritten, starts the same frame. If they match MAS §6, the use is counted as `bug001_spec=` and nothing is waived. If they match neither, the result is `SRX_SB_MISMATCH`.
-- `a_stop_bad_parity` turns into a counted `SRX_WAIVED_BUG_001` warning only for the exact signature: state IDLE with `done` low. Any other wrong outcome is still an error. The count is printed in the `SRX_SVA_COVER` line as `sva_waived_bug001=`; on this RTL it equals `bad_parity=` (every bad-parity frame with a good stop bit takes the defective transition), while the scoreboard's `waived_bug001=` counts only the frames where the outputs differ (at most `bug001_windows=`, checked).
+- `a_stop_bad_parity` turns into a counted `SRX_WAIVED_BUG_001` warning only for the exact signature: state IDLE with `done` low. Any other wrong outcome is still an error. The count is printed in the `SRX_SVA_COVER [srx_stop_sva]` line as `sva_waived_bug001=`; on this RTL it equals `bad_parity=` (every bad-parity frame with a good stop bit takes the defective transition), while the scoreboard's `waived_bug001=` counts only the frames where the outputs differ (at most `bug001_windows=`, checked).
 - The coverage framer follows MAS §6 only and stops sampling until the two paths agree (testplan D8).
 
 **Fix check** (`make checkers`, `scripts/mutate.py`): the suggested fix below is applied to a copy of the RTL. Then:
@@ -74,7 +74,7 @@ a ruling either way changes one switch, not the checkers.
 by 2 cycles per byte on every frame. Fix: remove the START slot (IDLE → DATA on
 the start bit) and drive `done` combinationally from STOP, or amend §5.4, §9.2,
 §12.1 and §12.2 to 12 cycles. The environment then sets `LATENCY` and
-`FRAME_CYCLES` in `srx_sva.sv` to 10 and makes `+srx_strict_latency` the default.
+`FRAME_CYCLES` in `srx_timing_sva.sv` (and `LATENCY` in `srx_reset_sva.sv`) to 10 and makes `+srx_strict_latency` the default.
 
 ### SRX-DISC-002: the RTL does not receive the §17 waveforms as drawn
 

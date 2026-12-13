@@ -17,7 +17,8 @@ module tb_top;
     .done    (vif.done)
   );
 
-  // Assertions: srx_sva.sv binds itself to serial_dp.
+  // Assertions: srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva and
+  // srx_reset_sva each bind themselves to serial_dp.
 
   initial begin
     if ($test$plusargs("trace")) begin

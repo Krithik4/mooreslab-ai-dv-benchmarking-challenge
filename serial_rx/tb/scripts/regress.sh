@@ -68,13 +68,15 @@ scripts/run_test.sh "$bdir" srx_smoke_test 1002 fail:SRX_SB_LATENCY +srx_strict_
 runs=$((runs + 1))
 scripts/run_test.sh "$bdir" srx_all_bytes_test 1003 fail:SRX_SB_MISMATCH +srx_strict_start || fails=$((fails + 1))
 # Sum the assertion-antecedent counters over the regression.
-# Every passing run must have printed its counter line (checker bound).
+# Every passing run must have printed one counter line per checker module
+# (all SVA_UNITS bound).
+SVA_UNITS=5
 ncov=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_SVA_COVER ')
-if [ "$ncov" -ne "${#logs[@]}" ]; then
-  echo "SVA_COVER: $ncov counter lines for ${#logs[@]} runs (assertion checker not bound in every run)"; fails=$((fails + 1))
+if [ "$ncov" -ne $((SVA_UNITS * ${#logs[@]})) ]; then
+  echo "SVA_COVER: $ncov counter lines for ${#logs[@]} runs x $SVA_UNITS checker modules (a checker not bound in every run)"; fails=$((fails + 1))
 fi
 zero=$(cat "${logs[@]}" 2>/dev/null | grep -oE 'SRX_SVA_COVER .*' | awk '
-  { for (i = 2; i <= NF; i++) { split($i, kv, "="); sum[kv[1]] += kv[2]; if (!(kv[1] in seen)) { seen[kv[1]] = 1; order[++n] = kv[1] } } }
+  { for (i = 2; i <= NF; i++) { if (index($i, "=") == 0) continue; split($i, kv, "="); sum[kv[1]] += kv[2]; if (!(kv[1] in seen)) { seen[kv[1]] = 1; order[++n] = kv[1] } } }
   END { line = "SVA_COVER_TOTAL"; z = 0
         for (i = 1; i <= n; i++) { k = order[i]; line = line " " k "=" sum[k]; if (sum[k] == 0 && k != "sva_waived_bug001") z++ }
         print line > "/dev/stderr"; print z }')

@@ -28,7 +28,8 @@ RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 XFLAGS    ?=
 
-TB_SRCS := src/srx_if.sv src/srx_pkg.sv src/srx_sva.sv src/tb_top.sv
+TB_SRCS := src/srx_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
+           src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 # --coverage-user: every run writes its covergroup bins and cover-property hits
