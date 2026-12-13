@@ -16,6 +16,10 @@ class wrr_env extends uvm_env;
   endfunction
 
   function void build_phase(uvm_phase phase);
+    // MAS §15: CREDIT_W must hold the largest refill value MAX_PRIO + 1. One
+    // check for the whole bench (reference model, both scoreboards, coverage).
+    if (MAX_PRIO + 1 > (1 << CREDIT_W) - 1)
+      `uvm_error("WRR_CFG", $sformatf("CREDIT_W=%0d cannot hold prio+1=%0d", CREDIT_W, MAX_PRIO + 1))
     agent = wrr_agent::type_id::create("agent", this);
     sb    = wrr_scoreboard::type_id::create("sb", this);
     sagent = wrr_state_agent::type_id::create("sagent", this);

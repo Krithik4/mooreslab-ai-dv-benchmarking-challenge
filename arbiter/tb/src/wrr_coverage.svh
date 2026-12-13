@@ -104,9 +104,12 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       illegal_bins id_mismatch = {1};
     }
     // ARB-REQ-009: written weight value classes (MAS §6.1).
+    // Weight 1 (the smallest nonzero quota, 2 grants) has its own bin; it is
+    // the largest weight on PRIORITY_W = 1, where it falls in max only.
     cp_upt_val : coverpoint s_upt_val iff (s_upt) {
       bins zero = {0};
-      bins mid  = {[1:MAX_PRIO-1]};
+      bins one  = {[1:(MAX_PRIO > 1 ? 1 : 0)]};
+      bins mid  = {[2:MAX_PRIO-1]};
       bins max  = {MAX_PRIO};
     }
     // ARB-REQ-009/015: updated index boundaries.

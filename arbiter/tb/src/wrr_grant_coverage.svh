@@ -131,6 +131,8 @@ class wrr_grant_coverage extends uvm_subscriber #(wrr_cycle_item);
       int prev = (last < 0) ? N - 1 : last;
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
       int unsigned run  = (id == last) ? hist.run_len + 1 : 1;
+      // Coverage assumption (D4): hist.round_prio is the weight in force under
+      // the D4 refill rule; it only picks the bin, never a verdict.
       cg_grant.sample(id, hist.round_prio[id], wrap, run, skip, hist.wait_len[id], hist.refill_seen);
       n_grant++;
     end

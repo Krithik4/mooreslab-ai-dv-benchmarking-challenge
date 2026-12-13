@@ -75,9 +75,10 @@ class wrr_state_scoreboard extends uvm_scoreboard;
       wrr_cycle_item t = pin_q.pop_front();
       wrr_state_item s = state_q.pop_front();
       if (t.cycle != s.cycle) begin
-        `uvm_error("WRR_SSB_SYNC", $sformatf("pin item of cycle %0d paired with state item of cycle %0d",
+        // The two streams no longer line up: every later pair would be a
+        // cascade of false diagnostics, so the run stops here.
+        `uvm_fatal("WRR_SSB_SYNC", $sformatf("pin item of cycle %0d paired with state item of cycle %0d",
                                              t.cycle, s.cycle))
-        continue;
       end
       check_cycle(t, s);
     end
@@ -155,6 +156,10 @@ class wrr_state_scoreboard extends uvm_scoreboard;
   function void report_phase(uvm_phase phase);
     `uvm_info("WRR_SSB", $sformatf("checked=%0d mismatches=%0d (pointer %0d, credit %0d, prio %0d) rst_cycles=%0d rst_checked=%0d waived_bug001=%0d",
               n_checked, n_mismatch, n_ptr_bad, n_credit_bad, n_prio_bad, n_rst_cycles, n_rst_checked, n_waived_bug001), UVM_NONE)
+    // A waived compare is never silent: name the bug and the count.
+    if (n_waived_bug001 > 0)
+      `uvm_warning("WRR_SSB_WAIVED", $sformatf("ARB-BUG-001 (asynchronous reset): %0d reset-onset cycle(s) not compared under +waive_ARB_BUG_001; run without it to see them fail (make known-bug)",
+                   n_waived_bug001))
     if (n_mismatch > MAX_REPORTED)
       `uvm_error("WRR_SSB_MISMATCH", $sformatf("%0d further mismatches not printed (first: %s)",
                  n_mismatch - MAX_REPORTED, first_mismatch))

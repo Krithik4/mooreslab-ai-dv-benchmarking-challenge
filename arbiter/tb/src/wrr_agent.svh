@@ -27,6 +27,12 @@ class wrr_driver extends uvm_driver #(wrr_stim_item);
   task run_phase(uvm_phase phase);
     vif.rst = 1'b1;
     vif.ack = 1'b0;
+    // Known values from time 0 (no X before the first edge on a 4-state
+    // simulator); the clocking drives below keep them after that edge.
+    vif.req      = '0;
+    vif.prio_upt = 1'b0;
+    vif.prio_id  = '0;
+    vif.prio     = '0;
     vif.drv_cb.req      <= '0;
     vif.drv_cb.prio_upt <= 1'b0;
     vif.drv_cb.prio_id  <= '0;

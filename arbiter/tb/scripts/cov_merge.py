@@ -42,7 +42,8 @@ TOOL = (shutil.which("verilator_coverage")
 RANGES = {
     ("cp_req_pop", "some"):            lambda N, M: (2, N - 1),
     ("cp_busy_req_pop", "some"):       lambda N, M: (2, N - 1),
-    ("cp_upt_val", "mid"):             lambda N, M: (1, M - 1),
+    ("cp_upt_val", "one"):             lambda N, M: (1, 1 if M > 1 else 0),
+    ("cp_upt_val", "mid"):             lambda N, M: (2, M - 1),
     ("cp_upt_id", "mid"):              lambda N, M: (1, N - 2),
     ("cp_id_class", "mid"):            lambda N, M: (1, N - 2),
     ("cp_weight", "mid"):              lambda N, M: (1, M - 1),

@@ -195,6 +195,8 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       end
     end
     if (new_grant) begin
+      // Coverage assumption (D4): hist.round_prio is the weight in force under
+      // the D4 refill rule; it only picks the bin, never a verdict.
       cg_fair.sample(others[t.gnt_id], hist.round_prio[t.gnt_id]);
       n_fair++;
     end
@@ -210,6 +212,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       bit full_zero = 0, full_mid = 0, full_max = 0;
       for (int i = 0; i < N; i++)
         if (hist.used[i] != 0) begin
+          // Coverage assumption (D4): round_prio is the weight in force (bin choice only).
           cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i]);
           n_round++;
           if (hist.used[i] == hist.round_prio[i] + 1) begin

@@ -35,9 +35,6 @@ class wrr_scoreboard extends uvm_scoreboard;
     d6_dontcare = $test$plusargs("wrr_d6_dontcare");
     if (d6_dontcare)
       `uvm_info("WRR_SB_MODE", "D6 don't-care (+wrr_d6_dontcare): gnt_id is not compared on cycles with no grant", UVM_NONE)
-    // MAS §15: CREDIT_W must hold the largest refill value MAX_PRIO + 1.
-    if (MAX_PRIO + 1 > (1 << CREDIT_W) - 1)
-      `uvm_error("WRR_CFG", $sformatf("CREDIT_W=%0d cannot hold prio+1=%0d", CREDIT_W, MAX_PRIO + 1))
   endfunction
 
   function void write(wrr_cycle_item t);
