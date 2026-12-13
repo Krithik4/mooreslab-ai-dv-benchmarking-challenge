@@ -67,6 +67,13 @@ scripts/run_test.sh "$bdir" srx_smoke_test 1002 fail:SRX_SB_LATENCY +srx_strict_
 # srx_all_bytes_test alternates the slot value.
 runs=$((runs + 1))
 scripts/run_test.sh "$bdir" srx_all_bytes_test 1003 fail:SRX_SB_MISMATCH +srx_strict_start || fails=$((fails + 1))
+# FD-1 characterization: the §17 waveforms read as normative. The test drives
+# them as drawn (no START slot) and expects the labelled bytes 4b 62 4b. This
+# RTL follows the §6 FSM (it receives a5 a5 b1), so the strict check must keep
+# failing. (The test's frames include a bad-parity one, so the waiver is on,
+# as in its passing run.)
+runs=$((runs + 1))
+scripts/run_test.sh "$bdir" srx_spec_as_drawn_test 1004 fail:SRX_D1_STRICT +srx_strict_frame +waive_SRX_BUG_001 || fails=$((fails + 1))
 # Sum the assertion-antecedent counters over the regression.
 # Every passing run must have printed one counter line per checker module
 # (all SVA_UNITS bound).
@@ -97,5 +104,5 @@ echo "WAIVER_TOTAL scoreboard waived_bug001=$w_sb of bug001_windows=$win; assert
 if [ "$w_sb" -gt "$win" ] || [ "$w_sva" -gt "$bp" ]; then
   echo "WAIVER GATE: more waived uses than defect signatures"; fails=$((fails + 1))
 fi
-echo "REGRESSION: $runs runs (4 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START), $fails not as expected"
+echo "REGRESSION: $runs runs (5 expected failures: SRX-BUG-001, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START, FD-1 strict §17 frames), $fails not as expected"
 [ "$fails" -eq 0 ]

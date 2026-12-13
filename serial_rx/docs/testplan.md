@@ -220,7 +220,7 @@ their logs are identical on every seed and they run on seed 1 only. Only tests w
 the waiver (D7); `srx_model_selftest`, `srx_smoke_test`, `srx_all_bytes_test` and
 `srx_back_to_back_test` run without it, fully strict. A test on the waiver list
 that never needs the waiver on any seed fails the regression (`WAIVER UNUSED`),
-so the list cannot grow silently. Then four tracked runs must fail, each with
+so the list cannot grow silently. Then five tracked runs must fail, each with
 its required signature; if one passes or its signature is missing, the
 regression fails, so each status is visible in every regression:
 1. `srx_parity_b2b_test` (seed 1, no waiver) must fail with `SRX_SB_MISMATCH`
@@ -234,6 +234,9 @@ regression fails, so each status is visible in every regression:
    `SRX_SB_MISMATCH` (FD-6: §6.1 "START: Validates start bit" read literally,
    so a START slot with the line high is a false start; the test alternates
    the slot value).
+5. `srx_spec_as_drawn_test` (seed 1004) with `+srx_strict_frame` must fail with
+   `SRX_D1_STRICT` (FD-1: the §17 waveforms read as normative; driven as drawn,
+   the valid frames must deliver the labelled bytes `4b 62 4b`).
 
 The regression also sums the `SRX_SVA_COVER` counters of all passing runs
 (`SVA_COVER_TOTAL` line) and fails if any assertion antecedent was never hit,
@@ -309,21 +312,29 @@ other way. Sign-off accepts them as deviations, not as resolved.
 
 | ID | Conflict | Decision | Evidence | If ruled the other way |
 | --- | --- | --- | --- | --- |
-| FD-1 (D1) | §17 waveform framing vs the §6 FSM | §6 FSM | `srx_spec_as_drawn_test` drives the waveforms as drawn. The DUT matches the §6 model on every cycle and receives `a5 a5 b1` for the labels `4b 62 / 4b` (checked in every regression: `SRX_D1_CHANGED` fails the test if the bytes differ). | If §17 is normative, the RTL is wrong (it would lose or corrupt every frame): a new RTL bug, and the model's START step and `srx_frame.to_bits` lose the slot cycle. |
+| FD-1 (D1) | §17 waveform framing vs the §6 FSM | §6 FSM | `srx_spec_as_drawn_test` drives the waveforms as drawn. The DUT matches the §6 model on every cycle and receives `a5 a5 b1` for the labels `4b 62 / 4b` (checked in every regression: `SRX_D1_CHANGED` fails the test if the bytes differ). The §17 reading is also a pass/fail data expectation: with `+srx_strict_frame` the same test expects the labelled bytes `4b 62 4b` and fails with `SRX_D1_STRICT`, a tracked expected failure in every regression (seed 1004). | If §17 is normative, the RTL is wrong (it would lose or corrupt every frame): a new RTL bug, and the model's START step and `srx_frame.to_bits` lose the slot cycle. |
 | FD-2 (D9) | "10 cycles" (§5.4, §9.2, §12.2) vs the §6 FSM (12) | 12 cycles, fixed | `a_latency` passes on every frame of every test; `latency_ok` equals `done` in every `SRX_SVA_COVER` line | If 10 is normative, the RTL misses it by 2 cycles on every frame: a new RTL bug; `LATENCY` in `srx_sva.sv` becomes 10. Kept visible meanwhile: the regression runs `srx_smoke_test` seed 1002 with `+srx_strict_latency` (done exactly 10 cycles after the start bit) as a tracked expected failure, which must fail with `SRX_SB_LATENCY` ("done 12 cycles after the start bit"). |
 | FD-3 (D5) | §6.2 "left-shifting" vs LSB first (§2.1, §3.2, §4.1) | LSB first | `srx_all_bytes_test` (all 256 values) and `a_done_byte`; mutant M1 (MSB first) is caught | If MSB first is normative, the RTL is wrong on every non-palindromic byte; the model and tracker shift direction flip. |
 | FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §4/§4.2 (shift register drives `out_byte`) and §5.2/§17 (don't-care outside done) | either reading accepted on every cycle (`SRX_SB_OUT_BYTE_VALUE` otherwise) | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
 | FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | 12 cycles per frame | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If 10 is normative, the RTL is 2 cycles per byte too slow: a new RTL bug; `FRAME_CYCLES` in `srx_sva.sv` becomes 10. The same tracked `+srx_strict_latency` run covers it: a 10-cycle frame needs a 10-cycle latency. |
 | FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame; the §6.1 reading runs in every regression as a tracked expected failure (`srx_all_bytes_test` seed 1003 `+srx_strict_start`: `SRX_SB_MISMATCH`) | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
 
-Why each reading was chosen (one rule: an explicit arc of the §6 diagram decides):
-- FD-1, FD-2, FD-5: the §6 diagram is the only cycle-level definition in the MAS
+Why each reading was chosen. One tie-break rule, applied in order to every
+deviation: (1) where the §6 diagram has an explicit arc or condition for the
+behavior, it decides, because it is the only cycle-level definition; (2) where
+§6 says nothing about the behavior, the normative text sections decide, and a
+statement repeated in several of them outranks a single implementation note;
+(3) examples, summaries and figures (§5.4 totals, §12, §17) never override
+(1) or (2), and every reading they suggest instead runs as a tracked expected
+failure, so its status is visible in every regression.
+- FD-1, FD-2, FD-5 (rule 1): the §6 diagram is the only cycle-level definition in the MAS
   (every arc and its condition), and it gives 12 cycles. The "10 cycles" figures
   are summaries, and §5.4 itself lists 1 + 8 + 1 + 1 = 11 bit periods while stating
   10, so the figure is not self-consistent; the §17 waveforms carry no cycle
   numbers.
-- FD-3: LSB first is stated in three sections (§2.1, §3.2, §4.1); "left-shifting"
-  (§6.2) is an implementation note.
+- FD-3 (rule 2): §6 has no arc for bit order; LSB first is stated in three
+  normative sections (§2.1, §3.2, §4.1), while "left-shifting" (§6.2) is an
+  implementation note.
 - FD-4: no choice is forced: both readings are accepted on every cycle.
 - FD-6: the §6 arc START → DATA "next clock" is explicit and unconditional; §6.1
   is a one-line summary of each state.
@@ -385,8 +396,8 @@ by captured output in `docs/results/` (`make evidence`):
 | 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 31/31 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
 | 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (12/12, scoreboard also 12/12; fix check 3/3) |
-| 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-2/FD-4/FD-5/FD-6 run as tracked expected failures; sign-off is final only after that disposition |
-| 7 | Open discrepancies with the MAS are reported, not hidden: the RTL misses the stated 10-cycle latency and throughput by 2 cycles (SRX-DISC-001, FD-2/FD-5) and does not receive the §17 waveforms as drawn (SRX-DISC-002, FD-1); both run as tracked checks in every regression | `bugs.md`, `regression.txt` (`srx_smoke_test` seed 1002 XFAIL, `SRX_D1`) | **open**: the MAS 10-cycle figures are not met (SRX-REQ-012/013); the observed 12 is characterized, not signed off as passing |
+| 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D12, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-1/FD-2/FD-4/FD-5/FD-6 run as tracked expected failures; sign-off is final only after that disposition |
+| 7 | Open discrepancies with the MAS are reported, not hidden: the RTL misses the stated 10-cycle latency and throughput by 2 cycles (SRX-DISC-001, FD-2/FD-5) and does not receive the §17 waveforms as drawn (SRX-DISC-002, FD-1); both run as tracked checks in every regression | `bugs.md`, `regression.txt` (`srx_smoke_test` seed 1002 XFAIL, `srx_spec_as_drawn_test` seed 1004 XFAIL, `SRX_D1`) | **open**: the MAS 10-cycle figures are not met (SRX-REQ-012/013); the observed 12 is characterized, not signed off as passing |
 | 8 | X/Z on `in` | Known gaps; `xinit.txt` covers uninitialized state instead | waived: the simulator is 2-state, so the check cannot be run |
 
 A failing criterion blocks sign-off; nothing is waived silently. SRX-REQ-007 is

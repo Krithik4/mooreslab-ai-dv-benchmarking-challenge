@@ -128,7 +128,15 @@ class srx_spec_as_drawn_test extends srx_base_test;
     s.start(env.agent.sqr);
     foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
     `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM:%s", got), UVM_NONE)
-    if (got != " a5 a5 b1")
+    // FD-1 alternative reading (+srx_strict_frame, a tracked expected
+    // failure in every regression): §17 is normative, so the receiver must
+    // deliver the labelled bytes of the valid frames, 4b 62 then 4b (the
+    // second example's 0x62 fails parity). This RTL follows the §6 FSM and
+    // must keep failing; if it ever passes, FD-1 changed: investigate.
+    if ($test$plusargs("srx_strict_frame")) begin
+      if (got != " 4b 62 4b")
+        `uvm_error("SRX_D1_STRICT", $sformatf("MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received%s (FD-1, SRX-DISC-002)", got))
+    end else if (got != " a5 a5 b1")
       `uvm_error("SRX_D1_CHANGED", $sformatf("received%s, characterized as a5 a5 b1 (testplan FD-1)", got))
   endtask
 endclass
