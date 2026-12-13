@@ -8,8 +8,11 @@
 // Occurrence only: every value sampled here is read from the DUT; this
 // collector keeps no model and predicts nothing. Whether a state or an arc
 // was right is the state scoreboard's (srx_state_scoreboard) and the FSM
-// assertions' (srx_fsm_sva, srx_stop_sva) job. The one illegal bin is an
-// encoding no MAS §6.1 state has (6, 7), which no input can make legal.
+// assertions' (srx_fsm_sva, srx_stop_sva) job. Illegal bins mark register
+// values and arcs no input can make legal: an encoding no MAS §6.1 state has
+// (6, 7), and an arc the §6 diagram does not draw, taken at an edge without
+// reset (cg_arc.cp_arc.undrawn). Both are read off the DUT register, not
+// predicted; they mirror a_state_legal and srx_fsm_sva's arc assertions.
 //
 // Timing: an item at edge k holds the register as it was in the cycle that
 // ends at edge k, and `reset` as sampled at that edge. The arc prev -> cur
@@ -17,8 +20,8 @@
 // Sampling starts at the first item with reset high, so power-up values
 // (random in `make xinit`) are never sampled.
 //
-// Prints "FCOV <path>.cg_state samples=<n> pct=<p>" and "cg_state=<p>%"
-// once per run (report_phase, or pre_abort on an early end).
+// Prints "FCOV <path>.<cg> samples=<n> pct=<p>" for each of its five
+// covergroups once per run (report_phase, or pre_abort on an early end).
 class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   `uvm_component_utils(srx_state_coverage)
 
@@ -28,8 +31,9 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   bit          have_prev;    // prev_* hold a sampled item
   bit [2:0]    prev_state;
   bit          prev_reset;
+  bit          prev_odd;     // odd_parity in the previous cycle
   int unsigned run_len;      // cycles prev_state has lasted so far
-  int unsigned n_state, n_arc, n_reset_from, n_dwell;
+  int unsigned n_state, n_arc, n_reset_from, n_dwell, n_stop_exit;
   bit          dumped;
 
   // SRX-REQ-001..011 (MAS §6, §6.1, §8.1): the FSM register.
@@ -53,8 +57,9 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   endgroup
 
   // SRX-REQ-001..008 (MAS §6 transitions): every arc the §6 diagram draws,
-  // as the DUT took it at an edge without reset. Arcs outside this list are
-  // not binned here; the state scoreboard and srx_fsm_sva judge them.
+  // as the DUT took it at an edge without reset ({from, to}, 3 bits each).
+  // Every other value, including arcs to or from encodings 6 and 7, is an
+  // arc the diagram does not draw: illegal (srx_fsm_sva fails on it too).
   covergroup cg_arc with function sample(bit [5:0] s_arc);
     cp_arc : coverpoint s_arc {
       bins idle_hold      = {{S_IDLE,   S_IDLE}};
@@ -67,7 +72,29 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
       bins stop_to_wait   = {{S_STOP,   S_WAIT}};
       bins wait_hold      = {{S_WAIT,   S_WAIT}};
       bins wait_to_idle   = {{S_WAIT,   S_IDLE}};
+      // The complement of the ten arcs above (legal values 0, 1, 10, 18, 19,
+      // 28, 32, 37, 40, 45).
+      illegal_bins undrawn = {[2:9], [11:17], [20:27], [29:31], [33:36], [38:39], [41:44], [46:63]};
     }
+  endgroup
+
+  // SRX-REQ-005/006/007 (MAS §6, §7; SRX-BUG-001): how the DUT left STOP
+  // (to IDLE or to WAIT_STOP) against the parity checker's verdict in that
+  // STOP cycle (odd_parity 1: the data and parity bits hold an odd number of
+  // ones, the MAS odd-parity success). The cross shows each exit with each
+  // verdict, including the exit to IDLE after a failed parity check, which is
+  // the RTL path of SRX-BUG-001 (seen only under the waiver; the state
+  // scoreboard and a_stop_bad_parity judge it).
+  covergroup cg_stop_exit with function sample(bit s_to_wait, bit s_odd);
+    cp_exit : coverpoint s_to_wait {
+      bins to_idle = {0};
+      bins to_wait = {1};
+    }
+    cp_verdict : coverpoint s_odd {
+      bins parity_fail = {0};
+      bins parity_ok   = {1};
+    }
+    x_exit_verdict : cross cp_exit, cp_verdict;
   endgroup
 
   // SRX-REQ-009 (MAS §10.2, §10.3): a reset edge taken from each state.
@@ -103,6 +130,14 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     cg_arc        = new();
     cg_reset_from = new();
     cg_dwell      = new();
+    cg_stop_exit  = new();
+  endfunction
+
+  // The ten arcs the MAS §6 diagram draws.
+  function bit drawn_arc(bit [2:0] f, bit [2:0] t);
+    return (f == S_IDLE && t inside {S_IDLE, S_START}) || (f == S_START && t == S_DATA) ||
+           (f == S_DATA && t inside {S_DATA, S_PARITY}) || (f == S_PARITY && t == S_STOP) ||
+           (f == S_STOP && t inside {S_IDLE, S_WAIT}) || (f == S_WAIT && t inside {S_WAIT, S_IDLE});
   endfunction
 
   function void write(srx_state_item t);
@@ -118,8 +153,13 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
         cg_reset_from.sample(prev_state);
         n_reset_from++;
       end else begin
+        if (!drawn_arc(prev_state, t.state)) fcov_dump();
         cg_arc.sample({prev_state, t.state});
         n_arc++;
+        if (prev_state == S_STOP && t.state inside {S_IDLE, S_WAIT}) begin
+          cg_stop_exit.sample(t.state == S_WAIT, prev_odd);
+          n_stop_exit++;
+        end
       end
       if (t.state != prev_state || prev_reset) begin
         if (prev_state == S_DATA || prev_state == S_WAIT) begin
@@ -131,6 +171,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     end else run_len = 1;
     prev_state = t.state;
     prev_reset = t.reset;
+    prev_odd   = t.odd_parity;
     have_prev  = 1;
   endfunction
 
@@ -143,7 +184,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   endfunction
 
   function void fcov_dump();
-    real c_state, c_arc, c_reset, c_dwell, c_all;
+    real c_state, c_arc, c_reset, c_dwell, c_exit;
     string p = get_full_name();
     if (dumped) return;
     dumped  = 1;
@@ -151,11 +192,13 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     c_arc   = cg_arc.get_inst_coverage();
     c_reset = cg_reset_from.get_inst_coverage();
     c_dwell = cg_dwell.get_inst_coverage();
+    c_exit  = cg_stop_exit.get_inst_coverage();
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_state samples=%0d pct=%0.1f", p, n_state, c_state), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_arc samples=%0d pct=%0.1f", p, n_arc, c_arc), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset_from samples=%0d pct=%0.1f", p, n_reset_from, c_reset), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_dwell samples=%0d pct=%0.1f", p, n_dwell, c_dwell), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("cg_state=%0.1f%% cg_arc=%0.1f%% cg_reset_from=%0.1f%% cg_dwell=%0.1f%%",
-                                   c_state, c_arc, c_reset, c_dwell), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_stop_exit samples=%0d pct=%0.1f", p, n_stop_exit, c_exit), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("cg_state=%0.1f%% cg_arc=%0.1f%% cg_reset_from=%0.1f%% cg_dwell=%0.1f%% cg_stop_exit=%0.1f%%",
+                                   c_state, c_arc, c_reset, c_dwell, c_exit), UVM_NONE)
   endfunction
 endclass

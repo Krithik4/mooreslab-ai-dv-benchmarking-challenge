@@ -23,7 +23,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_coverage.svh` | common collector base (`srx_cov_base`: one sample per framer step, FCOV dump); `srx_coverage`: `cg_cycle`, `cg_reset` |
 | `tb/src/srx_frame_coverage.svh` | `srx_frame_coverage`: `cg_frame`, `cg_out` |
 | `tb/src/srx_error_coverage.svh` | `srx_error_coverage`: `cg_wait`, `cg_hazard` |
-| `tb/src/srx_state_coverage.svh` | `srx_state_coverage`: white-box coverage of the DUT's FSM register from the state agent (`cg_state`, `cg_arc`, `cg_reset_from`, `cg_dwell`); occurrence only, no model |
+| `tb/src/srx_state_coverage.svh` | `srx_state_coverage`: white-box coverage of the DUT's FSM register from the state agent (`cg_state`, `cg_arc`, `cg_reset_from`, `cg_dwell`, `cg_stop_exit`); read off the DUT, no model |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
 | `tb/scripts/mutate.py` | checker efficacy (12 RTL mutants) and the SRX-BUG-001 fix check |
 | `tb/scripts/regress.sh`, `sweep.sh` | gating regression (fixed seeds) and the seed sweep (fresh seeds) |
@@ -72,8 +72,11 @@ How each requirement is closed:
    collector, `srx_state_coverage`, reads the DUT's FSM register from the
    passive state agent: every MAS §6.1 state, every §6 arc, a reset from each
    state, the parity verdict at STOP and the DATA and WAIT_STOP dwell times.
-   Its illegal bin is a register value that encodes no state (6, 7). It
-   samples from the first reset edge on, so `make xinit`'s random power-up
+   and how STOP was left crossed with the parity verdict (`cg_stop_exit`,
+   which shows the SRX-BUG-001 path). Its illegal bins are a register value
+   that encodes no state (6, 7) and an arc the §6 diagram does not draw,
+   taken without reset (`cg_arc.cp_arc.undrawn`). It samples from the first
+   reset edge on, so `make xinit`'s random power-up
    values are not sampled.
 4. Directed tests pin down the spec examples and corners; constrained-random
    tests explore the rest. The seven seed-dependent tests run on the three fixed
@@ -266,7 +269,7 @@ Every run writes its covergroup bins and cover-property hits to
 `<test>_s<seed>.dat` (`--coverage-user`). `make cov-summary` merges all runs of the
 regression with `verilator_coverage` and prints, per covergroup, the bins hit, every
 hole, illegal-bin hits and cover properties never hit. Each run also prints
-`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the ten covergroups (paths
+`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the eleven covergroups (paths
 `uvm_test_top.env.cov`, `.frame_cov`, `.err_cov`, `.state_cov`), so a covergroup that was
 never sampled is visible; a run that UVM or an illegal bin ends early prints
 these lines before it stops. The run's last cycle is sampled too (the framer
@@ -281,8 +284,9 @@ is flushed in `extract_phase`).
 | `cg_reset` | phase hit (8); within DATA, the data-bit position (first, middle, last: `cp_data_pos`); within WAIT_STOP, the cause (parity error, stop error, both: `cp_wait_cause`); length (1, 2–3, 4+), line during reset (steady high, steady low, toggling), line at release; length × release line, phase × release line, phase × length, phase × line during reset (22 pairs; STOP high with a line held low, and STOP low with a line held high, cannot occur) | 100% |
 | `cg_hazard` | a start bit right after a parity error / a stop error / both errors | 100% |
 | `cg_state` | DUT FSM register (white-box, `srx_state_coverage`): each MAS §6.1 state (6); the parity checker's output at STOP, both values; illegal: encodings 6 and 7 | 100%, 0 illegal hits |
-| `cg_arc` | each §6 arc the DUT took at an edge without reset: IDLE hold, IDLE→START, START→DATA, DATA hold, DATA→PARITY, PARITY→STOP, STOP→IDLE, STOP→WAIT_STOP, WAIT_STOP hold, WAIT_STOP→IDLE (10) | 100% |
+| `cg_arc` | each §6 arc the DUT took at an edge without reset: IDLE hold, IDLE→START, START→DATA, DATA hold, DATA→PARITY, PARITY→STOP, STOP→IDLE, STOP→WAIT_STOP, WAIT_STOP hold, WAIT_STOP→IDLE (10); illegal: any other arc (`undrawn`) | 100%, 0 illegal hits |
 | `cg_reset_from` | the state the DUT was in at each reset edge (6) | 100% |
+| `cg_stop_exit` | how the DUT left STOP (to IDLE, to WAIT_STOP) × the parity checker's verdict in that cycle (`x_exit_verdict`; to IDLE after a failed check is the RTL path of SRX-BUG-001, seen under the waiver) | 100% |
 | `cg_dwell` | cycles in DATA when it is left (8: a whole byte; 1–7: cut by a reset) and in WAIT_STOP (1; 2 or more) | 100% |
 | cover properties | every assertion antecedent (`c_*`, 31 over the five checker modules) | all hit |
 
