@@ -133,7 +133,7 @@ Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own 
 | M7 | state advances only when ack is withheld | ack_stall | `a_hold_without_ack` |
 | M8 | a refill cycle moves the pointer | random | `a_refill_pointer` |
 | M9 | a consumed grant also refills every other credit | smoke | `a_consume_frame` |
-| M10 | `gnt_id` non-zero on a no-grant cycle (D6) | smoke | `WRR_SB_MISMATCH` (also `a_gnt_id_idle`) |
+| M10 | `gnt_id` non-zero on a no-grant cycle (D6) | smoke | `a_gnt_id_idle` (pin checker; it stops the run in that cycle, so the scoreboard's `WRR_SB_MISMATCH` shows in the scoreboard-alone run) |
 
 M3 changes credits for only one round, so random traffic rarely shows it in the
 grant order; `wrr_refill_update_test` was written so the scoreboard sees it too (M3b).
