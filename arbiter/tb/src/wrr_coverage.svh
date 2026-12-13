@@ -1,32 +1,29 @@
-// Functional coverage of the arbiter's cycles and grants, sampled from
+// Cycle and reset coverage for the weighted round robin arbiter: what
+// happens on every clock cycle (arbitration outcome, request population,
+// weight updates and the kind of cycle they land in) and on reset cycles.
+// One of four subscribers on the monitor's analysis port, each sampled from
 // observed pin activity only (the monitor's items), never from the reference
-// model or DUT internals. Fairness, round quotas and progress after a refill
-// are in a second subscriber, wrr_fair_coverage (wrr_fair_coverage.svh).
+// model or DUT internals:
+//   wrr_coverage           cg_cycle, cg_reset      (this file)
+//   wrr_grant_coverage     cg_grant                (wrr_grant_coverage.svh)
+//   wrr_temporal_coverage  cg_temporal             (wrr_temporal_coverage.svh)
+//   wrr_fair_coverage      cg_fair, cg_round, cg_progress (wrr_fair_coverage.svh)
 //
 // The coverage records what happened; it does not model the arbiter. It
 // keeps no credits, no round quota and no pointer: refill, selection and
 // pointer movement live only in the reference model (scoreboard) and the
-// assertions. Its state is observation of the pins only: the weights last
-// written on prio_upt (shadow_prio), the weight in force for each requestor
-// (round_prio: shadow_prio as it stood at the last no-grant cycle, including
-// a write in that cycle, D4; every no-grant cycle refills all credits from
-// it, MAS §6.2), the last consumed winner, grants per requestor since the
-// last no-grant cycle, whether a refill cycle came since the last consumed
-// grant, and wait and stall counters. That state only chooses the bin a
-// sample falls in; it never supplies an expected value. Pass/fail comes from
-// the scoreboard and the assertions. Illegal bins mark outcomes the MAS
-// forbids, read off the pins in one cycle: two grant bits, a grant to a
-// requestor that is not requesting, gnt_id not naming the gnt_w bit (they
-// mirror a_gnt_onehot0, a_gnt_to_requestor, a_gnt_id_match). They classify
-// what was observed; none uses a predicted value.
+// assertions. This component's state is observation of the pins only: the
+// weights last written on prio_upt (shadow_prio) and the grants consumed by
+// each requestor since the last no-grant cycle (used). That state only
+// chooses the bin a sample falls in; it never supplies an expected value.
+// Pass/fail comes from the scoreboard and the assertions. Illegal bins mark
+// outcomes the MAS forbids, read off the pins in one cycle: two grant bits,
+// a grant to a requestor that is not requesting, gnt_id not naming the gnt_w
+// bit (they mirror a_gnt_onehot0, a_gnt_to_requestor, a_gnt_id_match). They
+// classify what was observed; none uses a predicted value.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_cycle     per-cycle event, request population, updates   ARB-REQ-001..003, 007, 009, 010, 015
-//   cg_grant     per consumed grant: id, weight in force, wrap,  ARB-REQ-003, 004, 007, 011, 017, 018
-//                quota, scan skip distance, wait before the
-//                grant, first grant after a refill × skip and × wrap
-//   cg_temporal  stall-run length, population and how it ends,   ARB-REQ-006, 008, 011, 012
-//                wait length
 //   cg_reset     reset cycles: traffic, ack, update, weights     ARB-REQ-012, 013
 // Each covergroup's FCOV report line carries this component's full path. The
 // lines are printed once per run (fcov_dump): in report_phase, or, if the run
@@ -36,25 +33,16 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   `uvm_component_utils(wrr_coverage)
 
   typedef enum {EV_GRANT_ACK, EV_GRANT_STALL, EV_NOGRANT_IDLE, EV_NOGRANT_EXHAUSTED} wrr_event_e;
-  // How a run of stalled cycles ended (ARB-REQ-006, 012).
-  typedef enum {STALL_END_ACK, STALL_END_WITHDRAWN, STALL_END_PREEMPTED, STALL_END_RESET} wrr_stall_end_e;
   // Weight-update context (ARB-REQ-010): which requestor is updated in which kind of cycle.
   typedef enum {UPT_GRANTED_ACK, UPT_GRANTED_STALL, UPT_OTHER_ACK, UPT_OTHER_STALL,
                 UPT_OTHER_IDLE, UPT_OTHER_REFILL} wrr_upt_kind_e;
   // Written weight against the weight last written to the same requestor (ARB-REQ-009/010).
   typedef enum {UPT_RAISE, UPT_LOWER, UPT_SAME} wrr_upt_dir_e;
 
-  int unsigned shadow_prio[N];
-  int          last_consumed_id;   // -1: none since reset
-  int unsigned run_len;            // consecutive consumed grants to one requestor in one round
-  int unsigned stall_len;          // length of the current run of stalled cycles
-  int unsigned stall_pop;          // request population when the stall run started
-  int unsigned wait_len[N];        // cycles requestor i has requested since its last consumed grant
+  int unsigned shadow_prio[N];     // weight last written to i on prio_upt (observed)
   int unsigned used[N];            // grants consumed by i since the last no-grant cycle (observed)
-  int unsigned round_prio[N];      // weight in force: shadow_prio at the last no-grant cycle (D4)
-  int unsigned stall_id;           // requestor held by the current stall run
-  bit          refill_seen;        // a refill cycle (requests, no grant) since the last consumed grant
-  longint unsigned n_cycle, n_grant, n_temporal, n_reset;
+  longint unsigned n_cycle, n_reset;
+  bit          dumped;             // FCOV lines already printed
 
   // Per-cycle behavior (ARB-REQ-001..010). Every bin and cross bin below is
   // reachable: cross ignore_bins are not supported by this tool (COVERIGN),
@@ -157,123 +145,6 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     x_req_event : cross cp_busy_req_pop, cp_busy_event;
   endgroup
 
-  // Per consumed grant (ARB-REQ-003, 011, 017, 018).
-  covergroup cg_grant with function sample(int unsigned s_id, int unsigned s_weight, bit s_wrap,
-                                           int unsigned s_run, int unsigned s_skip, int unsigned s_wait,
-                                           bit s_after_refill);
-    // ARB-REQ-017: every requestor index of the configuration is served.
-    cp_id : coverpoint s_id {
-      bins ids[] = {[0:N-1]};
-    }
-    // ARB-REQ-003/017: the boundary indices 0 and N-1 against the rest, for x_id_weight.
-    cp_id_class : coverpoint s_id {
-      bins first = {0};
-      bins mid   = {[1:N-2]};
-      bins last  = {N-1};
-    }
-    // ARB-REQ-011/018: weight in force for the requestor served (the weight
-    // its credits were refilled from at the last no-grant cycle).
-    cp_weight : coverpoint s_weight {
-      bins zero = {0};
-      bins mid  = {[1:MAX_PRIO-1]};
-      bins max  = {MAX_PRIO};
-    }
-    // ARB-REQ-003: the scan wrapped past N-1 since the previous consumed grant.
-    cp_wrap : coverpoint s_wrap {
-      bins no_wrap = {0};
-      bins wrap    = {1};
-    }
-    // ARB-REQ-011: a requestor's whole quota (weight in force + 1 grants)
-    // consumed back to back within one round, for zero, middle and maximum
-    // weights. A weight written in a granted cycle takes effect at the next
-    // refill only, so it does not change the quota counted here.
-    cp_quota_complete : coverpoint s_weight iff (s_run == s_weight + 1) {
-      bins zero = {0};
-      bins mid  = {[1:MAX_PRIO-1]};
-      bins max  = {MAX_PRIO};
-    }
-    // ARB-REQ-003 (MAS §6.3): distance from the previous consumed winner to
-    // this one, in scan order, minus one (observed from gnt_id only; the
-    // first grant after reset counts from N-1): the next index, one skipped,
-    // up to half way round, further, and the same winner again (the scan went
-    // all the way round: N-1). On N=2 the only skip besides `none` is the
-    // same winner, so `one` is empty there.
-    cp_skip : coverpoint s_skip {
-      bins none        = {0};
-      bins one         = {[1:(N > 2 ? 1 : 0)]};
-      bins near        = {[2:N/2]};
-      bins far         = {[N/2+1:N-2]};
-      bins same_winner = {N-1};
-    }
-    // ARB-REQ-008/011: wait before the grant, for the weight cross below.
-    cp_grant_wait : coverpoint s_wait {
-      bins wait_0    = {0};
-      bins wait_1_3  = {[1:3]};
-      bins wait_4_up = {[4:$]};
-    }
-    // ARB-REQ-003/007 (MAS §6.3 vs §7.1 step 5, testplan D5): the first
-    // consumed grant after a refill cycle, against every later one. The scan
-    // position of that grant (skip from the previous winner, and whether it
-    // wrapped) shows where the scan started after the refill: under D5 the
-    // refill leaves the pointer at the previous winner + 1, so `none` there
-    // means the requestor at the pointer won.
-    cp_refill_first : coverpoint s_after_refill {
-      bins first = {1};
-      bins later = {0};
-    }
-    // ARB-REQ-003/007: scan skip distance of the first grant after a refill.
-    x_refill_skip : cross cp_refill_first, cp_skip;
-    // ARB-REQ-003/007: the first grant after a refill wrapping past N-1 or not.
-    x_refill_wrap : cross cp_refill_first, cp_wrap;
-    // ARB-REQ-011/017/018: boundary requestors with each weight class.
-    x_id_weight : cross cp_id_class, cp_weight;
-    // ARB-REQ-011/018: requestors of each weight class served both at once
-    // and after waiting behind others.
-    x_weight_wait : cross cp_weight, cp_grant_wait;
-  endgroup
-
-  // Temporal behavior (ARB-REQ-006, 008, 011).
-  covergroup cg_temporal with function sample(bit s_is_stall, int unsigned s_len, int unsigned s_pop,
-                                              wrr_stall_end_e s_end);
-    // ARB-REQ-006: length of a run of consecutive stalled cycles (grant held, no ack).
-    cp_stall_len : coverpoint s_len iff (s_is_stall) {
-      bins len_1     = {1};
-      bins len_2_3   = {[2:3]};
-      bins len_4_7   = {[4:7]};
-      bins len_8_up  = {[8:$]};
-    }
-    // ARB-REQ-008/011: cycles a requestor waited, while requesting, before its
-    // grant was consumed, in steps that scale with N: up to half a pass over
-    // the requestors, up to a full pass, longer.
-    cp_wait_len : coverpoint s_len iff (!s_is_stall) {
-      bins wait_0    = {0};
-      bins half_pass = {[1:N/2]};
-      bins full_pass = {[N/2+1:N]};
-      bins longer    = {[N+1:$]};
-    }
-    // ARB-REQ-006 (MAS §5 ack): a stall with a single requestor and with competing requestors.
-    cp_stall_pop : coverpoint s_pop iff (s_is_stall) {
-      bins one  = {1};
-      bins many = {[2:N]};
-    }
-    // ARB-REQ-006/012 (D3): a stall ends by ack; by the held requestor
-    // withdrawing its request; by a newly arrived requestor earlier in scan
-    // order taking the grant while the held one still requests; or by a reset.
-    cp_stall_end : coverpoint s_end iff (s_is_stall) {
-      bins by_ack       = {STALL_END_ACK};
-      bins by_withdrawn = {STALL_END_WITHDRAWN};
-      bins by_preempted = {STALL_END_PREEMPTED};
-      bins by_reset     = {STALL_END_RESET};
-    }
-    // ARB-REQ-006: stall runs of each length with a single and with competing requestors.
-    x_stall_len_pop : cross cp_stall_len, cp_stall_pop;
-    // ARB-REQ-006/012 (D3): every way a stall ends, alone and with competitors.
-    // by_preempted x many is unreachable for N = 2 (cov_merge.py lists it n/a).
-    x_stall_end_pop : cross cp_stall_end, cp_stall_pop;
-    // ARB-REQ-006/012 (D3): stalls of every length end in every way.
-    x_stall_len_end : cross cp_stall_len, cp_stall_end;
-  endgroup
-
   // Reset cycles (ARB-REQ-012).
   covergroup cg_reset with function sample(bit s_active, bit s_ack, bit s_upt, bit s_programmed);
     // ARB-REQ-012 (MAS §10.3): reset with no request and with requests pending.
@@ -306,20 +177,13 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     x_reset_upt_prog : cross cp_reset_with_upt, cp_reset_programmed;
   endgroup
 
-  bit          dumped;          // FCOV lines already printed
-
   function new(string name, uvm_component parent);
     super.new(name, parent);
     cg_cycle    = new();
-    cg_grant    = new();
-    cg_temporal = new();
     cg_reset    = new();
     // Unique instance names, so a merged report keeps each instance apart.
     cg_cycle.set_inst_name({get_full_name(), ".cg_cycle"});
-    cg_grant.set_inst_name({get_full_name(), ".cg_grant"});
-    cg_temporal.set_inst_name({get_full_name(), ".cg_temporal"});
     cg_reset.set_inst_name({get_full_name(), ".cg_reset"});
-    last_consumed_id = -1;
   endfunction
 
   function void write(wrr_cycle_item t);
@@ -327,29 +191,17 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     wrr_upt_kind_e uk;
     wrr_upt_dir_e  ud;
     bit granted = (t.gnt_w != '0);
-    bit stalled;
     if (t.rst) begin
       bit programmed = 0;
       foreach (shadow_prio[i]) if (shadow_prio[i] != 0) programmed = 1;
       cg_reset.sample(t.req != '0, t.ack, t.prio_upt, programmed);
       n_reset++;
-      if (stall_len != 0) begin
-        cg_temporal.sample(1, stall_len, stall_pop, STALL_END_RESET);
-        n_temporal++;
-      end
       foreach (used[i]) used[i] = 0;
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
-      foreach (round_prio[i]) round_prio[i] = 0;
-      foreach (wait_len[i]) wait_len[i] = 0;
-      refill_seen = 0;
-      last_consumed_id = -1;
-      run_len = 0;
-      stall_len = 0;
       return;
     end
     if (granted) ev = t.ack ? EV_GRANT_ACK : EV_GRANT_STALL;
     else         ev = (t.req == '0) ? EV_NOGRANT_IDLE : EV_NOGRANT_EXHAUSTED;
-    stalled = (ev == EV_GRANT_STALL);
     case (ev)
       EV_GRANT_ACK:    uk = (t.prio_id == t.gnt_id) ? UPT_GRANTED_ACK : UPT_OTHER_ACK;
       EV_GRANT_STALL:  uk = (t.prio_id == t.gnt_id) ? UPT_GRANTED_STALL : UPT_OTHER_STALL;
@@ -366,56 +218,11 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
                     granted && !t.gnt_w[t.gnt_id],
                     used[t.prio_id] > 0, ud);
     n_cycle++;
-    if (!granted && t.req != '0) refill_seen = 1;
-
-    // Stall runs: sampled when the run ends.
-    // The run continues while the same requestor stays granted without ack.
-    if (stall_len != 0 && !(stalled && int'(t.gnt_id) == stall_id)) begin
-      wrr_stall_end_e how = (granted && int'(t.gnt_id) == stall_id) ? STALL_END_ACK
-                          : t.req[stall_id]                         ? STALL_END_PREEMPTED
-                                                                    : STALL_END_WITHDRAWN;
-      cg_temporal.sample(1, stall_len, stall_pop, how);
-      n_temporal++;
-      stall_len = 0;
-    end
-    if (stalled) begin
-      if (stall_len == 0) begin
-        stall_pop = $countones(t.req);
-        stall_id  = int'(t.gnt_id);
-      end
-      stall_len++;
-    end
-
-    if (granted && t.ack) begin
-      int id = int'(t.gnt_id);
-      // Same id again: the scan went all the way round, so that is a wrap too.
-      bit wrap = last_consumed_id >= 0 && id <= last_consumed_id;
-      int prev = (last_consumed_id < 0) ? N - 1 : last_consumed_id;
-      int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
-      run_len = (id == last_consumed_id) ? run_len + 1 : 1;
-      used[id]++;
-      cg_grant.sample(id, round_prio[id], wrap, run_len, skip, wait_len[id], refill_seen);
-      refill_seen = 0;
-      n_grant++;
-      cg_temporal.sample(0, wait_len[id], 0, STALL_END_ACK);
-      n_temporal++;
-      wait_len[id] = 0;
-      last_consumed_id = id;
-    end
-    for (int i = 0; i < N; i++)
-      if (t.req[i] && !(granted && t.ack && int'(t.gnt_id) == i)) wait_len[i]++;
-      else if (!t.req[i]) wait_len[i] = 0;
+    if (granted && t.ack) used[t.gnt_id]++;
     if (t.prio_upt) shadow_prio[t.prio_id] = 32'(t.prio);
-    // Every no-grant cycle refills all credits (MAS §6.2: no eligible
-    // requestor; with no request at all nobody is eligible either) from the
-    // weights as written up to and including this cycle (D4). It ends the
-    // round: a run of grants cannot continue across it, and the per-round
-    // grant counts start again.
-    if (!granted) begin
-      run_len = 0;
-      foreach (used[i]) used[i] = 0;
-      foreach (round_prio[i]) round_prio[i] = shadow_prio[i];
-    end
+    // Every no-grant cycle refills all credits (MAS §6.2), so it ends the
+    // round and the per-round grant counts start again.
+    if (!granted) foreach (used[i]) used[i] = 0;
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -428,24 +235,15 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   endfunction
 
   function void fcov_dump();
-    real c_cycle, c_grant, c_temporal, c_reset;
     string p;
     if (dumped) return;
     dumped = 1;
     // get_inst_coverage(): type-level get_coverage() is not implemented here.
-    c_cycle    = cg_cycle.get_inst_coverage();
-    c_grant    = cg_grant.get_inst_coverage();
-    c_temporal = cg_temporal.get_inst_coverage();
-    c_reset    = cg_reset.get_inst_coverage();
     // One machine-readable line per covergroup instance, named by this
     // component's path: samples=0 means the percentage says nothing (the
     // covergroup was never exercised).
     p = get_full_name();
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, c_cycle), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_grant samples=%0d pct=%0.1f", p, n_grant, c_grant), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_temporal samples=%0d pct=%0.1f", p, n_temporal, c_temporal), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
-    `uvm_info("WRR_COV", $sformatf("cg_cycle=%0.1f%% cg_grant=%0.1f%% cg_temporal=%0.1f%% cg_reset=%0.1f%%",
-              c_cycle, c_grant, c_temporal, c_reset), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, cg_cycle.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, cg_reset.get_inst_coverage()), UVM_NONE)
   endfunction
 endclass

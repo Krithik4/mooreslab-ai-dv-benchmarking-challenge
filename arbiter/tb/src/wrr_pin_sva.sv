@@ -3,10 +3,11 @@
 // read only the MAS §5 ports, so they hold for any implementation of the
 // block; wrr_pin_sva_bind.sv binds the module to the DUT's ports by name and
 // to nothing inside it. The rules that need the debug-visible state (credits,
-// pointer, weights) are in wrr_sva (tier 2, bound into the DUT); nothing is
+// pointer, weights) are in the tier-2 modules (wrr_credit_sva, wrr_select_sva,
+// wrr_prio_sva, wrr_reset_sva, bound into the DUT); nothing is
 // checked in both.
 //
-// Reset handling is the same as in wrr_sva: no `disable iff (rst)`, which is
+// Reset handling is the same as in the tier-2 modules: no `disable iff (rst)`, which is
 // evaluated asynchronously; every property is qualified by rst as sampled at
 // the clock edge, and a next-state rule accepts a reset at the next edge.
 // "|-> ##1 (a || b)" is used because "|=> (a || b)" never fails in this tool
@@ -113,7 +114,7 @@ module wrr_pin_sva #(
     else sva_fail($sformatf("%m: gnt_w=%h gnt_id=%0d", $sampled(gnt_w), $sampled(gnt_id)));
 
   // ARB-REQ-002 (MAS §6.3): only a requesting requestor is granted (the credit
-  // half of the rule reads internal state: a_gnt_has_credit in wrr_sva).
+  // half of the rule reads internal state: a_gnt_has_credit in wrr_select_sva).
   // a_gnt_to_requestor
   //   Intent:   only a requesting requestor is granted.
   //   Spec:     ARB-REQ-002; MAS §6.3.
@@ -154,7 +155,7 @@ module wrr_pin_sva #(
 
   // ------------------------------------------------- antecedent coverage
   // This checker's own antecedent covers, so it shows its properties doing
-  // work wherever it is reused (wrr_sva keeps its own set):
+  // work wherever it is reused (each tier-2 module keeps its own set):
   //   c_grant            a_gnt_onehot0, a_gnt_id_match, a_gnt_to_requestor, a_no_x_outputs
   //   c_no_grant         a_gnt_id_idle
   //   c_refill_with_req  a_progress_after_refill

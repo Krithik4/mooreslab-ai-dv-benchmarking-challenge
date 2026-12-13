@@ -53,7 +53,8 @@ CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT
 CFG_DEFS_badid   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4
 
 TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_pin_sva.sv src/wrr_pin_sva_bind.sv \
-           src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
+           src/wrr_credit_sva.sv src/wrr_select_sva.sv src/wrr_prio_sva.sv src/wrr_reset_sva.sv \
+           src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
 
 # DECLFILENAME off: probe/top files hold several units by design.
@@ -108,15 +109,17 @@ sweep:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
-# Both assertion checkers compiled on their own, without UVM: shows each can
-# be reused in a non-UVM bench or a formal tool. wrr_pin_sva (pins only)
-# reports with $error in every build; wrr_sva (internal state) does so by
-# default, and the testbench build adds WRR_SVA_UVM to route it to UVM.
+# Every assertion module compiled on its own, without UVM: shows each can be
+# reused in a non-UVM bench or a formal tool. wrr_pin_sva (pins only) reports
+# with $error in every build; the four internal-state modules do so by
+# default, and the testbench build adds WRR_SVA_UVM to route them to UVM.
 sva-lint:
 	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
 	  --top-module wrr_pin_sva src/wrr_pin_sva.sv && echo "sva-lint: wrr_pin_sva compiles without UVM"
-	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
-	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
+	@for m in wrr_credit_sva wrr_select_sva wrr_prio_sva wrr_reset_sva; do \
+	  $(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
+	    --top-module $$m src/$$m.sv && echo "sva-lint: $$m compiles without UVM" || exit 1; \
+	done
 
 # MAS §18.1 "Lint-clean under standard tools": the supplied RTL linted on its
 # own with every warning enabled and no waivers (waivers.vlt is not passed).
@@ -135,7 +138,7 @@ known-bug:
 	  scripts/run_test.sh $(BUILD)/$$c wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH || exit 1; \
 	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
-	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_sva)"; \
+	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_reset_sva)"; \
 	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
 	done
 

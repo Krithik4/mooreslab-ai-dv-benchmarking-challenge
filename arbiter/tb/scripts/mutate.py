@@ -28,7 +28,7 @@ MUTANTS = {
         "fixed-priority scan from index 0 instead of the round-robin pointer (ARB-REQ-003)"),
     "M2_consume_without_ack": (
         "if (ack || (gnt_w == 0)) begin", "if (1'b1) begin",
-        "wrr_ack_stall_test", 1, "a_state_frozen_without_ack",
+        "wrr_ack_stall_test", 1, "a_credit_frozen_without_ack",
         "credits and pointer advance on every grant, ack ignored (ARB-REQ-005/006)"),
     "M4_gnt_id_off_by_one": (
         "gnt_id     = idx[ID_BITS-1:0];", "gnt_id     = idx[ID_BITS-1:0] + 1'b1;",
@@ -41,7 +41,7 @@ MUTANTS = {
     "M6_pointer_stuck": (
         "pointer_n = (idx + 1) % N;\n            $display(\n                \"%t RTL: LOST CREDIT",
         "pointer_n = pointer_r;\n            $display(\n                \"%t RTL: LOST CREDIT",
-        "wrr_random_test", 1, "a_consume",
+        "wrr_random_test", 1, "a_consume_pointer",
         "pointer not moved past the consumed winner (ARB-REQ-004)"),
     "M7_update_on_stall": (
         "if (ack || (gnt_w == 0)) begin", "if (!ack || (gnt_w == 0)) begin",

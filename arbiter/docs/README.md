@@ -23,7 +23,7 @@ Verilator rules is described under "Toolchain probe" below). All commands run fr
 | `make plan-csv` | regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
 | `make known-bug` | ARB-BUG-001 reproduction; must fail with `WRR_SB_MISMATCH`; prints the scoreboard summary and the frame-assertion failure counts |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | the random tests on fresh seeds derived from the UTC date (seed policy: testplan, "Seeds"); runs in `build/sweep` so its coverage never mixes with the gating regression's |
-| `make sva-lint` | compiles each checker alone without UVM, `wrr_pin_sva` (pins only) and `wrr_sva` (internal state): neither has a UVM dependency when reused. `wrr_pin_sva` reports with `$error` in every build; `wrr_sva` does by default, and the testbench build adds `+define+WRR_SVA_UVM` to route its failures to UVM |
+| `make sva-lint` | compiles each assertion module alone without UVM: `wrr_pin_sva` (pins only) and the four internal-state modules `wrr_credit_sva`, `wrr_select_sva`, `wrr_prio_sva`, `wrr_reset_sva`; none has a UVM dependency when reused. `wrr_pin_sva` reports with `$error` in every build; the others do by default, and the testbench build adds `+define+WRR_SVA_UVM` to route their failures to UVM |
 | `make rtl-lint` | lints the supplied RTL alone with every Verilator warning on and no waivers (MAS §18.1 "lint-clean"; a record, not a gate) |
 | `make cfg-check` | the illegal builds `badcw` (CREDIT_W too narrow for MAX_PRIO+1), `badn` (N = 12, not a power of 2) and `badid` (ID_BITS = 4 for N = 8) must each be rejected with `WRR_CFG` |
 | `make checkers` | RTL mutants in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker. Then every mutant again with assertion failures silenced and no coverage collector (`+wrr_sva_silent`): `SB-ALONE` / `SVA-ONLY` per mutant and a `SCOREBOARD-ALONE` total |
@@ -84,7 +84,7 @@ checked there, except the longest waits, whose source is given in their row:
 | Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced, no coverage collector) |
 | Seed sweep (6 random tests × 5 fresh seeds, default build) | **30 runs, 0 failed** (seeds in `seed_sweep.txt`) |
 | No starvation (ARB-REQ-019) | `a_wait_eligible` and `a_wait_total` hold in every run. In `wrr_weights_test` (seeds 1, 7, 42: same values on each) the longest wait with credit reached exactly the N-1 bound on every build (1, 3, 31, 63, 127, 7, 7, 15, 127 grants to others for n2, n4, default, n64, n128, pw1, pw2, pw6, n128pw6), so the bound is tight; the longest total waits were 16 / 48 / 496 / 1008 / 2032 / 14 / 28 / 960 / 8128 against bounds 17 / 51 / 527 / 1071 / 2159 / 21 / 35 / 975 / 8255. These waits come from local runs of commit ceb8af8, whose stimulus and assertions are unchanged since (`WRR_SVA_WAIT` at the end of each log; not extracted into `results/`): `make run CFG=n128pw6 TEST=wrr_weights_test SEED=1` |
-| Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume` ×1 also fire |
+| Known defect | `wrr_reset_glitch_test` fails with `WRR_SB_MISMATCH` as expected (ARB-BUG-001): `mismatches=101`; `a_prio_frame` ×32, `a_consume_frame` ×31, `a_consume_credit` ×1, `a_consume_pointer` ×1, `a_wait_eligible` ×15 also fire |
 | Illegal configurations | all three stop at time 0 in the bound assertions module: `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
@@ -124,12 +124,12 @@ Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own 
 | Mutant | Fault | Test | Caught by |
 | --- | --- | --- | --- |
 | M1 | scan from index 0 instead of the pointer | random | `WRR_SB_MISMATCH` |
-| M2 | credit/pointer advance without ack | ack_stall | `a_state_frozen_without_ack` |
+| M2 | credit/pointer advance without ack | ack_stall | `a_credit_frozen_without_ack` |
 | M3 | refill ignores a same-cycle weight update (`+bug`) | prio_update | `a_refill` |
 | M3b | same fault as M3 (`+bug`) | refill_update | `WRR_SB_MISMATCH` (grant order) |
 | M4 | `gnt_id` off by one | smoke | `a_gnt_id_match` |
 | M5 | refill to prio instead of prio+1 | smoke | `a_progress_after_refill` |
-| M6 | pointer not advanced past the winner | random | `a_consume` |
+| M6 | pointer not advanced past the winner | random | `a_consume_pointer` |
 | M7 | state advances only when ack is withheld | ack_stall | `a_hold_without_ack` |
 | M8 | a refill cycle moves the pointer | random | `a_refill_pointer` |
 | M9 | a consumed grant also refills every other credit | smoke | `a_consume_frame` |

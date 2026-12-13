@@ -1,7 +1,7 @@
 // Fairness, round-quota and progress coverage for the weighted round robin
-// arbiter (ARB-REQ-008, 011, 018, 019): a second subscriber on the monitor's
-// analysis port, next to wrr_coverage, sampled from observed pin activity
-// only (the monitor's items), never from the reference model or DUT
+// arbiter (ARB-REQ-008, 011, 018, 019): one of four subscribers on the
+// monitor's analysis port (see wrr_coverage.svh), sampled from observed pin
+// activity only (the monitor's items), never from the reference model or DUT
 // internals.
 //
 // Like wrr_coverage it records what happened and does not model the
@@ -22,7 +22,7 @@
 // a_progress_after_refill, MAS §6.2, §9.2), and a wait of more grants to
 // others than the ARB-REQ-019 bound (N-1)*(MAX_PRIO+2) (cg_fair over_bound;
 // mirrors a_wait_total, MAS §4.1, §14.2). The round-quota bound is the
-// assertions' (a_gnt_has_credit, a_consume): cg_round records how much of
+// assertions' (a_gnt_has_credit, a_consume_credit): cg_round records how much of
 // its quota each requestor used in a round, it does not judge it.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
@@ -100,7 +100,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   // back or interleaved with other requestors' grants. The weight class is
   // the weight in force in that round (a weight written in a granted cycle
   // takes effect at the next refill only). Records, does not judge: more
-  // grants than weight + 1 fall in no bin, and a_gnt_has_credit / a_consume
+  // grants than weight + 1 fall in no bin, and a_gnt_has_credit / a_consume_credit
   // and the scoreboard fail them.
   covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed);
     // The whole quota used in the round, per weight class.
