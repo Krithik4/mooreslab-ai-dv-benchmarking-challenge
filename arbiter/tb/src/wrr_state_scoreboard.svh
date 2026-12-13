@@ -15,16 +15,18 @@
 // is a WRR_SSB_SYNC error. Nothing is compared before the first reset (the
 // state is unknown) and compares use !==, so an X or Z is a mismatch.
 //
-// Cycles with rst high: as in wrr_scoreboard (which compares no outputs
-// then), the state is not compared in a cycle whose edge samples rst high;
-// the model is reset at that edge and the compare resumes at the next one,
-// where the DUT must hold the reset values (MAS §10.3). Under the MAS's
-// synchronous reset the DUT would still hold its old state in such a cycle;
-// this DUT already shows the reset values there, because its reset is
-// asynchronous (ARB-BUG-001, docs/bugs.md). Each such cycle is counted and
-// printed in the summary (early_reset=), not hidden. A reset pulse between
-// two edges (rst low at both) is compared like any other cycle, and fails
-// here as WRR_SSB_MISMATCH (wrr_reset_glitch_test).
+// Cycles with rst high are compared too (rst_checked=): the reset is
+// synchronous (MAS §10.2), so at the first edge that samples rst the DUT must
+// still hold the state the model reached before that edge; the model is reset
+// at the edge, and from the next cycle on the DUT must hold the reset values
+// (MAS §10.3). This DUT already shows the reset values at that first edge,
+// because its reset acts asynchronously (ARB-BUG-001, docs/bugs.md). That
+// exact signature (state at the reset values, model not) is an
+// WRR_SSB_MISMATCH, unless +waive_ARB_BUG_001 is given: then it is counted
+// (waived_bug001=) and the cycle is not compared further. Every other
+// difference in a reset cycle is still a mismatch. A reset pulse between two
+// edges (rst low at both) is compared like any other cycle, and fails here
+// as WRR_SSB_MISMATCH with or without the waiver (wrr_reset_glitch_test).
 `uvm_analysis_imp_decl(_pins)
 `uvm_analysis_imp_decl(_state)
 
@@ -39,7 +41,9 @@ class wrr_state_scoreboard extends uvm_scoreboard;
   wrr_state_item state_q[$];
 
   longint unsigned n_checked, n_mismatch, n_ptr_bad, n_credit_bad, n_prio_bad;
-  longint unsigned n_rst_cycles, n_early_reset;   // rst-high cycles; of those, state already at reset values
+  longint unsigned n_rst_cycles, n_rst_checked;   // rst-high cycles; of those, compared against the pre-reset model
+  longint unsigned n_waived_bug001;               // ARB-BUG-001 signatures counted under +waive_ARB_BUG_001
+  bit              waive_bug001;
   localparam int unsigned MAX_REPORTED = 10;
   string first_mismatch;
 
@@ -53,6 +57,7 @@ class wrr_state_scoreboard extends uvm_scoreboard;
     if (!uvm_config_db#(wrr_cfg)::get(this, "", "cfg", cfg))
       `uvm_fatal("WRR_CFG", "no wrr_cfg")
     model = wrr_ref_model::type_id::create("state_model");
+    waive_bug001 = $test$plusargs("waive_ARB_BUG_001");
   endfunction
 
   function void write_pins(wrr_cycle_item t);
@@ -97,17 +102,20 @@ class wrr_state_scoreboard extends uvm_scoreboard;
   endfunction
 
   local function void check_cycle(wrr_cycle_item t, wrr_state_item s);
-    if (t.rst) begin
-      if (model.valid) begin
-        n_rst_cycles++;
-        if (early_reset(s)) n_early_reset++;
+    if (t.rst && model.valid) begin
+      n_rst_cycles++;
+      if (early_reset(s)) begin
+        // ARB-BUG-001 signature: the reset acted before the edge sampled it.
+        if (waive_bug001) n_waived_bug001++;
+        else mismatch("state already at the reset values at the first edge that samples rst (synchronous reset, MAS §10.2: ARB-BUG-001)", s);
+        model.reset();
+        return;
       end
-      model.reset();
-      return;
+      n_rst_checked++;
     end
     if (model.valid) begin
       bit bad = 0;
-      n_checked++;
+      if (!t.rst) n_checked++;
       if (s.pointer !== ID_BITS'(model.ptr)) begin
         mismatch($sformatf("pointer_r=%0d expected %0d", s.pointer, model.ptr), s);
         n_ptr_bad++;
@@ -131,7 +139,8 @@ class wrr_state_scoreboard extends uvm_scoreboard;
       if (bad && n_mismatch <= MAX_REPORTED)
         `uvm_info("WRR_SSB", $sformatf("inputs of that cycle: %s", t.convert2string()), UVM_NONE)
     end
-    if (model.valid) model.step(t.req, t.ack, t.prio_upt, 32'(t.prio_id), 32'(t.prio));
+    if (t.rst) model.reset();
+    else if (model.valid) model.step(t.req, t.ack, t.prio_upt, 32'(t.prio_id), 32'(t.prio));
   endfunction
 
   function void check_phase(uvm_phase phase);
@@ -144,8 +153,8 @@ class wrr_state_scoreboard extends uvm_scoreboard;
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("WRR_SSB", $sformatf("checked=%0d mismatches=%0d (pointer %0d, credit %0d, prio %0d) rst_cycles=%0d early_reset=%0d",
-              n_checked, n_mismatch, n_ptr_bad, n_credit_bad, n_prio_bad, n_rst_cycles, n_early_reset), UVM_NONE)
+    `uvm_info("WRR_SSB", $sformatf("checked=%0d mismatches=%0d (pointer %0d, credit %0d, prio %0d) rst_cycles=%0d rst_checked=%0d waived_bug001=%0d",
+              n_checked, n_mismatch, n_ptr_bad, n_credit_bad, n_prio_bad, n_rst_cycles, n_rst_checked, n_waived_bug001), UVM_NONE)
     if (n_mismatch > MAX_REPORTED)
       `uvm_error("WRR_SSB_MISMATCH", $sformatf("%0d further mismatches not printed (first: %s)",
                  n_mismatch - MAX_REPORTED, first_mismatch))

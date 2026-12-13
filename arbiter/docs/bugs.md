@@ -8,7 +8,7 @@
 | Severity | High: a short reset glitch that never meets a clock edge erases the programmed weights, the credits and the round-robin pointer |
 | Specification | MAS §5 port table: `rst` is an "Active-high synchronous reset". §10.2: "Synchronous reset (rst) active high"; "All internal state (credits, priorities, pointer) is reset synchronously". |
 | RTL | `ref/rtl/weighted_round_robin.sv` line 142: `always_ff @(posedge clk or posedge rst)` with `if (rst)` makes every state register reset asynchronously. |
-| Reproduction | `make -C arbiter/tb known-bug`, which runs `wrr_reset_glitch_test`, seed 1, configuration `default` (N=32, PRIORITY_W=4, CREDIT_W=8) |
+| Reproduction | `make -C tb known-bug` (from the `arbiter` folder), which runs `wrr_reset_glitch_test`, seed 1, configurations `default` (N=32, PRIORITY_W=4, CREDIT_W=8) and `n64`, then `wrr_reset_test`, seed 1, on `default` without the waiver (ordinary resets) |
 
 **Stimulus** (`wrr_reset_glitch_seq`):
 1. Reset, then set all 32 weights to 2.
@@ -37,13 +37,26 @@ in that run (`mismatches=101` in the scoreboard summary, printed in `known_bugs.
 **Detected by:**
 - the scoreboard (`WRR_SB_MISMATCH`, spec reference model);
 - the state scoreboard (`WRR_SSB_MISMATCH`): at the same edge, the debug-visible pointer,
-  credits and weights hold the reset values instead of the model's state. In every ordinary
-  reset it also counts the cycles where the state is already at its reset values before
-  the reset edge (`early_reset=` in its summary), the same asynchronous reset seen without a glitch;
+  credits and weights hold the reset values instead of the model's state. It also compares
+  the state at the first edge of every ordinary reset, which must still follow the previous
+  cycle's rules: in `wrr_reset_test` seed 1 without the waiver it reports 4 mismatches there
+  (the same asynchronous reset, seen without a glitch);
+- `a_reset_is_sync` (`wrr_reset_sva`): after a grant from a non-reset state, the state is
+  at the reset values at the first edge that samples `rst` (4 failures in that run);
 - the frame assertions `u_prio_sva.g_prio[i].a_prio_frame` and `u_credit_sva.g_credit[i].a_consume_frame`:
   a weight or credit changed at a clock edge where `rst` was low and no update or
   refill applied to it;
 - `a_consume_credit` and `a_consume_pointer`: the consumed requestor's credit and the pointer took the wrong values;
 - `a_wait_eligible`: requestors that had waited with credit lost their place in the scan.
+
+**Waiver while the bug is open:** an ordinary reset with this RTL shows the defect at
+every reset edge, which would fail every run that resets. All runs except the tracked
+ones above therefore carry `+waive_ARB_BUG_001` (`tb/scripts/run_test.sh`; `WRR_WAIVE=`
+turns it off). The waiver is narrow and counted: it accepts only the exact signature
+(rst sampled at the edge and the checked register already at its reset value) and
+prints each use (`waived_bug001=` on the `wrr_reset_sva` WRR_SVA_COVER line and in the
+state scoreboard summary). A reset pulse between edges (the glitch test) is never
+waived, and the regression keeps one unwaived `wrr_reset_test` run as a tracked expected
+failure, so the waiver cannot hide a fix or a regression of this bug.
 
 **Suggested fix:** use `always_ff @(posedge clk)` (synchronous reset, as specified).

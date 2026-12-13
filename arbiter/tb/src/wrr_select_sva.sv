@@ -9,15 +9,21 @@
 // on N and ID_BITS are here too, since they are what keeps the pointer and
 // every id below N.
 // Credits are wrr_credit_sva's, weight writes wrr_prio_sva's, reset values
-// wrr_reset_sva's, and the rules on the pins alone wrr_pin_sva's; nothing is
-// checked in two modules.
+// wrr_reset_sva's, and the rules on the pins alone wrr_pin_sva's.
+// The one deliberate overlap: a_select (wrr_select_sva) restates
+// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
+// checker stays usable on a DUT without visible internals.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
 // would hide a reset pulse between edges. Every property is qualified by rst
 // as sampled at the clock edge:
 //   same-cycle rules:   !rst && <cond> |-> <rule>
-//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (rst || <next state>)
+//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (<next state>)
+// A reset sampled at the next edge does not excuse the next state: the reset
+// is synchronous, so at that edge the state still follows these rules. The
+// one exception is the waived ARB-BUG-001 signature (see waive_bug001
+// below): |-> ##1 ((rst && waive_bug001 && <register at reset value>) || <next state>).
 // "|-> ##1 (a || b)" is used because "|=> (a || b)" never fails in this tool
 // (probe case or_consequent_next, toolchain.md rule 6).
 module wrr_select_sva #(
@@ -52,6 +58,16 @@ module wrr_select_sva #(
     $error("WRR_SVA %s", msg);
 `endif
   endfunction
+
+  // ARB-BUG-001 (docs/bugs.md): this RTL's reset acts before the edge that
+  // samples rst, so at that edge the state is already at its reset value
+  // instead of following the next-state rules below (MAS §10.2: synchronous).
+  // No rule here excuses a reset by itself. Only with +waive_ARB_BUG_001, and
+  // only for that exact signature (rst sampled at the consequent edge and the
+  // checked register already at its reset value), is the consequent accepted;
+  // wrr_reset_sva counts the waived reset edges (a_reset_is_sync,
+  // waived_bug001=). Without the plusarg every such edge fails.
+  bit waive_bug001 = $test$plusargs("waive_ARB_BUG_001");
 
   // ARB-REQ-017 (MAS §15 "N must be a power of 2"): checked once at start.
   // For a power-of-2 N every ID_BITS-wide index is < N, so this check is
@@ -113,7 +129,7 @@ module wrr_select_sva #(
   property p_consume_pointer;
     logic [ID_BITS-1:0] g;
     @(posedge clk) (!rst && gnt_w != '0 && ack, g = gnt_id)
-      |-> ##1 (rst || pointer_r == ID_BITS'((32'(g) + 1) % N));
+      |-> ##1 ((rst && waive_bug001 && pointer_r == '0) || pointer_r == ID_BITS'((32'(g) + 1) % N));
   endproperty
   // a_consume_pointer
   //   Intent:   a consumed grant moves the pointer to winner + 1 mod N.
@@ -132,7 +148,7 @@ module wrr_select_sva #(
   //   Fails if: pointer_r changes after a grant without ack.
   //   Cover:    c_stall.
   a_pointer_frozen_without_ack: assert property (@(posedge clk)
-      (!rst && gnt_w != '0 && !ack) |-> ##1 (rst || $stable(pointer_r)))
+      (!rst && gnt_w != '0 && !ack) |-> ##1 ((rst && waive_bug001 && pointer_r == '0) || $stable(pointer_r)))
     else sva_fail($sformatf("%m: pointer %0d -> %0d after a grant without ack", $past(pointer_r), $sampled(pointer_r)));
 
   // D5 (MAS §6.3): a refill cycle does not move the pointer.
@@ -142,7 +158,7 @@ module wrr_select_sva #(
   //   Fails if: pointer_r changes after a cycle with no grant.
   //   Cover:    c_refill_with_req.
   a_refill_pointer: assert property (@(posedge clk)
-      (!rst && gnt_w == '0) |-> ##1 (rst || $stable(pointer_r)))
+      (!rst && gnt_w == '0) |-> ##1 ((rst && waive_bug001 && pointer_r == '0) || $stable(pointer_r)))
     else sva_fail($sformatf("%m: pointer %0d -> %0d in a refill cycle", $past(pointer_r), $sampled(pointer_r)));
 
   // ARB-REQ-019 (MAS §4.1 "all requestors will eventually be granted", §14.2

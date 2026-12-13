@@ -6,13 +6,20 @@
 // including with ack or in a refill cycle, and nothing else changes a weight
 // except a reset sampled at an edge. How a written weight reaches the
 // credits is wrr_credit_sva's a_refill (D4); the reset values are
-// wrr_reset_sva's; nothing is checked in two modules.
+// wrr_reset_sva's.
+// The one deliberate overlap: a_select (wrr_select_sva) restates
+// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
+// checker stays usable on a DUT without visible internals.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
 // would hide a reset pulse between edges. Every property is qualified by rst
 // as sampled at the clock edge:
-//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (rst || <next state>)
+//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (<next state>)
+// A reset sampled at the next edge does not excuse the next state: the reset
+// is synchronous, so at that edge the state still follows these rules. The
+// one exception is the waived ARB-BUG-001 signature (see waive_bug001
+// below): |-> ##1 ((rst && waive_bug001 && <register at reset value>) || <next state>).
 // A reset pulse that no edge samples fails a_prio_frame (that is how
 // ARB-BUG-001 shows up here). "|-> ##1 (a || b)" is used because
 // "|=> (a || b)" never fails in this tool (probe case or_consequent_next,
@@ -49,6 +56,16 @@ module wrr_prio_sva #(
 `endif
   endfunction
 
+  // ARB-BUG-001 (docs/bugs.md): this RTL's reset acts before the edge that
+  // samples rst, so at that edge the state is already at its reset value
+  // instead of following the next-state rules below (MAS §10.2: synchronous).
+  // No rule here excuses a reset by itself. Only with +waive_ARB_BUG_001, and
+  // only for that exact signature (rst sampled at the consequent edge and the
+  // checked register already at its reset value), is the consequent accepted;
+  // wrr_reset_sva counts the waived reset edges (a_reset_is_sync,
+  // waived_bug001=). Without the plusarg every such edge fails.
+  bit waive_bug001 = $test$plusargs("waive_ARB_BUG_001");
+
   // Packed copy of the weight array, so $past applies to it (this tool takes
   // $past of packed values only), and a slice of it for messages.
   logic [N*PRIORITY_W-1:0] prio_vec;
@@ -62,7 +79,7 @@ module wrr_prio_sva #(
   property p_prio_write;
     logic [ID_BITS-1:0]    id;
     logic [PRIORITY_W-1:0] v;
-    @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 (rst || prio_reg[id] == v);
+    @(posedge clk) (!rst && prio_upt, id = prio_id, v = prio) |-> ##1 ((rst && waive_bug001 && prio_reg[id] == '0) || prio_reg[id] == v);
   endproperty
   // a_prio_write
   //   Intent:   prio_upt writes prio into prio_reg[prio_id].
@@ -79,7 +96,7 @@ module wrr_prio_sva #(
     property p_prio_frame;
       logic [PRIORITY_W-1:0] p;
       @(posedge clk) (!rst && !(prio_upt && prio_id == ID_BITS'(i)), p = prio_reg[i])
-        |-> ##1 (rst || prio_reg[i] == p);
+        |-> ##1 ((rst && waive_bug001 && prio_reg[i] == '0) || prio_reg[i] == p);
     endproperty
     // a_prio_frame
     //   Intent:   a weight changes only through prio_upt for its index or a reset edge.

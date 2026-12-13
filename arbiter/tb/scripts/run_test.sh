@@ -13,8 +13,12 @@ log="$bdir/${test}_s${seed}.log"
 covdat="${test}_s${seed}.dat"       # functional coverage of this run, in $bdir (scripts/cov_merge.py)
 rm -f "$bdir/$covdat"
 start=$(date +%s)
+# ARB-BUG-001 (asynchronous reset, docs/bugs.md): every run gets the counted
+# waiver +waive_ARB_BUG_001 unless WRR_WAIVE is set to empty (WRR_WAIVE= ...),
+# which `make known-bug` does for its unwaived reproduction.
+waive=${WRR_WAIVE-+waive_ARB_BUG_001}
 ( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES \
-    +verilator+coverage+file+"$covdat" "$@" ) 2>&1 \
+    +verilator+coverage+file+"$covdat" $waive "$@" ) 2>&1 \
   | grep -v ' RTL: ' > "$log"
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))

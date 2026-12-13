@@ -7,15 +7,20 @@
 // its weight + 1, including a weight written in that cycle (D4).
 // Selection and the pointer are wrr_select_sva's, weight writes
 // wrr_prio_sva's, reset values wrr_reset_sva's, and the rules on the pins
-// alone wrr_pin_sva's; nothing is checked in two modules.
+// alone wrr_pin_sva's. The one overlap is deliberate: a_select restates
+// wrr_pin_sva's grant rules against the internal pointer, so the pin-only
+// checker stays usable without DUT internals.
 //
 // Reset handling (ARB-REQ-012/013, MAS §10.2 "reset synchronously"): no
 // property uses `disable iff (rst)`, which is evaluated asynchronously and
 // would hide a reset pulse between edges. Every property is qualified by rst
 // as sampled at the clock edge:
-//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (rst || <next state>)
-// A reset seen at the next edge legitimately overrides the next state; a
-// reset pulse that no edge samples does not, so it fails these rules.
+//   next-state rules:   (!rst && <cond>, locals) |-> ##1 (<next state>)
+// A reset sampled at the next edge does not excuse the next state: the reset
+// is synchronous, so at that edge the state still follows these rules. The
+// one exception is the waived ARB-BUG-001 signature (see waive_bug001
+// below): |-> ##1 ((rst && waive_bug001 && <register at reset value>) || <next state>).
+// A reset pulse that no edge samples fails these rules too.
 // "|-> ##1 (a || b)" is used because "|=> (a || b)" never fails in this tool
 // (probe case or_consequent_next, toolchain.md rule 6).
 module wrr_credit_sva #(
@@ -58,6 +63,17 @@ module wrr_credit_sva #(
 `endif
   endfunction
 
+  // ARB-BUG-001 (docs/bugs.md): this RTL's reset acts before the edge that
+  // samples rst, so at that edge the state is already at its reset value
+  // instead of following the next-state rules below (MAS §10.2: synchronous).
+  // No rule here excuses a reset by itself. Only with +waive_ARB_BUG_001, and
+  // only for that exact signature (rst sampled at the consequent edge and the
+  // checked register already at its reset value), is the consequent accepted;
+  // wrr_reset_sva counts the waived reset edges (a_reset_is_sync,
+  // waived_bug001=). Without the plusarg every such edge fails.
+  bit waive_bug001 = $test$plusargs("waive_ARB_BUG_001");
+  localparam logic [N*CREDIT_W-1:0] CREDIT_RESET_VEC = {N{CREDIT_W'(1)}};
+
   // ARB-REQ-017 (MAS §15 "CREDIT_W must be wide enough to handle expected
   // max weights"): a refill loads prio + 1 <= 2**PRIORITY_W, which must fit
   // in CREDIT_W bits, or the credit wraps and a_refill / the scoreboard
@@ -91,7 +107,7 @@ module wrr_credit_sva #(
   //   Fails if: any credit changes after a grant without ack.
   //   Cover:    c_stall.
   a_credit_frozen_without_ack: assert property (@(posedge clk)
-      (!rst && gnt_w != '0 && !ack) |-> ##1 (rst || $stable(credit_vec)))
+      (!rst && gnt_w != '0 && !ack) |-> ##1 ((rst && waive_bug001 && credit_vec == CREDIT_RESET_VEC) || $stable(credit_vec)))
     else sva_fail($sformatf("%m: credit changed without ack: granted id %0d credit %0d -> %0d (expected %0d)",
                             $past(gnt_id), credit_at($past(credit_vec), $past(gnt_id)),
                             credit_at($sampled(credit_vec), $past(gnt_id)), credit_at($past(credit_vec), $past(gnt_id))));
@@ -101,7 +117,7 @@ module wrr_credit_sva #(
     logic [ID_BITS-1:0]  g;
     logic [CREDIT_W-1:0] c;
     @(posedge clk) (!rst && gnt_w != '0 && ack, g = gnt_id, c = credit_r[gnt_id])
-      |-> ##1 (rst || credit_r[g] == c - 1'b1);
+      |-> ##1 ((rst && waive_bug001 && credit_r[g] == CREDIT_W'(1)) || credit_r[g] == c - 1'b1);
   endproperty
   // a_consume_credit
   //   Intent:   a consumed grant takes exactly one credit from the winner.
@@ -118,7 +134,7 @@ module wrr_credit_sva #(
     property p_consume_frame;
       logic [CREDIT_W-1:0] c;
       @(posedge clk) (!rst && gnt_w != '0 && ack && gnt_id != ID_BITS'(i), c = credit_r[i])
-        |-> ##1 (rst || credit_r[i] == c);
+        |-> ##1 ((rst && waive_bug001 && credit_r[i] == CREDIT_W'(1)) || credit_r[i] == c);
     endproperty
     // Requestor i's own grant consumed (the antecedent of a_consume_credit for each index).
     c_consume_id: cover property (@(posedge clk) !rst && gnt_w[i] && ack);
@@ -141,7 +157,7 @@ module wrr_credit_sva #(
     property p_refill;
       logic [PRIORITY_W-1:0] p;
       @(posedge clk) (!rst && gnt_w == '0, p = (prio_upt && prio_id == ID_BITS'(i)) ? prio : prio_reg[i])
-        |-> ##1 (rst || credit_r[i] == CREDIT_W'(p) + 1'b1);
+        |-> ##1 ((rst && waive_bug001 && credit_r[i] == CREDIT_W'(1)) || credit_r[i] == CREDIT_W'(p) + 1'b1);
     endproperty
     // ARB-REQ-007 (MAS §6.2 "all credits are replenished"): a refill while
     // requestor i is not requesting and holds part of its quota: the leftover

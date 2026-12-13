@@ -50,6 +50,18 @@ if [ -x "build/$first/Vtb_top" ]; then
     rm -f "build/$first/${1}_s${2}.dat"
   done
 fi
+# ARB-BUG-001 without the waiver (every other run has +waive_ARB_BUG_001,
+# scripts/run_test.sh): the asynchronous reset must keep failing the
+# synchronous-reset checks while the RTL has the defect. Its coverage file is
+# removed too.
+if [ -x "build/$first/Vtb_top" ]; then
+  runs=$((runs + 1)); xfail=$((xfail + 1))
+  printf "[%-7s] " "$first"
+  WRR_WAIVE= scripts/run_test.sh "build/$first" wrr_reset_test 1006 fail:a_reset_is_sync || fails=$((fails + 1))
+  grep -q "WRR_SSB_MISMATCH" "build/$first/wrr_reset_test_s1006.log" \
+    || { echo "          UNEXPECTED: the state scoreboard did not flag ARB-BUG-001"; fails=$((fails + 1)); }
+  rm -f "build/$first/wrr_reset_test_s1006.dat"
+fi
 # D6 switch (+wrr_d6_dontcare, off in every other run): it must build and
 # pass, with gnt_id then unchecked on no-grant cycles. Its coverage file is
 # removed, like the alternative readings'.
@@ -64,5 +76,5 @@ fi
 nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_MODE.*wrr_sva_silent" | wc -l)
 rm -f "$t0"
 if [ "$nsil" -ne 0 ]; then echo "SVA SILENCED: $nsil regression log(s) ran with +wrr_sva_silent"; fails=$((fails + 1)); fi
-echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings; 1 D6 don't-care run; $na not applicable, not run), $fails not as expected"
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings, ARB-BUG-001 unwaived; 1 D6 don't-care run; $na not applicable, not run), $fails not as expected"
 [ "$fails" -eq 0 ]

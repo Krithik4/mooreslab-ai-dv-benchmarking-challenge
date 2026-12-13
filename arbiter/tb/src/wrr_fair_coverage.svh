@@ -17,15 +17,15 @@
 // falls in; it never supplies an expected value. Pass/fail comes from the
 // scoreboard and the assertions.
 //
-// Illegal bins mark outcomes the MAS forbids, read off the pins: a second
-// cycle with requests and no grant right after a refill (cg_progress; mirrors
-// a_progress_after_refill, MAS §6.2, §9.2), and a wait of more grants to
-// others than the ARB-REQ-019 bound (N-1)*(MAX_PRIO+2) (cg_fair over_bound;
-// mirrors a_wait_total, MAS §4.1, §14.2), and more consumed grants to one
-// requestor in a round than the quota of the weight in force, weight + 1
-// (cg_round overrun; mirrors a_gnt_has_credit and a_consume_credit, MAS
-// §6.2, §14.2). All three compare counts of observed grants with bounds the
-// MAS states; none uses a predicted value.
+// The one illegal bin here marks an outcome the MAS forbids that is read
+// directly off two consecutive cycles of pins: a second cycle with requests
+// and no grant right after a refill (cg_progress; mirrors
+// a_progress_after_refill, MAS §6.2, §9.2). The wait bound (ARB-REQ-019) and
+// the round quota (ARB-REQ-011/018) are not illegal bins: a sample's wait
+// count and weight class depend on where this collector places refills and
+// which weight it takes as in force (D4), so they are pass/fail checks only
+// in a_wait_total, a_gnt_has_credit, a_consume_credit and the scoreboard,
+// and here only choose bins.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_fair      grants to others before a requestor's grant,    ARB-REQ-019
@@ -71,8 +71,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins full_pass   = {N-1};
       bins over_refill = {[N:(N-1)*(MAX_PRIO+1)-1]};
       bins near_bound  = {[(N-1)*(MAX_PRIO+1):WAIT_BOUND]};
-      // More than the bound: a requestor starved (a_wait_total fails too).
-      illegal_bins over_bound = {[WAIT_BOUND+1:$]};
+      // A wait past the bound is a_wait_total's failure, not a bin here.
     }
     // ARB-REQ-011/019: weight class of the requestor that waited (the weight
     // in force for it, observed), so the bound is seen to hold for the
@@ -108,15 +107,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   // the weight in force in that round (a weight written in a granted cycle
   // takes effect at the next refill only; one written in the refill cycle is
   // used by that refill, D4). More grants than weight + 1 is illegal.
-  covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed,
-                                           bit s_overrun);
-    // ARB-REQ-011/018 (MAS §6.2, §14.2): a round never holds more consumed
-    // grants to one requestor than its quota, weight + 1 (mirrors
-    // a_gnt_has_credit, a_consume_credit).
-    cp_quota_overrun : coverpoint s_overrun {
-      bins in_quota        = {0};
-      illegal_bins overrun = {1};
-    }
+  covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed);
     // The whole quota used in the round, per weight class.
     cp_round_full : coverpoint s_weight iff (s_used == s_weight + 1) {
       bins zero = {0};
@@ -182,7 +173,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   function void write(wrr_cycle_item t);
     bit granted = (t.gnt_w != '0);
     bit new_grant;
-    bit progress_bad, wait_bad, quota_bad;
+    bit progress_bad;
     hist.observe(t);
     if (t.rst) begin
       foreach (others[i]) others[i] = 0;
@@ -193,14 +184,9 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     // cycle is the same grant, not another sample of `none`.
     new_grant    = granted && !(prev_stall && int'(t.gnt_id) == prev_stall_id);
     progress_bad = hist.prev_refill && !granted && t.req != '0;
-    wait_bad     = new_grant && others[t.gnt_id] > WAIT_BOUND;
-    quota_bad    = 0;
-    if (!granted)
-      for (int i = 0; i < N; i++)
-        if (hist.used[i] > hist.round_prio[i] + 1) quota_bad = 1;
     // An illegal bin stops the run inside sample(), so print the lines first
     // (or, in a scoreboard-alone efficacy run, skip the sample).
-    if ((progress_bad || wait_bad || quota_bad) && !checks_silent) fcov_dump();
+    if (progress_bad && !checks_silent) fcov_dump();
     if (hist.prev_refill) begin
       if (progress_bad && checks_silent) n_illegal_skipped++;
       else begin
@@ -209,11 +195,8 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       end
     end
     if (new_grant) begin
-      if (wait_bad && checks_silent) n_illegal_skipped++;
-      else begin
-        cg_fair.sample(others[t.gnt_id], hist.round_prio[t.gnt_id]);
-        n_fair++;
-      end
+      cg_fair.sample(others[t.gnt_id], hist.round_prio[t.gnt_id]);
+      n_fair++;
     end
     for (int i = 0; i < N; i++)
       if (!t.req[i] || (granted && int'(t.gnt_id) == i)) others[i] = 0;
@@ -227,12 +210,8 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       bit full_zero = 0, full_mid = 0, full_max = 0;
       for (int i = 0; i < N; i++)
         if (hist.used[i] != 0) begin
-          bit over = hist.used[i] > hist.round_prio[i] + 1;
-          if (over && checks_silent) n_illegal_skipped++;
-          else begin
-            cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i], over);
-            n_round++;
-          end
+          cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i]);
+          n_round++;
           if (hist.used[i] == hist.round_prio[i] + 1) begin
             if (hist.round_prio[i] == 0)             full_zero = 1;
             else if (hist.round_prio[i] == MAX_PRIO) full_max  = 1;

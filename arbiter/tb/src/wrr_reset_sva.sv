@@ -7,8 +7,9 @@
 // req, ack or prio_upt did in that cycle (D10). A reset pulse that rises and
 // falls between two edges is counted here (ARB-REQ-013; MAS §10.2 says the
 // reset is synchronous, so no edge may see it). What such a pulse does to
-// the state is caught by the next-state rules of the other tier-2 modules,
-// which accept only a reset sampled at an edge (ARB-BUG-001).
+// the state is caught by the next-state rules of the other tier-2 modules
+// (ARB-BUG-001). a_reset_is_sync checks the reset timing itself: a reset
+// sampled at an edge must not have acted before that edge.
 module wrr_reset_sva #(
   parameter int N          = 32,
   parameter int PRIORITY_W = 4,
@@ -19,6 +20,7 @@ module wrr_reset_sva #(
   input wire                   rst,
   input wire [N-1:0]           req,
   input wire                   ack,
+  input wire [N-1:0]           gnt_w,
   input wire                   prio_upt,
   input logic [ID_BITS-1:0]    pointer_r,
   input logic [CREDIT_W-1:0]   credit_r [N-1:0],
@@ -77,6 +79,28 @@ module wrr_reset_sva #(
     else sva_fail($sformatf("%m: state not at reset values after a reset edge: pointer_r=%0d (expected 0), %s",
                             $sampled(pointer_r), first_non_reset($sampled(credit_vec), $sampled(prio_vec))));
 
+  // a_reset_is_sync
+  //   Intent:   the reset is synchronous: at the first edge that samples rst
+  //             the state still follows the previous edge's next-state rules.
+  //   Spec:     ARB-REQ-012/013; MAS §10.2 ("synchronous reset").
+  //   How:      after a cycle with a grant, no prio_upt and a state that is
+  //             not the reset state, those rules cannot give the reset state
+  //             (a stalled grant freezes the state; a consumed grant lowers
+  //             one credit, and a credit of 2 needs a weight of at least 1, so
+  //             not all weights are 0). So the reset state at the next edge
+  //             can only come from a reset that acted before that edge.
+  //   Fails if: the state jumps to the reset values at the first edge that
+  //             samples rst (ARB-BUG-001: the reset is asynchronous).
+  //             With +waive_ARB_BUG_001 this exact signature is counted
+  //             (waived_bug001=) instead; the escapes of the other tier-2
+  //             modules depend on the same plusarg.
+  //   Cover:    c_reset_after_grant.
+  bit waive_bug001 = $test$plusargs("waive_ARB_BUG_001");
+  a_reset_is_sync: assert property (@(posedge clk)
+      (!rst && gnt_w != '0 && !prio_upt && !state_is_reset(pointer_r, credit_vec, prio_vec))
+        |-> ##1 (waive_bug001 || !rst || !state_is_reset(pointer_r, credit_vec, prio_vec)))
+    else sva_fail($sformatf("%m: state at the reset values at the first edge that samples rst: the reset acted before the edge (MAS §10.2 synchronous; ARB-BUG-001)"));
+
   // ------------------------------------------------- antecedent coverage
   // Cover properties for a_reset_values' antecedent, alone and with each
   // input that the reset must override (D10). Their action blocks are not
@@ -86,13 +110,26 @@ module wrr_reset_sva #(
   c_reset_with_req: cover property (@(posedge clk) rst && req != '0);
   c_reset_with_ack: cover property (@(posedge clk) rst && ack);
   c_reset_with_upt: cover property (@(posedge clk) rst && prio_upt);
+  // a_reset_is_sync's antecedent followed by a reset edge.
+  bit sync_ante_q;
+  c_reset_after_grant: cover property (@(posedge clk) sync_ante_q && rst);
 
   int unsigned n_reset, n_reset_with_req, n_reset_with_ack, n_reset_with_upt;
-  always @(posedge clk) if (rst) begin
-    n_reset <= n_reset + 1;
-    if (req != '0) n_reset_with_req <= n_reset_with_req + 1;
-    if (ack)       n_reset_with_ack <= n_reset_with_ack + 1;
-    if (prio_upt)  n_reset_with_upt <= n_reset_with_upt + 1;
+  int unsigned n_reset_after_grant, n_waived_bug001;
+  always @(posedge clk) begin
+    if (rst) begin
+      n_reset <= n_reset + 1;
+      if (req != '0) n_reset_with_req <= n_reset_with_req + 1;
+      if (ack)       n_reset_with_ack <= n_reset_with_ack + 1;
+      if (prio_upt)  n_reset_with_upt <= n_reset_with_upt + 1;
+      if (sync_ante_q) begin
+        n_reset_after_grant <= n_reset_after_grant + 1;
+        // The waived ARB-BUG-001 signature of a_reset_is_sync.
+        if (waive_bug001 && state_is_reset(pointer_r, credit_vec, prio_vec))
+          n_waived_bug001 <= n_waived_bug001 + 1;
+      end
+    end
+    sync_ante_q <= !rst && gnt_w != '0 && !prio_upt && !state_is_reset(pointer_r, credit_vec, prio_vec);
   end
 
   // ARB-REQ-013 (MAS §10.2 synchronous reset): a reset pulse that rises and
@@ -110,6 +147,6 @@ module wrr_reset_sva #(
     $display("WRR_RST_GLITCH %m: reset pulse #%0d rose and fell between two clock edges (t=%0t)", n_rst_glitch, $time);
   end
 
-  final $display("WRR_SVA_COVER %m reset=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d rst_glitch=%0d",
-                 n_reset, n_reset_with_req, n_reset_with_ack, n_reset_with_upt, n_rst_glitch);
+  final $display("WRR_SVA_COVER %m reset=%0d reset_with_req=%0d reset_with_ack=%0d reset_with_upt=%0d reset_after_grant=%0d rst_glitch=%0d waived_bug001=%0d",
+                 n_reset, n_reset_with_req, n_reset_with_ack, n_reset_with_upt, n_reset_after_grant, n_rst_glitch, n_waived_bug001);
 endmodule

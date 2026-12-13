@@ -142,6 +142,13 @@ known-bug:
 	  echo "      state scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ mismatches=[0-9]+ \(pointer [0-9]+, credit [0-9]+, prio [0-9]+\)' $$log)"; \
 	  for a in a_prio_frame a_consume_frame a_consume_credit a_consume_pointer a_wait_eligible; do echo "      $$a failures: $$(grep -c "\.$$a:" $$log)"; done; \
 	done
+	@# Ordinary resets, without the waiver: the reset acts before the edge that
+	@# samples it, which the synchronous-reset checks must flag.
+	@WRR_WAIVE= scripts/run_test.sh $(BUILD)/default wrr_reset_test 1 fail:a_reset_is_sync || exit 1; \
+	  log=$(BUILD)/default/wrr_reset_test_s1.log; \
+	  echo "      state scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ mismatches=[0-9]+ .*waived_bug001=[0-9]+' $$log)"; \
+	  grep -q WRR_SSB_MISMATCH $$log || { echo "UNEXPECTED: the state scoreboard did not flag ARB-BUG-001"; exit 1; }; \
+	  for a in a_reset_is_sync a_consume_frame a_prio_frame a_consume_credit a_consume_pointer; do echo "      $$a failures: $$(grep -c "\.$$a:" $$log)"; done
 
 # Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
 # with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,

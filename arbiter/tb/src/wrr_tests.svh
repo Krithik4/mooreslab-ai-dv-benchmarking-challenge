@@ -366,13 +366,14 @@ class wrr_req_churn_test extends wrr_base_test;
   endtask
 endclass
 
-// Synchronous resets in the middle of traffic (ARB-REQ-012). Each traffic
+// Synchronous resets in the middle of traffic (ARB-REQ-012; ARB-REQ-013 at the
+// first edge that samples rst: a_reset_is_sync and the state scoreboard). Each traffic
 // segment programs weights (upt 20%), so every reset clears non-default
 // weights; the resets coincide with requests, ack and prio_upt, which the
 // reset must override (a_reset_values, scoreboard).
 class wrr_reset_test extends wrr_base_test;
   `uvm_component_utils(wrr_reset_test)
-  function string reqs(); return "012"; endfunction
+  function string reqs(); return "012,013"; endfunction
   function int unsigned min_checked();
     return 4 * 200;
   endfunction
