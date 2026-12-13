@@ -58,6 +58,10 @@ RANGES = {
 }
 # (coverpoint or cross, bin) -> (condition on N, MAX_PRIO for "unreachable", reason).
 UNREACHABLE = {
+    ("cp_full_classes", "zero_mid"): (lambda N, M: M < 2, "MAX_PRIO=1: no weight between 0 and the maximum"),
+    ("cp_full_classes", "mid_max"):  (lambda N, M: M < 2, "MAX_PRIO=1: no weight between 0 and the maximum"),
+    ("cp_full_classes", "all"):      (lambda N, M: M < 2 or N < 3,
+                                      "three weight classes need MAX_PRIO >= 2 and at least three requestors"),
     ("x_stall_end_pop", "by_preempted_x_many"): (
         lambda N, M: N < 3,
         "N=2: the held requestor's only competitor already requests when the stall "

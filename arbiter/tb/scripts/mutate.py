@@ -124,20 +124,27 @@ def main():
     # can see (state that never reaches the pins in these tests) is listed,
     # not counted as a miss.
     sb_alone = 0
+    ssb_alone = 0   # of those runs, how many the state scoreboard (WRR_SSB_MISMATCH) flagged too
     runs = [(n, TB / "build" / "mut" / n / "obj", t, s, ()) for n, (_, _, t, s, _, _) in MUTANTS.items()]
     runs += [(n, TB / "build" / "default", t, s, (p,)) for n, (p, t, s, _, _) in PLUSARG_MUTANTS.items()]
     for name, bdir, test, seed, extra in runs:
         hit = None
+        ssb_hit = False
         for t, s in ((test, seed), ("wrr_random_test", 1)):
             ok, _ = judge(bdir, t, s, "WRR_SB_MISMATCH", extra=extra + ("+wrr_sva_silent",))
+            log = Path(bdir) / f"{t}_s{s}.log"
+            ssb_hit = ssb_hit or (log.exists() and "WRR_SSB_MISMATCH" in log.read_text(errors="replace"))
             if ok:
                 hit = f"{t} seed {s}"
                 break
         sb_alone += hit is not None
+        ssb_alone += ssb_hit
+        print(f"         state scoreboard: {'WRR_SSB_MISMATCH' if ssb_hit else 'no state mismatch'}")
         print(f"{'SB-ALONE' if hit else 'SVA-ONLY'} {name}: " +
               (f"WRR_SB_MISMATCH with every assertion silenced ({hit})" if hit else
                "no scoreboard mismatch with assertions silenced (own test, wrr_random_test seed 1)"))
     print(f"SCOREBOARD-ALONE: {sb_alone}/{total} mutants caught by the scoreboard with every assertion silenced")
+    print(f"STATE-SCOREBOARD: {ssb_alone}/{total} mutants also flagged by the state scoreboard in those runs")
     sys.exit(missed)
 
 

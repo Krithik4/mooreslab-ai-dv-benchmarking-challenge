@@ -16,6 +16,8 @@ class wrr_base_test extends uvm_test;
     cfg = wrr_cfg::type_id::create("cfg");
     if (!uvm_config_db#(virtual wrr_if)::get(this, "", "vif", cfg.vif))
       `uvm_fatal("WRR_CFG", "no virtual interface")
+    if (!uvm_config_db#(virtual wrr_state_if)::get(this, "", "state_vif", cfg.state_vif))
+      `uvm_fatal("WRR_CFG", "no state interface")
     cfg.min_checked_cycles = min_checked();
     uvm_config_db#(wrr_cfg)::set(this, "*", "cfg", cfg);
     env = wrr_env::type_id::create("env", this);
@@ -267,6 +269,9 @@ class wrr_weights_test extends wrr_base_test;
         1: w.weights[i] = MAX_PRIO;
         2: w.weights[i] = i % (MAX_PRIO + 1);
         3: w.weights[i] = (i == heavy) ? MAX_PRIO : 0;
+        // Middle and highest weights only, no weight 0: rounds where only
+        // those two classes use their whole quota (cg_round_mix mid_max).
+        5: w.weights[i] = (i % 2 == 1 || MAX_PRIO < 2) ? MAX_PRIO : MAX_PRIO / 2;
         default: w.weights[i] = $urandom_range(MAX_PRIO);
       endcase
     w.start(env.agent.sqr);
@@ -281,7 +286,7 @@ class wrr_weights_test extends wrr_base_test;
     heavy = $urandom_range(N - 1);
     for (int i = offset; i < N; i += stride) sparse[i] = 1'b1;
     `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d sparse stride=%0d offset=%0d", heavy, stride, offset), UVM_NONE)
-    for (int k = 0; k <= 4; k++) run_pattern(k, '1);
+    for (int k = 0; k <= 5; k++) run_pattern(k, '1);
     run_pattern(4, sparse);
     // The longest waits, for the lowest, middle and highest weight (x_fair_weight).
     for (int k = 0; k < 6; k++) begin

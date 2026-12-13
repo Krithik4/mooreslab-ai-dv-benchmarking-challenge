@@ -52,7 +52,7 @@ CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT
 # (MAS §16.1, ARB-REQ-014/015). Only used by cfg-check.
 CFG_DEFS_badid   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4
 
-TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_pin_sva.sv src/wrr_pin_sva_bind.sv \
+TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_state_if.sv src/wrr_pkg.sv src/wrr_pin_sva.sv src/wrr_pin_sva_bind.sv \
            src/wrr_credit_sva.sv src/wrr_select_sva.sv src/wrr_prio_sva.sv src/wrr_reset_sva.sv \
            src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
@@ -139,7 +139,8 @@ known-bug:
 	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
 	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_reset_sva)"; \
-	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
+	  echo "      state scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ mismatches=[0-9]+ \(pointer [0-9]+, credit [0-9]+, prio [0-9]+\)' $$log)"; \
+	  for a in a_prio_frame a_consume_frame a_consume_credit a_consume_pointer a_wait_eligible; do echo "      $$a failures: $$(grep -c "\.$$a:" $$log)"; done; \
 	done
 
 # Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build

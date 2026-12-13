@@ -9,6 +9,15 @@ module tb_top;
   always #5ns clk = ~clk;   // 100 MHz; the RTL's #2 flop delay fits well inside a cycle
 
   wrr_if vif (clk);
+  // Debug-visible state (MAS §14.1), read from the DUT by name for the state
+  // agent and scoreboard; nothing is driven into the DUT here.
+  wrr_state_if svif (clk);
+  assign svif.rst     = vif.rst;
+  assign svif.pointer = dut.pointer_r;
+  for (genvar i = 0; i < N; i++) begin : g_state
+    assign svif.credit[i*CREDIT_W +: CREDIT_W]     = dut.credit_r[i];
+    assign svif.prio[i*PRIORITY_W +: PRIORITY_W]   = dut.prio_reg[i];
+  end
 
   weighted_round_robin #(
     .N(N), .PRIORITY_W(PRIORITY_W), .ID_BITS(ID_BITS), .CREDIT_W(CREDIT_W)
@@ -33,6 +42,7 @@ module tb_top;
       $dumpvars(0, tb_top);
     end
     uvm_config_db#(virtual wrr_if)::set(null, "uvm_test_top", "vif", vif);
+    uvm_config_db#(virtual wrr_state_if)::set(null, "uvm_test_top", "state_vif", svif);
     run_test();
   end
 endmodule

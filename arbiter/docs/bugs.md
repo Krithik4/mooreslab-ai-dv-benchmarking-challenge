@@ -36,6 +36,10 @@ in that run (`mismatches=101` in the scoreboard summary, printed in `known_bugs.
 
 **Detected by:**
 - the scoreboard (`WRR_SB_MISMATCH`, spec reference model);
+- the state scoreboard (`WRR_SSB_MISMATCH`): at the same edge, the debug-visible pointer,
+  credits and weights hold the reset values instead of the model's state. In every ordinary
+  reset it also counts the cycles where the state is already at its reset values before
+  the reset edge (`early_reset=` in its summary), the same asynchronous reset seen without a glitch;
 - the frame assertions `u_prio_sva.g_prio[i].a_prio_frame` and `u_credit_sva.g_credit[i].a_consume_frame`:
   a weight or credit changed at a clock edge where `rst` was low and no update or
   refill applied to it;

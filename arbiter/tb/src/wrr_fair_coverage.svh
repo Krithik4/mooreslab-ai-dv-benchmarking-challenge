@@ -21,9 +21,11 @@
 // cycle with requests and no grant right after a refill (cg_progress; mirrors
 // a_progress_after_refill, MAS §6.2, §9.2), and a wait of more grants to
 // others than the ARB-REQ-019 bound (N-1)*(MAX_PRIO+2) (cg_fair over_bound;
-// mirrors a_wait_total, MAS §4.1, §14.2). The round-quota bound is the
-// assertions' (a_gnt_has_credit, a_consume_credit): cg_round records how much of
-// its quota each requestor used in a round, it does not judge it.
+// mirrors a_wait_total, MAS §4.1, §14.2), and more consumed grants to one
+// requestor in a round than the quota of the weight in force, weight + 1
+// (cg_round overrun; mirrors a_gnt_has_credit and a_consume_credit, MAS
+// §6.2, §14.2). All three compare counts of observed grants with bounds the
+// MAS states; none uses a predicted value.
 //
 // Covergroups (closure targets in docs/testplan.md, "Coverage closure"):
 //   cg_fair      grants to others before a requestor's grant,    ARB-REQ-019
@@ -31,6 +33,8 @@
 //   cg_round     per requestor at the end of each round: whole    ARB-REQ-011, 018
 //                quota used, used interleaved with others, or
 //                partly used, by weight class
+//   cg_round_mix per round: which weight classes used their       ARB-REQ-011, 018
+//                whole quota side by side in the same round
 //   cg_progress  no second no-grant cycle while requesting       ARB-REQ-008
 // In the scoreboard-alone efficacy runs (+wrr_sva_silent; such a run never
 // passes) a sample that would hit an illegal bin is skipped and counted
@@ -47,7 +51,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   longint unsigned n_illegal_skipped;
   bit          prev_stall;      // previous cycle: a grant held without ack
   int unsigned prev_stall_id;   // the requestor held in that cycle
-  longint unsigned n_fair, n_progress, n_round;
+  longint unsigned n_fair, n_progress, n_round, n_round_mix;
 
   // ARB-REQ-019 (MAS §4.1, §14.2): how many grants to others a requestor
   // waited through before its own grant (counted from the pins; a grant to it,
@@ -102,10 +106,17 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   // the no-grant cycle that ends the round, whether its grants came back to
   // back or interleaved with other requestors' grants. The weight class is
   // the weight in force in that round (a weight written in a granted cycle
-  // takes effect at the next refill only). Records, does not judge: more
-  // grants than weight + 1 fall in no bin, and a_gnt_has_credit / a_consume_credit
-  // and the scoreboard fail them.
-  covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed);
+  // takes effect at the next refill only; one written in the refill cycle is
+  // used by that refill, D4). More grants than weight + 1 is illegal.
+  covergroup cg_round with function sample(int unsigned s_weight, int unsigned s_used, bit s_mixed,
+                                           bit s_overrun);
+    // ARB-REQ-011/018 (MAS §6.2, §14.2): a round never holds more consumed
+    // grants to one requestor than its quota, weight + 1 (mirrors
+    // a_gnt_has_credit, a_consume_credit).
+    cp_quota_overrun : coverpoint s_overrun {
+      bins in_quota        = {0};
+      illegal_bins overrun = {1};
+    }
     // The whole quota used in the round, per weight class.
     cp_round_full : coverpoint s_weight iff (s_used == s_weight + 1) {
       bins zero = {0};
@@ -126,6 +137,23 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins max  = {MAX_PRIO};
     }
   endgroup
+
+  // ARB-REQ-011/018 (MAS §14.2, §17 Scenario D): requestors of different
+  // weight classes each using their whole quota in the same round, so the
+  // weighting is seen side by side and not only one class at a time. Sampled
+  // once per round, at the no-grant cycle that ends it; s_zero, s_mid, s_max
+  // say which classes had a requestor that used its whole quota (weight + 1
+  // grants) in that round. A round where only one class did falls in no bin.
+  // mid needs MAX_PRIO >= 2 and all three classes need N >= 3 (cov_merge.py
+  // lists those bins n/a on such builds).
+  covergroup cg_round_mix with function sample(bit s_zero, bit s_mid, bit s_max);
+    cp_full_classes : coverpoint {s_zero, s_mid, s_max} {
+      bins zero_mid = {3'b110};
+      bins zero_max = {3'b101};
+      bins mid_max  = {3'b011};
+      bins all      = {3'b111};
+    }
+  endgroup
   int unsigned others[N];       // grants to others since requestor i started waiting
   bit          dumped;          // FCOV lines already printed
 
@@ -134,10 +162,12 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_fair     = new();
     cg_round    = new();
     cg_progress = new();
+    cg_round_mix = new();
     // Unique instance names, so a merged report keeps each instance apart.
     cg_fair.set_inst_name({get_full_name(), ".cg_fair"});
     cg_round.set_inst_name({get_full_name(), ".cg_round"});
     cg_progress.set_inst_name({get_full_name(), ".cg_progress"});
+    cg_round_mix.set_inst_name({get_full_name(), ".cg_round_mix"});
   endfunction
 
 
@@ -152,7 +182,7 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
   function void write(wrr_cycle_item t);
     bit granted = (t.gnt_w != '0);
     bit new_grant;
-    bit progress_bad, wait_bad;
+    bit progress_bad, wait_bad, quota_bad;
     hist.observe(t);
     if (t.rst) begin
       foreach (others[i]) others[i] = 0;
@@ -164,9 +194,13 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     new_grant    = granted && !(prev_stall && int'(t.gnt_id) == prev_stall_id);
     progress_bad = hist.prev_refill && !granted && t.req != '0;
     wait_bad     = new_grant && others[t.gnt_id] > WAIT_BOUND;
+    quota_bad    = 0;
+    if (!granted)
+      for (int i = 0; i < N; i++)
+        if (hist.used[i] > hist.round_prio[i] + 1) quota_bad = 1;
     // An illegal bin stops the run inside sample(), so print the lines first
     // (or, in a scoreboard-alone efficacy run, skip the sample).
-    if ((progress_bad || wait_bad) && !checks_silent) fcov_dump();
+    if ((progress_bad || wait_bad || quota_bad) && !checks_silent) fcov_dump();
     if (hist.prev_refill) begin
       if (progress_bad && checks_silent) n_illegal_skipped++;
       else begin
@@ -189,12 +223,27 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     // A no-grant cycle ends the round (every one refills all credits, MAS
     // §6.2): one sample per requestor served in it, with the weight that was
     // in force for the round. The history starts the next round from here.
-    if (!granted)
+    if (!granted) begin
+      bit full_zero = 0, full_mid = 0, full_max = 0;
       for (int i = 0; i < N; i++)
         if (hist.used[i] != 0) begin
-          cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i]);
-          n_round++;
+          bit over = hist.used[i] > hist.round_prio[i] + 1;
+          if (over && checks_silent) n_illegal_skipped++;
+          else begin
+            cg_round.sample(hist.round_prio[i], hist.used[i], hist.mixed[i], over);
+            n_round++;
+          end
+          if (hist.used[i] == hist.round_prio[i] + 1) begin
+            if (hist.round_prio[i] == 0)             full_zero = 1;
+            else if (hist.round_prio[i] == MAX_PRIO) full_max  = 1;
+            else                                     full_mid  = 1;
+          end
         end
+      if (full_zero || full_mid || full_max) begin
+        cg_round_mix.sample(full_zero, full_mid, full_max);
+        n_round_mix++;
+      end
+    end
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -214,5 +263,6 @@ class wrr_fair_coverage extends uvm_subscriber #(wrr_cycle_item);
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_fair samples=%0d pct=%0.1f illegal_skipped=%0d", p, n_fair, cg_fair.get_inst_coverage(), n_illegal_skipped), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_round samples=%0d pct=%0.1f", p, n_round, cg_round.get_inst_coverage()), UVM_NONE)
     `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_progress samples=%0d pct=%0.1f", p, n_progress, cg_progress.get_inst_coverage()), UVM_NONE)
+    `uvm_info("WRR_COV", $sformatf("FCOV %s.cg_round_mix samples=%0d pct=%0.1f", p, n_round_mix, cg_round_mix.get_inst_coverage()), UVM_NONE)
   endfunction
 endclass
