@@ -177,7 +177,7 @@ class srx_stop_error_test extends srx_base_test;
   function string reqs(); return "006,011"; endfunction
   function int unsigned min_frames(); return 30; endfunction
   function void check_events();
-    need("completed WAIT_STOP exits", env.cov.n_wait, 40);
+    need("completed WAIT_STOP exits", env.err_cov.n_wait, 40);
   endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -243,7 +243,7 @@ class srx_invalid_b2b_test extends srx_base_test;
   function int unsigned min_frames(); return 8; endfunction
   function void check_events();
     need("SRX-BUG-001 signatures (start bit right after a bad-parity frame)", env.sb.n_bug001_windows, 8);
-    need("start bits right after an invalid frame", env.cov.n_hazard, 24);
+    need("start bits right after an invalid frame", env.err_cov.n_hazard, 24);
   endfunction
   task body();
     srx_invalid_b2b_seq s = srx_invalid_b2b_seq::type_id::create("s");
@@ -260,7 +260,7 @@ class srx_line_break_test extends srx_base_test;
   function string reqs(); return "006,007,011"; endfunction
   function int unsigned min_frames(); return 5; endfunction
   function void check_events();
-    need("completed WAIT_STOP exits", env.cov.n_wait, 3);
+    need("completed WAIT_STOP exits", env.err_cov.n_wait, 3);
   endfunction
   task body();
     srx_line_break_seq s = srx_line_break_seq::type_id::create("s");
@@ -278,7 +278,7 @@ class srx_noise_test extends srx_base_test;
   // The 20 frames after the noise are all valid; the noise adds more.
   function int unsigned min_frames(); return 20; endfunction
   function void check_events();
-    need("completed WAIT_STOP exits", env.cov.n_wait, 10);
+    need("completed WAIT_STOP exits", env.err_cov.n_wait, 10);
   endfunction
   task body();
     srx_noise_seq n = srx_noise_seq::type_id::create("n");
@@ -301,7 +301,7 @@ class srx_random_test extends srx_base_test;
   function int unsigned min_frames(); return 150; endfunction
   function void check_events();
     need("bad-parity frames", env.sb.n_bad_parity_stops, 10);
-    need("completed WAIT_STOP exits", env.cov.n_wait, 10);
+    need("completed WAIT_STOP exits", env.err_cov.n_wait, 10);
     need("back-to-back done pairs", env.sb.n_done_period_min, 10);
   endfunction
   task body();

@@ -18,7 +18,8 @@ start=$(date +%s)
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))
 summary=$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' "$log")
-cov=$(grep -m1 -oE 'cg_[a-z_]+=[0-9.]+%.*' "$log")
+# One summary line per coverage collector; joined.
+cov=$(grep -oE 'cg_[a-z_]+=[0-9.]+%.*' "$log" | tr '\n' ' ')
 case "$expect" in
   pass)
     if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log"; then
