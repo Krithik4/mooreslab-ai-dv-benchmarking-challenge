@@ -371,12 +371,16 @@ class wrr_refill_update_seq extends wrr_base_seq;
   task body();
     bit [N-1:0] all = '1;
     repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);       // reset: weights 0, credits 1, pointer 0
-    // A first round whose refill rewrites another requestor's weight with the
-    // value it already has (0): cg_cycle x_upt_kind_dir other_refill x same,
-    // rare in random traffic on wide builds. It ends in the reset state
-    // (weights 0, credits 1, pointer 0), so the directed check below is unchanged.
+    // Two first rounds whose refills write another requestor's weight, cases
+    // rare in random traffic on wide builds: the value it already has (0;
+    // cg_cycle x_upt_kind_dir other_refill x same), then weight 1 (x_upt_kind_val
+    // other_refill x one). A reset follows, so the directed check below starts
+    // from the reset state (weights 0, credits 1, pointer 0) as before.
     repeat (N) send(all, ACK_ON_GRANT);
     send(all, ACK_ON_GRANT, 1, (target + 1) % N, 0);
+    repeat (N) send(all, ACK_ON_GRANT);
+    send(all, ACK_ON_GRANT, 1, (target + 1) % N, 1);
+    repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);
     if (value == 0) begin
       // Weight MAX_PRIO first; the idle refill gives the target MAX_PRIO + 1 credits.
       send('0, ACK_NEVER, 1, target, MAX_PRIO);
