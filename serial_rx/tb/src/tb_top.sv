@@ -36,4 +36,7 @@ module tb_top;
     uvm_config_db#(virtual srx_dp_if)::set(null, "uvm_test_top", "dp_vif", dut.u_srx_dp_if);
     run_test();
   end
+
+  // FCOV lines of any collector no UVM phase printed (srx_fcov_registry).
+  final srx_pkg::srx_fcov_final();
 endmodule

@@ -27,6 +27,9 @@ class srx_base_test extends uvm_test;
   function void build_phase(uvm_phase phase);
     srx_fatal_exit_catcher fc = new();
     uvm_report_cb::add(null, fc);
+    // Fault injection for the stimulus-contract check only (mutate.py E1).
+    if ($test$plusargs("srx_drv_fault_edge"))
+      srx_driver::type_id::set_type_override(srx_fault_driver::get_type());
     cfg = srx_cfg::type_id::create("cfg");
     if (!uvm_config_db#(virtual srx_if)::get(this, "", "vif", cfg.vif))
       `uvm_fatal("SRX_CFG", "no virtual interface")

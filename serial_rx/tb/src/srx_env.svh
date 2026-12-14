@@ -50,3 +50,18 @@ class srx_env extends uvm_env;
     dpagent.mon.ap.connect(pck_cov.analysis_export);
   endfunction
 endclass
+
+// FCOV fallback for tb_top's final block (srx_fcov_registry): prints the
+// FCOV lines of every collector that has not printed them yet.
+function automatic void srx_fcov_final();
+  foreach (srx_fcov_registry::collectors[i]) begin
+    srx_cov_base             b;
+    srx_state_coverage       s;
+    srx_bitcount_coverage    c;
+    srx_parity_ckr_coverage  p;
+    if ($cast(b, srx_fcov_registry::collectors[i])) b.fcov_dump();
+    else if ($cast(s, srx_fcov_registry::collectors[i])) s.fcov_dump();
+    else if ($cast(c, srx_fcov_registry::collectors[i])) c.fcov_dump();
+    else if ($cast(p, srx_fcov_registry::collectors[i])) p.fcov_dump();
+  end
+endfunction

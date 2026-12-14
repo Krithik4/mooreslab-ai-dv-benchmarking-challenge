@@ -87,9 +87,22 @@ runs_summary() {
   echo "wrote docs/results/runs.txt"
 }
 
+# One full simulation log per test (seed 1) from each RTL, for audit of the
+# checks that fired: docs/results/logs/<rtl>_<test>_s1.log.
+save_logs() {
+  rm -rf "$out/logs"; mkdir -p "$out/logs"
+  for cfg in fixed supplied; do
+    for log in build/$cfg/*_s1.log; do
+      [ -f "$log" ] || continue
+      sed "s|$HOME|~|g" "$log" > "$out/logs/${cfg}_$(basename "$log")"
+    done
+  done
+  echo "wrote docs/results/logs/ ($(ls "$out/logs" | wc -l) logs)"
+}
+
 for step in $steps; do
   case "$step" in
-    regress)   capture regression.txt "Regression" make --no-print-directory regress; runs_summary ;;
+    regress)   capture regression.txt "Regression" make --no-print-directory regress; runs_summary; save_logs ;;
     cov)       capture coverage.txt "Merged functional coverage over the regression" make --no-print-directory cov-summary ;;
     known-bug) capture known_bugs.txt "Known-bug reproductions (each must fail with its bug's signature)" make --no-print-directory known-bug ;;
     cfg-check) capture cfg_check.txt "Illegal configurations (each must be rejected)" make --no-print-directory cfg-check ;;

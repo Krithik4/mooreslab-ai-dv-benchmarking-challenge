@@ -37,11 +37,21 @@
 
 // Common part of the three pin-level collectors: one srx_line_event per
 // cycle from the frame monitor (ev_ap) and the FCOV dump.
+// Every collector registers itself here at construction. tb_top's final
+// block calls srx_fcov_final() (srx_env.svh), which prints each collector's
+// FCOV lines if no UVM phase did (fcov_dump is idempotent), so the lines
+// appear even when a run ends outside the UVM phases ($stop, $finish from
+// elsewhere).
+class srx_fcov_registry;
+  static uvm_component collectors[$];
+endclass
+
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    srx_fcov_registry::collectors.push_back(this);
   endfunction
 
   pure virtual function void sample_event(srx_line_event e);

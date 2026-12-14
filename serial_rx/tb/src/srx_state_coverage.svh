@@ -141,6 +141,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    srx_fcov_registry::collectors.push_back(this);
     cg_state      = new();
     cg_arc        = new();
     cg_reset_from = new();

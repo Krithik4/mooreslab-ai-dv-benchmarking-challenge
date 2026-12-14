@@ -78,6 +78,7 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    srx_fcov_registry::collectors.push_back(this);
     cg_bc_data  = new();
     cg_bc_entry = new();
     cg_bc_exit  = new();

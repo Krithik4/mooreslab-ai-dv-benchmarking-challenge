@@ -107,7 +107,7 @@ MUTANTS = {
         "done rises one cycle late, after the post-stop cycle (SRX-REQ-004, MAS §5.4)"),
     "M17_parity_sticky": (
         "else if (in) odd <= ~odd;", "else if (in) odd <= 1'b1;",
-        "srx_smoke_test", 1, "a_par_toggle",
+        "srx_parity_error_test", 1, "a_par_toggle",
         "the parity checker sets odd on a 1 instead of toggling it (MAS §6.3)"),
     "M18_bit_count_not_cleared": (
         "// Clear counters, outputs\n                    bit_count <= 4'd0;",

@@ -28,14 +28,7 @@ class srx_driver extends uvm_driver #(srx_bit_item);
     vif.in    = 1'b1;
     vif.drv_cb.reset <= 1'b1;
     vif.drv_cb.in    <= 1'b1;
-    // Fault injection for the stimulus-contract checker only (srx_env_sva,
-    // run by mutate.py): +srx_drv_fault_edge changes `in` once exactly at a
-    // rising edge, breaking the srx_if timing contract.
-    if ($test$plusargs("srx_drv_fault_edge"))
-      fork begin
-        repeat (40) @(posedge vif.clk);
-        vif.in = ~vif.in;
-      end join_none
+    inject_faults();
     forever begin
       @(negedge vif.clk);
       seq_item_port.try_next_item(req);
@@ -67,6 +60,11 @@ class srx_driver extends uvm_driver #(srx_bit_item);
         seq_item_port.item_done();
       end
     end
+  endtask
+
+  // Hook for fault injection; the production driver injects nothing.
+  // srx_fault_driver (below) overrides it, swapped in by factory override.
+  virtual task inject_faults();
   endtask
 
   longint unsigned n_idle_cycles;   // cycles driven idle because no item was pending
@@ -101,6 +99,24 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   function void report_phase(uvm_phase phase);
     `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d mid_frame=%0d", n_idle_cycles, n_mid_frame_fills), UVM_LOW)
   endfunction
+endclass
+
+// Fault-injecting driver, used only to prove the stimulus-contract checker
+// (srx_env_sva) fires: changes `in` once exactly at a rising edge, breaking
+// the srx_if timing contract. Not part of any regression run: the base test
+// installs it by factory override only under +srx_drv_fault_edge
+// (scripts/mutate.py, check E1).
+class srx_fault_driver extends srx_driver;
+  `uvm_component_utils(srx_fault_driver)
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task inject_faults();
+    fork begin
+      repeat (40) @(posedge vif.clk);
+      vif.in = ~vif.in;
+    end join_none
+  endtask
 endclass
 
 class srx_monitor extends uvm_monitor;

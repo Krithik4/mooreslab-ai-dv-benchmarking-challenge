@@ -82,6 +82,7 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    srx_fcov_registry::collectors.push_back(this);
     cg_pck_event   = new();
     cg_pck_feed    = new();
     cg_pck_verdict = new();

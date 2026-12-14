@@ -45,6 +45,7 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | File | Content |
 | --- | --- |
 | `results/regression.txt` | `make regress`: one line per run, prefixed with its build (`[fixed]` = reference-fixed RTL, `[supplied]` = `ref/rtl`), the expected-failure contract result of each SRX-BUG-001 run, and the `SVA_COVER_TOTAL` line |
+| `results/logs/` | the full simulation log of every test on seed 1, from both RTLs (`fixed_<test>_s1.log`, `supplied_<test>_s1.log`), for audit of the checks that fired |
 | `results/runs.txt` | from each passing regression log: the test's requirement list and seed, scoreboard and state-scoreboard summaries, target-event checks (`SRX_TEST_EVENTS`), per-covergroup `FCOV` lines, the nine assertion modules' `SRX_SVA_COVER` counters, the `SRX_D1` line, driver idle cycles, final UVM error/warning counts |
 | `results/plan_check.txt` | `make plan-csv`: the requirement table, the test table and the tests' `reqs()` agree |
 | `results/seed_sweep.txt` | `make sweep`: the 13 tests on five fresh seeds (reference-fixed RTL), with the seeds used |
@@ -92,7 +93,7 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | M14 | START lasts two cycles after a nonzero byte (MAS §6) | smoke | `a_start_to_data` | state scoreboard, assertions, illegal bin |
 | M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, assertions, illegal bin |
 | M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard, assertions, illegal bin |
-| M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | assertions |
+| M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | parity_error | `a_par_toggle` | assertions |
 | M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | assertions, illegal bin |
 | M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | assertions, illegal bin |
 | M20 | reset acts at once (asynchronous) instead of at the next rising edge (MAS §5.2, §10.2) | reset | `SRX_SSB_MISMATCH` (register already IDLE in the cycle the reset is first sampled) | state scoreboard, assertions, illegal bin |
