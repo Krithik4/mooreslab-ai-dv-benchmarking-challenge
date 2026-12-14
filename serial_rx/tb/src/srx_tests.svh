@@ -241,8 +241,8 @@ class srx_reset_test extends srx_base_test;
 endclass
 
 // A start bit immediately after each kind of invalid frame (D6). The
-// bad-parity case exposes SRX-BUG-001; the regression waives it at the
-// compare and counts it (waived_bug001=).
+// bad-parity case exposes SRX-BUG-001: this test passes on the
+// reference-fixed RTL and fails on the supplied one.
 class srx_invalid_b2b_test extends srx_base_test;
   `uvm_component_utils(srx_invalid_b2b_test)
   function new(string name, uvm_component parent);
@@ -254,7 +254,7 @@ class srx_invalid_b2b_test extends srx_base_test;
   // by the defective RTL), so they do not count toward the minimum.
   function int unsigned min_frames(); return 8; endfunction
   function void check_events();
-    need("SRX-BUG-001 signatures (start bit right after a bad-parity frame)", env.sb.n_bug001_windows, 8);
+    need("start bits right after a bad-parity frame (MAS §6: ignored in WAIT_STOP)", env.sb.n_start_in_wait, 8);
     need("start bits right after an invalid frame", env.err_cov.n_hazard, 24);
   endfunction
   task body();
@@ -326,8 +326,8 @@ class srx_random_test extends srx_base_test;
   endtask
 endclass
 
-// Expected-defect reproduction (SRX-BUG-001), run without the waiver by
-// make known-bug and by the regression as a tracked expected failure.
+// SRX-BUG-001 reproduction (make known-bug and the regression): must fail
+// on the supplied RTL and pass on the reference-fixed RTL.
 class srx_parity_b2b_test extends srx_base_test;
   `uvm_component_utils(srx_parity_b2b_test)
   function new(string name, uvm_component parent);

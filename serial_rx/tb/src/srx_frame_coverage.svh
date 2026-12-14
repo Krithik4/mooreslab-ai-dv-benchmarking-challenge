@@ -10,7 +10,7 @@ class srx_frame_coverage extends srx_cov_base;
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_line_framer::srx_outcome_e s_out,
                                            srx_line_framer::srx_outcome_e s_prev, int unsigned s_gap,
                                            bit s_start_slot, srx_line_framer::srx_done_check_e s_done,
-                                           bit s_done_known, srx_line_framer::srx_outcome_e s_after);
+                                           srx_line_framer::srx_outcome_e s_after);
     // SRX-REQ-003: every byte value received in a valid frame. Bins: all
     // 256 values, so every bit position is seen 0 and 1 in every pattern.
     // Not vacuous: sampled only for frames the line made valid (iff), so a
@@ -74,10 +74,8 @@ class srx_frame_coverage extends srx_cov_base;
     // asks for (a valid frame delivered, an invalid one discarded) must both
     // be seen. Occurrence only: whether a done was right is the scoreboard's
     // and a_done_after_valid_stop's verdict, so the two wrong combinations
-    // are not binned here. Not sampled inside an SRX-BUG-001 blind window under the
-    // waiver (s_done_known = 0), where the frame the DUT receives depends on
-    // the open discrepancy (testplan D8).
-    cp_done : coverpoint s_done iff (s_done_known) {
+    // are not binned here.
+    cp_done : coverpoint s_done {
       bins valid_done          = {srx_line_framer::D_VALID_DONE};
       bins invalid_no_done     = {srx_line_framer::D_INVALID_NO_DONE};
     }
@@ -118,7 +116,7 @@ class srx_frame_coverage extends srx_cov_base;
   // at 0 and at 1 on a done cycle (a stuck output bit leaves a hole), plus
   // the single-bit bytes, which locate a swapped output bit. Correctness of
   // the byte is the scoreboard's and a_done_byte's job. Sampled only when
-  // done was observed for a valid frame, outside an SRX-BUG-001 blind window.
+  // done was observed for a valid frame.
   covergroup cg_out with function sample(bit [7:0] s_out_byte);
     cp_bit0 : coverpoint s_out_byte[0] { bins zero = {0}; bins one = {1}; }
     cp_bit1 : coverpoint s_out_byte[1] { bins zero = {0}; bins one = {1}; }
@@ -151,10 +149,9 @@ class srx_frame_coverage extends srx_cov_base;
   endfunction
 
   function void write_frame(srx_frame_item f);
-    cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check,
-                    f.done_known, f.after);
+    cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check, f.after);
     n_frame++;
-    if (f.done_known && f.done_check == srx_line_framer::D_VALID_DONE) begin
+    if (f.done_check == srx_line_framer::D_VALID_DONE) begin
       cg_out.sample(f.out_byte);
       n_out++;
     end

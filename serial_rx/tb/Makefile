@@ -1,10 +1,10 @@
 # Serial data receiver: UVM environment on Verilator.
 #
-#   make build                                    compile
-#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [WAIVE=1]
-#   make regress  [SEEDS="1 7 42"]                 all tests (waiver only where bad-parity frames occur), plus the
-#                                                  unwaived SRX-BUG-001 run as a tracked expected failure
-#   make known-bug                                 SRX-BUG-001 reproduction (no waiver)
+#   make build    [RTL=supplied]                  compile (default: the reference-fixed RTL copy)
+#   make run      TEST=srx_smoke_test [SEED=1] [TRACE=1] [RTL=supplied]
+#   make regress  [SEEDS="1 7 42"]                 all tests on the reference-fixed RTL (must pass), then on
+#                                                  the supplied RTL (must pass, or fail with SRX-BUG-001)
+#   make known-bug                                 SRX-BUG-001 reproduction (supplied RTL fails, fixed passes)
 #   make cov-summary                               coverage merged over all runs, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
@@ -24,9 +24,23 @@ UVM_DPI   ?= $(UVM_DIR)/v2020_3_2/dpi/uvm_dpi.cc
 
 BUILD     := build
 JOBS      ?= 8
-RTL_VF    ?= ../ref/rtl/rtl.vf
-BDIR      ?= $(BUILD)/default
 XFLAGS    ?=
+# Two RTL builds (docs/testplan.md, "Known defect handling"):
+#   fixed     build/fixed_rtl = ../ref/rtl with the one-line SRX-BUG-001 fix
+#             (scripts/fix_rtl.py); the passing baseline. Default.
+#   supplied  ../ref/rtl as delivered; must fail exactly where SRX-BUG-001 shows.
+# Every check is the MAS one on both: nothing is waived or switched off.
+FIXED_RTL := $(BUILD)/fixed_rtl
+RTL       ?= fixed
+ifeq ($(RTL),supplied)
+RTL_VF    ?= ../ref/rtl/rtl.vf
+BDIR      ?= $(BUILD)/supplied
+else
+RTL_VF    ?= $(FIXED_RTL)/rtl.vf
+BDIR      ?= $(BUILD)/fixed
+endif
+FIXED_ARGS    := BDIR=$(BUILD)/fixed RTL_VF=$(FIXED_RTL)/rtl.vf
+SUPPLIED_ARGS := BDIR=$(BUILD)/supplied RTL_VF=../ref/rtl/rtl.vf
 
 TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
            src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv \
@@ -47,6 +61,9 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
 
 .PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep clean
 
+$(FIXED_RTL)/rtl.vf: scripts/fix_rtl.py $(wildcard ../ref/rtl/*.sv) ../ref/rtl/rtl.vf
+	@python3 -I scripts/fix_rtl.py $(FIXED_RTL)
+
 $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 	@mkdir -p $(BDIR)
 	$(VERILATOR) $(TBFLAGS) $(XFLAGS) -Mdir $(BDIR) -o Vtb_top \
@@ -57,24 +74,33 @@ $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 build: $(BDIR)/Vtb_top
 
 run: build
-	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace) $(if $(WAIVE),+waive_SRX_BUG_001)
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
 
-# Regression: the SRX-BUG-001 waiver is on so the rest of each test is still checked.
-regress: build
-	@scripts/regress.sh "$(TESTS)" "$(SEEDS)"
+# Regression: every test on the reference-fixed RTL (must pass), then every
+# test on the supplied RTL (must pass, or fail with SRX-BUG-001's signature).
+regress:
+	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
+	@$(MAKE) --no-print-directory build $(SUPPLIED_ARGS)
+	@scripts/regress.sh "$(TESTS)" "$(SEEDS)" $(BUILD)/fixed $(BUILD)/supplied
 
-# SRX-BUG-001 without the waiver: a frame right after a bad-parity frame must be
-# lost (MAS §6). Must fail with the scoreboard, the FSM assertion and the
-# state scoreboard (DUT in IDLE where MAS §6 gives WAIT_STOP).
-known-bug: build
-	@scripts/run_test.sh $(BDIR) srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
-	@grep -q "a_stop_bad_parity" $(BDIR)/srx_parity_b2b_test_s1.log \
+# SRX-BUG-001: a frame right after a bad-parity frame must be lost (MAS §6).
+# On the supplied RTL the reproduction must fail with the scoreboard, the FSM
+# assertion and the state scoreboard (DUT in IDLE where MAS §6 gives
+# WAIT_STOP); on the reference-fixed RTL the same test and seed must pass.
+known-bug:
+	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
+	@$(MAKE) --no-print-directory build $(SUPPLIED_ARGS)
+	@echo "supplied RTL (must fail with SRX-BUG-001):"
+	@scripts/run_test.sh $(BUILD)/supplied srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
+	@grep -q "a_stop_bad_parity" $(BUILD)/supplied/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
-	@grep -m1 "SRX_SSB_MISMATCH" $(BDIR)/srx_parity_b2b_test_s1.log | sed 's/^/      /' \
+	@grep -m1 "SRX_SSB_MISMATCH" $(BUILD)/supplied/srx_parity_b2b_test_s1.log | sed 's/^/      /' \
 	  && echo "      the state scoreboard also fired (required)" \
 	  || (echo "UNEXPECTED: the state scoreboard did not fire"; exit 1)
-	@grep -h "\[SRX_SSB\] checked=" $(BDIR)/srx_parity_b2b_test_s1.log | sed 's/.*\[SRX_SSB\] /      state scoreboard: /'
+	@grep -h "\[SRX_SSB\] checked=" $(BUILD)/supplied/srx_parity_b2b_test_s1.log | sed 's/.*\[SRX_SSB\] /      state scoreboard: /'
+	@echo "reference-fixed RTL (the bugs.md fix; same test and seed must pass):"
+	@scripts/run_test.sh $(BUILD)/fixed srx_parity_b2b_test 1 pass
 
 # Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
 # with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,
@@ -87,11 +113,11 @@ XI_FLAGS := --x-assign unique --x-initial unique
 XI_TESTS ?= srx_smoke_test srx_reset_test srx_random_test
 XI_SEEDS ?= 1 7 42 1001 2002
 XI_MUT   := $(BUILD)/xinit_mut
-xinit:
-	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit XFLAGS="$(XI_FLAGS)"
+xinit: $(FIXED_RTL)/rtl.vf
+	@$(MAKE) --no-print-directory build BDIR=$(BUILD)/xinit RTL_VF=$(FIXED_RTL)/rtl.vf XFLAGS="$(XI_FLAGS)"
 	@for s in $(XI_SEEDS); do for t in $(XI_TESTS); do \
-	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +waive_SRX_BUG_001 +verilator+rand+reset+2 || exit 1; done; done
-	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp ../ref/rtl/*.sv $(RTL_VF) $(XI_MUT)/rtl/
+	  scripts/run_test.sh $(BUILD)/xinit $$t $$s pass +verilator+rand+reset+2 || exit 1; done; done
+	@rm -rf $(XI_MUT)/rtl && mkdir -p $(XI_MUT)/rtl && cp $(FIXED_RTL)/*.sv $(FIXED_RTL)/rtl.vf $(XI_MUT)/rtl/
 	@[ "$$(grep -c 'state       <= IDLE;' $(XI_MUT)/rtl/serial_dp.sv)" = 1 ] || { echo "xinit: mutant edit does not apply"; exit 1; }
 	@sed -i 's|state       <= IDLE;|// xinit mutant: state not reset|' $(XI_MUT)/rtl/serial_dp.sv
 	@$(MAKE) --no-print-directory build BDIR=$(XI_MUT)/obj RTL_VF=$(XI_MUT)/rtl/rtl.vf XFLAGS="$(XI_FLAGS)"
@@ -100,17 +126,20 @@ xinit:
 
 # Seed sweep beyond the fixed gating seeds (scripts/sweep.sh has the policy).
 SWEEP_N ?= 5
-sweep: build
+sweep:
+	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
+# Coverage is closed on the reference-fixed RTL's runs (the supplied RTL's
+# failing runs stop early and are not merged).
 cov-summary:
-	@python3 -I scripts/cov_merge.py $(BUILD)
+	@python3 -I scripts/cov_merge.py $(BUILD) fixed sweep xinit
 
 # CSV copies of the plan's requirements and test tables (docs/testplan_*.csv).
 plan-csv:
 	@python3 -I scripts/plan_csv.py
 
-checkers:
+checkers: $(FIXED_RTL)/rtl.vf
 	@python3 -I scripts/mutate.py
 
 clean:

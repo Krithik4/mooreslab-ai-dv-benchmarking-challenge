@@ -2,7 +2,7 @@
 // start bit right after an invalid frame (cg_hazard). Events come from the
 // shared line framer (srx_line_framer.svh); see srx_coverage.svh for the
 // collector structure and the sampling timing. Both groups depend only on
-// the line, so they are sampled inside SRX-BUG-001 blind windows too.
+// the line.
 class srx_error_coverage extends srx_cov_base;
   `uvm_component_utils(srx_error_coverage)
 

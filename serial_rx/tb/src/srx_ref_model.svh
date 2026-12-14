@@ -30,8 +30,8 @@ class srx_ref_model extends uvm_object;
   bit          exp_done;
   bit [7:0]    exp_byte;
   // Set by step() when a frame ended with a good stop bit but even parity:
-  // the spec FSM goes to WAIT_STOP (MAS §6). The model only reports this;
-  // the known-defect handling (SRX-BUG-001) is in the scoreboard compare.
+  // the spec FSM goes to WAIT_STOP (MAS §6), where a receiver with
+  // SRX-BUG-001 goes to IDLE instead. The model only reports this.
   bit          bad_parity_stop;
   // FD-6 alternative reading (+srx_strict_start, tracked expected failure):
   // START "validates start bit" (§6.1), so a line already high again in the
@@ -41,23 +41,6 @@ class srx_ref_model extends uvm_object;
 
   function new(string name = "srx_ref_model");
     super.new(name);
-  endfunction
-
-  // Copy the whole state from another model. The scoreboard uses it only to
-  // start its second hypothesis from the spec model at the SRX-BUG-001
-  // signature, never to write the spec model.
-  function void copy_state(srx_ref_model o);
-    state = o.state; nbits = o.nbits; shreg = o.shreg; fbits = o.fbits; ones = o.ones; valid = o.valid;
-    exp_done = o.exp_done; exp_byte = o.exp_byte; bad_parity_stop = o.bad_parity_stop;
-  endfunction
-
-  // True when both models will predict the same outputs from now on.
-  function bit same_state(srx_ref_model o);
-    if (state != o.state || valid != o.valid || exp_done != o.exp_done) return 0;
-    if (exp_done && exp_byte != o.exp_byte) return 0;
-    if (state == S_DATA || state == S_PARITY || state == S_STOP)
-      return nbits == o.nbits && shreg == o.shreg && ones == o.ones;
-    return 1;
   endfunction
 
   function void step(bit reset, bit in);

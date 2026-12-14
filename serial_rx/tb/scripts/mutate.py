@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Checker efficacy: each mutant must be caught by the intended checker.
 
-Every mutant is one exact text edit applied to a COPY of the supplied RTL in
-build/mut/<name>/ref/rtl/ (the original in ../ref is never touched). The copy
-is built with the normal testbench, the listed test is run (with the
-SRX-BUG-001 waiver, as in the regression), and the run must exit nonzero with
-the listed signature in its log. Exit status: number of mutants not detected.
+Every mutant is one exact text edit applied to a COPY of the reference-fixed
+RTL (build/fixed_rtl: the supplied RTL with only the SRX-BUG-001 fix,
+scripts/fix_rtl.py) in build/mut/<name>/ref/rtl/; the original in ../ref is
+never touched. The fixed RTL passes every test, so a mutant run that fails
+fails because of the mutant alone. The copy is built with the normal
+testbench, the listed test is run with every check on, and the run must exit
+nonzero with the listed signature in its log. Exit status: number of mutants
+not detected.
 
 Each line also records which other checkers fired in the same run (scoreboard
 SRX_SB_MISMATCH or SRX_SB_OUT_BYTE_VALUE, assertions SRX_SVA, an illegal coverage bin), so the
@@ -19,7 +22,7 @@ import sys
 from pathlib import Path
 
 TB = Path(__file__).resolve().parent.parent
-RTL = TB.parent / "ref" / "rtl"
+RTL = TB / "build" / "fixed_rtl"     # make checkers generates it (scripts/fix_rtl.py)
 
 # name: (original text, mutated text, test, seed, expected signature, what it breaks)
 MUTANTS = {
@@ -122,20 +125,6 @@ MUTANTS = {
 MUTANT_FILE = {"M17_parity_sticky": "parity.sv"}
 
 
-# Fix check (not a mutant): the fix suggested in docs/bugs.md for SRX-BUG-001,
-# applied to a copy of the RTL. With it, the waived regression tests must pass
-# with waived_bug001=0 and bug001_spec>0 (the scoreboard's waiver retires
-# itself when the DUT follows MAS §6), and the known-bug reproduction must
-# pass without the waiver. This shows the waiver cannot hide a correct DUT
-# and that the suggested fix is right.
-FIX = ("F1_bug001_fixed",
-       "if (in == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle",
-       "if (in == 1'b1 && odd_parity == 1'b1)\n                    next_state = IDLE;   // If line is high, go idle")
-FIX_RUNS = [("srx_invalid_b2b_test", ["+waive_SRX_BUG_001", "+srx_rtl_fixed"], True),
-            ("srx_random_test", ["+waive_SRX_BUG_001", "+srx_rtl_fixed"], True),
-            ("srx_parity_b2b_test", [], False)]
-
-
 def run(cmd):
     return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
 
@@ -167,26 +156,6 @@ def build_copy(name, orig, mut, fname="serial_dp.sv"):
     return None
 
 
-def fix_check():
-    name, orig, fixed = FIX
-    err = build_copy(name, orig, fixed)
-    if err:
-        print(f"FIX-CHECK BROKEN {name}: {err}")
-        return 1
-    bad = 0
-    for test, args, waived in FIX_RUNS:
-        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, "1", "pass"] + args)
-        log = (TB / "build" / "mut" / name / "obj" / f"{test}_s1.log").read_text(errors="replace")
-        m = re.search(r"waived_bug001=(\d+) bug001_spec=(\d+)", log)
-        waived_n, spec_n = (int(m.group(1)), int(m.group(2))) if m else (-1, -1)
-        ok = r.returncode == 0 and (not waived or (waived_n == 0 and spec_n > 0))
-        bad += not ok
-        print(f"{'OK  ' if ok else 'FAIL'}      {name} {test} {'waiver on' if waived else 'no waiver'}: "
-              f"waived_bug001={waived_n} bug001_spec={spec_n}\n         {r.stdout.strip()}")
-    print(f"FIX-CHECK: {len(FIX_RUNS) - bad}/{len(FIX_RUNS)} runs as expected with SRX-BUG-001 fixed")
-    return bad
-
-
 # Stimulus-contract check (not an RTL mutant): the driver's fault knob
 # changes `in` once exactly at a rising edge; srx_env_sva must fail the run.
 ENV_FAULT = ("srx_smoke_test", "+srx_drv_fault_edge", "a_env_drive_time")
@@ -195,13 +164,12 @@ ENV_FAULT = ("srx_smoke_test", "+srx_drv_fault_edge", "a_env_drive_time")
 def env_check():
     test, arg, sig = ENV_FAULT
     # Own build of the unchanged RTL (a no-op edit), so the failing run's log
-    # and coverage never land in build/default.
+    # and coverage never land in build/fixed.
     err = build_copy("E1_env_fault", "module serial_dp(", "module serial_dp(")
     if err:
         print(f"ENV-CHECK BROKEN: {err}")
         return 1
-    r = run(["scripts/run_test.sh", "build/mut/E1_env_fault/obj", test, "1", f"fail:{sig}",
-             "+waive_SRX_BUG_001", arg])
+    r = run(["scripts/run_test.sh", "build/mut/E1_env_fault/obj", test, "1", f"fail:{sig}", arg])
     ok = r.returncode == 0
     print(f"{'OK  ' if ok else 'FAIL'}      ENV {test} {arg}: {sig} must fire\n         {r.stdout.strip()}")
     print(f"ENV-CHECK: {int(ok)}/1 stimulus-contract fault detected")
@@ -212,7 +180,9 @@ def main():
     missed = 0
     sb_hits = 0
     ssb_hits = []
-    only = set(sys.argv[1:])          # optional: mutant names to run (or "fix")
+    only = set(sys.argv[1:])          # optional: mutant names to run (or "env")
+    if not (RTL / "rtl.vf").exists():
+        sys.exit("mutate: build/fixed_rtl missing (run make checkers, or scripts/fix_rtl.py)")
     todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
     for name, (orig, mut, test, seed, sig, what) in todo.items():
         err = build_copy(name, orig, mut, MUTANT_FILE.get(name, "serial_dp.sv"))
@@ -220,8 +190,7 @@ def main():
             print(f"BROKEN   {name}: {err}")
             missed += 1
             continue
-        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}",
-                 "+waive_SRX_BUG_001"])
+        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}"])
         ok = r.returncode == 0
         log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
         text = log.read_text(errors="replace") if log.exists() else ""
@@ -247,9 +216,8 @@ def main():
         print(f"STATE-SCOREBOARD: fired on {len(ssb_hits)}/{len(todo)} mutants "
               f"({', '.join(ssb_hits) or 'none'}); not flagged: "
               f"{', '.join(n for n in todo if n not in ssb_hits) or 'none'}")
-    fix_bad = fix_check() if (not only or "fix" in only) else 0
     env_bad = env_check() if (not only or "env" in only) else 0
-    sys.exit(missed + fix_bad + env_bad)
+    sys.exit(missed + env_bad)
 
 
 if __name__ == "__main__":

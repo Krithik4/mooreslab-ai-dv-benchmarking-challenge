@@ -81,10 +81,14 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // SRX-REQ-005/006/007 (MAS §6, §7; SRX-BUG-001): how the DUT left STOP
   // (to IDLE or to WAIT_STOP) against the parity checker's verdict in that
   // STOP cycle (odd_parity 1: the data and parity bits hold an odd number of
-  // ones, the MAS odd-parity success). The cross shows each exit with each
-  // verdict, including the exit to IDLE after a failed parity check, which is
-  // the RTL path of SRX-BUG-001 (seen only under the waiver; the state
-  // scoreboard and a_stop_bad_parity judge it).
+  // ones, the MAS odd-parity success). cp_exit_verdict is the exit x verdict
+  // cross restricted to the three combinations MAS §6 allows: a valid frame
+  // (IDLE), a bad-parity frame and a missing stop bit with good parity (both
+  // WAIT_STOP). IDLE after a failed parity check (SRX-BUG-001's path) is not a
+  // bin. It is judged in the cycle it happens by a_stop_bad_parity and the
+  // state scoreboard; an illegal bin here would stop the supplied-RTL
+  // reproduction at that cycle, before the pin scoreboard shows the frame the
+  // RTL wrongly receives 12 cycles later (bugs.md).
   covergroup cg_stop_exit with function sample(bit s_to_wait, bit s_odd);
     cp_exit : coverpoint s_to_wait {
       bins to_idle = {0};
@@ -94,7 +98,11 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
       bins parity_fail = {0};
       bins parity_ok   = {1};
     }
-    x_exit_verdict : cross cp_exit, cp_verdict;
+    cp_exit_verdict : coverpoint {s_to_wait, s_odd} {
+      bins idle_after_pass = {2'b01};
+      bins wait_after_fail = {2'b10};
+      bins wait_after_pass = {2'b11};
+    }
   endgroup
 
   // SRX-REQ-009 (MAS §10.2, §10.3): a reset edge taken from each state.

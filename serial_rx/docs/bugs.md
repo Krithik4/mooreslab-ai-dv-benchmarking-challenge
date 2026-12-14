@@ -3,18 +3,20 @@
 No confirmed RTL bug is claimed for this sample (MooresLab lists 0 known bugs).
 Three places where the RTL differs from the MAS are reported below, each with a
 reproduction, the checks that see it, and the fix if the MAS is normative.
-The checks stay strict: each one fails without its waiver or switch, and runs
-in every regression as a tracked expected failure.
+The checks stay strict: nothing is waived. SRX-BUG-001 fails every run that
+exercises it on the supplied RTL; the two timing discrepancies run in every
+regression as tracked expected failures behind a switch that selects the
+other spec reading.
 
 ## SRX-BUG-001: a bad-parity frame returns to IDLE instead of WAIT_STOP, so the next back-to-back frame is accepted
 
 | Field | Value |
 | --- | --- |
-| Status | Open discrepancy with the MAS §6 diagram, reproduced locally. Not claimed as a confirmed RTL bug: MooresLab lists 0 known bugs for this sample, so the RTL behavior may be intended. The ID is kept because the waiver and log tags use it (`+waive_SRX_BUG_001`, `SRX_WAIVED_BUG_001`). |
+| Status | Open discrepancy with the MAS §6 diagram, reproduced locally. Not claimed as a confirmed RTL bug: MooresLab lists 0 known bugs for this sample, so the RTL behavior may be intended (question sent to MooresLab on 2026-12-08, no ruling yet). Checked strictly: no waiver exists. |
 | Severity | Low: the RTL recovers faster than specified, but its behavior differs from the specified FSM |
 | Specification | MAS §6 FSM diagram: STOP goes to IDLE only on "in == 1 && odd_parity == 1 (Valid Byte; done asserted)", and goes to WAIT_STOP on "in == 0 or odd_parity == 0 (Invalid frame)". WAIT_STOP goes to IDLE only when in == 1. |
 | RTL | `ref/rtl/serial_dp.sv` lines 85-91 (next-state logic): STOP goes to IDLE whenever `in == 1`, regardless of `odd_parity`. Quoted: `STOP: begin if (in == 1'b1) next_state = IDLE; else next_state = WAIT_STOP; end` |
-| Reproduction | `make -C serial_rx/tb known-bug`, which runs `srx_parity_b2b_test`, seed 1, without the waiver |
+| Reproduction | `make -C serial_rx/tb known-bug`: `srx_parity_b2b_test`, seed 1, fails on the supplied RTL and passes on the reference-fixed RTL (the same RTL with only the fix below, `tb/scripts/fix_rtl.py`) |
 
 **Stimulus** (`srx_parity_b2b_seq`):
 1. A good frame 0x11.
@@ -36,20 +38,23 @@ in every regression as a tracked expected failure.
 
 The assertion fires on every bad-parity frame, even when the frames are not back to back. The scoreboard fires only when the next frame starts in the cycle after the bad-parity stop bit, which is when the behaviors differ on the outputs.
 
-**Waiver used by the regression** (`+waive_SRX_BUG_001`; testplan D7): the waiver covers only this signature, every use is counted, and it retires itself.
-- The reference model is pure specification: after a bad-parity stop bit it sets `bad_parity_stop` and goes to WAIT_STOP.
-- The scoreboard handles the exception at the compare. In the cycle after such a stop bit, if the line is 0, it starts a second model that takes the RTL path (IDLE, so this bit is a start bit) and checks the outputs against both. It counts a waived use (`SRX_WAIVED_BUG_001`, `waived_bug001=`) only when the outputs match the RTL path and not MAS §6; the DUT must then match that path on every cycle until the MAS §6 model, which is never overwritten, starts the same frame. If they match MAS §6, the use is counted as `bug001_spec=` and nothing is waived. If they match neither, the result is `SRX_SB_MISMATCH`.
-- `a_stop_bad_parity` turns into a counted `SRX_WAIVED_BUG_001` warning only for the exact signature: state IDLE with `done` low. Any other wrong outcome is still an error. The count is printed in the `SRX_SVA_COVER [srx_stop_sva]` line as `sva_waived_bug001=`; on this RTL it equals `bad_parity=` (every bad-parity frame with a good stop bit takes the defective transition), while the scoreboard's `waived_bug001=` counts only the frames where the outputs differ (at most `bug001_windows=`, checked).
-- The state scoreboard decides from the DUT state itself, so it has no undecided window: at the signature (the model just rejected a bad-parity frame with a good stop bit) a DUT in IDLE is a counted waived use (`waived_bug001=` in its `SRX_SSB` line), after which it follows an RTL-path copy of the model until both models are in the same state; a DUT in WAIT_STOP is counted as `bug001_spec=`. Any other state is `SRX_SSB_MISMATCH`.
-- The coverage framer follows MAS §6 only and stops sampling until the two paths agree (testplan D8).
-
-**Fix check** (`make checkers`, `scripts/mutate.py`): the suggested fix below is applied to a copy of the RTL. Then:
-- `srx_invalid_b2b_test` and `srx_random_test` pass with the waiver on, with `waived_bug001=0` and `bug001_spec` above 0;
-- `srx_parity_b2b_test` passes without the waiver.
-
-This shows that the fix is correct, and that the waiver cannot hide a DUT that follows the spec.
-
-`make known-bug` runs the reproduction without the waiver and expects `SRX_SB_MISMATCH`. The regression also runs `srx_parity_b2b_test` without the waiver as a tracked expected failure.
+**How the regression handles it** (testplan D7, "Known defect handling"): no waiver, no
+switch, no model that adapts to the DUT. Every check follows MAS §6 on every run.
+- The passing baseline is the reference-fixed RTL: `tb/scripts/fix_rtl.py` copies
+  `ref/rtl` to `tb/build/fixed_rtl/` and applies only the suggested fix below
+  (one condition in one line). All tests pass there with every check on, and
+  coverage, the seed sweep, xinit and the 19 mutants use it.
+- The supplied RTL runs every test on seed 1. The nine tests whose stimulus
+  contains a bad-parity frame with a good stop bit must fail with
+  `a_stop_bad_parity`; the four others must pass. A listed test that passes
+  fails the regression. The two RTLs differ only by the fix and the stimulus
+  does not depend on the DUT, so each of these failures is this discrepancy.
+- `srx_parity_b2b_test` runs on both: it must fail on the supplied RTL with
+  `SRX_SB_MISMATCH` and `a_stop_bad_parity`, and pass on the fixed RTL. This
+  also shows the suggested fix is right.
+- White-box coverage requires the MAS path on the fixed RTL
+  (`cg_stop_exit.cp_exit_verdict.wait_after_fail`: WAIT_STOP after a failed
+  parity check).
 
 **If §6 is normative, suggested fix:** in the STOP state use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`, or amend the MAS diagram if the RTL behavior is intended.
 

@@ -16,50 +16,11 @@
 // run. flush() applies the last stored item at the end of the run, so the
 // final cycle is sampled too.
 //
-// SRX-BUG-001 under the waiver (testplan D8): the framer always follows MAS
-// §6. At the defect's signature (a start bit right after a bad-parity frame
-// with a good stop bit) the frame the DUT receives depends on whether the DUT
-// has the defect, which only the outputs reveal. So the framer goes "blind":
-// it keeps following §6, and until the two possible paths agree again the
-// done-dependent events (frame done check, delivered byte) are marked
-// unknown (ev_done_known = 0). Line-only events (frame data and outcome, gaps,
-// waits, hazards, resets, cycles) are still produced. Knowing when the paths
-// agree needs the RTL path, which lives in the waiver-only helper
-// srx_bug001_shadow below; it is deleted with the waiver once the RTL is fixed
-// (testplan, "Retiring the SRX-BUG-001 waiver").
-
-// WAIVER-ONLY HELPER for SRX-BUG-001 (used only with +waive_SRX_BUG_001;
-// remove together with the waiver). It follows the defective RTL path,
-// STOP -> IDLE on a high stop bit whatever the parity, from the defect's
-// signature on, so that the framer knows when the MAS §6 path and the RTL
-// path are back in the same state. It never decides pass/fail and is never
-// sampled into a covergroup.
-class srx_bug001_shadow;
-  srx_state_e  state;
-  int unsigned nbits;
-  bit          par, just_done;
-  // The RTL takes the signature's 0 as a start bit.
-  function void start();
-    state = S_START; just_done = 0;
-  endfunction
-  function void step(bit in);
-    just_done = 0;
-    case (state)
-      S_IDLE:   if (!in) state = S_START;
-      S_START:  begin state = S_DATA; nbits = 0; par = 0; end
-      S_DATA:   begin par ^= in; nbits++; if (nbits == 8) state = S_PARITY; end
-      S_PARITY: begin par ^= in; state = S_STOP; end
-      S_STOP:   if (in) begin state = S_IDLE; just_done = par; end
-                else state = S_WAIT_STOP;
-      default:  if (in) state = S_IDLE;
-    endcase
-  endfunction
-  // Same state as the framer: same frame position (DATA: same bit count, so
-  // the same start bit) and the same done expectation.
-  function bit agrees(srx_state_e f_state, bit f_just_done, int unsigned f_nbits);
-    return f_state == state && f_just_done == just_done && (f_state != S_DATA || f_nbits == nbits);
-  endfunction
-endclass
+// Known defect SRX-BUG-001: the framer follows MAS §6 on every run and never
+// adapts to the DUT. On the supplied RTL the frame the DUT receives after a
+// bad-parity frame can differ from the line's §6 frame; those runs fail at the
+// scoreboard and assertions, and coverage is closed on the reference-fixed
+// RTL (docs/testplan.md, "Known defect handling").
 
 class srx_line_framer;
   // Frame outcome as judged from the line (MAS §6, §8.3).
@@ -84,7 +45,6 @@ class srx_line_framer;
   int unsigned     ev_gap;
   bit              ev_start_slot;
   srx_done_check_e ev_done;
-  bit              ev_done_known;     // outside an SRX-BUG-001 blind window
   bit [7:0]        ev_out_byte;       // out_byte in the cycle after the stop bit
   bit              ev_wait;           // WAIT_STOP exited
   int unsigned     ev_wait_len;
@@ -97,7 +57,6 @@ class srx_line_framer;
   srx_outcome_e    ev_reset_wcause;
   bit              ev_hazard;
   srx_hazard_e     ev_hazard_kind;
-  int unsigned     n_blind;           // SRX-BUG-001 blind windows entered
 
   // ------------------------------------------------------ framer state
   srx_state_e   f_state;
@@ -112,21 +71,14 @@ class srx_line_framer;
   srx_outcome_e prev_outcome = OUT_NONE, last_outcome = OUT_NONE, wait_cause = OUT_NONE;
   bit [7:0]     frame_data;
   bit           pending_outcome;  // frame just ended: judged with next cycle's done
-  bit           pending_sample;   // ... and it ended outside a blind window
   srx_outcome_e after_hazard = OUT_NONE, last_after_hazard = OUT_NONE;
   srx_phase_e   reset_phase;
   int unsigned  reset_nbits, reset_len;
   srx_outcome_e reset_wcause = OUT_NONE;
   bit           in_reset, reset_saw0, reset_saw1;
   bit           last_done;
-  bit           waive_bug001, blind;
-  srx_bug001_shadow shadow = new();
 
   srx_cycle_item held;            // stored item, applied at the next observe/flush
-
-  function new();
-    waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
-  endfunction
 
   // Returns 1 when a new step was applied (the caller then samples the ev_*).
   function bit observe(srx_cycle_item t);
@@ -159,7 +111,7 @@ class srx_line_framer;
 
   local function void apply(srx_cycle_item t);
     srx_state_e s;
-    bit was_just_done, was_blind, prev_done;
+    bit was_just_done, prev_done;
     step_no++;
     ev_cycle = 0; ev_frame = 0; ev_wait = 0; ev_reset = 0; ev_hazard = 0;
     prev_done = last_done;
@@ -172,7 +124,6 @@ class srx_line_framer;
       ev_gap = gap_before; ev_start_slot = start_slot; ev_after = last_after_hazard;
       ev_done = valid ? (t.done ? D_VALID_DONE : D_VALID_NO_DONE)
                       : (t.done ? D_INVALID_DONE : D_INVALID_NO_DONE);
-      ev_done_known = pending_sample;
       ev_out_byte = t.out_byte;
       prev_outcome = last_outcome;
       pending_outcome = 0;
@@ -193,7 +144,6 @@ class srx_line_framer;
       in_reset = 1;
       reset_len++;
       f_state = S_IDLE; f_just_done = 0; f_wait_from_parity = 0;
-      blind = 0;
       idle_run = 0; prev_outcome = OUT_NONE; after_hazard = OUT_NONE;
       return;
     end
@@ -209,8 +159,6 @@ class srx_line_framer;
     end
     if (!f_valid) return;
     ev_cycle = 1; ev_cyc_done = t.done; ev_cyc_prev_done = prev_done; ev_cyc_reset = 0;
-    was_blind = blind;
-    if (was_blind) shadow.step(t.in);
     s = f_state;
     was_just_done = f_just_done;
     f_just_done = 0;
@@ -245,7 +193,6 @@ class srx_line_framer;
         else if (f_par)          last_outcome = OUT_STOP_ERR;
         else                     last_outcome = OUT_BOTH_ERR;
         pending_outcome = 1;
-        pending_sample = !blind;
         idle_run = 0;
         if (last_outcome == OUT_VALID) begin
           f_state = S_IDLE;
@@ -260,14 +207,9 @@ class srx_line_framer;
       default: begin   // S_WAIT_STOP
         wait_len++;
         if (f_wait_from_parity && wait_len == 1 && !t.in) begin
+          // MAS §6 holds WAIT_STOP and ignores this 0 (SRX-BUG-001 would take
+          // it as a start bit).
           ev_hazard = 1; ev_hazard_kind = H_PARITY_ERR_THEN_START;
-          if (waive_bug001 && !blind) begin
-            // SRX-BUG-001 signature: MAS §6 holds WAIT_STOP (this path);
-            // the RTL takes this bit as a start bit (the shadow).
-            blind = 1;
-            n_blind++;
-            shadow.start();
-          end
         end
         if (t.in) begin
           ev_wait = 1; ev_wait_len = wait_len; ev_wait_cause = wait_cause;
@@ -285,7 +227,5 @@ class srx_line_framer;
       ev_hazard_kind = (prev_outcome == OUT_STOP_ERR) ? H_STOP_ERR_THEN_START : H_BOTH_ERR_THEN_START;
       after_hazard = prev_outcome;
     end
-    // Leave the blind window once the §6 path and the RTL path agree.
-    if (was_blind && shadow.agrees(f_state, f_just_done, f_nbits)) blind = 0;
   endfunction
 endclass

@@ -327,8 +327,9 @@ endclass
 // After a stop error the line goes high for one cycle (WAIT_STOP -> IDLE),
 // then the next start bit follows. After a bad-parity frame with a good stop
 // bit, the next start bit follows the stop bit directly: MAS §6 holds
-// WAIT_STOP there, so that frame is lost; the RTL accepts it (SRX-BUG-001,
-// waived and counted in the regression, unwaived in make known-bug).
+// WAIT_STOP there, so that frame is lost; the supplied RTL accepts it
+// (SRX-BUG-001: this stimulus passes on the reference-fixed RTL and fails on
+// the supplied one).
 class srx_invalid_b2b_seq extends srx_base_seq;
   `uvm_object_utils(srx_invalid_b2b_seq)
   function new(string name = "srx_invalid_b2b_seq");

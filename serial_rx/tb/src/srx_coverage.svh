@@ -207,8 +207,6 @@ class srx_coverage extends srx_cov_base;
     string p = get_full_name();
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_cycle samples=%0d pct=%0.1f", p, n_cycle, c_cycle), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset samples=%0d pct=%0.1f", p, n_reset, c_reset), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("blind_windows=%0d (SRX-BUG-001 signature, waiver %s)", fr.n_blind,
-              fr.waive_bug001 ? "on" : "off"), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("cg_cycle=%0.1f%% cg_reset=%0.1f%%", c_cycle, c_reset), UVM_NONE)
   endfunction
 endclass

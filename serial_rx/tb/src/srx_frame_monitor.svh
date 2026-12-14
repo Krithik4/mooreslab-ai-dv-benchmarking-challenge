@@ -24,14 +24,13 @@ class srx_frame_item extends uvm_sequence_item;
   int unsigned                      gap;         // idle cycles before the start bit
   bit                               start_slot;  // line value in the START slot (D11)
   srx_line_framer::srx_done_check_e done_check;  // outcome x done pin in the cycle after the stop bit
-  bit                               done_known;  // outside an SRX-BUG-001 blind window (D8)
   bit [7:0]                         out_byte;    // out_byte pin in the cycle after the stop bit
   function new(string name = "srx_frame_item");
     super.new(name);
   endfunction
   function string convert2string();
-    return $sformatf("step=%0d data=%02h outcome=%s gap=%0d done_check=%s known=%0b out_byte=%02h",
-                     step, data, outcome.name(), gap, done_check.name(), done_known, out_byte);
+    return $sformatf("step=%0d data=%02h outcome=%s gap=%0d done_check=%s out_byte=%02h",
+                     step, data, outcome.name(), gap, done_check.name(), out_byte);
   endfunction
 endclass
 
@@ -41,7 +40,7 @@ class srx_frame_monitor extends uvm_monitor;
   uvm_analysis_port #(srx_frame_item)                    ap;        // one item per frame
   srx_line_framer fr;            // shared; set by the env (own one if not)
   int unsigned    my_step;       // last framer step looked at
-  int unsigned    n_frames, n_valid, n_parity_err, n_stop_err, n_both_err, n_unknown_done;
+  int unsigned    n_frames, n_valid, n_parity_err, n_stop_err, n_both_err;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -78,7 +77,6 @@ class srx_frame_monitor extends uvm_monitor;
     f.gap        = fr.ev_gap;
     f.start_slot = fr.ev_start_slot;
     f.done_check = fr.ev_done;
-    f.done_known = fr.ev_done_known;
     f.out_byte   = fr.ev_out_byte;
     n_frames++;
     case (f.outcome)
@@ -88,12 +86,11 @@ class srx_frame_monitor extends uvm_monitor;
       srx_line_framer::OUT_BOTH_ERR:   n_both_err++;
       default: ;
     endcase
-    if (!f.done_known) n_unknown_done++;
     ap.write(f);
   endfunction
 
   function void report_phase(uvm_phase phase);
-    `uvm_info("SRX_FRAME_MON", $sformatf("frames=%0d valid=%0d parity_err=%0d stop_err=%0d both_err=%0d done_unknown=%0d",
-              n_frames, n_valid, n_parity_err, n_stop_err, n_both_err, n_unknown_done), UVM_LOW)
+    `uvm_info("SRX_FRAME_MON", $sformatf("frames=%0d valid=%0d parity_err=%0d stop_err=%0d both_err=%0d",
+              n_frames, n_valid, n_parity_err, n_stop_err, n_both_err), UVM_LOW)
   endfunction
 endclass

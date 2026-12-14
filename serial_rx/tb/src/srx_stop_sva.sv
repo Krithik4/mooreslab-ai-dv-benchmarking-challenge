@@ -7,10 +7,10 @@
 // Reset style: no `disable iff`; every antecedent samples `!reset` (reset is
 // synchronous, MAS §10.2).
 //
-// Known defect SRX-BUG-001 (docs/bugs.md): with +waive_SRX_BUG_001, exactly
-// the defect signature of a_stop_bad_parity (state IDLE, done low) is a
-// counted warning (SRX_WAIVED_BUG_001, sva_waived_bug001=); any other wrong
-// outcome is still an error.
+// Known defect SRX-BUG-001 (docs/bugs.md): a_stop_bad_parity fails on the
+// supplied RTL at every bad-parity frame with a good stop bit (the message
+// names the defect). Nothing is waived; the regression's passing baseline is
+// the reference-fixed RTL copy (scripts/fix_rtl.py).
 //
 // Each property comment gives: the requirement and spec source, what a
 // failure means, and the antecedent cover (c_*) that proves it was exercised.
@@ -36,9 +36,6 @@ module srx_stop_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
-  bit waive_bug001;
-  initial waive_bug001 = $test$plusargs("waive_SRX_BUG_001");
-
   // a_stop_valid. SRX-REQ-004/005 (MAS §6): a valid frame returns to IDLE with done.
   // Fails if: a valid frame is dropped (no done) or does not return to IDLE.
   // Cover: c_stop_valid.
@@ -59,20 +56,12 @@ module srx_stop_sva #(
   // WAIT_STOP, without done.
   // Fails if: the frame goes anywhere else, or raises done.
   // Cover: c_bad_parity.
-  // Known defect SRX-BUG-001: the RTL goes to IDLE without done (waivable,
-  // see the header).
-  int unsigned n_waived_bug001;
+  // Known defect SRX-BUG-001: the supplied RTL goes to IDLE without done.
   a_stop_bad_parity: assert property (@(posedge clk)
       !reset && st_stop && in && !tb_par |=> st_wait && !done)
-    else begin
-      if (waive_bug001 && $sampled(st_idle) && !$sampled(done)) begin
-        n_waived_bug001++;
-        sva_waived($sformatf("%m: bad-parity frame went to IDLE, not WAIT_STOP (SRX-BUG-001 signature, waived)"));
-      end else
-        sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, not WAIT_STOP%s",
-                           $sampled(state), $sampled(done),
-                           ($sampled(st_idle) && !$sampled(done)) ? " (SRX-BUG-001)" : ""));
-    end
+    else sva_fail($sformatf("%m: bad-parity frame went to state=%0d done=%0b, not WAIT_STOP%s",
+                            $sampled(state), $sampled(done),
+                            ($sampled(st_idle) && !$sampled(done)) ? " (SRX-BUG-001)" : ""));
 
   // a_wait_exit. SRX-REQ-006/011 (MAS §6): WAIT_STOP exits as soon as the line is high ...
   // Fails if: the receiver stays stuck after the line recovers.
@@ -118,8 +107,8 @@ module srx_stop_sva #(
       if (st_wait && !in)             n_wait_hold        <= n_wait_hold + 1;
     end
   end
-  final $display("SRX_SVA_COVER [srx_stop_sva] verdict_valid=%0d stop_missing=%0d stop_missing_bad_parity=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d sva_waived_bug001=%0d",
-                 n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold, n_waived_bug001);
+  final $display("SRX_SVA_COVER [srx_stop_sva] verdict_valid=%0d stop_missing=%0d stop_missing_bad_parity=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d",
+                 n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold);
 endmodule
 
 bind serial_dp srx_stop_sva #(
