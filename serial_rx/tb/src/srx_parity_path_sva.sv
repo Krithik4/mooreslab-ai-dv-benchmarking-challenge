@@ -64,7 +64,8 @@ module srx_parity_path_sva #(
   // Cover: c_pp_fresh_from_one (a frame whose START cycle still shows the
   // previous frame's odd = 1).
   a_pp_fresh: assert property (@(posedge clk) !reset && st_start |=> !odd_parity)
-    else sva_fail($sformatf("%m: odd_parity=1 in the first DATA cycle"));
+    else sva_fail($sformatf("%m: odd_parity=1 in the first DATA cycle (state=%0d; in the START cycle parity_reset=%0b, odd_parity=%0b)",
+                            $sampled(state), $past(parity_reset), $past(odd_parity)));
 
   // a_pp_no_reset_midframe. SRX-REQ-005 (MAS §6.3): the checker is not
   // reset while the frame's bits enter it (DATA, PARITY), which would drop

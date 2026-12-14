@@ -1,11 +1,12 @@
 // Frame coverage: what each frame carried and how the DUT answered it
-// (cg_frame), and the byte delivered with done (cg_out). Frames come from the
-// shared line framer (srx_line_framer.svh); see srx_coverage.svh for the
-// collector structure and the sampling timing.
+// (cg_frame), the byte delivered with done (cg_out), and which MAS reading
+// out_byte showed between done pulses (cg_ob). Frames and cycles come from the
+// frame monitor (srx_frame_item, srx_line_event); see srx_coverage.svh for
+// the collector structure and the sampling timing.
 class srx_frame_coverage extends srx_cov_base;
   `uvm_component_utils(srx_frame_coverage)
 
-  int unsigned n_frame, n_out;
+  int unsigned n_frame, n_out, n_ob;
 
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_line_framer::srx_outcome_e s_out,
                                            srx_line_framer::srx_outcome_e s_prev, int unsigned s_gap,
@@ -72,12 +73,16 @@ class srx_frame_coverage extends srx_cov_base;
     // SRX-REQ-004..007 (MAS §5.4, §6, §8.3): done in the cycle after each
     // frame's stop bit, against the line's verdict. The two outcomes the spec
     // asks for (a valid frame delivered, an invalid one discarded) must both
-    // be seen. Occurrence only: whether a done was right is the scoreboard's
-    // and a_done_after_valid_stop's verdict, so the two wrong combinations
-    // are not binned here.
-    cp_done : coverpoint s_done {
-      bins valid_done          = {srx_line_framer::D_VALID_DONE};
-      bins invalid_no_done     = {srx_line_framer::D_INVALID_NO_DONE};
+    // be seen. Illegal: the two the spec rules out whatever the frame
+    // carried, a valid frame with no done and an invalid frame with done
+    // (the scoreboard and a_done_after_valid_stop report them first: this
+    // group samples one cycle late). Verdict bins: armed unless
+    // +srx_cov_verdict_bins_off (srx_cov_base).
+    cp_done : coverpoint s_done iff (verdict_bins_armed) {
+      bins valid_done              = {srx_line_framer::D_VALID_DONE};
+      bins invalid_no_done         = {srx_line_framer::D_INVALID_NO_DONE};
+      illegal_bins valid_no_done   = {srx_line_framer::D_VALID_NO_DONE};
+      illegal_bins invalid_done    = {srx_line_framer::D_INVALID_DONE};
     }
     // Each verdict at each spacing: an error frame followed closely by the
     // next start bit is where a recovery bug would show.
@@ -132,10 +137,38 @@ class srx_frame_coverage extends srx_cov_base;
     }
   endgroup
 
+  // SRX-REQ-014/015 (MAS §4.2, §7.1, §8.3; D2, FD-4): on every non-done cycle
+  // where a MAS reading defines out_byte, which one the pin showed (classified
+  // by the frame monitor from the pins and the line, srx_line_framer).
+  // cp_reading: the byte the last done carried (§7.1) while the current
+  // frame's bits define the register; the line bits shifted so far (§4.2);
+  // and, after a rejected frame until the next start bit, that frame's bits
+  // (§8.3: discarded, not delivered). The delivered byte in the rejected
+  // window happens only when the rejected frame repeated it, so it is not a
+  // target (ignore). Illegal: none of the readings (the scoreboard's
+  // SRX_SB_OUT_BYTE_VALUE, which reports it first); verdict bin, armed unless
+  // +srx_cov_verdict_bins_off. cp_shreg_bits: the shift-register reading at
+  // every number of line bits shifted (1..8), so every DATA position and the
+  // whole byte (PARITY, STOP) were compared. Coded as window*4 + reading.
+  covergroup cg_ob with function sample(srx_line_framer::srx_ob_reading_e s_r,
+                                        srx_line_framer::srx_ob_window_e s_w, int unsigned s_fbits);
+    cp_reading : coverpoint (int'(s_w) * 4 + int'(s_r)) iff (verdict_bins_armed) {
+      bins held_in_frame                  = {0*4 + 0};
+      bins shreg_in_frame                 = {0*4 + 1};
+      bins rejected_bits                  = {1*4 + 2};
+      ignore_bins held_in_rejected_window = {1*4 + 0};
+      illegal_bins other                  = {0*4 + 3, 1*4 + 3};
+    }
+    cp_shreg_bits : coverpoint s_fbits iff (s_r == srx_line_framer::OB_SHREG) {
+      bins bits[] = {[1:8]};
+    }
+  endgroup
+
   function new(string name, uvm_component parent);
     super.new(name, parent);
     cg_frame  = new();
     cg_out    = new();
+    cg_ob     = new();
     frame_imp = new("frame_imp", this);
   endfunction
 
@@ -143,12 +176,17 @@ class srx_frame_coverage extends srx_cov_base;
   // frame, in the same cycle the shared framer ends it.
   uvm_analysis_imp_frame #(srx_frame_item, srx_frame_coverage) frame_imp;
 
-  // The cycle stream only keeps the shared framer stepping (srx_cov_base);
-  // this collector samples frame transactions (write_frame).
-  function void sample_step();
+  function void sample_event(srx_line_event e);
+    if (!e.ob_ev) return;
+    if (verdict_bins_armed && e.ob_reading == srx_line_framer::OB_OTHER)
+      fcov_dump();   // the sample below stops the run
+    cg_ob.sample(e.ob_reading, e.ob_window, e.ob_fbits);
+    n_ob++;
   endfunction
 
   function void write_frame(srx_frame_item f);
+    if (verdict_bins_armed && f.done_check inside {srx_line_framer::D_VALID_NO_DONE, srx_line_framer::D_INVALID_DONE})
+      fcov_dump();   // the sample below stops the run
     cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check, f.after);
     n_frame++;
     if (f.done_check == srx_line_framer::D_VALID_DONE) begin
@@ -160,9 +198,11 @@ class srx_frame_coverage extends srx_cov_base;
   function void dump_lines();
     real c_frame = cg_frame.get_inst_coverage();
     real c_out   = cg_out.get_inst_coverage();
+    real c_ob    = cg_ob.get_inst_coverage();
     string p = get_full_name();
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_frame samples=%0d pct=%0.1f", p, n_frame, c_frame), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_out samples=%0d pct=%0.1f", p, n_out, c_out), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_out=%0.1f%%", c_frame, c_out), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_ob samples=%0d pct=%0.1f", p, n_ob, c_ob), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_out=%0.1f%% cg_ob=%0.1f%%", c_frame, c_out, c_ob), UVM_NONE)
   endfunction
 endclass

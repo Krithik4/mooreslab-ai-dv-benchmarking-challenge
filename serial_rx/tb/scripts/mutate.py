@@ -28,8 +28,8 @@ RTL = TB / "build" / "fixed_rtl"     # make checkers generates it (scripts/fix_r
 MUTANTS = {
     "M1_msb_first": (
         "out_byte <= {in, out_byte[7:1]};", "out_byte <= {out_byte[6:0], in};",
-        "srx_all_bytes_test", 1, "SRX_SB_MISMATCH",
-        "bits shifted MSB first instead of LSB first (SRX-REQ-003)"),
+        "srx_all_bytes_test", 1, "SRX_SB_OUT_BYTE_VALUE",
+        "bits shifted MSB first instead of LSB first (SRX-REQ-003): out_byte is not the line's shift register from the first data bit, before any byte is delivered"),
     "M2_even_parity": (
         "if (in == 1'b1 && odd_parity == 1'b1) begin", "if (in == 1'b1 && odd_parity == 1'b0) begin",
         "srx_smoke_test", 1, "a_stop_valid",
@@ -119,6 +119,10 @@ MUTANTS = {
         "assign parity_in = ( (state == DATA) || (state == PARITY) || (state == STOP) ) ? in : 1'b0;",
         "srx_smoke_test", 1, "a_pp_gate",
         "the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right"),
+    "M20_async_reset": (
+        "always @(posedge clk) begin", "always @(posedge clk or posedge reset) begin",
+        "srx_reset_test", 1, "SRX_SSB_MISMATCH",
+        "the reset acts at once (asynchronous) instead of at the next rising edge (SRX-REQ-009, MAS §5.2, §10.2)"),
 }
 
 # RTL file each mutant edits (default serial_dp.sv).

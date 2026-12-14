@@ -1,12 +1,22 @@
-// Shared line framer for the coverage collectors (srx_coverage,
-// srx_frame_coverage, srx_error_coverage). One instance, built by the env and
-// handed to every collector, so the frame logic exists once.
+// Line framer of the frame monitor (srx_frame_monitor.svh), which owns the
+// only instance and publishes its results as transactions; no coverage
+// collector calls it. It classifies what the pins showed; it predicts no
+// DUT output and judges nothing.
 //
 // Frames are delimited from the observed `in`/`reset` pins by following the
 // MAS §6 FSM. It does not use the reference model or any DUT signal (coverage
 // stays independent of both); frame validity is judged from the line (parity
 // over data + parity bit, stop bit), and `done`/`out_byte` are taken from the
 // pins. It never decides pass/fail.
+//
+// out_byte between done pulses (SRX-REQ-014/015, D2, FD-4): on each non-done
+// cycle it records which MAS reading the out_byte pin showed: the byte the
+// done pin last carried (§7.1, OB_HELD), the line bits shifted in the current
+// frame (§4.2, OB_SHREG: the top f_fbits bits, the only ones the line
+// defines), or, after a rejected frame and before the next start bit, that
+// frame's bits (OB_REJECTED); OB_OTHER is none of them. The scoreboard judges
+// the same cycles against its reference model (SRX_SB_OUT_BYTE_VALUE); this
+// is the coverage-side record of which reading was exercised, from the pins.
 //
 // Timing: observe(t) first applies the item seen before t, then stores t. So
 // every event below describes the previous cycle, whichever collector calls
@@ -34,6 +44,11 @@ class srx_line_framer;
   typedef enum {RL_STEADY_HIGH, RL_STEADY_LOW, RL_TOGGLED} srx_reset_line_e;
   // done observed after a frame, against the line's verdict (SRX-REQ-004..007).
   typedef enum {D_VALID_DONE, D_INVALID_NO_DONE, D_VALID_NO_DONE, D_INVALID_DONE} srx_done_check_e;
+  // out_byte on a non-done cycle against the MAS readings (SRX-REQ-014/015).
+  typedef enum {OB_HELD, OB_SHREG, OB_REJECTED, OB_OTHER} srx_ob_reading_e;
+  // Where that cycle lies: in or after a frame whose bits define the shift
+  // register (W_FRAME), or in the rejected-frame window (W_REJECTED).
+  typedef enum {W_FRAME, W_REJECTED} srx_ob_window_e;
 
   // ------------------------------------------------ events of the last step
   int unsigned     step_no;           // steps applied so far
@@ -57,6 +72,10 @@ class srx_line_framer;
   srx_outcome_e    ev_reset_wcause;
   bit              ev_hazard;
   srx_hazard_e     ev_hazard_kind;
+  bit              ev_ob;             // out_byte compared on a non-done cycle
+  srx_ob_reading_e ev_ob_reading;
+  srx_ob_window_e  ev_ob_window;
+  int unsigned     ev_ob_fbits;       // line bits shifted in this frame (0 in the rejected window)
 
   // ------------------------------------------------------ framer state
   srx_state_e   f_state;
@@ -77,6 +96,13 @@ class srx_line_framer;
   srx_outcome_e reset_wcause = OUT_NONE;
   bit           in_reset, reset_saw0, reset_saw1;
   bit           last_done;
+  // out_byte readings: the byte the done pin carried last (cleared by reset),
+  // the line bits shifted in the current frame, the rejected frame's bits.
+  bit           have_byte;
+  bit [7:0]     delivered;
+  int unsigned  f_fbits;          // 0..8; 0 after a start bit, a rejection or a reset
+  bit           rej_valid;        // rejected-frame window open
+  bit [7:0]     rej_bits;
 
   srx_cycle_item held;            // stored item, applied at the next observe/flush
 
@@ -113,7 +139,7 @@ class srx_line_framer;
     srx_state_e s;
     bit was_just_done, prev_done;
     step_no++;
-    ev_cycle = 0; ev_frame = 0; ev_wait = 0; ev_reset = 0; ev_hazard = 0;
+    ev_cycle = 0; ev_frame = 0; ev_wait = 0; ev_reset = 0; ev_hazard = 0; ev_ob = 0;
     prev_done = last_done;
     last_done = t.done;
     // A frame that ended at the previous edge: done appears now.
@@ -145,6 +171,7 @@ class srx_line_framer;
       reset_len++;
       f_state = S_IDLE; f_just_done = 0; f_wait_from_parity = 0;
       idle_run = 0; prev_outcome = OUT_NONE; after_hazard = OUT_NONE;
+      have_byte = 0; f_fbits = 0; rej_valid = 0;
       return;
     end
     if (in_reset) begin
@@ -159,6 +186,25 @@ class srx_line_framer;
     end
     if (!f_valid) return;
     ev_cycle = 1; ev_cyc_done = t.done; ev_cyc_prev_done = prev_done; ev_cyc_reset = 0;
+    // out_byte in this cycle shows the framer state before this item's line
+    // bit is applied (outputs are registered).
+    if (t.done) begin
+      delivered = t.out_byte;
+      have_byte = 1;
+    end else begin
+      bit [7:0] mask = f_fbits == 0 ? 8'h00 : 8'hFF << (8 - f_fbits);
+      bit sr   = f_fbits != 0 && ((t.out_byte ^ f_shreg) & mask) == 0;
+      bit held = have_byte && t.out_byte == delivered;
+      bit rwin = rej_valid && f_fbits == 0 && f_state inside {S_IDLE, S_WAIT_STOP};
+      if (f_fbits != 0 || (rwin && have_byte)) begin
+        ev_ob = 1;
+        ev_ob_fbits  = f_fbits;
+        ev_ob_window = rwin ? W_REJECTED : W_FRAME;
+        ev_ob_reading = held ? OB_HELD :
+                        (rwin && t.out_byte == rej_bits) ? OB_REJECTED :
+                        sr ? OB_SHREG : OB_OTHER;
+      end
+    end
     s = f_state;
     was_just_done = f_just_done;
     f_just_done = 0;
@@ -167,6 +213,8 @@ class srx_line_framer;
         if (!t.in) begin
           gap_before = idle_run;
           f_state = S_START;
+          f_fbits = 0;
+          rej_valid = 0;
           after_hazard = OUT_NONE;   // set below if this start bit is a hazard
         end else idle_run++;
       end
@@ -179,6 +227,7 @@ class srx_line_framer;
         f_shreg = {t.in, f_shreg[7:1]};
         f_par ^= t.in;
         f_nbits++;
+        if (f_fbits < 8) f_fbits++;
         if (f_nbits == 8) f_state = S_PARITY;
       end
       S_PARITY: begin
@@ -200,6 +249,9 @@ class srx_line_framer;
         end else begin
           f_state = S_WAIT_STOP;
           f_wait_from_parity = t.in;
+          rej_valid = 1;
+          rej_bits  = f_shreg;
+          f_fbits   = 0;
           wait_cause = last_outcome;
           wait_len = 0;
         end

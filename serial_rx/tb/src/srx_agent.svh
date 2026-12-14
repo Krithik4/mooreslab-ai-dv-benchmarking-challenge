@@ -46,6 +46,13 @@ class srx_driver extends uvm_driver #(srx_bit_item);
         n_idle_cycles++;
         // A sequence that stalls inside a frame gets a forced high bit in
         // the middle of it, which silently changes the frame it meant to send.
+        // An idle fill drives reset low: after a cycle with reset high it
+        // would end a multi-cycle reset early.
+        if (last_rst) begin
+          n_mid_frame_fills++;
+          `uvm_warning("SRX_DRV_IDLE_FILL",
+            "no item ready right after a reset cycle: reset was driven low (sequence stalled inside a reset)")
+        end
         if (fpos inside {[1:10]} || (fpos == 11 && !last_in)) begin
           n_mid_frame_fills++;
           `uvm_warning("SRX_DRV_IDLE_FILL",
@@ -72,8 +79,10 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   // Only used for the mid-frame warning.
   int unsigned fpos;
   bit          last_in = 1'b1;
+  bit          last_rst;
   function void track(bit rst, bit in);
-    last_in = in;
+    last_in  = in;
+    last_rst = rst;
     if (rst)            fpos = 0;
     else if (fpos == 0) fpos = in ? 0 : 1;
     else if (fpos < 11) fpos++;
@@ -86,7 +95,8 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   // value: 4 per run, the cycles of the test's final 50 ns drain (after the
   // last item), so a larger count means a sequence stalled mid-stream.
   // Idle cycles drive reset low: every sequence sends a multi-cycle reset as
-  // consecutive items, never across an idle cycle.
+  // consecutive items, never across an idle cycle; a fill right after a reset
+  // cycle is warned (SRX_DRV_IDLE_FILL) and counted in mid_frame.
   function void report_phase(uvm_phase phase);
     `uvm_info("SRX_DRV", $sformatf("idle_cycles_no_item=%0d mid_frame=%0d", n_idle_cycles, n_mid_frame_fills), UVM_LOW)
   endfunction

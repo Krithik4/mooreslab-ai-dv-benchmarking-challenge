@@ -17,27 +17,14 @@ module tb_top;
     .done    (vif.done)
   );
 
-  // Read-only view of the FSM state register and the parity checker for
-  // the state agent (srx_state_if.sv).
-  srx_state_if svif (clk);
-  assign svif.state      = dut.state;
-  assign svif.odd_parity = dut.odd_parity;
-  assign svif.reset      = dut.reset;
-
-  // Read-only view of the data-bit counter and the parity checker's input,
-  // reset and output for the datapath agent (srx_dp_if.sv).
-  srx_dp_if dpif (clk);
-  assign dpif.reset        = dut.reset;
-  assign dpif.in           = dut.in;
-  assign dpif.state        = dut.state;
-  assign dpif.bit_count    = dut.bit_count;
-  assign dpif.parity_in    = dut.parity_in;
-  assign dpif.parity_reset = dut.parity_reset;
-  assign dpif.odd_parity   = dut.odd_parity;
-
-  // Assertions: srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva,
-  // srx_reset_sva, srx_bitcount_sva and srx_parity_path_sva each bind
-  // themselves to serial_dp; srx_parity_sva binds itself to parity.
+  // White-box probes and assertions all attach by bind to the module type,
+  // never by hierarchical assigns here: srx_state_if (FSM state register and
+  // parity-checker output, for the state agent) and srx_dp_if (data-bit
+  // counter and parity-checker input, reset and output, for the datapath
+  // agent) bind into serial_dp as u_srx_state_if and u_srx_dp_if;
+  // srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva, srx_reset_sva,
+  // srx_bitcount_sva, srx_parity_path_sva and srx_env_sva bind into
+  // serial_dp; srx_parity_sva binds into parity.
 
   initial begin
     if ($test$plusargs("trace")) begin
@@ -45,8 +32,8 @@ module tb_top;
       $dumpvars(0, tb_top);
     end
     uvm_config_db#(virtual srx_if)::set(null, "uvm_test_top", "vif", vif);
-    uvm_config_db#(virtual srx_state_if)::set(null, "uvm_test_top", "state_vif", svif);
-    uvm_config_db#(virtual srx_dp_if)::set(null, "uvm_test_top", "dp_vif", dpif);
+    uvm_config_db#(virtual srx_state_if)::set(null, "uvm_test_top", "state_vif", dut.u_srx_state_if);
+    uvm_config_db#(virtual srx_dp_if)::set(null, "uvm_test_top", "dp_vif", dut.u_srx_dp_if);
     run_test();
   end
 endmodule

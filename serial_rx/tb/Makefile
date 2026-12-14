@@ -29,12 +29,16 @@ XFLAGS    ?=
 #   fixed     build/fixed_rtl = ../ref/rtl with the one-line SRX-BUG-001 fix
 #             (scripts/fix_rtl.py); the passing baseline. Default.
 #   supplied  ../ref/rtl as delivered; must fail exactly where SRX-BUG-001 shows.
-# Every check is the MAS one on both: nothing is waived or switched off.
+# Every check is the MAS one on both: nothing is waived or switched off. Runs
+# on the supplied RTL pass +srx_cov_verdict_bins_off, which disarms only the
+# coverage illegal bins SRX-BUG-001 violates by design (srx_coverage.svh), so
+# the run reaches the checkers' report; no coverage is merged from them.
 FIXED_RTL := $(BUILD)/fixed_rtl
 RTL       ?= fixed
 ifeq ($(RTL),supplied)
 RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/supplied
+RUN_ARGS  := +srx_cov_verdict_bins_off
 else
 RTL_VF    ?= $(FIXED_RTL)/rtl.vf
 BDIR      ?= $(BUILD)/fixed
@@ -74,7 +78,7 @@ $(BDIR)/Vtb_top: $(TB_DEPS) $(RTL_VF) $(wildcard $(dir $(RTL_VF))*.sv)
 build: $(BDIR)/Vtb_top
 
 run: build
-	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(if $(TRACE),+trace)
+	@scripts/run_test.sh $(BDIR) $(TEST) $(SEED) pass $(RUN_ARGS) $(if $(TRACE),+trace)
 
 # Regression: every test on the reference-fixed RTL (must pass), then every
 # test on the supplied RTL (must pass, or fail with SRX-BUG-001's signature).
@@ -91,7 +95,7 @@ known-bug:
 	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
 	@$(MAKE) --no-print-directory build $(SUPPLIED_ARGS)
 	@echo "supplied RTL (must fail with SRX-BUG-001):"
-	@scripts/run_test.sh $(BUILD)/supplied srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
+	@scripts/run_test.sh $(BUILD)/supplied srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH +srx_cov_verdict_bins_off
 	@grep -q "a_stop_bad_parity" $(BUILD)/supplied/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)

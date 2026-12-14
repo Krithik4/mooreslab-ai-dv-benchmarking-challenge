@@ -1,5 +1,7 @@
 // Functional coverage of the stimulus and of the observed outcome, in three
-// collectors that read one shared line framer (srx_line_framer.svh):
+// collectors that sample the frame monitor's transactions
+// (srx_frame_monitor.svh: srx_line_event per cycle, srx_frame_item per
+// frame); none of them frames the line or classifies anything itself:
 //   srx_coverage        cg_cycle  per cycle: done pulse, quiet, reset (pins)   SRX-REQ-004, 009
 //                       cg_reset  per reset: phase, length, line              SRX-REQ-009
 //   srx_frame_coverage  cg_frame  per frame: data, outcome, gaps, start slot,  SRX-REQ-001..008, 010
@@ -13,53 +15,49 @@
 // so a covergroup that was never sampled is visible (samples=0). The lines
 // are printed once per run: in report_phase, or, if the run ends early, in
 // pre_abort (UVM_FATAL, error limit) or just before an illegal bin stops it.
-// The framer's last step is applied in extract_phase, so the final cycle of
-// the run is sampled too.
+// The monitor publishes the last cycle in extract_phase, so the final cycle
+// of the run is sampled too.
 //
 // Coverage measures; the scoreboard and the assertions judge. The pin-level
 // illegal bin is an outcome MAS §5.4 rules out whatever the line carried:
 // cg_cycle.cp_done.held (done high in two consecutive cycles), read off the
 // done pin alone and sampled one cycle late (framer timing), so the
-// scoreboard and the assertions report first. srx_state_coverage holds the
-// other one (cg_state.cp_state.bad_encoding: a state register value that
-// encodes no MAS §6.1 state).
+// scoreboard and the assertions report first. The verdict illegal bins are
+// described with srx_cov_base below; srx_state_coverage also holds the
+// register-value and undrawn-arc ones.
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the
 // `iff`/sampling condition).
 
-// Common part of the three collectors: the framer handle, one sample call
-// per framer step, the end-of-run flush and the FCOV dump.
-virtual class srx_cov_base extends uvm_subscriber #(srx_cycle_item);
-  srx_line_framer fr;             // shared; set by the env (own one if not)
-  int unsigned    my_step;        // last framer step this collector sampled
-  bit             dumped;         // FCOV lines already printed
+// Common part of the three pin-level collectors: one srx_line_event per
+// cycle from the frame monitor (ev_ap), the FCOV dump, and the switch for
+// the verdict illegal bins.
+//
+// Illegal bins that compare an observed output with the line's MAS §6
+// verdict (cg_frame.cp_done, cg_ob.cp_reading, and srx_state_coverage
+// cg_stop_exit.cp_exit_verdict) are armed on every run of the reference-fixed
+// RTL, the seed sweep, `make xinit` and every mutant. +srx_cov_verdict_bins_off
+// disarms them; only the supplied-RTL runs pass it (scripts/regress.sh, `make
+// known-bug`, `make run RTL=supplied`). Those runs violate the bins at
+// SRX-BUG-001 by design, an illegal bin ends the run with $stop, and the
+// expected-failure contract needs the run to reach the scoreboards' and
+// assertions' end-of-test report. Their coverage is never merged, and no
+// checker is switched off.
+virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
+  bit dumped;                    // FCOV lines already printed
+  bit verdict_bins_armed;        // see above
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
+    verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");
   endfunction
 
-  function void build_phase(uvm_phase phase);
-    if (fr == null) fr = new();
-  endfunction
-
-  pure virtual function void sample_step();
+  pure virtual function void sample_event(srx_line_event e);
   pure virtual function void dump_lines();
 
-  function void take_step();
-    if (fr.step_no == my_step) return;
-    my_step = fr.step_no;
-    sample_step();
-  endfunction
-
-  function void write(srx_cycle_item t);
-    void'(fr.observe(t));
-    take_step();
-  endfunction
-
-  function void extract_phase(uvm_phase phase);
-    fr.flush();
-    take_step();
+  function void write(srx_line_event e);
+    sample_event(e);
   endfunction
 
   function void report_phase(uvm_phase phase);
@@ -188,15 +186,15 @@ class srx_coverage extends srx_cov_base;
     cg_reset = new();
   endfunction
 
-  function void sample_step();
-    if (fr.ev_reset) begin
-      cg_reset.sample(fr.ev_reset_phase, fr.ev_reset_len, fr.ev_reset_line, fr.ev_reset_during,
-                      fr.ev_reset_nbits, fr.ev_reset_wcause);
+  function void sample_event(srx_line_event e);
+    if (e.reset_ev) begin
+      cg_reset.sample(e.reset_phase, e.reset_len, e.reset_line, e.reset_during,
+                      e.reset_nbits, e.reset_wcause);
       n_reset++;
     end
-    if (fr.ev_cycle) begin
-      if (fr.ev_cyc_prev_done && fr.ev_cyc_done) fcov_dump();  // the sample below stops the run
-      cg_cycle.sample(fr.ev_cyc_done, fr.ev_cyc_prev_done, fr.ev_cyc_reset);
+    if (e.cycle) begin
+      if (e.prev_done && e.done) fcov_dump();  // the sample below stops the run
+      cg_cycle.sample(e.done, e.prev_done, e.reset);
       n_cycle++;
     end
   endfunction

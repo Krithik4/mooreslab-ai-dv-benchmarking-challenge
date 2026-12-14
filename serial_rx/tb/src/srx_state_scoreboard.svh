@@ -116,6 +116,11 @@ class srx_state_scoreboard extends uvm_scoreboard;
     if (pins_q.size() > 1 || state_q.size() > 1)
       `uvm_error("SRX_SSB_SYNC", $sformatf("unpaired items at the end: %0d pin, %0d state", pins_q.size(), state_q.size()))
     // Completion: at least one frame time per required frame was compared.
+    // Only the first max_reported mismatches print a line; all are counted,
+    // and the total is an error too, so a capped run cannot look cleaner.
+    if (n_mismatch > max_reported)
+      `uvm_error("SRX_SSB_MISMATCH", $sformatf("%0d mismatches in all; %0d after the first %0d were counted but not printed",
+                                               n_mismatch, n_mismatch - max_reported, max_reported))
     if (n_checked < 64'(12 * cfg.min_done_frames))
       `uvm_error("SRX_SSB_NOCHECK", $sformatf("only %0d cycles compared, need >= %0d", n_checked, 12 * cfg.min_done_frames))
   endfunction

@@ -1,6 +1,6 @@
 // Error-path coverage: how long WAIT_STOP lasted and why (cg_wait), and a
 // start bit right after an invalid frame (cg_hazard). Events come from the
-// shared line framer (srx_line_framer.svh); see srx_coverage.svh for the
+// frame monitor's srx_line_event stream; see srx_coverage.svh for the
 // collector structure and the sampling timing. Both groups depend only on
 // the line.
 class srx_error_coverage extends srx_cov_base;
@@ -54,13 +54,13 @@ class srx_error_coverage extends srx_cov_base;
     cg_hazard = new();
   endfunction
 
-  function void sample_step();
-    if (fr.ev_hazard) begin
-      cg_hazard.sample(fr.ev_hazard_kind);
+  function void sample_event(srx_line_event e);
+    if (e.hazard_ev) begin
+      cg_hazard.sample(e.hazard);
       n_hazard++;
     end
-    if (fr.ev_wait) begin
-      cg_wait.sample(fr.ev_wait_len, fr.ev_wait_cause);
+    if (e.wait_ev) begin
+      cg_wait.sample(e.wait_len, e.wait_cause);
       n_wait++;
     end
   endfunction

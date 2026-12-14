@@ -85,7 +85,7 @@ class srx_smoke_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001,002,003,004,014,016"; endfunction
+  function string reqs(); return "001,002,003,004,014,016,017"; endfunction
   function int unsigned min_frames(); return 10; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -123,7 +123,7 @@ class srx_spec_as_drawn_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001,002,005,012"; endfunction
+  function string reqs(); return "001,002,005,007,012"; endfunction
   // Under the §6 FSM the four drawn frames give three valid receptions.
   function int unsigned min_frames(); return 3; endfunction
   task body();
@@ -166,7 +166,7 @@ class srx_parity_error_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "003,005,006,007,015"; endfunction
+  function string reqs(); return "003,005,006,007,015,018"; endfunction
   function int unsigned min_frames(); return 30; endfunction
   function void check_events();
     need("bad-parity frames", env.sb.n_bad_parity_stops, 60);
@@ -186,7 +186,7 @@ class srx_stop_error_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "006,011,015"; endfunction
+  function string reqs(); return "006,007,011,015,018"; endfunction
   function int unsigned min_frames(); return 30; endfunction
   function void check_events();
     need("completed WAIT_STOP exits", env.err_cov.n_wait, 40);
@@ -223,7 +223,7 @@ class srx_reset_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "009"; endfunction
+  function string reqs(); return "007,009,017"; endfunction
   function int unsigned min_frames(); return 100; endfunction
   int unsigned n_directed;   // reset releases from the directed part
   function void check_events();
@@ -286,7 +286,7 @@ class srx_noise_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001,006,011"; endfunction
+  function string reqs(); return "001,006,007,011"; endfunction
   // The 20 frames after the noise are all valid; the noise adds more.
   function int unsigned min_frames(); return 20; endfunction
   function void check_events();
@@ -309,7 +309,7 @@ class srx_random_test extends srx_base_test;
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
-  function string reqs(); return "001-016"; endfunction
+  function string reqs(); return "001-018"; endfunction
   function int unsigned min_frames(); return 150; endfunction
   function void check_events();
     need("bad-parity frames", env.sb.n_bad_parity_stops, 10);
