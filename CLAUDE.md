@@ -24,7 +24,9 @@ Verilator initially. Prize ranking uses our best eligible entry.
   fake results, or claim unrun checks passed. Document tool limitations.
 - Update the active design's docs with code changes: requirement-to-test/check/
   coverage links, exact commands/seeds/parameters/results, and reproducible bugs.
-  Keep progress and consequential decisions in `docs/README.md`.
+  Keep progress and consequential decisions in `docs/README.md`, or in
+  `docs/history.md` where a design has one (kept in Git, left out of
+  submission zips so the submitted docs describe only the current design).
 
 ## Git and delivery
 - The user executes all Git writes. Do not stage, commit, push, tag, rewrite

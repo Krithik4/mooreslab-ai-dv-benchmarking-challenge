@@ -89,6 +89,13 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // state scoreboard; an illegal bin here would stop the supplied-RTL
   // reproduction at that cycle, before the pin scoreboard shows the frame the
   // RTL wrongly receives 12 cycles later (bugs.md).
+  //   parity (odd_parity)  stop bit  MAS §6 destination  bin
+  //   pass (1)             1         IDLE, done          idle_after_pass
+  //   pass (1)             0         WAIT_STOP           wait_after_pass
+  //   fail (0)             1         WAIT_STOP           wait_after_fail
+  //   fail (0)             0         WAIT_STOP           wait_after_fail
+  // (The state agent carries no line value, so the two failed-parity rows
+  // share a bin; the pin-level cg_frame.cp_outcome separates them.)
   covergroup cg_stop_exit with function sample(bit s_to_wait, bit s_odd);
     cp_exit : coverpoint s_to_wait {
       bins to_idle = {0};

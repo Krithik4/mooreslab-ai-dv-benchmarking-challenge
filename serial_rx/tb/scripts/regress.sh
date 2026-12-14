@@ -7,12 +7,11 @@
 #    is the passing baseline; coverage and the SVA cover totals come from it.
 # 2. Supplied RTL (build/supplied), when given: every test on the first seed.
 #    Tests whose stimulus contains a bad-parity frame with a good stop bit
-#    (BUG_TESTS) must fail with a_stop_bad_parity, SRX-BUG-001's signature;
-#    the others must pass. A listed test that passes fails the regression, so
-#    the list cannot hide anything. The same test and seed passed in step 1,
-#    and the two RTLs differ only by the fix, so each such failure is
-#    SRX-BUG-001. The SRX-BUG-001 reproduction and the spec-reading
-#    characterizations (tracked expected failures) run here too.
+#    (BUG_TESTS) must fail with SRX-BUG-001 and nothing else (bug_contract
+#    below); the others must pass. A listed test that passes fails the
+#    regression, so the list cannot hide anything. The SRX-BUG-001
+#    reproduction and the spec-reading characterizations (tracked expected
+#    failures) run here too.
 # After the runs, the SRX_SVA_COVER counters of the step-1 runs are summed:
 # every assertion antecedent must have been hit (a total of 0 fails it).
 # Purely directed tests (ONCE_TESTS) draw nothing from the seed: their logs
@@ -36,6 +35,39 @@ run() {
   [ "${PIPESTATUS[0]}" -eq 0 ] || fails=$((fails + 1))
 }
 
+# Expected-failure contract for a supplied-RTL run that must fail with
+# SRX-BUG-001 (a signature alone could hide a second failure):
+#   1. the run reached its end-of-test report (TEST FAILED from report_phase):
+#      no UVM_FATAL (timeout, sync loss) and no illegal-bin abort;
+#   2. every assertion failure is a_stop_bad_parity;
+#   3. no error of any kind precedes the first a_stop_bad_parity failure (the
+#      first divergence is the defect; the scoreboards' later errors follow
+#      from it);
+#   4. the state scoreboard's first mismatch names SRX-BUG-001;
+#   5. the same test and seed passed on the reference-fixed RTL, which
+#      differs only by the fix.
+#   bug_contract <supplied log> <fixed log>
+bug_contract() {
+  local log=$1 flog=$2 why=""
+  grep -q "TEST FAILED:" "$log" || why="$why no end-of-test report;"
+  grep -qE '^UVM_FATAL ' "$log" && why="$why UVM_FATAL;"
+  grep -q "Illegal bin" "$log" && why="$why illegal-bin abort;"
+  grep '\[SRX_SVA\]' "$log" | grep -vq 'a_stop_bad_parity' && why="$why an assertion other than a_stop_bad_parity failed;"
+  local t_bug t_first
+  t_bug=$(grep -m1 'a_stop_bad_parity' "$log" | sed -nE 's/.*@ ([0-9]+):.*/\1/p')
+  t_first=$(grep -E '^UVM_ERROR ' "$log" | sed -nE 's/.*@ ([0-9]+):.*/\1/p' | sort -n | head -1)
+  if [ -z "$t_bug" ] || [ -z "$t_first" ] || [ "$t_first" -lt "$t_bug" ]; then
+    why="$why first error (${t_first:-none}) before the first a_stop_bad_parity (${t_bug:-none});"
+  fi
+  grep -m1 'SRX_SSB_MISMATCH' "$log" | grep -q 'SRX-BUG-001' || why="$why first state mismatch does not name SRX-BUG-001;"
+  grep -q "TEST PASSED" "$flog" 2>/dev/null || why="$why paired fixed-RTL run did not pass;"
+  if [ -n "$why" ]; then
+    echo "[supplied] CONTRACT FAIL $(basename "$log"):$why"; fails=$((fails + 1))
+  else
+    echo "[supplied]       contract met: only a_stop_bad_parity, first at ${t_bug}ps, nothing earlier; state scoreboard names SRX-BUG-001; fixed-RTL pair passed"
+  fi
+}
+
 # Coverage of this regression only: a .dat left from an earlier run (another
 # test list or an older build) must not be merged by cov-summary.
 rm -f "$fdir"/*_s*.dat
@@ -52,20 +84,17 @@ if [ -n "$sdir" ]; then
   rm -f "$sdir"/*_s*.dat
   for t in $tests; do
     case " $bug_tests " in
-      *" $t "*) run "$sdir" "$t" "$first_seed" fail:a_stop_bad_parity; xfails=$((xfails + 1)) ;;
+      *" $t "*) run "$sdir" "$t" "$first_seed" fail:a_stop_bad_parity; xfails=$((xfails + 1))
+                bug_contract "$sdir/${t}_s${first_seed}.log" "$fdir/${t}_s${first_seed}.log" ;;
       *)        run "$sdir" "$t" "$first_seed" pass ;;
     esac
   done
   # SRX-BUG-001 reproduction: the frame after a bad-parity frame is lost per
   # MAS §6; the supplied RTL receives it. It must fail with the scoreboard and
   # with a_stop_bad_parity on the supplied RTL, and pass on the fixed one.
-  run "$sdir" srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH; xfails=$((xfails + 1))
-  if grep -q "a_stop_bad_parity" "$sdir/srx_parity_b2b_test_s1.log"; then
-    echo "[supplied]       a_stop_bad_parity also fired (required)"
-  else
-    echo "UNEXPECTED srx_parity_b2b_test: a_stop_bad_parity did not fire"; fails=$((fails + 1))
-  fi
   run "$fdir" srx_parity_b2b_test 1 pass
+  run "$sdir" srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH; xfails=$((xfails + 1))
+  bug_contract "$sdir/srx_parity_b2b_test_s1.log" "$fdir/srx_parity_b2b_test_s1.log"
   # FD-4 characterization: under the MAS §7.1 reading (out_byte held between
   # done pulses) this RTL deviates; the strict check must keep failing while
   # the RTL shifts into out_byte. If it ever passes, FD-4 changed: investigate.
