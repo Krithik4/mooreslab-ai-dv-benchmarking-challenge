@@ -1,23 +1,23 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in serial_rx/tb)
-# generated: 2026-12-14 20:49 UTC
+# generated: 2026-12-14 22:08 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 0865d72, serial_rx/tb unmodified
+# source:    git 1adbcfa, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with the SRX-BUG-001 fix in serial_dp.sv (1 edit)
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm  -Mdir build/fixed -o Vtb_top \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM  -Mdir build/fixed -o Vtb_top \
   ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv -F build/fixed_rtl/rtl.vf > build/fixed/compile.log 2>&1 \
   || (grep -E '%Error' build/fixed/compile.log | head -30; exit 1)
 built build/fixed: 0 warnings in build/fixed/compile.log
 make[1]: Nothing to be done for 'build'.
 supplied RTL (must fail with SRX-BUG-001):
 XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/supplied/srx_parity_b2b_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(90) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(91) @ 445000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
       a_stop_bad_parity also fired (required)
-      UVM_ERROR src/srx_state_scoreboard.svh(81) @ 325000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=32 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+      UVM_ERROR src/srx_state_scoreboard.svh(82) @ 325000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=32 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
       the state scoreboard also fired (required)
       state scoreboard: checked=50 parity_checked=2 bad_parity_stops=2 reset_cycles=4 mismatches=13
 reference-fixed RTL (the bugs.md fix; same test and seed must pass):
-PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_moves=15 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=7.1% cg_out=33.3% cg_ob=91.7% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
+PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_moves=29 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=7.1% cg_out=33.3% cg_ob=91.7% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
 
 # exit status: 0
