@@ -46,14 +46,23 @@ module srx_env_sva #(
   // Fails if: two rising edges are not one PERIOD apart.
   // Cover: c_env_period (every edge after the first is measured).
   always @(posedge clk) begin
+    if (first_edge && reset) n_por <= n_por + 1;
+    first_edge <= 1'b0;
+  end
+
+  // The two timing checks below measure simulation time ($realtime) and an
+  // input-change event, so they are simulation-only: compiled with
+  // +define+SRX_ENV_TIMING (this bench, Makefile TBFLAGS). Without it the
+  // module keeps only its clocked properties (a_env_por,
+  // a_env_inputs_known), usable in emulation and formal tools.
+`ifdef SRX_ENV_TIMING
+  always @(posedge clk) begin
     if (!first_edge) begin
       a_env_period: assert ($realtime - last_rise == PERIOD)
         else sva_fail($sformatf("%m: rising edges %0t apart (expected %0t)", $realtime - last_rise, PERIOD));
       n_period <= n_period + 1;
     end
-    if (first_edge && reset) n_por <= n_por + 1;
-    last_rise  <= $realtime;
-    first_edge <= 1'b0;
+    last_rise <= $realtime;
   end
 
   // a_env_drive_time. MAS §5.2/§10.2 (inputs sampled at the rising edge)
@@ -72,6 +81,7 @@ module srx_env_sva #(
       n_drive <= n_drive + 1;
     end
   end
+`endif
 
   // a_env_inputs_known. MAS §5.1/§10.2 (reset and in are sampled at every
   // rising edge): from the first reset edge on, both DUT inputs are 0 or 1

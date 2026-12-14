@@ -64,6 +64,7 @@ class srx_line_framer;
   bit              ev_wait;           // WAIT_STOP exited
   int unsigned     ev_wait_len;
   srx_outcome_e    ev_wait_cause;
+  bit              ev_wait_done;      // done was high in a cycle of that WAIT_STOP interval
   bit              ev_reset;          // a reset was released (power-on reset excluded)
   srx_phase_e      ev_reset_phase;
   int unsigned     ev_reset_len, ev_reset_nbits;
@@ -86,6 +87,7 @@ class srx_line_framer;
   bit           f_wait_from_parity;   // WAIT_STOP entered from a bad-parity, good-stop frame
   bit           f_just_done;      // this cycle is the done cycle of a valid frame
   int unsigned  idle_run, gap_before, wait_len;
+  bit           wait_done;
   bit           start_slot;
   srx_outcome_e prev_outcome = OUT_NONE, last_outcome = OUT_NONE, wait_cause = OUT_NONE;
   bit [7:0]     frame_data;
@@ -254,17 +256,19 @@ class srx_line_framer;
           f_fbits   = 0;
           wait_cause = last_outcome;
           wait_len = 0;
+          wait_done = 0;
         end
       end
       default: begin   // S_WAIT_STOP
         wait_len++;
+        if (t.done) wait_done = 1;
         if (f_wait_from_parity && wait_len == 1 && !t.in) begin
           // MAS §6 holds WAIT_STOP and ignores this 0 (SRX-BUG-001 would take
           // it as a start bit).
           ev_hazard = 1; ev_hazard_kind = H_PARITY_ERR_THEN_START;
         end
         if (t.in) begin
-          ev_wait = 1; ev_wait_len = wait_len; ev_wait_cause = wait_cause;
+          ev_wait = 1; ev_wait_len = wait_len; ev_wait_cause = wait_cause; ev_wait_done = wait_done;
           f_state = S_IDLE;
           f_wait_from_parity = 0;
           idle_run = 0;

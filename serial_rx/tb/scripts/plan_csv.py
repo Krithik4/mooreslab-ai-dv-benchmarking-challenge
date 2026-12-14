@@ -125,6 +125,14 @@ def trace_pairs(req_hdr, req_rows, test_hdr, test_rows):
     return by_req, by_test
 
 
+def details(text):
+    """The "Requirement details" bullets, by requirement ID."""
+    out = {}
+    for m in re.finditer(r"^- \*\*([A-Z]+-REQ-\d+)\.\*\* (.*)$", text, re.M):
+        out[m.group(1)] = m.group(2).strip()
+    return out
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--check"]
     check = "--check" in sys.argv[1:]
@@ -133,7 +141,12 @@ def main():
     parsed = {}
     for hdr, rows in tables(plan.read_text(encoding="utf-8")):
         if hdr[:2] == ["ID", "Pri"]:
-            want["testplan_requirements.csv"] = render(hdr, rows)
+            # The table abbreviates some cells ("(details below)"); the CSV
+            # carries the full text in a Details column, so it stands alone.
+            det = details(plan.read_text(encoding="utf-8"))
+            rows_d = [[c.replace(" (details below)", " (full text in Details)") for c in r] + [det.get(r[0], "")]
+                      for r in rows]
+            want["testplan_requirements.csv"] = render(hdr + ["Details"], rows_d)
             parsed["req"] = (hdr, rows)
         elif hdr[0] == "Test" and "Requirements" in hdr or hdr[0] == "Test" and "REQs" in hdr:
             parsed["test"] = (hdr, rows)

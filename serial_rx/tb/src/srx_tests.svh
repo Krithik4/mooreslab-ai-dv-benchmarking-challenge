@@ -382,6 +382,14 @@ class srx_model_selftest extends srx_base_test;
     end
     return n;
   endfunction
+  // One model step against the MAS §6 arc it must take.
+  function void arc(srx_ref_model m, bit rst, bit in, srx_state_e exp, string name);
+    m.step(rst, in);
+    if (m.state != exp)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("arc %s: state %s, expected %s", name, m.state.name(), exp.name()))
+    else n_arcs++;
+  endfunction
+  int unsigned n_arcs;
   task body();
     srx_ref_model m = srx_ref_model::type_id::create("m");
     int n, last;
@@ -425,6 +433,30 @@ class srx_model_selftest extends srx_base_test;
     n = feed(m, {"00010101010", {40{"0"}}, "1", "001111111111"}, b, last);
     if (n != 1 || b != 8'hff)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("line break: dones=%0d byte=%02h", n, b))
-    `uvm_info("SRX_TEST", "model self-test examples evaluated", UVM_NONE)
+    // Every MAS §6 arc, one step at a time (state after each step).
+    arc(m, 1, 1, S_IDLE, "reset -> IDLE");
+    arc(m, 0, 1, S_IDLE, "IDLE hold (in == 1)");
+    arc(m, 0, 0, S_START, "IDLE -> START (in == 0)");
+    arc(m, 0, 1, S_DATA, "START -> DATA (next clock)");
+    for (int i = 0; i < 7; i++) arc(m, 0, i == 0, S_DATA, "DATA hold (bit_count < 7)");
+    arc(m, 0, 0, S_PARITY, "DATA -> PARITY (bit_count == 7)");
+    arc(m, 0, 0, S_STOP, "PARITY -> STOP (next clock)");
+    arc(m, 0, 1, S_IDLE, "STOP -> IDLE (in == 1, odd parity)");
+    if (!m.exp_done) `uvm_error("SRX_MODEL_SELFTEST", "arc STOP -> IDLE: no done")
+    arc(m, 0, 0, S_START, "IDLE -> START");
+    arc(m, 0, 0, S_DATA, "START -> DATA");
+    for (int i = 0; i < 8; i++) arc(m, 0, 0, i < 7 ? S_DATA : S_PARITY, "DATA, all zeros");
+    arc(m, 0, 0, S_STOP, "PARITY -> STOP (parity bit 0: even)");
+    arc(m, 0, 1, S_WAIT_STOP, "STOP -> WAIT_STOP (odd_parity == 0)");
+    arc(m, 0, 0, S_WAIT_STOP, "WAIT_STOP hold (in == 0)");
+    arc(m, 0, 1, S_IDLE, "WAIT_STOP -> IDLE (in == 1)");
+    arc(m, 0, 0, S_START, "IDLE -> START");
+    arc(m, 0, 0, S_DATA, "START -> DATA");
+    for (int i = 0; i < 8; i++) arc(m, 0, 0, i < 7 ? S_DATA : S_PARITY, "DATA, all zeros");
+    arc(m, 0, 1, S_STOP, "PARITY -> STOP (parity bit 1: odd)");
+    arc(m, 0, 0, S_WAIT_STOP, "STOP -> WAIT_STOP (in == 0)");
+    arc(m, 1, 0, S_IDLE, "reset from WAIT_STOP");
+    if (n_arcs != 41) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("%0d arcs passed, 41 expected", n_arcs))
+    `uvm_info("SRX_TEST", $sformatf("model self-test examples evaluated, %0d single-step arcs checked", n_arcs), UVM_NONE)
   endtask
 endclass

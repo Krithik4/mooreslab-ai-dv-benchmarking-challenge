@@ -76,14 +76,14 @@ class srx_frame_coverage extends srx_cov_base;
     // be seen. Illegal: the two the spec rules out whatever the frame
     // carried, a valid frame with no done and an invalid frame with done
     // (the scoreboard and a_done_after_valid_stop report them first: this
-    // group samples one cycle late). Sampled on every frame; occurrence
-    // only. The two outcomes the MAS forbids (a valid frame with no done, an
-    // invalid one with done) are ignore_bins: SRX_SB_MISMATCH and
-    // a_done_after_valid_stop judge them.
-    cp_done : coverpoint s_done {
+    // group samples one cycle late). Verdict bins: an intentional redundant
+    // check behind the scoreboard (srx_cov_base), armed unless
+    // +srx_cov_verdict_bins_off.
+    cp_done : coverpoint s_done iff (verdict_bins_armed) {
       bins valid_done              = {srx_line_framer::D_VALID_DONE};
       bins invalid_no_done         = {srx_line_framer::D_INVALID_NO_DONE};
-      ignore_bins forbidden        = {srx_line_framer::D_VALID_NO_DONE, srx_line_framer::D_INVALID_DONE};
+      illegal_bins valid_no_done   = {srx_line_framer::D_VALID_NO_DONE};
+      illegal_bins invalid_done    = {srx_line_framer::D_INVALID_DONE};
     }
     // Each verdict at each spacing: an error frame followed closely by the
     // next start bit is where a recovery bug would show.
@@ -148,20 +148,21 @@ class srx_frame_coverage extends srx_cov_base;
   // window (held_in_rejected_window) is legal and reached when the rejected
   // frame repeats the delivered byte (the 0x00/0xFF/0x55/0xAA patterns of
   // srx_parity_error_test); the framer reports a value both readings explain
-  // as held, so this bin is that tie and is a target. A value none of the
-  // readings explains is an ignore_bin: SRX_SB_OUT_BYTE_VALUE judges it.
+  // as held, so this bin is that tie and is a target. Illegal: none of the
+  // readings, a verdict bin behind the scoreboard's SRX_SB_OUT_BYTE_VALUE,
+  // which reports it first (srx_cov_base); armed unless
+  // +srx_cov_verdict_bins_off.
   // cp_shreg_bits: the shift-register reading at
   // every number of line bits shifted (1..8), so every DATA position and the
   // whole byte (PARITY, STOP) were compared. Coded as window*4 + reading.
   covergroup cg_ob with function sample(srx_line_framer::srx_ob_reading_e s_r,
                                         srx_line_framer::srx_ob_window_e s_w, int unsigned s_fbits);
-    cp_reading : coverpoint (int'(s_w) * 4 + int'(s_r)) {
+    cp_reading : coverpoint (int'(s_w) * 4 + int'(s_r)) iff (verdict_bins_armed) {
       bins held_in_frame                  = {0*4 + 0};
       bins shreg_in_frame                 = {0*4 + 1};
       bins rejected_bits                  = {1*4 + 2};
       bins held_in_rejected_window        = {1*4 + 0};
-      // Judged by the scoreboard (SRX_SB_OUT_BYTE_VALUE), not counted here.
-      ignore_bins other                   = {0*4 + 3, 1*4 + 3};
+      illegal_bins other                  = {0*4 + 3, 1*4 + 3};
     }
     cp_shreg_bits : coverpoint s_fbits iff (s_r == srx_line_framer::OB_SHREG) {
       bins bits[] = {[1:8]};
@@ -182,11 +183,15 @@ class srx_frame_coverage extends srx_cov_base;
 
   function void sample_event(srx_line_event e);
     if (!e.ob_ev) return;
+    if (verdict_bins_armed && e.ob_reading == srx_line_framer::OB_OTHER)
+      fcov_dump();   // the sample below stops the run
     cg_ob.sample(e.ob_reading, e.ob_window, e.ob_fbits);
     n_ob++;
   endfunction
 
   function void write_frame(srx_frame_item f);
+    if (verdict_bins_armed && f.done_check inside {srx_line_framer::D_VALID_NO_DONE, srx_line_framer::D_INVALID_DONE})
+      fcov_dump();   // the sample below stops the run
     cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check, f.after);
     n_frame++;
     if (f.done_check == srx_line_framer::D_VALID_DONE) begin

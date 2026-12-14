@@ -18,25 +18,41 @@
 // The monitor publishes the last cycle in extract_phase, so the final cycle
 // of the run is sampled too.
 //
-// Coverage measures; the scoreboard and the assertions judge. No coverpoint
-// compares an output with an expected value: every pass/fail decision is the
-// scoreboards' and the assertions'. Coverage counts what happened, and its
-// few illegal bins are values that cannot occur by construction (a framer or
-// register contradiction, never a DUT verdict), so the claim checks itself:
+// Coverage measures; the scoreboard and the assertions judge. Coverage counts
+// what happened. Its illegal bins are of two kinds. Values that cannot occur
+// by construction (a framer or register contradiction), so the claim checks
+// itself:
 // cg_cycle.cp_done.held (done high in two consecutive cycles, a pulse that
 // never ends), cg_reset.cp_phase_during.impossible, and in the white-box
 // collectors state encodings 6/7, undrawn arcs and counter values outside
-// their range. Outcomes the MAS forbids (a valid frame with no done, IDLE
-// after a failed parity check, an out_byte no reading explains) are
-// ignore_bins in the occurrence coverpoints, each commented with the checker
-// that judges it.
+// their range. Outcomes the MAS forbids are verdict illegal bins (below).
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the
 // `iff`/sampling condition).
 
 // Common part of the three pin-level collectors: one srx_line_event per
-// cycle from the frame monitor (ev_ap) and the FCOV dump.
+// cycle from the frame monitor (ev_ap), the FCOV dump, and the switch for
+// the verdict illegal bins.
+//
+// Verdict illegal bins: four coverpoints hold the outcomes the MAS allows
+// as bins and the ones it forbids as illegal bins (cg_frame.cp_done: a valid
+// frame with no done, an invalid one with done; cg_ob.cp_reading: an
+// out_byte none of the MAS readings explains; cg_wait.cp_done_in_wait: done
+// during WAIT_STOP; srx_state_coverage cg_stop_exit.cp_exit_verdict: IDLE
+// after a failed parity check). They are
+// an intentional, redundant second check, not the judge: every outcome they
+// forbid is a scoreboard or assertion error first (the framer runs one cycle
+// late), and they keep a forbidden outcome from ever being counted as
+// covered. They are armed on every run of the reference-fixed RTL, the seed
+// sweep, `make xinit` and every mutant but M21 (mutate.py MUTANT_ARGS).
+// +srx_cov_verdict_bins_off disarms those four coverpoints only (no other
+// bin, no checker); the supplied-RTL runs pass it (scripts/regress.sh,
+// `make known-bug`, `make run RTL=supplied`), because they violate the bins
+// at SRX-BUG-001 by design and an illegal bin ends the run with $stop before
+// the checkers' report the expected-failure contract reads. Their coverage
+// is never merged.
+//
 // Every collector registers itself here at construction. tb_top's final
 // block calls srx_fcov_final() (srx_env.svh), which prints each collector's
 // FCOV lines if no UVM phase did (fcov_dump is idempotent), so the lines
@@ -48,6 +64,7 @@ endclass
 
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
+  bit verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");   // see above
 
   function new(string name, uvm_component parent);
     super.new(name, parent);

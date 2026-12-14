@@ -14,6 +14,9 @@
 //
 // Each property comment gives: the requirement and spec source, what a
 // failure means, and the antecedent cover (c_*) that proves it was exercised.
+// Overlap, kept on purpose (defence in depth): the stop verdict is also seen
+// by srx_fsm_sva's arc checks and both scoreboards; each module checks it
+// from its own angle (here: the STOP decision itself).
 module srx_stop_sva #(
   parameter logic [2:0] RTL_IDLE = 3'd0, RTL_START = 3'd1, RTL_DATA = 3'd2,
                         RTL_PARITY = 3'd3, RTL_STOP = 3'd4, RTL_WAIT_STOP = 3'd5

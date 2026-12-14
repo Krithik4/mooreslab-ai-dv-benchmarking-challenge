@@ -57,6 +57,7 @@ class srx_line_event extends uvm_sequence_item;
   bit                               wait_ev;
   int unsigned                      wait_len;
   srx_line_framer::srx_outcome_e    wait_cause;
+  bit                               wait_done;
   // cg_hazard: a start bit right after an invalid frame
   bit                               hazard_ev;
   srx_line_framer::srx_hazard_e     hazard;
@@ -149,6 +150,7 @@ class srx_frame_monitor extends uvm_monitor;
     e.wait_ev      = fr.ev_wait;
     e.wait_len     = fr.ev_wait_len;
     e.wait_cause   = fr.ev_wait_cause;
+    e.wait_done    = fr.ev_wait_done;
     e.hazard_ev    = fr.ev_hazard;
     e.hazard       = fr.ev_hazard_kind;
     e.ob_ev        = fr.ev_ob;

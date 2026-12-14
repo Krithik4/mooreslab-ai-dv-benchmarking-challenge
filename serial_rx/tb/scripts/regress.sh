@@ -28,8 +28,13 @@ once_tests=${ONCE_TESTS:-"srx_model_selftest srx_invalid_b2b_test srx_line_break
 read -r first_seed _ <<< "$(echo $seeds)"
 
 # run <build dir> <test> <seed> <expect> [plusargs...]: one run, line prefixed.
+# Supplied-RTL runs disarm the coverage verdict illegal bins
+# (+srx_cov_verdict_bins_off, srx_coverage.svh): SRX-BUG-001 violates them by
+# design and an illegal bin would end the run before the checkers' report
+# the expected-failure contract reads. Their coverage is never merged.
 run() {
   local b=$1; shift
+  [ "$(basename "$b")" = supplied ] && set -- "$@" +srx_cov_verdict_bins_off
   runs=$((runs + 1))
   scripts/run_test.sh "$b" "$@" | sed "s|^|[$(basename "$b")] |"
   [ "${PIPESTATUS[0]}" -eq 0 ] || fails=$((fails + 1))

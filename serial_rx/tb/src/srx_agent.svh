@@ -49,8 +49,8 @@ class srx_driver extends uvm_driver #(srx_bit_item);
         end
         if (fpos inside {[1:10]} || (fpos == 11 && !last_in)) begin
           n_mid_frame_fills++;
-          `uvm_warning("SRX_DRV_IDLE_FILL",
-            $sformatf("no item ready at bit %0d of a frame: the line was driven idle high (sequence stalled mid-frame)", fpos))
+          `uvm_error("SRX_DRV_IDLE_FILL",
+            $sformatf("no item ready at bit %0d of a frame: the line was driven idle high (sequence stalled mid-frame), so the frame sent is not the one the sequence meant", fpos))
         end
         track(last_rst, 1'b1);
       end else begin

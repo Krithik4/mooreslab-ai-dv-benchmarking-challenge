@@ -123,10 +123,21 @@ MUTANTS = {
         "always @(posedge clk) begin", "always @(posedge clk or posedge reset) begin",
         "srx_reset_test", 1, "SRX_SSB_MISMATCH",
         "the reset acts at once (asynchronous) instead of at the next rising edge (SRX-REQ-009, MAS §5.2, §10.2)"),
+    "M21_mixed_reading": (
+        "out_byte <= {in, out_byte[7:1]};", "if (bit_count[0] == 1'b0) out_byte <= {in, out_byte[7:1]};",
+        "srx_smoke_test", 1, "a_out_byte_reading",
+        "out_byte shifts on every other DATA edge and holds on the rest, mixing the MAS §4.2 and §7.1 readings inside one frame (SRX-REQ-014, D2/FD-4)"),
 }
 
 # RTL file each mutant edits (default serial_dp.sv).
 MUTANT_FILE = {"M17_parity_sticky": "parity.sv"}
+
+# Extra run arguments for a mutant. M21 is a fault the scoreboard also sees
+# in the same cycle, and the coverage verdict bins stop the run there; it
+# exists to show the assertion layer alone (as a standalone or formal user of
+# the checkers gets it) catches a frame that mixes the two out_byte readings,
+# so its run disarms the verdict bins (no checker is switched off).
+MUTANT_ARGS = {"M21_mixed_reading": ["+srx_cov_verdict_bins_off"]}
 
 
 def run(cmd):
@@ -194,7 +205,8 @@ def main():
             print(f"BROKEN   {name}: {err}")
             missed += 1
             continue
-        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}"])
+        r = run(["scripts/run_test.sh", f"build/mut/{name}/obj", test, str(seed), f"fail:{sig}"]
+                + MUTANT_ARGS.get(name, []))
         ok = r.returncode == 0
         log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
         text = log.read_text(errors="replace") if log.exists() else ""

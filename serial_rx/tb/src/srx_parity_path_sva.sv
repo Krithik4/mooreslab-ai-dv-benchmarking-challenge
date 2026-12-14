@@ -76,10 +76,6 @@ module srx_parity_path_sva #(
   a_pp_no_reset_midframe: assert property (@(posedge clk) seen_reset && (st_data || st_parity) |-> !parity_reset)
     else sva_fail($sformatf("%m: parity_reset=1 in state=%0d", $sampled(state)));
 
-  // ------------------------------------------------- antecedent coverage
-  // Cover action blocks are not executed by this tool (toolchain.md rule 7);
-  // the same conditions are counted and printed in this module's
-  // SRX_SVA_COVER line.
   // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
   // agrees with the tracker when the frame is judged.
   // Fails if: the parity block miscounts or was not restarted for this frame.
@@ -89,6 +85,10 @@ module srx_parity_path_sva #(
     else sva_fail($sformatf("%m: odd_parity=%0b, tracked parity over data+parity=%0b",
                             $sampled(odd_parity), $sampled(tb_par)));
 
+  // ------------------------------------------------- antecedent coverage
+  // Cover action blocks are not executed by this tool (toolchain.md rule 7);
+  // the same conditions are counted and printed in this module's
+  // SRX_SVA_COVER line.
   c_pp_feed_data_one:   cover property (@(posedge clk) seen_reset && st_data && in);
   c_pp_feed_parity_one: cover property (@(posedge clk) seen_reset && st_parity && in);
   c_pp_gate_stop_one:   cover property (@(posedge clk) seen_reset && st_stop && in);

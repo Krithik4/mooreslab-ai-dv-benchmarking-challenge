@@ -117,6 +117,34 @@ module srx_output_sva #(
     else sva_fail($sformatf("%m: out_byte %02h -> %02h at a DATA edge with in=%0b (expected unchanged or %02h)",
                             $past(out_byte), $sampled(out_byte), $past(in), {$past(in), $past(out_byte[7:1])}));
 
+  // a_out_byte_reading. SRX-REQ-014, D2/FD-4: within one frame out_byte
+  // follows one MAS reading. The first DATA edge that tells the readings
+  // apart (unchanged under §7.1, shifted under §4.2, not both) locks the
+  // frame's reading; every later DATA edge of that frame must follow it. A
+  // new frame (START edge) or a reset unlocks it.
+  // Fails if: out_byte mixes the readings inside a frame (shifts some bits
+  // and holds others), which each per-edge check above would accept alone.
+  // Cover: c_out_byte_reading (a DATA edge checked against a locked reading).
+  localparam bit [1:0] OBM_OPEN = 2'd0, OBM_HELD = 2'd1, OBM_SHIFT = 2'd2;
+  logic [1:0] ob_mode;        // reading locked for the current frame
+  logic       ob_d_valid;     // the previous edge was a non-reset DATA edge
+  logic [7:0] ob_d_byte;      // out_byte at that edge
+  logic       ob_d_in;        // in at that edge
+  wire        ob_held  = out_byte == ob_d_byte;
+  wire        ob_shift = out_byte == {ob_d_in, ob_d_byte[7:1]};
+  always_ff @(posedge clk) begin
+    ob_d_valid <= !reset && seen_reset && st_data;
+    ob_d_byte  <= out_byte;
+    ob_d_in    <= in;
+    if (reset || st_start)                           ob_mode <= OBM_OPEN;
+    else if (ob_d_valid && ob_mode == OBM_OPEN && ob_held && !ob_shift) ob_mode <= OBM_HELD;
+    else if (ob_d_valid && ob_mode == OBM_OPEN && ob_shift && !ob_held) ob_mode <= OBM_SHIFT;
+  end
+  a_out_byte_reading: assert property (@(posedge clk)
+      ob_d_valid && ob_mode != OBM_OPEN |-> (ob_mode == OBM_HELD ? ob_held : ob_shift))
+    else sva_fail($sformatf("%m: out_byte %02h -> %02h at a DATA edge, but this frame's out_byte follows the %0s reading",
+                            $sampled(ob_d_byte), $sampled(out_byte), $sampled(ob_mode) == OBM_HELD ? "held (§7.1)" : "shift-register (§4.2)"));
+
   // a_outputs_known. MAS §5.2, §10.3: done and out_byte are never unknown once
   // the receiver has been reset (the monitor checks the same on the pins).
   // Fails if: either output carries an X or Z outside reset. It can only fire
@@ -138,24 +166,26 @@ module srx_output_sva #(
   c_out_byte_shift:  cover property (@(posedge clk) !reset && seen_reset && st_data);
   c_outputs_checked: cover property (@(posedge clk) seen_reset && !reset);
   // Value covers: the byte checks saw both extreme bytes.
+  c_out_byte_reading: cover property (@(posedge clk) ob_d_valid && ob_mode != OBM_OPEN);
   c_done_byte_00:    cover property (@(posedge clk) seen_reset && done && out_byte == 8'h00);
   c_done_byte_ff:    cover property (@(posedge clk) seen_reset && done && out_byte == 8'hFF);
 
   int unsigned n_done, n_verified, n_out_byte_hold, n_outputs_checked, n_byte_00, n_byte_ff;
-  int unsigned n_ob_start, n_ob_shift;
+  int unsigned n_ob_start, n_ob_shift, n_ob_reading;
   always @(posedge clk) begin
     if (seen_reset && done)                 n_done            <= n_done + 1;
     if (verified)                           n_verified        <= n_verified + 1;
     if (hold_edge)                          n_out_byte_hold   <= n_out_byte_hold + 1;
     if (!reset && seen_reset && st_start)   n_ob_start        <= n_ob_start + 1;
     if (!reset && seen_reset && st_data)    n_ob_shift        <= n_ob_shift + 1;
+    if (ob_d_valid && ob_mode != OBM_OPEN)  n_ob_reading      <= n_ob_reading + 1;
     if (seen_reset && !reset)               n_outputs_checked <= n_outputs_checked + 1;
     if (seen_reset && done && out_byte == 8'h00) n_byte_00    <= n_byte_00 + 1;
     if (seen_reset && done && out_byte == 8'hFF) n_byte_ff    <= n_byte_ff + 1;
   end
   // One literal format string: this tool mangles a concatenated one.
-  final $display("SRX_SVA_COVER [srx_output_sva] done=%0d stop_valid=%0d out_byte_hold=%0d out_byte_start=%0d out_byte_shift=%0d outputs_checked=%0d done_byte_00=%0d done_byte_ff=%0d",
-                 n_done, n_verified, n_out_byte_hold, n_ob_start, n_ob_shift, n_outputs_checked, n_byte_00, n_byte_ff);
+  final $display("SRX_SVA_COVER [srx_output_sva] done=%0d stop_valid=%0d out_byte_hold=%0d out_byte_start=%0d out_byte_shift=%0d out_byte_reading=%0d outputs_checked=%0d done_byte_00=%0d done_byte_ff=%0d",
+                 n_done, n_verified, n_out_byte_hold, n_ob_start, n_ob_shift, n_ob_reading, n_outputs_checked, n_byte_00, n_byte_ff);
 endmodule
 
 bind serial_dp srx_output_sva #(

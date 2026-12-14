@@ -72,7 +72,7 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | `out_byte` outside `done` (SRX-REQ-014/015, D2, FD-4) | checked against both MAS readings in **55,748 cycles** (`out_byte_checked=`; 9,847 of them in the window after a rejected frame), 0 errors: 6,209 matched the §7.1 delivered byte and 49,539 the §4.2 shift register. A cycle counts only where a wrong value can fail. `out_byte` differed from the byte the reference model delivered with the last `done` in 51,279 cycles: an error only with `+srx_strict_out_byte`, shown by the tracked run above |
 | Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 13/20 and the state scoreboard on 8/20 (M6, M7, M9, M13, M14, M15, M17, M20). An illegal coverage bin (a value that cannot occur by construction) also fired on 8/20 (table below). M19 changes no pin-level behaviour on the tested frames and is caught only by the white-box assertions and a white-box illegal bin. Stimulus-contract fault (`srx_env_sva`, injected by `srx_fault_driver`): **1/1** |
 | Merged functional coverage (reference-fixed RTL) | pin level: `cg_cycle` 8/8, `cg_frame` 380/380, `cg_out` 24/24, `cg_ob` 12/12, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3; white-box FSM: `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4, `cg_stop_exit` 7/7; white-box datapath: `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8: **100%**; 11 illegal bins, 0 hit; 0 key clashes |
-| Cover properties | **51/51 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 68,786 cycles after the first reset; `a_out_byte_hold` held 25,458 times; `a_out_byte_start` checked 4,582 START edges and `a_out_byte_shift` 35,973 DATA edges; `a_out_byte_stop` checked at each of the 2,773 verified stop bits) |
+| Cover properties | **52/52 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 68,786 cycles after the first reset; `a_out_byte_hold` held 25,458 times; `a_out_byte_start` checked 4,582 START edges and `a_out_byte_shift` 35,973 DATA edges; `a_out_byte_stop` checked at each of the 2,773 verified stop bits) |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
 | Mutant | Fault | Test | Caught by (intended checker) | Every checker class that fired (`checkers.txt`) |
@@ -97,6 +97,7 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | assertions, illegal bin |
 | M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | assertions, illegal bin |
 | M20 | reset acts at once (asynchronous) instead of at the next rising edge (MAS §5.2, §10.2) | reset | `SRX_SSB_MISMATCH` (register already IDLE in the cycle the reset is first sampled) | state scoreboard, assertions, illegal bin |
+| M21 | `out_byte` shifts on every other DATA edge and holds on the rest, mixing the §4.2 and §7.1 readings in one frame (D2, FD-4) | smoke (verdict bins disarmed, see `mutate.py`) | `a_out_byte_reading` | scoreboard, assertions |
 
 ## Supplied inputs (`../ref/`)
 
