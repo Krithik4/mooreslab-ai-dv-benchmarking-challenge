@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-14 00:21 UTC
+# generated: 2026-12-14 02:59 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 6b45ce6, serial_rx/tb unmodified
+# source:    git d5d157a, serial_rx/tb unmodified
 
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003)
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
@@ -22,8 +22,7 @@ DETECTED M3_stop_bit_ignored: done raised although the stop bit is 0 (SRX-REQ-00
 DETECTED M4_seven_data_bits: DATA ends after 7 bits (SRX-REQ-002)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_data_continue found (expected)  log=build/mut/M4_seven_data_bits/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_continue: DATA left after 7 bits (now state=3)
-      UVM_ERROR @ 305000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_continue: DATA left after 7 bits (now state=3)
-         checkers that fired: scoreboard, state scoreboard, assertions
+         checkers that fired: assertions, illegal-bin
 DETECTED M5_done_sticks: done is never cleared after a frame (SRX-REQ-004)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_done_one_cycle found (expected)  log=build/mut/M5_done_sticks/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_done_one_cycle: done high for two cycles (out_byte=c8)
@@ -81,8 +80,21 @@ DETECTED M16_done_one_cycle_late: done rises one cycle late, after the post-stop
       UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_done_after_valid_stop: done without a valid frame (previous state=0 in=1 tracked parity=1)
       UVM_ERROR @ 345000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_done_after_valid_stop: done without a valid frame (previous state=0 in=1 tracked parity=1)
          checkers that fired: scoreboard, assertions
-CHECKERS: 16/16 mutants detected by the intended checker; scoreboard also fired on 13/16
-STATE-SCOREBOARD: fired on 7/16 mutants (M4_seven_data_bits, M6_wait_stop_exits_early, M7_parity_not_restarted, M9_reset_ignored_in_stop, M13_wait_stop_to_start, M14_start_two_cycles, M15_illegal_state); not flagged: M1_msb_first, M2_even_parity, M3_stop_bit_ignored, M5_done_sticks, M8_shift_in_parity, M10_out_byte_drifts_in_idle, M11_out_byte_corrupted_at_stop, M12_out_byte_drifts_after_reject, M16_done_one_cycle_late
+DETECTED M17_parity_sticky: the parity checker sets odd on a 1 instead of toggling it (MAS §6.3)
+         XFAIL srx_smoke_test             seed=1    rc=1, signature a_par_toggle found (expected)  log=build/mut/M17_parity_sticky/obj/srx_smoke_test_s1.log
+      UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.p0.u_parity_sva.a_par_toggle: in=1 did not toggle odd (still 1)
+      UVM_ERROR @ 145000: reporter [SRX_SVA] tb_top.dut.p0.u_parity_sva.a_par_toggle: in=1 did not toggle odd (still 1)
+         checkers that fired: assertions
+DETECTED M18_bit_count_not_cleared: bit_count is not cleared between frames, so a later frame starts at 8 (MAS §6 guards)
+         XFAIL srx_smoke_test             seed=1    rc=1, signature a_bc_first found (expected)  log=build/mut/M18_bit_count_not_cleared/obj/srx_smoke_test_s1.log
+      UVM_ERROR @ 235000: reporter [SRX_SVA] tb_top.dut.u_bitcount_sva.a_bc_first: bit_count=8 in the first DATA cycle
+         checkers that fired: assertions, illegal-bin
+DETECTED M19_stop_bit_into_parity: the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right
+         XFAIL srx_smoke_test             seed=1    rc=1, signature a_pp_gate found (expected)  log=build/mut/M19_stop_bit_into_parity/obj/srx_smoke_test_s1.log
+      UVM_ERROR @ 155000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_gate: parity_in=1 in state=4
+         checkers that fired: assertions, illegal-bin
+CHECKERS: 19/19 mutants detected by the intended checker; scoreboard also fired on 12/19
+STATE-SCOREBOARD: fired on 6/19 mutants (M6_wait_stop_exits_early, M7_parity_not_restarted, M9_reset_ignored_in_stop, M13_wait_stop_to_start, M14_start_two_cycles, M15_illegal_state); not flagged: M1_msb_first, M2_even_parity, M3_stop_bit_ignored, M4_seven_data_bits, M5_done_sticks, M8_shift_in_parity, M10_out_byte_drifts_in_idle, M11_out_byte_corrupted_at_stop, M12_out_byte_drifts_after_reject, M16_done_one_cycle_late, M17_parity_sticky, M18_bit_count_not_cleared, M19_stop_bit_into_parity
 OK        F1_bug001_fixed srx_invalid_b2b_test waiver on: waived_bug001=0 bug001_spec=8
          PASS  srx_invalid_b2b_test       seed=1      0s  checked=564 done=8 resets=4 bad_parity_stops=12 bug001_windows=12 waived_bug001=0 bug001_spec=8 bug001_undecided=0 followed_cycles=0 out_byte_moves=283 out_byte_checked=469 (held=11 shreg=458 rejected_window=116) out_byte_alt_blind=0 done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=68.4% cg_hazard=100.0% cg_frame=20.8% cg_out=54.2% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=87.5%
 OK        F1_bug001_fixed srx_random_test waiver on: waived_bug001=0 bug001_spec=12
@@ -90,5 +102,9 @@ OK        F1_bug001_fixed srx_random_test waiver on: waived_bug001=0 bug001_spec
 OK        F1_bug001_fixed srx_parity_b2b_test no waiver: waived_bug001=0 bug001_spec=0
          PASS  srx_parity_b2b_test        seed=1      0s  checked=50 done=1 resets=4 bad_parity_stops=2 bug001_windows=1 waived_bug001=0 bug001_spec=0 bug001_undecided=0 followed_cycles=0 out_byte_moves=15 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) out_byte_alt_blind=0 done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=7.1% cg_out=33.3% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=75.0%
 FIX-CHECK: 3/3 runs as expected with SRX-BUG-001 fixed
+OK        ENV srx_smoke_test +srx_drv_fault_edge: a_env_drive_time must fire
+         XFAIL srx_smoke_test             seed=1    rc=1, signature a_env_drive_time found (expected)  log=build/mut/E1_env_fault/obj/srx_smoke_test_s1.log
+      UVM_ERROR @ 395000: reporter [SRX_SVA] tb_top.dut.u_env_sva.a_env_drive_time: in/reset changed 10000 after a rising edge (contract: 1000)
+ENV-CHECK: 1/1 stimulus-contract fault detected
 
 # exit status: 0
