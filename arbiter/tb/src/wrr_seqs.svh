@@ -143,10 +143,13 @@ class wrr_traffic_seq extends wrr_base_seq;
     return r & req_mask;
   endfunction
 
+  // Corner weights first: 0, the largest, and 1 (the smallest nonzero quota,
+  // rare in a uniform draw on wide PRIORITY_W; cg_cycle.cp_upt_val.one).
   function int unsigned rand_weight();
-    case ($urandom_range(3))
+    case ($urandom_range(4))
       0:       return 0;
       1:       return MAX_PRIO;
+      2:       return 1;
       default: return $urandom_range(MAX_PRIO);
     endcase
   endfunction
@@ -368,6 +371,12 @@ class wrr_refill_update_seq extends wrr_base_seq;
   task body();
     bit [N-1:0] all = '1;
     repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);       // reset: weights 0, credits 1, pointer 0
+    // A first round whose refill rewrites another requestor's weight with the
+    // value it already has (0): cg_cycle x_upt_kind_dir other_refill x same,
+    // rare in random traffic on wide builds. It ends in the reset state
+    // (weights 0, credits 1, pointer 0), so the directed check below is unchanged.
+    repeat (N) send(all, ACK_ON_GRANT);
+    send(all, ACK_ON_GRANT, 1, (target + 1) % N, 0);
     if (value == 0) begin
       // Weight MAX_PRIO first; the idle refill gives the target MAX_PRIO + 1 credits.
       send('0, ACK_NEVER, 1, target, MAX_PRIO);
