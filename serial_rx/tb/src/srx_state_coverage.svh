@@ -28,7 +28,6 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   localparam bit [2:0] S_IDLE = 0, S_START = 1, S_DATA = 2, S_PARITY = 3, S_STOP = 4, S_WAIT = 5;
 
   bit          seen_reset;   // a reset edge has been sampled
-  bit          verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");
   bit          have_prev;    // prev_* hold a sampled item
   bit [2:0]    prev_state;
   bit          prev_reset;
@@ -86,13 +85,8 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // cross restricted to the three combinations MAS §6 allows: a valid frame
   // (IDLE), a bad-parity frame and a missing stop bit with good parity (both
   // WAIT_STOP). IDLE after a failed parity check (idle_after_fail,
-  // SRX-BUG-001's path) is not counted here: it is an illegal bin of the
-  // checker-only cg_verdict_exit below, judged in the same cycle by
-  // a_stop_bad_parity and the state scoreboard, which report first. That
-  // group is armed unless +srx_cov_verdict_bins_off, which only the
-  // supplied-RTL runs pass (srx_coverage.svh, srx_cov_base), so the SRX-BUG-001
-  // reproduction reaches the frame the RTL wrongly receives 12 cycles later
-  // (bugs.md) instead of stopping here.
+  // SRX-BUG-001's path) is an ignore_bin, not counted: a_stop_bad_parity and
+  // the state scoreboard judge it in the same cycle.
   //   parity (odd_parity)  stop bit  MAS §6 destination  bin
   //   pass (1)             1         IDLE, done          idle_after_pass
   //   pass (1)             0         WAIT_STOP           wait_after_pass
@@ -113,21 +107,8 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
       bins idle_after_pass         = {2'b01};
       bins wait_after_fail         = {2'b10};
       bins wait_after_pass         = {2'b11};
-      // Judged by the checker-only cg_verdict_exit below, not counted here.
+      // Judged by a_stop_bad_parity and the state scoreboard, not counted here.
       ignore_bins idle_after_fail  = {2'b00};
-    }
-  endgroup
-
-  // Checker-only verdict group (srx_cov_base): the same exit x verdict with
-  // IDLE after a failed parity check as an illegal bin, an intentional
-  // redundant check behind a_stop_bad_parity and the state scoreboard,
-  // which report it first. +srx_cov_verdict_bins_off gates only this group.
-  covergroup cg_verdict_exit with function sample(bit s_to_wait, bit s_odd);
-    cp_verdict : coverpoint {s_to_wait, s_odd} {
-      bins idle_after_pass         = {2'b01};
-      bins wait_after_fail         = {2'b10};
-      bins wait_after_pass         = {2'b11};
-      illegal_bins idle_after_fail = {2'b00};
     }
   endgroup
 
@@ -165,7 +146,6 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     cg_reset_from = new();
     cg_dwell      = new();
     cg_stop_exit  = new();
-    cg_verdict_exit = new();
   endfunction
 
   // The ten arcs the MAS §6 diagram draws.
@@ -192,9 +172,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
         cg_arc.sample({prev_state, t.state});
         n_arc++;
         if (prev_state == S_STOP && t.state inside {S_IDLE, S_WAIT}) begin
-          if (verdict_bins_armed && t.state == S_IDLE && !prev_odd) fcov_dump();
           cg_stop_exit.sample(t.state == S_WAIT, prev_odd);
-          if (verdict_bins_armed) cg_verdict_exit.sample(t.state == S_WAIT, prev_odd);
           n_stop_exit++;
         end
       end
@@ -235,7 +213,6 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_reset_from samples=%0d pct=%0.1f", p, n_reset_from, c_reset), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_dwell samples=%0d pct=%0.1f", p, n_dwell, c_dwell), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_stop_exit samples=%0d pct=%0.1f", p, n_stop_exit, c_exit), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_verdict_exit pct=%0.1f", p, cg_verdict_exit.get_inst_coverage()), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("cg_state=%0.1f%% cg_arc=%0.1f%% cg_reset_from=%0.1f%% cg_dwell=%0.1f%% cg_stop_exit=%0.1f%%",
                                    c_state, c_arc, c_reset, c_dwell, c_exit), UVM_NONE)
   endfunction

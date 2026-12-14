@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
-// Timing and parity checker for serial_dp: start-to-stop and start-to-done
-// latency, done spacing, and the DUT parity checker against the tracker
-// (MAS §5.4, §6.3, §9.2, §12.1, §12.2 under testplan D1/D9/D10). Bound into
+// Timing checker for serial_dp: start-to-stop and start-to-done latency and
+// done spacing (MAS §5.4, §9.2, §12.1, §12.2 under testplan D1/D9/D10). The
+// parity checker's verdict is srx_parity_path_sva (a_parity_matches). Bound into
 // the DUT at the end of this file (no RTL edits).
 //
 // Reset style: no `disable iff`; the antecedents sample `!reset` or start at
@@ -19,8 +19,7 @@ module srx_timing_sva #(
   input wire       reset,
   input wire       in,
   input wire       done,
-  input wire [2:0] state,
-  input wire       odd_parity
+  input wire [2:0] state
 );
   `include "srx_sva_report.svh"
 
@@ -93,37 +92,22 @@ module srx_timing_sva #(
     else sva_fail($sformatf("%m: done %0d cycles after the previous done (a frame is %0d cycles)",
                             $sampled(since_done), FRAME_CYCLES));
 
-  // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
-  // agrees with the tracker when the frame is judged.
-  // Fails if: the parity block miscounts or was not restarted for this frame.
-  // Cover: c_stop_judged, with both verdicts c_parity_odd and c_parity_even.
-  a_parity_matches: assert property (@(posedge clk)
-      !reset && st_stop |-> odd_parity == tb_par)
-    else sva_fail($sformatf("%m: odd_parity=%0b, tracked parity over data+parity=%0b",
-                            $sampled(odd_parity), $sampled(tb_par)));
-
   // ------------------------------------------------- antecedent coverage
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);
   // the same conditions are counted and printed in this module's
   // SRX_SVA_COVER line.
   c_done_latency:    cover property (@(posedge clk) seen_reset && done);
   c_stop_judged:     cover property (@(posedge clk) !reset && st_stop);
-  c_parity_odd:      cover property (@(posedge clk) !reset && st_stop && tb_par);
-  c_parity_even:     cover property (@(posedge clk) !reset && st_stop && !tb_par);
   c_done_period_min: cover property (@(posedge clk) seen_reset && done && since_done == FRAME_CYCLES);
 
-  int unsigned n_latency_ok, n_stop_judged, n_parity_odd, n_parity_even, n_done_period_min;
+  int unsigned n_latency_ok, n_stop_judged, n_done_period_min;
   always @(posedge clk) begin
     if (seen_reset && done && start_hist[LATENCY-1])   n_latency_ok      <= n_latency_ok + 1;
     if (seen_reset && done && since_done == FRAME_CYCLES) n_done_period_min <= n_done_period_min + 1;
-    if (!reset && st_stop) begin
-      n_stop_judged <= n_stop_judged + 1;
-      if (tb_par) n_parity_odd  <= n_parity_odd + 1;
-      else        n_parity_even <= n_parity_even + 1;
-    end
+    if (!reset && st_stop) n_stop_judged <= n_stop_judged + 1;
   end
-  final $display("SRX_SVA_COVER [srx_timing_sva] latency_ok=%0d stop_judged=%0d parity_odd=%0d parity_even=%0d done_period_min=%0d",
-                 n_latency_ok, n_stop_judged, n_parity_odd, n_parity_even, n_done_period_min);
+  final $display("SRX_SVA_COVER [srx_timing_sva] latency_ok=%0d stop_judged=%0d done_period_min=%0d",
+                 n_latency_ok, n_stop_judged, n_done_period_min);
 endmodule
 
 bind serial_dp srx_timing_sva #(

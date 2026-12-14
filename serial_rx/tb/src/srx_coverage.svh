@@ -18,49 +18,30 @@
 // The monitor publishes the last cycle in extract_phase, so the final cycle
 // of the run is sampled too.
 //
-// Coverage measures; the scoreboard and the assertions judge. The pin-level
-// illegal bin is an outcome MAS §5.4 rules out whatever the line carried:
-// cg_cycle.cp_done.held (done high in two consecutive cycles), read off the
-// done pin alone and sampled one cycle late (framer timing), so the
-// scoreboard and the assertions report first. The verdict illegal bins are
-// described with srx_cov_base below; srx_state_coverage also holds the
-// register-value and undrawn-arc ones.
+// Coverage measures; the scoreboard and the assertions judge. No coverpoint
+// compares an output with an expected value: every pass/fail decision is the
+// scoreboards' and the assertions'. Coverage counts what happened, and its
+// few illegal bins are values that cannot occur by construction (a framer or
+// register contradiction, never a DUT verdict), so the claim checks itself:
+// cg_cycle.cp_done.held (done high in two consecutive cycles, a pulse that
+// never ends), cg_reset.cp_phase_during.impossible, and in the white-box
+// collectors state encodings 6/7, undrawn arcs and counter values outside
+// their range. Outcomes the MAS forbids (a valid frame with no done, IDLE
+// after a failed parity check, an out_byte no reading explains) are
+// ignore_bins in the occurrence coverpoints, each commented with the checker
+// that judges it.
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the
 // `iff`/sampling condition).
 
 // Common part of the three pin-level collectors: one srx_line_event per
-// cycle from the frame monitor (ev_ap), the FCOV dump, and the switch for
-// the verdict illegal bins.
-//
-// Illegal bins that compare an observed output with the line's MAS §6
-// verdict (cg_frame.cp_done, cg_ob.cp_reading, and srx_state_coverage
-// cg_stop_exit.cp_exit_verdict) are armed on every run of the reference-fixed
-// RTL, the seed sweep, `make xinit` and every mutant. +srx_cov_verdict_bins_off
-// disarms them; only the supplied-RTL runs pass it (scripts/regress.sh, `make
-// known-bug`, `make run RTL=supplied`). Those runs violate the bins at
-// SRX-BUG-001 by design, an illegal bin ends the run with $stop, and the
-// expected-failure contract needs the run to reach the scoreboards' and
-// assertions' end-of-test report. Their coverage is never merged, and no
-// checker is switched off.
-// These verdict bins are an intentional, redundant second check, not a
-// pass/fail judge: every outcome they forbid is already a scoreboard or
-// assertion error, and the framer runs one cycle late, so that error is
-// always reported first (the mutant table shows which checker caught each
-// fault). They exist so that a coverage number can never include a sample
-// the MAS rules out: a forbidden outcome stops the run instead of being
-// counted as covered. They live in their own checker-only covergroups
-// (srx_frame_coverage cg_verdict_done and cg_verdict_ob, srx_state_coverage
-// cg_verdict_exit); the
-// switch gates only those, never the legal occurrence bins.
+// cycle from the frame monitor (ev_ap) and the FCOV dump.
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
-  bit verdict_bins_armed;        // see above
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");
   endfunction
 
   pure virtual function void sample_event(srx_line_event e);

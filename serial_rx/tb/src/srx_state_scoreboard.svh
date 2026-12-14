@@ -54,6 +54,7 @@ class srx_state_scoreboard extends uvm_scoreboard;
     // The spec reading in force (FD-6 alternative under +srx_strict_start),
     // as in the pin scoreboard.
     model.strict_start = $test$plusargs("srx_strict_start");
+    model.strict_frame = $test$plusargs("srx_strict_frame");
   endfunction
 
   function void write_pins(srx_cycle_item t);

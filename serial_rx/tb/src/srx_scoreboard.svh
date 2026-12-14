@@ -36,7 +36,7 @@ class srx_scoreboard extends uvm_scoreboard;
   bit           strict_out_byte; // +srx_strict_out_byte: out_byte must hold between dones (§7.1)
   bit           strict_latency;  // +srx_strict_latency: done exactly 10 cycles after the start bit (§5.4)
   longint unsigned start_cycle;  // cycle of the current frame's start bit (spec model)
-  bit [7:0]     last_byte;       // byte delivered with the last done
+  bit [7:0]     last_byte;       // byte the model delivered with the last done
   bit           have_byte;
 
   longint unsigned n_checked, n_done, n_mismatch, n_resets, n_bad_parity_stops;
@@ -72,6 +72,7 @@ class srx_scoreboard extends uvm_scoreboard;
     strict_out_byte = $test$plusargs("srx_strict_out_byte");
     strict_latency  = $test$plusargs("srx_strict_latency");
     model.strict_start = $test$plusargs("srx_strict_start");   // FD-6 alternative (srx_ref_model)
+    model.strict_frame = $test$plusargs("srx_strict_frame");   // FD-1 alternative (srx_ref_model)
   endfunction
 
   function bit outputs_match(srx_ref_model m, srx_cycle_item t);
@@ -144,16 +145,17 @@ class srx_scoreboard extends uvm_scoreboard;
         last_done_cycle = t.cycle;
         n_done++;
         rx_bytes.push_back(t.out_byte);
-        last_byte = t.out_byte;
+        last_byte = delivered;      // the model's byte (equal to out_byte, compared above)
         have_byte = 1;
       end else if (have_byte && !t.reset && t.out_byte != last_byte) begin
-        // D2/FD-4 characterization: out_byte left the delivered byte.
+        // D2/FD-4 characterization: a cycle where out_byte is not the byte
+        // the model delivered with the last done (the reference is the
+        // model's, never the DUT's own earlier value).
         n_out_byte_moves++;
         if (strict_out_byte)
           `uvm_error("SRX_SB_OUT_BYTE",
             $sformatf("%s | out_byte left %02h, the byte delivered with the last done (MAS §7.1 'latched', +srx_strict_out_byte)",
                       t.convert2string(), last_byte))
-        last_byte = t.out_byte;
       end
     end
     // 2) Stimulus count: a start bit while MAS §6 is in WAIT_STOP right after

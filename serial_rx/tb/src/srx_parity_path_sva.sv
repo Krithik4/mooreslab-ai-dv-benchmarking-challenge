@@ -6,8 +6,9 @@
 // the FSM drives "Reset parity" and reads back "Parity result". So the
 // checker sees the line exactly in DATA and PARITY (the start and stop bits
 // stay out), it starts every frame from 0, and it is not reset while the
-// frame's bits are entering it. The checker's own counting is
-// srx_parity_sva; its verdict at STOP is a_parity_matches (srx_timing_sva).
+// frame's bits are entering it, and at STOP its verdict is the parity of
+// the frame's data and parity bits (a_parity_matches). The checker's own
+// counting is srx_parity_sva.
 // Bound into the DUT at the end of this file (no RTL edits).
 //
 // Reset style: no `disable iff`; checks start at the first reset edge
@@ -79,22 +80,35 @@ module srx_parity_path_sva #(
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);
   // the same conditions are counted and printed in this module's
   // SRX_SVA_COVER line.
+  // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
+  // agrees with the tracker when the frame is judged.
+  // Fails if: the parity block miscounts or was not restarted for this frame.
+  // Cover: c_parity_odd and c_parity_even (both verdicts judged).
+  a_parity_matches: assert property (@(posedge clk)
+      !reset && st_stop |-> odd_parity == tb_par)
+    else sva_fail($sformatf("%m: odd_parity=%0b, tracked parity over data+parity=%0b",
+                            $sampled(odd_parity), $sampled(tb_par)));
+
   c_pp_feed_data_one:   cover property (@(posedge clk) seen_reset && st_data && in);
   c_pp_feed_parity_one: cover property (@(posedge clk) seen_reset && st_parity && in);
   c_pp_gate_stop_one:   cover property (@(posedge clk) seen_reset && st_stop && in);
   c_pp_gate_idle_one:   cover property (@(posedge clk) seen_reset && st_idle && in);
   c_pp_fresh_from_one:  cover property (@(posedge clk) !reset && st_start && odd_parity);
+  c_parity_odd:         cover property (@(posedge clk) !reset && st_stop && tb_par);
+  c_parity_even:        cover property (@(posedge clk) !reset && st_stop && !tb_par);
 
-  int unsigned n_feed_data, n_feed_par, n_gate_stop, n_gate_idle, n_fresh_one;
+  int unsigned n_feed_data, n_feed_par, n_gate_stop, n_gate_idle, n_fresh_one, n_parity_odd, n_parity_even;
   always @(posedge clk) if (seen_reset) begin
     if (st_data && in)   n_feed_data <= n_feed_data + 1;
     if (st_parity && in) n_feed_par  <= n_feed_par + 1;
     if (st_stop && in)   n_gate_stop <= n_gate_stop + 1;
     if (st_idle && in)   n_gate_idle <= n_gate_idle + 1;
     if (!reset && st_start && odd_parity) n_fresh_one <= n_fresh_one + 1;
+    if (!reset && st_stop &&  tb_par) n_parity_odd  <= n_parity_odd + 1;
+    if (!reset && st_stop && !tb_par) n_parity_even <= n_parity_even + 1;
   end
-  final $display("SRX_SVA_COVER [srx_parity_path_sva] pp_feed_data_one=%0d pp_feed_parity_one=%0d pp_gate_stop_one=%0d pp_gate_idle_one=%0d pp_fresh_from_one=%0d",
-                 n_feed_data, n_feed_par, n_gate_stop, n_gate_idle, n_fresh_one);
+  final $display("SRX_SVA_COVER [srx_parity_path_sva] pp_feed_data_one=%0d pp_feed_parity_one=%0d pp_gate_stop_one=%0d pp_gate_idle_one=%0d pp_fresh_from_one=%0d parity_odd=%0d parity_even=%0d",
+                 n_feed_data, n_feed_par, n_gate_stop, n_gate_idle, n_fresh_one, n_parity_odd, n_parity_even);
 endmodule
 
 bind serial_dp srx_parity_path_sva #(

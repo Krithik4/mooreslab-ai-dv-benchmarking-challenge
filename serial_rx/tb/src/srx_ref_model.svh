@@ -38,6 +38,11 @@ class srx_ref_model extends uvm_object;
   // START slot is a false start and returns to IDLE. Off by default: the §6
   // diagram leaves START on "next clock" (D11).
   bit          strict_start;
+  // FD-1 alternative reading (+srx_strict_frame, tracked expected failure):
+  // the §17 waveforms read as normative, the first data bit right after the
+  // start bit (no START slot): IDLE goes straight to DATA. Off by default:
+  // the §6 diagram has the START state (D1).
+  bit          strict_frame;
 
   function new(string name = "srx_ref_model");
     super.new(name);
@@ -55,7 +60,11 @@ class srx_ref_model extends uvm_object;
     end
     if (!valid) return;
     case (state)
-      S_IDLE:  if (!in) begin state = S_START; fbits = 0; end
+      S_IDLE:  if (!in) begin
+        fbits = 0;
+        if (strict_frame) begin state = S_DATA; nbits = 0; ones = 0; end  // FD-1 alternative
+        else state = S_START;
+      end
       S_START: if (strict_start && in) state = S_IDLE;  // FD-6 alternative: false start
       else begin
         state = S_DATA;

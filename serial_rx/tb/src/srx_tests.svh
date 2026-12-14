@@ -416,7 +416,8 @@ class srx_model_selftest extends srx_base_test;
     n = feed(m, {"001101001001", "0", "1", "001101001011"}, b, last);
     if (n != 1 || last != 25 || b != 8'h4b)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("start in WAIT_STOP: dones=%0d last=%0d byte=%02h", n, last, b))
-    // Missing stop held low for 40 cycles (line break), then high, then 0xff
+    // A frame with bad parity (0x55 sent LSB first, parity bit 0) whose stop
+    // bit is missing for 40 cycles (a line break), then high, then 0xff
     // (eight ones, parity bit 1): one done, for 0xff.
     n = feed(m, {"00010101010", {40{"0"}}, "1", "001111111111"}, b, last);
     if (n != 1 || b != 8'hff)

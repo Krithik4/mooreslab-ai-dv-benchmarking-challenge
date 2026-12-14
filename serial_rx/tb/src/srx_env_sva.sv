@@ -12,15 +12,18 @@
 //
 // Each property comment gives: the rule and its source, what a failure
 // means, and the antecedent cover (c_*) that proves it was exercised.
-module srx_env_sva (
+module srx_env_sva #(
+  // This bench's clock period (tb_top) and srx_if drv_cb output skew; set
+  // at the bind for another environment.
+  parameter realtime PERIOD   = 10ns,
+  parameter realtime DRV_SKEW = 1ns
+) (
   input wire clk,
   input wire reset,
   input wire in
 );
   `include "srx_sva_report.svh"
 
-  localparam realtime PERIOD    = 10ns;  // tb_top clock
-  localparam realtime DRV_SKEW  = 1ns;   // srx_if drv_cb output skew
 
   bit      first_edge = 1'b1;   // no rising edge yet
   realtime last_rise;           // time of the last rising edge
@@ -98,4 +101,4 @@ module srx_env_sva (
                  n_por, n_period, n_drive, n_known);
 endmodule
 
-bind serial_dp srx_env_sva u_env_sva (.*);
+bind serial_dp srx_env_sva #(.PERIOD(10ns), .DRV_SKEW(1ns)) u_env_sva (.*);

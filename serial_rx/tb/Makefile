@@ -29,16 +29,13 @@ XFLAGS    ?=
 #   fixed     build/fixed_rtl = ../ref/rtl with the one-line SRX-BUG-001 fix
 #             (scripts/fix_rtl.py); the passing baseline. Default.
 #   supplied  ../ref/rtl as delivered; must fail exactly where SRX-BUG-001 shows.
-# Every check is the MAS one on both: nothing is waived or switched off. Runs
-# on the supplied RTL pass +srx_cov_verdict_bins_off, which disarms only the
-# coverage illegal bins SRX-BUG-001 violates by design (srx_coverage.svh), so
-# the run reaches the checkers' report; no coverage is merged from them.
+# Every check is the MAS one on both: nothing is waived or switched off; no
+# coverage is merged from the supplied RTL.
 FIXED_RTL := $(BUILD)/fixed_rtl
 RTL       ?= fixed
 ifeq ($(RTL),supplied)
 RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/supplied
-RUN_ARGS  := +srx_cov_verdict_bins_off
 else
 RTL_VF    ?= $(FIXED_RTL)/rtl.vf
 BDIR      ?= $(BUILD)/fixed
@@ -54,7 +51,7 @@ VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers
 # --coverage-user: every run writes its covergroup bins and cover-property hits
 # to <test>_s<seed>.dat, merged by scripts/cov_merge.py (make cov-summary).
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR)
+           +incdir+src +incdir+$(UVM_DIR) +define+SRX_SVA_UVM
 
 TEST    ?= srx_smoke_test
 SEED    ?= 1
@@ -66,12 +63,13 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
 .PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep sva-standalone clean
 
 # The nine checker modules, the frame tracker and the supplied RTL compiled
-# alone, without the UVM package (+define+SRX_SVA_STANDALONE: failures are
-# $error): shows the checkers can be bound into any environment.
+# alone, without the UVM package, in their default form (failures are
+# $error; this bench opts into UVM reporting with +define+SRX_SVA_UVM in
+# TBFLAGS): shows the checkers bind into any environment.
 SVA_SRCS := $(filter-out src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/tb_top.sv,$(TB_SRCS))
 sva-standalone:
 	$(VERILATOR) --lint-only --timing --assert -Wall -Wno-DECLFILENAME -Wno-fatal waivers.vlt \
-	  +define+SRX_SVA_STANDALONE +incdir+src --top-module serial_dp $(SVA_SRCS) -F ../ref/rtl/rtl.vf
+	  +incdir+src --top-module serial_dp $(SVA_SRCS) -F ../ref/rtl/rtl.vf
 	@echo "sva-standalone: $(words $(SVA_SRCS)) checker sources compiled with the RTL, no UVM package"
 
 
@@ -105,7 +103,7 @@ known-bug:
 	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
 	@$(MAKE) --no-print-directory build $(SUPPLIED_ARGS)
 	@echo "supplied RTL (must fail with SRX-BUG-001):"
-	@scripts/run_test.sh $(BUILD)/supplied srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH +srx_cov_verdict_bins_off
+	@scripts/run_test.sh $(BUILD)/supplied srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
 	@grep -q "a_stop_bad_parity" $(BUILD)/supplied/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
