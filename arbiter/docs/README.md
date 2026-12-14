@@ -78,7 +78,7 @@ checked there, except the longest waits, whose source is given in their row:
 
 | Check | Result |
 | --- | --- |
-| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 5 directed tests once), less `wrr_spec_as_drawn_test` on `n2`, listed N/A) | **206 runs, 0 failed**, plus the 5 tracked expected failures below and 1 D6 switch run (`wrr_smoke_test` seed 1005 with `+wrr_d6_dontcare`: passes, `gnt_id` unchecked on no-grant cycles), 212 in `regression.txt`; 1,447,544 cycles compared by the scoreboard and 1,447,544 by the state scoreboard (`WRR_SSB` lines in `runs.txt`), 0 mismatches in either. The state scoreboard also compared the state at 2,955 first reset edges (`rst_checked=`); 1,201 reset edges showed ARB-BUG-001's signature and were waived (`waived_bug001=`), as were 694 `a_reset_is_sync` edges (`wrr_reset_sva`), all under `+waive_ARB_BUG_001` |
+| Regression (9 configs × (6 random tests × seeds 1, 7, 42 + 5 directed tests once), less `wrr_spec_as_drawn_test` on `n2`, listed N/A) | **206 runs, 0 failed**, plus the 5 tracked expected failures below and 1 D6 switch run (`wrr_smoke_test` seed 1005 with `+wrr_d6_dontcare`: passes, `gnt_id` unchecked on no-grant cycles), 212 in `regression.txt`; 1,450,637 cycles compared by the scoreboard and 1,450,637 by the state scoreboard (`WRR_SSB` lines in `runs.txt`), 0 mismatches in either. The state scoreboard also compared the state at 2,998 first reset edges (`rst_checked=`); 1,329 reset edges showed ARB-BUG-001's signature and were waived (`waived_bug001=`), as were 727 `a_reset_is_sync` edges (`wrr_reset_sva`), all under `+waive_ARB_BUG_001` |
 | Tracked expected failures (FD-2 to FD-5, ARB-BUG-001 unwaived) | `wrr_weights_test` seed 1001 with `+wrr_alt_fd2` (refill = prio), `wrr_random_test` seed 1002 with `+wrr_alt_fd3` (refill moves the pointer), `wrr_ack_stall_test` seed 1003 with `+wrr_alt_fd4` (a grant without ack moves the pointer) and `wrr_weights_test` seed 1004 with `+wrr_alt_fd5` (a requestor is refilled on its own when its credit reaches 0): all four XFAIL with `WRR_SB_MISMATCH`, so the RTL follows our reading of each and the alternative is one plusarg away. `wrr_reset_test` seed 1006 without `+waive_ARB_BUG_001`: XFAIL with `a_reset_is_sync` and `WRR_SSB_MISMATCH` (ARB-BUG-001 at ordinary resets) |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value (3 tests × seeds 1, 7, 42, 1001, 2002); the RTL copy whose reset leaves `pointer_r` alone fails with `WRR_SB_MISMATCH` |
 | Checker efficacy | **11/11 mutants detected by the intended checker** (table below); **11/11 also caught by the scoreboard alone** (`SCOREBOARD-ALONE`, every assertion silenced); in those runs the state scoreboard also flagged **9/11** (`STATE-SCOREBOARD`): all but M4 and M10, which change only `gnt_id`, an output no register holds |
@@ -88,27 +88,33 @@ checked there, except the longest waits, whose source is given in their row:
 | Illegal configurations | all three stop at time 0 in a bound tier-2 module (`wrr_credit_sva` for CREDIT_W, `wrr_select_sva` for N and ID_BITS): `badcw` with `WRR_CFG ... CREDIT_W=4 cannot hold a refill of 2**PRIORITY_W=16 (MAS §15)`, `badn` with `WRR_CFG ... N=12 is not a power of 2 (MAS §15)`, `badid` with `WRR_CFG ... ID_BITS=4 encodes 16 ids for N=8: pointer_r and prio_id could reach N (MAS §16.1)` |
 | Driver idle cycles | 5 per run, all in the drain after the last item |
 
-Functional coverage merged over the 23 runs of each configuration, 22 on `n2` (`make cov-summary`; CI run 49160982489, commit bbdfe46). Four collectors share one pin history: `wrr_coverage` (`cg_cycle`, `cg_reset`), `wrr_grant_coverage` (`cg_grant`), `wrr_temporal_coverage` (`cg_temporal`) and `wrr_fair_coverage` (`cg_fair`, `cg_round`, `cg_round_mix`, `cg_progress`):
+Functional coverage merged over the 23 runs of each configuration, 22 on `n2` (`make cov-summary`; CI run 49206888864, commit 641a399). Four collectors share one pin history: `wrr_coverage` (`cg_cycle`, `cg_reset`), `wrr_grant_coverage` (`cg_grant`), `wrr_temporal_coverage` (`cg_temporal`) and `wrr_fair_coverage` (`cg_fair`, `cg_round`, `cg_round_mix`, `cg_progress`):
 
 | Config | cg_cycle | cg_grant | cg_temporal | cg_reset | cg_fair | cg_progress | cg_round | cg_round_mix | Key clashes | Illegal bins hit | Cover properties |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| default | 80/80 | 85/85 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| n2 | 74/74 (6 n/a) | 42/42 (13 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 7/7 | 3/3 (1 n/a) | 0 | 0 of 4 | 32/32 |
-| n4 | 80/80 | 54/54 (3 n/a) | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| n64 | 80/80 | 117/117 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| n128 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| pw1 | 73/73 (7 n/a) | 53/53 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 4/4 (3 n/a) | 1/1 (3 n/a) | 0 | 0 of 4 | 32/32 |
-| pw2 | 80/80 | 61/61 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| pw6 | 80/80 | 69/69 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
-| n128pw6 | 80/80 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 4 | 32/32 |
+| default | 87/87 | 85/85 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| n2 | 81/81 (6 n/a) | 42/42 (13 n/a) | 45/45 (1 n/a) | 14/14 | 19/19 (4 n/a) | 3/3 | 7/7 | 3/3 (1 n/a) | 0 | 0 of 5 | 32/32 |
+| n4 | 87/87 | 54/54 (3 n/a) | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| n64 | 87/87 | 117/117 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| n128 | 87/87 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| pw1 | 73/73 (14 n/a) | 53/53 (8 n/a) | 46/46 | 14/14 | 17/17 (6 n/a) | 3/3 | 4/4 (3 n/a) | 1/1 (3 n/a) | 0 | 0 of 5 | 32/32 |
+| pw2 | 87/87 | 61/61 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| pw6 | 87/87 | 69/69 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
+| n128pw6 | 87/87 | 181/181 | 46/46 | 14/14 | 23/23 | 3/3 | 7/7 | 4/4 | 0 | 0 of 5 | 32/32 |
 
 White-box coverage of the debug-visible state (`wrr_state_coverage`, fed by the passive state agent), same runs:
 
 | Config | cg_s_pointer | cg_s_credit | cg_s_prio |
 | --- | --- | --- | --- |
-| default, n4, n64, n128, pw2, pw6, n128pw6 | 8/8 | 7/7 | 7/7 |
-| n2 | 6/6 (2 n/a: no middle position, no move of 2 or more with N=2) | 7/7 | 7/7 |
-| pw1 | 8/8 | 6/6 (1 n/a: no weight between 0 and 1) | 6/6 (1 n/a: same) |
+| default | 14/14 | 7/7 | 13/13 |
+| n2 | 9/9 (5 n/a) | 7/7 | 13/13 |
+| n4 | 14/14 | 7/7 | 13/13 |
+| n64 | 14/14 | 7/7 | 13/13 |
+| n128 | 14/14 | 7/7 | 13/13 |
+| pw1 | 14/14 | 6/6 (1 n/a) | 10/10 (3 n/a) |
+| pw2 | 14/14 | 7/7 | 13/13 |
+| pw6 | 14/14 | 7/7 | 13/13 |
+| n128pw6 | 14/14 | 7/7 | 13/13 |
 
 n/a: bins whose value range is empty on that build, such as `cp_id_class.mid` =
 [1:N-2] = [1:0] on `n2` or `cp_weight.mid` = [1:MAX_PRIO-1] = [1:0] on `pw1`, and the
@@ -401,3 +407,4 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Coverage: each sample that uses the weight in force from the pin history is marked as a D4 coverage assumption (bin choice only). `cg_cycle.cp_upt_val` gives weight 1 its own bin (0, 1, middle, largest).
   - Test plan: the `wrr_spec_scenario_test` result now says where it is the §17 scenario (6 builds) and where it is directed traffic (`pw1`, `pw2`, `n2`).
 - 2026-12-13: stimulus for the new weight-1 bin. The random weight draw gives 0, the largest weight and 1 as corner values (1 was rare on wide PRIORITY_W), and `wrr_refill_update_test` opens with two directed rounds whose refills write another requestor's weight (the value it already has, then weight 1), followed by a reset, so `x_upt_kind_dir.other_refill_x_same` and `x_upt_kind_val.other_refill_x_one` are hit on every build by construction (CI run 49189451527 had left them open on n64/pw6 and n128/n128pw6). The test's directed refill check is unchanged.
+  - CI run 49206888864 (commit 641a399) regenerated `results/`: 212 runs as expected (206 pass, 5 tracked XFAIL, 1 D6 run pass, 1 N/A not run), 1,450,637 cycles compared by each scoreboard with 0 mismatches, coverage 100% on all 9 builds (5 illegal bins, 0 hit; 32/32 cover properties), 11/11 mutants by the intended checker and 11/11 by the scoreboard alone. The coverage tables above are regenerated from this run's `coverage.txt`.
