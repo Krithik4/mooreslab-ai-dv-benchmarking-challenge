@@ -1,8 +1,8 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in serial_rx/tb)
-# generated: 2026-12-14 07:12 UTC
+# generated: 2026-12-14 16:47 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 896cb78, serial_rx/tb unmodified
+# source:    git fdc1486, serial_rx/tb unmodified
 
 == fixed: 28 runs merged into build/fixed/merged_cov.dat
    cg_arc         10/10   bins hit  100.0%
@@ -13,6 +13,7 @@
    cg_dwell        4/4    bins hit  100.0%
    cg_frame      380/380  bins hit  100.0%
    cg_hazard       3/3    bins hit  100.0%
+   cg_ob          11/11   bins hit  100.0%
    cg_out         24/24   bins hit  100.0%
    cg_pck_event   11/11   bins hit  100.0%
    cg_pck_feed    16/16   bins hit  100.0%
@@ -23,7 +24,7 @@
    cg_stop_exit    7/7    bins hit  100.0%
    cg_wait        19/19   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 9 defined, 0 hit
+   illegal bins: 13 defined, 0 hit
    cover properties: 48/48 hit
 
 # exit status: 0

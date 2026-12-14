@@ -64,32 +64,33 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | Throughput (SRX-REQ-013) | **Not met** against the MAS 1 byte per 10 cycles. Observed (`a_done_spacing`, D10): no two done pulses closer than 12 cycles; back-to-back frames reached exactly 12 in 1,064 cases (`done_period_min=`) |
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | received `a5 a5 b1` for the labels `4b 62 / 4b`; DUT and §6 model agree on every cycle |
 | `out_byte` outside `done` (SRX-REQ-014/015, D2, FD-4) | checked against both MAS readings in **55,748 cycles** (`out_byte_checked=`; 9,847 of them in the window after a rejected frame), 0 errors: 6,209 matched the §7.1 delivered byte and 49,539 the §4.2 shift register. A cycle counts only where a wrong value can fail. `out_byte` moved away from the last delivered byte in 31,852 cycles: an error only with `+srx_strict_out_byte`, shown by the tracked run above |
-| Checker efficacy (`make checkers`) | **19/19 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 12/19 and the state scoreboard on 6/19 (M6, M7, M9, M13, M14, M15). M4, M5, M13–M15, M18 and M19 also hit a white-box or pin-level illegal bin, which stops the run before the scoreboards report (table below); M17 and M19 change no pin-level behaviour on the tested frames and are caught only by the white-box assertions. Stimulus-contract fault (`srx_env_sva`): **1/1** |
-| Merged functional coverage (reference-fixed RTL) | pin level: `cg_cycle` 8/8, `cg_frame` 380/380, `cg_out` 24/24, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3; white-box FSM: `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4, `cg_stop_exit` 7/7; white-box datapath: `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8: **100%**; 9 illegal bins, 0 hit; 0 key clashes |
+| Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 12/20 and the state scoreboard on 7/20 (M6, M7, M9, M13, M14, M15, M20). An illegal coverage bin also fired on 18/20; it stops the run with `$stop`, one cycle after the checker it mirrors for the pin-level bins, so the scoreboard's done-cycle compare may not be reached (table below). M17 and M19 change no pin-level behaviour on the tested frames and are caught only by the white-box assertions (M19 also by a white-box illegal bin). Stimulus-contract fault (`srx_env_sva`): **1/1** |
+| Merged functional coverage (reference-fixed RTL) | pin level: `cg_cycle` 8/8, `cg_frame` 380/380, `cg_out` 24/24, `cg_ob` 11/11, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3; white-box FSM: `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4, `cg_stop_exit` 7/7; white-box datapath: `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8: **100%**; 13 illegal bins, 0 hit; 0 key clashes |
 | Cover properties | **48/48 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 68,790 cycles after the first reset; `a_out_byte_hold` held 25,462 times; `a_out_byte_stop` checked at each of the 2,773 verified stop bits) |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
-| Mutant | Fault | Test | Caught by | Other checkers that fired |
+| Mutant | Fault | Test | Caught by (intended checker) | Every checker class that fired (`checkers.txt`) |
 | --- | --- | --- | --- | --- |
-| M1 | Data shifted MSB first | all_bytes | `SRX_SB_MISMATCH` | assertions |
-| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard |
-| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard |
-| M4 | Only 7 data bits | smoke | `a_data_continue` | illegal bin `cg_bc_exit.cp_exit_count.off_guard` (which stops the run before the scoreboards report) |
-| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard, illegal bin `cg_cycle.cp_done.held` |
-| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard |
-| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard |
-| M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard |
-| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard |
-| M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | `a_out_byte_hold` (SVA) |
-| M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-016) | smoke | `a_out_byte_stop` | scoreboard |
-| M12 | `out_byte` changes in WAIT_STOP after a rejected frame (D2) | stop_error | `SRX_SB_OUT_BYTE_VALUE` (rejected window) | — |
-| M13 | WAIT_STOP goes to START instead of IDLE when the line rises (MAS §6) | stop_error | `a_wait_exit` | state scoreboard, illegal bin `cg_arc.cp_arc.undrawn` |
-| M14 | START lasts two cycles after a nonzero byte (MAS §6) | smoke | `a_start_to_data` | state scoreboard, illegal bin `cg_arc.cp_arc.undrawn` |
-| M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, illegal bin `cg_state.bad_encoding` |
-| M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard |
-| M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | — (no other checker fires on seed 1) |
-| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | illegal bin `cg_bc_data.cp_bc_value.over_range` (which stops the run before the scoreboards report) |
-| M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | illegal bin `cg_pck_feed.cp_gate.leak` (the STOP verdict is unchanged, so no pin-level checker fires) |
+| M1 | Data shifted MSB first | all_bytes | `SRX_SB_OUT_BYTE_VALUE` (at the first data bit, before any byte is delivered) | scoreboard, illegal bin |
+| M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard, assertions, illegal bin |
+| M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard, assertions, illegal bin |
+| M4 | Only 7 data bits | smoke | `a_data_continue` | assertions, illegal bin |
+| M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard, assertions, illegal bin |
+| M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard, state scoreboard, assertions, illegal bin |
+| M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard, state scoreboard, assertions, illegal bin |
+| M8 | Parity bit also shifted into `out_byte` | smoke | `a_done_byte` | scoreboard, assertions, illegal bin |
+| M9 | Reset ignored in the STOP cycle | reset | `a_reset` | scoreboard, state scoreboard, assertions, illegal bin |
+| M10 | `out_byte` drifts while idle between frames (delivered bytes stay right) | smoke | `SRX_SB_OUT_BYTE_VALUE` | scoreboard, assertions, illegal bin |
+| M11 | a verified stop bit writes a wrong value into `out_byte` (SRX-REQ-016) | smoke | `a_out_byte_stop` | scoreboard, assertions |
+| M12 | `out_byte` changes in WAIT_STOP after a rejected frame (D2) | stop_error | `SRX_SB_OUT_BYTE_VALUE` (rejected window) | scoreboard, assertions, illegal bin |
+| M13 | WAIT_STOP goes to START instead of IDLE when the line rises (MAS §6) | stop_error | `a_wait_exit` | state scoreboard, assertions, illegal bin |
+| M14 | START lasts two cycles after a nonzero byte (MAS §6) | smoke | `a_start_to_data` | state scoreboard, assertions, illegal bin |
+| M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, assertions, illegal bin |
+| M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard, assertions, illegal bin |
+| M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | assertions |
+| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | assertions, illegal bin |
+| M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | assertions, illegal bin |
+| M20 | reset acts at once (asynchronous) instead of at the next rising edge (MAS §5.2, §10.2) | reset | `SRX_SSB_MISMATCH` (register already IDLE in the cycle the reset is first sampled) | state scoreboard, assertions, illegal bin |
 
 ## Supplied inputs (`../ref/`)
 
