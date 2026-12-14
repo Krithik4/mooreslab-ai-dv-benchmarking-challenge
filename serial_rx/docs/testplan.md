@@ -12,12 +12,15 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_state_if.sv`, `srx_state_agent.svh` | read-only view of the DUT's FSM state register and parity-checker output (assigned in `tb_top`), and the passive state agent that publishes them every cycle |
 | `tb/src/srx_state_scoreboard.svh` | state scoreboard: the DUT FSM state every cycle, and the parity verdict in every STOP cycle, against its own MAS §6 model stepped from the pins; counted SRX-BUG-001 waiver decided from the state itself |
 | `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); self-retiring handling of the SRX-BUG-001 discrepancy at the compare (D7) |
-| `tb/src/srx_frame_tracker.sv` | shared helper of the five checker modules: decodes the DUT state (with the encoding check) and keeps the frame trackers built from the `in` pin (data byte, parity, bit count, first reset seen); checks nothing itself |
+| `tb/src/srx_frame_tracker.sv` | shared helper of the checker modules bound to `serial_dp`: decodes the DUT state (with the encoding check) and keeps the frame trackers built from the `in` pin (data byte, parity, bit count, first reset seen); checks nothing itself |
 | `tb/src/srx_output_sva.sv` | `done` and `out_byte` assertions (pulse, valid frame only, byte value, `out_byte` hold and stop-bit latch, no unknowns) |
 | `tb/src/srx_timing_sva.sv` | latency (start bit to STOP and to `done`), `done` spacing, DUT parity against the tracker |
 | `tb/src/srx_fsm_sva.sv` | legal states and the frame path IDLE → START → DATA ×8 → PARITY → STOP, edge by edge and by destination |
 | `tb/src/srx_stop_sva.sv` | stop-bit verdict and WAIT_STOP (incl. the counted SRX-BUG-001 waiver signature) |
 | `tb/src/srx_reset_sva.sv` | synchronous reset, reset held, no frame delivered across a reset |
+| `tb/src/srx_parity_sva.sv` | the parity checker sub-block on its own ports (§6.3): cleared by its reset, toggles on a 1, holds on a 0 |
+| `tb/src/srx_bitcount_sva.sv` | the `bit_count` named by the §6 DATA guards: 0 in the first DATA cycle, +1 per DATA cycle, at most 7 in DATA, exit exactly at 7 |
+| `tb/src/srx_parity_path_sva.sv` | what the FSM feeds the parity checker (§6.3, §7.1): the line in DATA and PARITY only, a fresh count for every frame, no checker reset mid-frame |
 | `tb/src/srx_sva_report.svh` | failure reporting shared by the checker modules (UVM error, or `$error` with `+define+SRX_SVA_STANDALONE`). Each checker module binds itself to `serial_dp`, has an antecedent cover for every assertion, and prints its own `SRX_SVA_COVER [<module>]` counter line |
 | `tb/src/srx_line_framer.svh` | the one MAS §6 line framer shared by the three coverage collectors (from the `in`/`reset` pins only, never the reference model or the DUT); applies each cycle one cycle late and flushes the last one at the end of the run; `srx_bug001_shadow`, a waiver-only helper (D8) |
 | `tb/src/srx_coverage.svh` | common collector base (`srx_cov_base`: one sample per framer step, FCOV dump); `srx_coverage`: `cg_cycle`, `cg_reset` |
@@ -25,7 +28,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_error_coverage.svh` | `srx_error_coverage`: `cg_wait`, `cg_hazard` |
 | `tb/src/srx_state_coverage.svh` | `srx_state_coverage`: white-box coverage of the DUT's FSM register from the state agent (`cg_state`, `cg_arc`, `cg_reset_from`, `cg_dwell`, `cg_stop_exit`); read off the DUT, no model |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
-| `tb/scripts/mutate.py` | checker efficacy (16 RTL mutants) and the SRX-BUG-001 fix check |
+| `tb/scripts/mutate.py` | checker efficacy (19 RTL mutants) and the SRX-BUG-001 fix check |
 | `tb/scripts/regress.sh`, `sweep.sh` | gating regression (fixed seeds) and the seed sweep (fresh seeds) |
 
 ## Scope and verification strategy
@@ -85,7 +88,7 @@ How each requirement is closed:
    fresh seeds (seed policy, "Stimulus, timing and completion"). Each test also
    requires a minimum number of the events it exists for (reset releases,
    error frames, back-to-back pairs), so a broken knob fails the test.
-5. Checker efficacy is shown, not assumed: 16 RTL mutants must each be caught by
+5. Checker efficacy is shown, not assumed: 19 RTL mutants must each be caught by
    their intended checker. The fix suggested for SRX-BUG-001 is applied to a
    copy of the RTL and must make the known-bug test pass, with the waiver
    unused: the fix-check runs add `+srx_rtl_fixed`, under which any waived
@@ -121,10 +124,10 @@ recovery or timing, but not the data of a valid frame.
 | ID | Pri | Requirement | Status | Source | Checked by | Coverage | Tests |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SRX-REQ-001 | P1 | A low line in IDLE is a start bit (IDLE → START); a high line keeps IDLE | Met | §4.4, §6 FSM | `a_idle_to_start`, `a_idle_hold`; SB, SSB | `c_idle_start`, `c_idle_hold`; `cg_frame.cp_gap`; `cg_arc` (`idle_hold`, `idle_to_start`) | smoke, spec_as_drawn, noise, random |
-| SRX-REQ-002 | P1 | START lasts one cycle, then 8 DATA cycles, PARITY, STOP; only the six §6.1 states are ever entered | Met | §5.4, §6 FSM, §6.1 | `a_state_legal` (from the first reset, `c_state_checked`), `a_start_to_data`, `a_data_continue`, `a_data_to_parity`, `a_parity_to_stop`, `a_frame_entry` (START only from a start bit in IDLE, DATA only from START or DATA), `a_stop_timing` (STOP 11 cycles after the start bit, valid or not); SB, SSB | `c_start_line_low`, `c_start_line_high`, `c_stop_judged`, `c_data_continue`, `c_data_last`, `c_parity`; `cg_arc` (`start_to_data`, `data_hold`, `data_to_parity`); `cg_dwell.cp_data_len` (`whole_byte`) | smoke, spec_example, spec_as_drawn, random |
+| SRX-REQ-002 | P1 | START lasts one cycle, then 8 DATA cycles, PARITY, STOP; only the six §6.1 states are ever entered | Met | §5.4, §6 FSM, §6.1 | `a_state_legal` (from the first reset, `c_state_checked`), `a_start_to_data`, `a_data_continue`, `a_data_to_parity`, `a_parity_to_stop`, `a_frame_entry` (START only from a start bit in IDLE, DATA only from START or DATA), `a_stop_timing` (STOP 11 cycles after the start bit, valid or not); SB, SSB | `c_start_line_low`, `c_start_line_high`, `c_stop_judged`, `c_data_continue`, `c_data_last`, `c_parity`; `cg_arc` (`start_to_data`, `data_hold`, `data_to_parity`); `cg_dwell.cp_data_len` (`whole_byte`); `a_bc_first`, `a_bc_step`, `a_bc_range`, `a_bc_guard` (the §6 `bit_count` guards, `srx_bitcount_sva`) | smoke, spec_example, spec_as_drawn, random |
 | SRX-REQ-003 | P1 | Data is received LSB first into `out_byte` | Met | §2.1, §3.2, §4.1, §7.1 | `a_done_byte` (tracker from `in`); SB | `cg_frame.cp_data` (256 values sent), `cg_out.cp_bit0..7` (each output bit delivered at 0 and 1), `cp_data_class`, `x_class_outcome` | smoke, spec_example, all_bytes, parity_error, random |
 | SRX-REQ-004 | P1 | `done` is a one-cycle pulse carrying the valid byte, in the cycle after the stop bit, and never elsewhere | Met | §4.1, §5.2, §5.4, §17 | `a_done_one_cycle`, `a_done_after_valid_stop`; SB | `c_done`; `cg_cycle.cp_done` (illegal bin `held`); `cg_frame.cp_done` (valid delivered, invalid discarded); `cg_arc` (`stop_to_idle`) | smoke, spec_example, all_bytes, random |
-| SRX-REQ-005 | P1 | Odd parity over data + parity bit; a parity failure gives no `done` | Met | §4.4, §6.3, §8.3, §13.1 | `a_stop_valid`, `a_parity_matches` (DUT parity vs tracker), `a_done_after_valid_stop`; SB, SSB | `c_stop_valid`, `c_bad_parity`, `c_parity_odd`, `c_parity_even`; `cg_frame.cp_outcome.parity_err`, `x_class_outcome`; `cg_state.cp_parity_at_stop` (both verdicts); `cg_arc` (`parity_to_stop`) | spec_example, spec_as_drawn, parity_error, random |
+| SRX-REQ-005 | P1 | Odd parity over data + parity bit; a parity failure gives no `done` | Met | §4.4, §6.3, §8.3, §13.1 | `a_stop_valid`, `a_parity_matches` (DUT parity vs tracker), `a_done_after_valid_stop`; SB, SSB | `c_stop_valid`, `c_bad_parity`, `c_parity_odd`, `c_parity_even`; `cg_frame.cp_outcome.parity_err`, `x_class_outcome`; `cg_state.cp_parity_at_stop` (both verdicts); `cg_arc` (`parity_to_stop`); `a_par_reset`, `a_par_toggle`, `a_par_hold` (the §6.3 checker on its ports, `srx_parity_sva`); `a_pp_feed`, `a_pp_gate`, `a_pp_fresh`, `a_pp_no_reset_midframe` (what feeds the checker, `srx_parity_path_sva`) | spec_example, spec_as_drawn, parity_error, random |
 | SRX-REQ-006 | P2 | Stop bit 0: no `done`; wait in WAIT_STOP until the line is high, then IDLE | Met | §4.4, §6 FSM, §8.3, §13.3 | `a_stop_missing`, `a_wait_hold`, `a_wait_exit`, `a_wait_no_done`; SB, SSB | `c_stop_missing`, `c_stop_missing_bad_parity`, `c_wait_hold`, `c_wait_exit`; `cg_wait.x_len_cause`; `cg_hazard.stop_err_then_start`, `both_err_then_start`; `cg_arc` (`stop_to_wait`, `wait_hold`, `wait_to_idle`); `cg_dwell.cp_wait_len` | parity_error, stop_error, invalid_b2b, line_break, noise, random |
 | SRX-REQ-007 | P2 | A bad-parity frame with a good stop bit also goes to WAIT_STOP | Open discrepancy SRX-BUG-001: the RTL goes to IDLE (checked under the counted waiver; reproduced unwaived by `srx_parity_b2b_test`) | §6 FSM ("in == 0 or odd_parity == 0") | `a_stop_bad_parity`; SB, SSB | `c_bad_parity`; `cg_hazard.parity_err_then_start` | spec_example, parity_error, invalid_b2b, line_break, random (waived, counted); parity_b2b (**expected failure: SRX-BUG-001**) |
 | SRX-REQ-008 | P2 | Back-to-back frames and arbitrary idle gaps, after any kind of frame | Met | §12.1, §17 | SB | `cg_frame.cp_gap`, `x_outcome_gap`, `x_prev_gap`, `x_prev_outcome` | spec_example, all_bytes, back_to_back, invalid_b2b, random |
@@ -281,7 +284,7 @@ is flushed in `extract_phase`).
 | `cg_reset_from` | the state the DUT was in at each reset edge (6) | 100% |
 | `cg_stop_exit` | how the DUT left STOP (to IDLE, to WAIT_STOP) × the parity checker's verdict in that cycle (`x_exit_verdict`; to IDLE after a failed check is the RTL path of SRX-BUG-001, seen under the waiver) | 100% |
 | `cg_dwell` | cycles in DATA when it is left (8: a whole byte; 1–7: cut by a reset) and in WAIT_STOP (1; 2 or more) | 100% |
-| cover properties | every assertion antecedent (`c_*`, 31 over the five checker modules) | all hit |
+| cover properties | every assertion antecedent (`c_*`, 46 over the eight checker modules) | all hit |
 
 Bin edges are derived in the comments of the collector files (for example,
 WAIT_STOP 16+ is longer than any 12-cycle frame, so it is a line break; reset
@@ -409,7 +412,7 @@ by captured output in `docs/results/` (`make evidence`):
 | 1 | Every requirement SRX-REQ-001..014 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
 | 2 | Regression: 7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1 = 27 runs pass, each with its minimum frames and target events; every assertion antecedent hit; the tracked SRX-BUG-001 reproduction fails as expected with both signatures, the tracked strict-`out_byte` run fails with `SRX_SB_OUT_BYTE` (FD-4), the tracked strict-latency run fails with `SRX_SB_LATENCY` (FD-2/FD-5), and the tracked strict-START run fails with `SRX_SB_MISMATCH` (FD-6), and the tracked strict-§17-frames run fails with `SRX_D1_STRICT` (FD-1); the SRX-BUG-001 waiver is used only by the 9 tests on the waiver list, each of which must need it, and the waiver gate holds (`WAIVER_TOTAL`) | `regression.txt`, `runs.txt` | met (27/27, 5 XFAIL as expected) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
-| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 31/31 cover properties | `coverage.txt` | met |
+| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 46/46 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
 | 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (16/16, scoreboard also 13/16; fix check 3/3) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D13, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-1/FD-2/FD-4/FD-5/FD-6 run as tracked expected failures; sign-off is final only after that disposition |

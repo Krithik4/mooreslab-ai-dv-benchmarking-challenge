@@ -101,6 +101,9 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M14 | START lasts two cycles after a nonzero byte (MAS §6) | smoke | `a_start_to_data` | state scoreboard, illegal bin `cg_arc.cp_arc.undrawn` |
 | M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, illegal bin `cg_state.bad_encoding` |
 | M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard |
+| M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | — (no other checker fires on seed 1) |
+| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | scoreboard, state scoreboard |
+| M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | — (the STOP verdict is unchanged) |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
 the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`
@@ -227,3 +230,9 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - Monitor: an X on `in` or `reset` after the first reset is an `SRX_MON_X` error (it would read as 0 in the 2-state item). Inert under 2-state Verilator, like the output check.
   - Driver: the mid-frame stall warning now also covers a stall while the stop bit is held low; its position comment is corrected.
   - Test plan: SRX-REQ-014 split into three atomic parts; the waiver vocabulary is one glossary table; the missing §16.2 internal error flags are recorded with D13.
+- **2026-12-13: three white-box assertion modules.**
+  - `srx_parity_sva` (bound into the `parity` sub-block): the §6.3 checker on its own ports — cleared by its reset, toggles on a 1, holds on a 0.
+  - `srx_bitcount_sva`: the `bit_count` the §6 diagram's DATA guards use — 0 in the first DATA cycle, +1 per DATA cycle, at most 7 in DATA, DATA left exactly at 7.
+  - `srx_parity_path_sva`: what the FSM feeds the checker (§6.3, §7.1, §4.2 "Reset parity") — the line in DATA and PARITY only, a fresh count for every frame, no checker reset while a frame's bits enter it.
+  - Mutants M17–M19, one per module, each caught by its intended assertion in a local `mutate.py` run. M17 and M19 are caught by no other checker: a sticky parity checker and a stop bit fed into the parity count leave `done` unchanged on the tested frames.
+  - `regress.sh` now expects 8 `SRX_SVA_COVER` lines per run. Local check: `make regress` 32 runs as expected; 46/46 cover properties; 3 illegal bins, 0 hit.

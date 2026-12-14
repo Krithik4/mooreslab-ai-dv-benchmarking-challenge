@@ -102,7 +102,24 @@ MUTANTS = {
          "done_d <= 1'b1;  // Good frame + correct parity"),
         "srx_smoke_test", 1, "a_done_after_valid_stop",
         "done rises one cycle late, after the post-stop cycle (SRX-REQ-004, MAS §5.4)"),
+    "M17_parity_sticky": (
+        "else if (in) odd <= ~odd;", "else if (in) odd <= 1'b1;",
+        "srx_smoke_test", 1, "a_par_toggle",
+        "the parity checker sets odd on a 1 instead of toggling it (MAS §6.3)"),
+    "M18_bit_count_not_cleared": (
+        "// Clear counters, outputs\n                    bit_count <= 4'd0;",
+        "// Clear counters, outputs",
+        "srx_smoke_test", 1, "a_bc_first",
+        "bit_count is not cleared between frames, so a later frame starts at 8 (MAS §6 guards)"),
+    "M19_stop_bit_into_parity": (
+        "assign parity_in = ( (state == DATA) || (state == PARITY) ) ? in : 1'b0;",
+        "assign parity_in = ( (state == DATA) || (state == PARITY) || (state == STOP) ) ? in : 1'b0;",
+        "srx_smoke_test", 1, "a_pp_gate",
+        "the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right"),
 }
+
+# RTL file each mutant edits (default serial_dp.sv).
+MUTANT_FILE = {"M17_parity_sticky": "parity.sv"}
 
 
 # Fix check (not a mutant): the fix suggested in docs/bugs.md for SRX-BUG-001,
@@ -123,7 +140,7 @@ def run(cmd):
     return subprocess.run(cmd, cwd=TB, text=True, capture_output=True)
 
 
-def build_copy(name, orig, mut):
+def build_copy(name, orig, mut, fname="serial_dp.sv"):
     """Copy the RTL, apply the edit(s), build. Returns an error string or None.
 
     orig/mut are one text each, or equal-length tuples of texts (applied in
@@ -135,7 +152,7 @@ def build_copy(name, orig, mut):
     for f in RTL.iterdir():
         if f.suffix in (".sv", ".vf"):
             shutil.copy2(f, rtl_copy / f.name)
-    src = rtl_copy / "serial_dp.sv"
+    src = rtl_copy / fname
     text = src.read_text()
     origs, muts = (orig, mut) if isinstance(orig, tuple) else ((orig,), (mut,))
     for o, m in zip(origs, muts):
@@ -177,7 +194,7 @@ def main():
     only = set(sys.argv[1:])          # optional: mutant names to run (or "fix")
     todo = {k: v for k, v in MUTANTS.items() if not only or k in only}
     for name, (orig, mut, test, seed, sig, what) in todo.items():
-        err = build_copy(name, orig, mut)
+        err = build_copy(name, orig, mut, MUTANT_FILE.get(name, "serial_dp.sv"))
         if err:
             print(f"BROKEN   {name}: {err}")
             missed += 1
