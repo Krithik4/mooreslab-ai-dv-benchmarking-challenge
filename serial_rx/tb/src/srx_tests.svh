@@ -32,6 +32,8 @@ class srx_base_test extends uvm_test;
       `uvm_fatal("SRX_CFG", "no virtual interface")
     if (!uvm_config_db#(virtual srx_state_if)::get(this, "", "state_vif", cfg.state_vif))
       `uvm_fatal("SRX_CFG", "no state interface")
+    if (!uvm_config_db#(virtual srx_dp_if)::get(this, "", "dp_vif", cfg.dp_vif))
+      `uvm_fatal("SRX_CFG", "no datapath interface")
     cfg.min_done_frames = min_frames();
     uvm_config_db#(srx_cfg)::set(this, "*", "cfg", cfg);
     env = srx_env::type_id::create("env", this);

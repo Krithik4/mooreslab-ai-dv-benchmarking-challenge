@@ -28,7 +28,7 @@ RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/default
 XFLAGS    ?=
 
-TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
+TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
            src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv \
            src/srx_parity_path_sva.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt Makefile

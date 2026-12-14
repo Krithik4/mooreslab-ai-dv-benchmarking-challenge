@@ -11,7 +11,11 @@ class srx_env extends uvm_env;
   srx_coverage       cov;       // cg_cycle, cg_reset
   srx_frame_coverage frame_cov; // cg_frame, cg_out
   srx_error_coverage err_cov;   // cg_wait, cg_hazard
-  srx_state_coverage state_cov; // cg_state, cg_arc, cg_reset_from, cg_dwell (DUT FSM register)
+  srx_state_coverage state_cov; // cg_state, cg_arc, cg_reset_from, cg_dwell, cg_stop_exit (DUT FSM register)
+  // DUT datapath internals: data-bit counter and parity checker (srx_dp_agent.svh).
+  srx_dp_agent            dpagent;
+  srx_bitcount_coverage   bc_cov;   // cg_bc_data, cg_bc_entry, cg_bc_exit
+  srx_parity_ckr_coverage pck_cov;  // cg_pck_event, cg_pck_feed, cg_pck_verdict
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -26,6 +30,9 @@ class srx_env extends uvm_env;
     frame_cov = srx_frame_coverage::type_id::create("frame_cov", this);
     err_cov   = srx_error_coverage::type_id::create("err_cov", this);
     state_cov = srx_state_coverage::type_id::create("state_cov", this);
+    dpagent   = srx_dp_agent::type_id::create("dpagent", this);
+    bc_cov    = srx_bitcount_coverage::type_id::create("bc_cov", this);
+    pck_cov   = srx_parity_ckr_coverage::type_id::create("pck_cov", this);
     framer    = new();
     cov.fr       = framer;
     frame_cov.fr = framer;
@@ -40,5 +47,7 @@ class srx_env extends uvm_env;
     agent.mon.ap.connect(frame_cov.analysis_export);
     agent.mon.ap.connect(err_cov.analysis_export);
     sagent.mon.ap.connect(state_cov.analysis_export);
+    dpagent.mon.ap.connect(bc_cov.analysis_export);
+    dpagent.mon.ap.connect(pck_cov.analysis_export);
   endfunction
 endclass

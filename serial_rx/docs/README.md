@@ -102,8 +102,8 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, illegal bin `cg_state.bad_encoding` |
 | M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard |
 | M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | — (no other checker fires on seed 1) |
-| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | scoreboard, state scoreboard |
-| M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | — (the STOP verdict is unchanged) |
+| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | illegal bin `cg_bc_entry.cp_entry_count.stale` (which stops the run before the scoreboards report) |
+| M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | illegal bin `cg_pck_feed.cp_gate.leak` (the STOP verdict is unchanged, so no pin-level checker fires) |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
 the previous iteration the scoreboard reported on only 5 of 9: `cg_frame.cp_done`
@@ -236,3 +236,8 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - `srx_parity_path_sva`: what the FSM feeds the checker (§6.3, §7.1, §4.2 "Reset parity") — the line in DATA and PARITY only, a fresh count for every frame, no checker reset while a frame's bits enter it.
   - Mutants M17–M19, one per module, each caught by its intended assertion in a local `mutate.py` run. M17 and M19 are caught by no other checker: a sticky parity checker and a stop bit fed into the parity count leave `done` unchanged on the tested frames.
   - `regress.sh` now expects 8 `SRX_SVA_COVER` lines per run. Local check: `make regress` 32 runs as expected; 46/46 cover properties; 3 illegal bins, 0 hit.
+- **2026-12-13: white-box datapath agent and coverage.**
+  - `srx_dp_if` / `srx_dp_agent`: a passive agent publishing the datapath internals the MAS names — the §6 `bit_count`, and the §6.3 parity checker's input, reset and output (§4.2 diagram) — with state, line and reset, one item per edge. Its monitor reports an X after the first reset (`SRX_DP_MON_X`; inert under 2-state Verilator).
+  - `srx_bitcount_coverage` (`cg_bc_data`: each count × line bit; `cg_bc_entry`: count at DATA entry × first or later frame; `cg_bc_exit`: exit count × last bit) and `srx_parity_ckr_coverage` (`cg_pck_event`: checker event × output; `cg_pck_feed`: fed bit × output, fed bit is the line, nothing fed outside DATA/PARITY; `cg_pck_verdict`: STOP decision inputs crossed). Six illegal bins, read off the DUT, mirror the new assertions.
+  - Local check: `make regress` 32 runs as expected; seventeen covergroups at 100%; 9 illegal bins, 0 hit; 46/46 cover properties; M18 and M19 also trip the new illegal bins.
+  - Fix: the 2026-12-13 SVA entry had put the new assertions in the Coverage column of SRX-REQ-002/005; they are now under "Checked by".
