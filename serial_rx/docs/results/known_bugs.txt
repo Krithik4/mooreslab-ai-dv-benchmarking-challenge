@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in serial_rx/tb)
-# generated: 2026-12-14 18:45 UTC
+# generated: 2026-12-14 20:49 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git e591ab7, serial_rx/tb unmodified
+# source:    git 0865d72, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with the SRX-BUG-001 fix in serial_dp.sv (1 edit)
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm  -Mdir build/fixed -o Vtb_top \

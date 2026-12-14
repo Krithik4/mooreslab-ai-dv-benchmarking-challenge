@@ -1,8 +1,8 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-14 19:38 UTC
+# generated: 2026-12-14 21:27 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git e591ab7, serial_rx/tb unmodified
+# source:    git 0865d72, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with the SRX-BUG-001 fix in serial_dp.sv (1 edit)
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003): out_byte is not the line's shift register from the first data bit, before any byte is delivered
