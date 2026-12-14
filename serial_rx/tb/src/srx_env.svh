@@ -9,7 +9,8 @@ class srx_env extends uvm_env;
   // (srx_coverage.svh header).
   srx_line_framer    framer;
   srx_coverage       cov;       // cg_cycle, cg_reset
-  srx_frame_coverage frame_cov; // cg_frame, cg_out
+  srx_frame_coverage frame_cov; // cg_frame, cg_out (from frame transactions)
+  srx_frame_monitor  frame_mon; // pin cycles -> one frame transaction per frame
   srx_error_coverage err_cov;   // cg_wait, cg_hazard
   srx_state_coverage state_cov; // cg_state, cg_arc, cg_reset_from, cg_dwell, cg_stop_exit (DUT FSM register)
   // DUT datapath internals: data-bit counter and parity checker (srx_dp_agent.svh).
@@ -33,7 +34,9 @@ class srx_env extends uvm_env;
     dpagent   = srx_dp_agent::type_id::create("dpagent", this);
     bc_cov    = srx_bitcount_coverage::type_id::create("bc_cov", this);
     pck_cov   = srx_parity_ckr_coverage::type_id::create("pck_cov", this);
+    frame_mon = srx_frame_monitor::type_id::create("frame_mon", this);
     framer    = new();
+    frame_mon.fr = framer;
     cov.fr       = framer;
     frame_cov.fr = framer;
     err_cov.fr   = framer;
@@ -45,6 +48,8 @@ class srx_env extends uvm_env;
     sagent.mon.ap.connect(ssb.state_imp);
     agent.mon.ap.connect(cov.analysis_export);
     agent.mon.ap.connect(frame_cov.analysis_export);
+    agent.mon.ap.connect(frame_mon.cyc_imp);
+    frame_mon.ap.connect(frame_cov.frame_imp);
     agent.mon.ap.connect(err_cov.analysis_export);
     sagent.mon.ap.connect(state_cov.analysis_export);
     dpagent.mon.ap.connect(bc_cov.analysis_export);

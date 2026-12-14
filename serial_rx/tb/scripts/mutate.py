@@ -187,6 +187,27 @@ def fix_check():
     return bad
 
 
+# Stimulus-contract check (not an RTL mutant): the driver's fault knob
+# changes `in` once exactly at a rising edge; srx_env_sva must fail the run.
+ENV_FAULT = ("srx_smoke_test", "+srx_drv_fault_edge", "a_env_drive_time")
+
+
+def env_check():
+    test, arg, sig = ENV_FAULT
+    # Own build of the unchanged RTL (a no-op edit), so the failing run's log
+    # and coverage never land in build/default.
+    err = build_copy("E1_env_fault", "module serial_dp(", "module serial_dp(")
+    if err:
+        print(f"ENV-CHECK BROKEN: {err}")
+        return 1
+    r = run(["scripts/run_test.sh", "build/mut/E1_env_fault/obj", test, "1", f"fail:{sig}",
+             "+waive_SRX_BUG_001", arg])
+    ok = r.returncode == 0
+    print(f"{'OK  ' if ok else 'FAIL'}      ENV {test} {arg}: {sig} must fire\n         {r.stdout.strip()}")
+    print(f"ENV-CHECK: {int(ok)}/1 stimulus-contract fault detected")
+    return int(not ok)
+
+
 def main():
     missed = 0
     sb_hits = 0
@@ -227,7 +248,8 @@ def main():
               f"({', '.join(ssb_hits) or 'none'}); not flagged: "
               f"{', '.join(n for n in todo if n not in ssb_hits) or 'none'}")
     fix_bad = fix_check() if (not only or "fix" in only) else 0
-    sys.exit(missed + fix_bad)
+    env_bad = env_check() if (not only or "env" in only) else 0
+    sys.exit(missed + fix_bad + env_bad)
 
 
 if __name__ == "__main__":

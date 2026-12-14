@@ -11,6 +11,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_ref_model.svh` | reference model: transcription of the MAS §6 FSM, from the spec only |
 | `tb/src/srx_state_if.sv`, `srx_state_agent.svh` | read-only view of the DUT's FSM state register and parity-checker output (assigned in `tb_top`), and the passive state agent that publishes them every cycle |
 | `tb/src/srx_dp_if.sv`, `srx_dp_agent.svh` | read-only view of the datapath internals the MAS names (the §6 `bit_count`, the §6.3 parity checker's input, reset and output, with state, line and reset; assigned in `tb_top`), and the passive datapath agent that publishes them; its monitor reports an X after the first reset as `SRX_DP_MON_X` |
+| `tb/src/srx_frame_monitor.svh` | frame-level monitor layered on the pin monitor: one `srx_frame_item` per received frame, framed by the shared line framer; consumed by `srx_frame_coverage` |
 | `tb/src/srx_state_scoreboard.svh` | state scoreboard: the DUT FSM state every cycle, and the parity verdict in every STOP cycle, against its own MAS §6 model stepped from the pins; counted SRX-BUG-001 waiver decided from the state itself |
 | `tb/src/srx_scoreboard.svh` | per-cycle comparison of `done`, of `out_byte` on done, and of `out_byte` between dones against the two MAS readings (D2); self-retiring handling of the SRX-BUG-001 discrepancy at the compare (D7) |
 | `tb/src/srx_frame_tracker.sv` | shared helper of the checker modules bound to `serial_dp`: decodes the DUT state (with the encoding check) and keeps the frame trackers built from the `in` pin (data byte, parity, bit count, first reset seen); checks nothing itself |
@@ -22,16 +23,17 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_parity_sva.sv` | the parity checker sub-block on its own ports (§6.3): cleared by its reset, toggles on a 1, holds on a 0 |
 | `tb/src/srx_bitcount_sva.sv` | the `bit_count` named by the §6 DATA guards: 0 in the first DATA cycle, +1 per DATA cycle, at most 7 in DATA, exit exactly at 7 |
 | `tb/src/srx_parity_path_sva.sv` | what the FSM feeds the parity checker (§6.3, §7.1): the line in DATA and PARITY only, a fresh count for every frame, no checker reset mid-frame |
+| `tb/src/srx_env_sva.sv` | the stimulus contract on the DUT's input pins: power-on reset at the first edge, one fixed clock period, inputs changing only 1 ns after a rising edge (§3.1, §10.1, §10.2, §5.2, `srx_if` timing contract) |
 | `tb/src/srx_sva_report.svh` | failure reporting shared by the checker modules (UVM error, or `$error` with `+define+SRX_SVA_STANDALONE`). Each checker module binds itself to `serial_dp`, has an antecedent cover for every assertion, and prints its own `SRX_SVA_COVER [<module>]` counter line |
 | `tb/src/srx_line_framer.svh` | the one MAS §6 line framer shared by the three coverage collectors (from the `in`/`reset` pins only, never the reference model or the DUT); applies each cycle one cycle late and flushes the last one at the end of the run; `srx_bug001_shadow`, a waiver-only helper (D8) |
 | `tb/src/srx_coverage.svh` | common collector base (`srx_cov_base`: one sample per framer step, FCOV dump); `srx_coverage`: `cg_cycle`, `cg_reset` |
-| `tb/src/srx_frame_coverage.svh` | `srx_frame_coverage`: `cg_frame`, `cg_out` |
+| `tb/src/srx_frame_coverage.svh` | `srx_frame_coverage`: `cg_frame`, `cg_out`, sampled from the frame monitor's transactions |
 | `tb/src/srx_error_coverage.svh` | `srx_error_coverage`: `cg_wait`, `cg_hazard` |
 | `tb/src/srx_state_coverage.svh` | `srx_state_coverage`: white-box coverage of the DUT's FSM register from the state agent (`cg_state`, `cg_arc`, `cg_reset_from`, `cg_dwell`, `cg_stop_exit`); read off the DUT, no model |
 | `tb/src/srx_bitcount_coverage.svh` | white-box coverage of the §6 data-bit counter from the datapath agent (`cg_bc_data`, `cg_bc_entry`, `cg_bc_exit`); illegal: a count above 7 in DATA, a DATA entry not at 0, a DATA exit not at 7 or not to PARITY |
 | `tb/src/srx_parity_ckr_coverage.svh` | white-box coverage of the §6.3 parity checker and its feed from the datapath agent (`cg_pck_event`, `cg_pck_feed`, `cg_pck_verdict`); illegal: a 1 fed outside DATA/PARITY, a fed bit that is not the line |
 | `tb/src/srx_items.svh`, `srx_seqs.svh`, `srx_tests.svh` | frame descriptor, sequences, tests |
-| `tb/scripts/mutate.py` | checker efficacy (19 RTL mutants) and the SRX-BUG-001 fix check |
+| `tb/scripts/mutate.py` | checker efficacy (19 RTL mutants), the SRX-BUG-001 fix check and the stimulus-contract fault check (`srx_env_sva`) |
 | `tb/scripts/regress.sh`, `sweep.sh` | gating regression (fixed seeds) and the seed sweep (fresh seeds) |
 
 ## Scope and verification strategy
@@ -300,7 +302,7 @@ is flushed in `extract_phase`).
 | `cg_pck_event` | the parity checker each cycle (white-box, `srx_parity_ckr_coverage`): restarted, fed a 1, fed a 0 × its output before (`x_event_odd`) | 100% |
 | `cg_pck_feed` | in DATA and PARITY each fed bit value × the checker output (`x_feed_odd`), the fed bit is the line (illegal `not_line`); outside them nothing is fed (illegal `leak`) | 100%, 0 illegal hits |
 | `cg_pck_verdict` | the two §6 STOP decision inputs: checker output × stop bit (`x_verdict_stop`) | 100% |
-| cover properties | every assertion antecedent (`c_*`, 46 over the eight checker modules) | all hit |
+| cover properties | every assertion antecedent (`c_*`, 48 over the nine checker modules) | all hit |
 
 Bin edges are derived in the comments of the collector files (for example,
 WAIT_STOP 16+ is longer than any 12-cycle frame, so it is a line break; reset
@@ -428,9 +430,9 @@ by captured output in `docs/results/` (`make evidence`):
 | 1 | Every requirement SRX-REQ-001..014 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
 | 2 | Regression: 7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1 = 27 runs pass, each with its minimum frames and target events; every assertion antecedent hit; the tracked SRX-BUG-001 reproduction fails as expected with both signatures, the tracked strict-`out_byte` run fails with `SRX_SB_OUT_BYTE` (FD-4), the tracked strict-latency run fails with `SRX_SB_LATENCY` (FD-2/FD-5), and the tracked strict-START run fails with `SRX_SB_MISMATCH` (FD-6), and the tracked strict-§17-frames run fails with `SRX_D1_STRICT` (FD-1); the SRX-BUG-001 waiver is used only by the 9 tests on the waiver list, each of which must need it, and the waiver gate holds (`WAIVER_TOTAL`) | `regression.txt`, `runs.txt` | met (27/27, 5 XFAIL as expected) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
-| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 46/46 cover properties | `coverage.txt` | met |
+| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 48/48 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
-| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (16/16, scoreboard also 13/16; fix check 3/3) |
+| 5 | Checker efficacy: each mutant caught by its intended checker; the suggested fix makes the waiver unused | `checkers.txt` | met (19/19 mutants by the intended checker; fix check 3/3; stimulus-contract fault 1/1) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D13, FD-1..6) | met with open deviations: FD-1..6 await the spec owner's disposition, and the alternative readings of FD-1/FD-2/FD-4/FD-5/FD-6 run as tracked expected failures; sign-off is final only after that disposition |
 | 7 | Open discrepancies with the MAS are reported, not hidden: the RTL misses the stated 10-cycle latency and throughput by 2 cycles (SRX-DISC-001, FD-2/FD-5) and does not receive the §17 waveforms as drawn (SRX-DISC-002, FD-1); both run as tracked checks in every regression | `bugs.md`, `regression.txt` (`srx_smoke_test` seed 1002 XFAIL, `srx_spec_as_drawn_test` seed 1004 XFAIL, `SRX_D1`) | **open**: the MAS 10-cycle figures are not met (SRX-REQ-012/013); the observed 12 is characterized, not signed off as passing |
 | 8 | X/Z on `in` | Known gaps; `xinit.txt` covers uninitialized state instead | waived: the simulator is 2-state, so the check cannot be run |

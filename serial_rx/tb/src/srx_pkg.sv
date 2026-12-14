@@ -14,6 +14,7 @@ package srx_pkg;
   `include "srx_state_scoreboard.svh"
   `include "srx_dp_agent.svh"
   `include "srx_line_framer.svh"
+  `include "srx_frame_monitor.svh"
   `include "srx_coverage.svh"
   `include "srx_frame_coverage.svh"
   `include "srx_error_coverage.svh"

@@ -28,6 +28,14 @@ class srx_driver extends uvm_driver #(srx_bit_item);
     vif.in    = 1'b1;
     vif.drv_cb.reset <= 1'b1;
     vif.drv_cb.in    <= 1'b1;
+    // Fault injection for the stimulus-contract checker only (srx_env_sva,
+    // run by mutate.py): +srx_drv_fault_edge changes `in` once exactly at a
+    // rising edge, breaking the srx_if timing contract.
+    if ($test$plusargs("srx_drv_fault_edge"))
+      fork begin
+        repeat (40) @(posedge vif.clk);
+        vif.in = ~vif.in;
+      end join_none
     forever begin
       @(negedge vif.clk);
       seq_item_port.try_next_item(req);

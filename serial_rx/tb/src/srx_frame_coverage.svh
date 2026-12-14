@@ -136,17 +136,26 @@ class srx_frame_coverage extends srx_cov_base;
 
   function new(string name, uvm_component parent);
     super.new(name, parent);
-    cg_frame = new();
-    cg_out   = new();
+    cg_frame  = new();
+    cg_out    = new();
+    frame_imp = new("frame_imp", this);
   endfunction
 
+  // Frame transactions from the frame monitor (srx_frame_monitor), one per
+  // frame, in the same cycle the shared framer ends it.
+  uvm_analysis_imp_frame #(srx_frame_item, srx_frame_coverage) frame_imp;
+
+  // The cycle stream only keeps the shared framer stepping (srx_cov_base);
+  // this collector samples frame transactions (write_frame).
   function void sample_step();
-    if (!fr.ev_frame) return;
-    cg_frame.sample(fr.ev_data, fr.ev_outcome, fr.ev_prev, fr.ev_gap, fr.ev_start_slot, fr.ev_done,
-                    fr.ev_done_known, fr.ev_after);
+  endfunction
+
+  function void write_frame(srx_frame_item f);
+    cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check,
+                    f.done_known, f.after);
     n_frame++;
-    if (fr.ev_done_known && fr.ev_done == srx_line_framer::D_VALID_DONE) begin
-      cg_out.sample(fr.ev_out_byte);
+    if (f.done_known && f.done_check == srx_line_framer::D_VALID_DONE) begin
+      cg_out.sample(f.out_byte);
       n_out++;
     end
   endfunction

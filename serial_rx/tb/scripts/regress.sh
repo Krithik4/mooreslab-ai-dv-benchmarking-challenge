@@ -77,7 +77,7 @@ scripts/run_test.sh "$bdir" srx_spec_as_drawn_test 1004 fail:SRX_D1_STRICT +srx_
 # Sum the assertion-antecedent counters over the regression.
 # Every passing run must have printed one counter line per checker module
 # (all SVA_UNITS bound).
-SVA_UNITS=8
+SVA_UNITS=9
 ncov=$(cat "${logs[@]}" 2>/dev/null | grep -c 'SRX_SVA_COVER ')
 if [ "$ncov" -ne $((SVA_UNITS * ${#logs[@]})) ]; then
   echo "SVA_COVER: $ncov counter lines for ${#logs[@]} runs x $SVA_UNITS checker modules (a checker not bound in every run)"; fails=$((fails + 1))

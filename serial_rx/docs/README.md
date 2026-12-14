@@ -88,7 +88,7 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M1 | Data shifted MSB first | all_bytes | `SRX_SB_MISMATCH` | assertions |
 | M2 | Even parity accepted | smoke | `a_stop_valid` | scoreboard |
 | M3 | Stop bit ignored | stop_error | `a_stop_missing` | scoreboard |
-| M4 | Only 7 data bits | smoke | `a_data_continue` | scoreboard |
+| M4 | Only 7 data bits | smoke | `a_data_continue` | illegal bin `cg_bc_exit.cp_exit_count.off_guard` (which stops the run before the scoreboards report) |
 | M5 | `done` never cleared | smoke | `a_done_one_cycle` | scoreboard, illegal bin `cg_cycle.cp_done.held` |
 | M6 | WAIT_STOP left while the line is low | stop_error | `a_wait_hold` | scoreboard |
 | M7 | Parity not restarted at the start bit | random | `a_parity_matches` | scoreboard |
@@ -102,7 +102,7 @@ In the remaining windows the alternative path stopped matching the outputs, and 
 | M15 | PARITY moves to the unused encoding 6 and sticks (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, illegal bin `cg_state.bad_encoding` |
 | M16 | `done` one cycle late (MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard |
 | M17 | parity checker sets `odd` on a 1 instead of toggling (MAS §6.3; in `parity.sv`) | smoke | `a_par_toggle` | — (no other checker fires on seed 1) |
-| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | illegal bin `cg_bc_entry.cp_entry_count.stale` (which stops the run before the scoreboards report) |
+| M18 | `bit_count` not cleared between frames (MAS §6 guards) | smoke | `a_bc_first` | illegal bin `cg_bc_data.cp_bc_value.over_range` (which stops the run before the scoreboards report) |
 | M19 | stop bit also fed to the parity checker (MAS §6.3, §7.1) | smoke | `a_pp_gate` | illegal bin `cg_pck_feed.cp_gate.leak` (the STOP verdict is unchanged, so no pin-level checker fires) |
 
 Every mutant is caught by the scoreboard as well as by its intended checker. In
@@ -241,3 +241,7 @@ Each entry is a dated record of that iteration: counts quoted in it describe the
   - `srx_bitcount_coverage` (`cg_bc_data`: each count × line bit; `cg_bc_entry`: count at DATA entry × first or later frame; `cg_bc_exit`: exit count × last bit) and `srx_parity_ckr_coverage` (`cg_pck_event`: checker event × output; `cg_pck_feed`: fed bit × output, fed bit is the line, nothing fed outside DATA/PARITY; `cg_pck_verdict`: STOP decision inputs crossed). Six illegal bins, read off the DUT, mirror the new assertions.
   - Local check: `make regress` 32 runs as expected; seventeen covergroups at 100%; 9 illegal bins, 0 hit; 46/46 cover properties; M18 and M19 also trip the new illegal bins.
   - Fix: the 2026-12-13 SVA entry had put the new assertions in the Coverage column of SRX-REQ-002/005; they are now under "Checked by".
+- **2026-12-13: frame monitor and stimulus-contract checker.**
+  - `srx_frame_monitor`: a passive monitor layered on the pin monitor that publishes one `srx_frame_item` per received frame (data, outcome, gap, START-slot value, done check, `out_byte` after the stop bit), framed by the env's shared line framer so the framing rules still exist once. `srx_frame_coverage` now samples these frame transactions instead of reading the framer (same bins; merged `cg_frame` 380/380, `cg_out` 24/24 as before).
+  - `srx_env_sva`: the stimulus contract every other check relies on, on the DUT's input pins — power-on reset at the first edge (`a_env_por`), one fixed clock period (`a_env_period`), inputs changing only 1 ns after a rising edge (`a_env_drive_time`). Efficacy: the driver's `+srx_drv_fault_edge` knob changes `in` once at an edge, and `mutate.py` (in its own build) requires `a_env_drive_time` to fail the run (`ENV-CHECK`).
+  - `regress.sh` expects 9 `SRX_SVA_COVER` lines per run. Local check: `make regress` 32 runs as expected; seventeen covergroups at 100%; 9 illegal bins, 0 hit; 48/48 cover properties; `make checkers` 19/19 mutants by the intended checker (scoreboard also 12/19, state scoreboard 6/19: the white-box illegal bins now stop M4, M5, M13–M15, M18 and M19 before the scoreboards report), fix check 3/3, ENV-CHECK 1/1.
