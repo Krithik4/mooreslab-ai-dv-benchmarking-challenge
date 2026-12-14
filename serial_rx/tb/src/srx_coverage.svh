@@ -50,14 +50,10 @@
 // always reported first (the mutant table shows which checker caught each
 // fault). They exist so that a coverage number can never include a sample
 // the MAS rules out: a forbidden outcome stops the run instead of being
-// counted as covered.
-// These verdict bins are an intentional, redundant second check, not a
-// pass/fail judge: every outcome they forbid is already a scoreboard or
-// assertion error, and the framer runs one cycle late, so that error is
-// always reported first (the mutant table shows which checker caught each
-// fault). They exist so that a coverage number can never include a sample
-// the MAS rules out: a forbidden outcome stops the run instead of being
-// counted as covered.
+// counted as covered. They live in their own checker-only covergroups
+// (srx_frame_coverage cg_verdict_done and cg_verdict_ob, srx_state_coverage
+// cg_verdict_exit); the
+// switch gates only those, never the legal occurrence bins.
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
   bit verdict_bins_armed;        // see above
@@ -188,9 +184,11 @@ class srx_coverage extends srx_cov_base;
     // (phases 0-7 as srx_phase_e, line 0 high, 1 low, 2 toggled). Two pairs
     // cannot occur and have no bin: STOP_HIGH with a line held low (16) and
     // STOP_LOW with a line held high (18), because the stop-bit value is the
-    // line in the reset's first cycle.
+    // line in the reset's first cycle; they are illegal bins, so the claim
+    // checks itself.
     cp_phase_during : coverpoint (int'(s_phase) * 3 + int'(s_during)) {
       bins pd[] = {[0:15], 17, [19:23]};
+      illegal_bins impossible = {16, 18};   // framer contradiction if seen
     }
   endgroup
 

@@ -9,7 +9,7 @@ MAS states 10 (SRX-DISC-001), and the §17 waveforms are not received as drawn
 (`testplan.md`, FD-1..6).
 
 Documents:
-- `testplan.md`: scope and strategy, requirements SRX-REQ-001..016, the test list, coverage closure, decisions D1–D13, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
+- `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D13, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
 - `bugs.md`: SRX-BUG-001 (reproduced on the supplied RTL, passing on the reference-fixed copy), plus the §17 framing and latency inconsistencies.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
@@ -27,7 +27,8 @@ All commands run from `tb/`.
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | every regression test on fresh seeds derived from the UTC date (seed policy: testplan, "Stimulus, timing and completion"); runs in `build/sweep` |
 | `make checkers` | mutants of the reference-fixed RTL in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired; then the stimulus-contract fault (`srx_env_sva`). `python3 scripts/mutate.py <names>` runs a subset (`env` for the stimulus check only) |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `state` alone must fail with `a_reset` |
-| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit and checkers in that order and writes their output to `docs/results/` (below) |
+| `make sva-standalone` | compiles the nine checker modules, the frame tracker and the supplied RTL without the UVM package (`+define+SRX_SVA_STANDALONE`: failures are `$error`), showing the checkers bind into any environment |
+| `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit, sva-standalone and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
 `EXTRA` plusargs: `+srx_strict_out_byte` makes `out_byte` moving between `done`
@@ -50,6 +51,7 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | `results/coverage.txt` | `make cov-summary`: merged coverage, holes, illegal bins, cover properties |
 | `results/known_bugs.txt` | `make known-bug`: SRX-BUG-001 on the supplied RTL (expected failure) and on the reference-fixed RTL (pass) |
 | `results/xinit.txt` | `make xinit`: the random-initial-state runs and the missing-reset mutant |
+| `results/sva_standalone.txt` | `make sva-standalone`: the checker modules compiled with the RTL and no UVM package |
 | `results/checkers.txt` | `make checkers`: each mutant of the reference-fixed RTL, the error that caught it, every checker that fired, and the stimulus-contract fault check |
 
 | Check | Result |
@@ -68,8 +70,8 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | §17 as drawn (`srx_spec_as_drawn_test`, FD-1) | received `a5 a5 b1` for the labels `4b 62 / 4b`; DUT and §6 model agree on every cycle |
 | `out_byte` outside `done` (SRX-REQ-014/015, D2, FD-4) | checked against both MAS readings in **55,748 cycles** (`out_byte_checked=`; 9,847 of them in the window after a rejected frame), 0 errors: 6,209 matched the §7.1 delivered byte and 49,539 the §4.2 shift register. A cycle counts only where a wrong value can fail. `out_byte` moved away from the last delivered byte in 31,852 cycles: an error only with `+srx_strict_out_byte`, shown by the tracked run above |
 | Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 12/20 and the state scoreboard on 7/20 (M6, M7, M9, M13, M14, M15, M20). An illegal coverage bin also fired on 18/20; it stops the run with `$stop`, one cycle after the checker it mirrors for the pin-level bins, so the scoreboard's done-cycle compare may not be reached (table below). M17 and M19 change no pin-level behaviour on the tested frames and are caught only by the white-box assertions (M19 also by a white-box illegal bin). Stimulus-contract fault (`srx_env_sva`): **1/1** |
-| Merged functional coverage (reference-fixed RTL) | pin level: `cg_cycle` 8/8, `cg_frame` 380/380, `cg_out` 24/24, `cg_ob` 12/12, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3; white-box FSM: `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4, `cg_stop_exit` 7/7; white-box datapath: `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8: **100%**; 13 illegal bins, 0 hit; 0 key clashes |
-| Cover properties | **50/50 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 68,786 cycles after the first reset; `a_out_byte_hold` held 25,458 times; `a_out_byte_start` checked 4,582 START edges and `a_out_byte_shift` 35,973 DATA edges; `a_out_byte_stop` checked at each of the 2,773 verified stop bits) |
+| Merged functional coverage (reference-fixed RTL) | pin level: `cg_cycle` 8/8, `cg_frame` 380/380, `cg_out` 24/24, `cg_ob` 12/12, `cg_wait` 19/19, `cg_reset` 90/90, `cg_hazard` 3/3; white-box FSM: `cg_state` 8/8, `cg_arc` 10/10, `cg_reset_from` 6/6, `cg_dwell` 4/4, `cg_stop_exit` 7/7; white-box datapath: `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8: **100%**; checker-only verdict groups `cg_verdict_done` 2/2, `cg_verdict_ob` 3/3, `cg_verdict_exit` 3/3; 15 illegal bins, 0 hit; 0 key clashes |
+| Cover properties | **51/51 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 68,786 cycles after the first reset; `a_out_byte_hold` held 25,458 times; `a_out_byte_start` checked 4,582 START edges and `a_out_byte_shift` 35,973 DATA edges; `a_out_byte_stop` checked at each of the 2,773 verified stop bits) |
 | Driver idle cycles | 4 per run (the cycles after the last item, before the end of the test) |
 
 | Mutant | Fault | Test | Caught by (intended checker) | Every checker class that fired (`checkers.txt`) |

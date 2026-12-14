@@ -80,7 +80,7 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   // Only used for the mid-frame warning.
   int unsigned fpos;
   bit          last_in = 1'b1;
-  bit          last_rst;
+  bit          last_rst = 1'b1;   // the driver starts in reset (time 0)
   function void track(bit rst, bit in);
     last_in  = in;
     last_rst = rst;

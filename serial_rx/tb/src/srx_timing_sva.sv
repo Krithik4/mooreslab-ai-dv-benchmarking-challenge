@@ -44,8 +44,11 @@ module srx_timing_sva #(
   int unsigned LATENCY = LATENCY_FSM;
   initial if ($test$plusargs("srx_strict_latency")) LATENCY = LATENCY_MAS;
   // One frame occupies FRAME_CYCLES line cycles under the §6 FSM (start bit,
-  // START slot, 8 data, parity, stop); FD-5.
-  localparam int FRAME_CYCLES = 12;
+  // START slot, 8 data, parity, stop); FD-5. The same switch selects the
+  // MAS §12.1 literal 10 cycles per byte, so latency and frame period always
+  // check one reading together.
+  int unsigned FRAME_CYCLES = LATENCY_FSM;
+  initial if ($test$plusargs("srx_strict_latency")) FRAME_CYCLES = LATENCY_MAS;
 
   // start_hist[i]: a start bit was sampled in IDLE i+1 edges before the
   // current one (shift register instead of $past(..., 12)).
@@ -83,7 +86,7 @@ module srx_timing_sva #(
   // done pulses are never closer than FRAME_CYCLES, and back-to-back frames
   // reach exactly FRAME_CYCLES (counted as done_period_min=; the regression
   // requires it to be non-zero).
-  // Fails if: a done follows the previous one by fewer than 12 cycles (a
+  // Fails if: a done follows the previous one by fewer than FRAME_CYCLES (a
   // frame accepted without all its bits, or a duplicated done).
   // Cover: c_done_period_min.
   a_done_spacing: assert property (@(posedge clk) seen_reset && done |-> since_done >= FRAME_CYCLES)

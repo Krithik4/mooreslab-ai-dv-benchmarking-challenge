@@ -3,7 +3,7 @@
 # docs/results/ is written by hand; every file is the captured output of a make
 # target, with a header giving the command, date, simulator and source revision.
 #
-#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep xinit
+#   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep xinit sva-standalone
 #                                      checkers (default: all, in that order; cfg-check,
 #                                      plan and sweep only where the Makefile has them)
 #
@@ -36,6 +36,7 @@ grep -q '^cfg-check:' Makefile && default_steps="$default_steps cfg-check"
 grep -q '^plan-csv:' Makefile && default_steps="$default_steps plan"
 grep -q '^sweep:' Makefile && default_steps="$default_steps sweep"
 grep -q '^xinit:' Makefile && default_steps="$default_steps xinit"
+grep -q '^sva-standalone:' Makefile && default_steps="$default_steps sva-standalone"
 steps=${*:-$default_steps checkers}
 
 hdr() {
@@ -95,6 +96,7 @@ for step in $steps; do
     plan)      capture plan_check.txt "Plan traceability: requirement table, test table and reqs() agree" make --no-print-directory plan-csv ;;
     sweep)     capture seed_sweep.txt "Seed sweep: every test on fresh seeds derived from the date" make --no-print-directory sweep ;;
     xinit)     capture xinit.txt "Uninitialized state: random power-up values (reset sets all state) and a missing-reset mutant" make --no-print-directory xinit ;;
+    sva-standalone) capture sva_standalone.txt "Checker modules compiled without UVM (portable binding)" make --no-print-directory sva-standalone ;;
     checkers)  capture checkers.txt "Checker efficacy: mutants of a copy of the RTL" make --no-print-directory checkers ;;
     *) echo "unknown step: $step" >&2; exit 2 ;;
   esac

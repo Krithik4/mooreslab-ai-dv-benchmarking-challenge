@@ -63,7 +63,17 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
            srx_parity_error_test srx_stop_error_test srx_back_to_back_test srx_reset_test \
            srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep clean
+.PHONY: plan-csv evidence build run regress known-bug xinit cov-summary checkers sweep sva-standalone clean
+
+# The nine checker modules, the frame tracker and the supplied RTL compiled
+# alone, without the UVM package (+define+SRX_SVA_STANDALONE: failures are
+# $error): shows the checkers can be bound into any environment.
+SVA_SRCS := $(filter-out src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/tb_top.sv,$(TB_SRCS))
+sva-standalone:
+	$(VERILATOR) --lint-only --timing --assert -Wall -Wno-DECLFILENAME -Wno-fatal waivers.vlt \
+	  +define+SRX_SVA_STANDALONE +incdir+src --top-module serial_dp $(SVA_SRCS) -F ../ref/rtl/rtl.vf
+	@echo "sva-standalone: $(words $(SVA_SRCS)) checker sources compiled with the RTL, no UVM package"
+
 
 $(FIXED_RTL)/rtl.vf: scripts/fix_rtl.py $(wildcard ../ref/rtl/*.sv) ../ref/rtl/rtl.vf
 	@python3 -I scripts/fix_rtl.py $(FIXED_RTL)

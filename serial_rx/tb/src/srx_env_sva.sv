@@ -24,7 +24,8 @@ module srx_env_sva (
 
   bit      first_edge = 1'b1;   // no rising edge yet
   realtime last_rise;           // time of the last rising edge
-  int unsigned n_edges, n_drive, n_por, n_period;
+  int unsigned n_edges, n_drive, n_por, n_period, n_known;
+  bit          seen_rst;      // a reset edge has been driven
   always @(posedge clk) begin
     n_edges <= n_edges + 1;
   end
@@ -69,15 +70,32 @@ module srx_env_sva (
     end
   end
 
+  // a_env_inputs_known. MAS §5.1/§10.2 (reset and in are sampled at every
+  // rising edge): from the first reset edge on, both DUT inputs are 0 or 1
+  // at every edge.
+  // Fails if: the driver leaves in or reset undriven (X or Z) after reset.
+  // This simulator is 2-state, so an X cannot arise here; the assertion
+  // carries the check to a 4-state simulator (testplan, Known gaps).
+  // Cover: c_env_inputs_known (counted as env_known=).
+  always @(posedge clk) begin
+    if (reset) seen_rst <= 1'b1;
+    if (seen_rst) begin
+      a_env_inputs_known: assert (!$isunknown({reset, in}))
+        else sva_fail($sformatf("%m: reset=%b in=%b unknown after the first reset", reset, in));
+      n_known <= n_known + 1;
+    end
+  end
+
   // ------------------------------------------------- antecedent coverage
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);
   // the same conditions are counted and printed in this module's
   // SRX_SVA_COVER line.
   c_env_por: cover property (@(posedge clk) first_edge && reset);
   c_env_period: cover property (@(posedge clk) !first_edge);
+  c_env_inputs_known: cover property (@(posedge clk) seen_rst && !$isunknown({reset, in}));
 
-  final $display("SRX_SVA_COVER [srx_env_sva] env_por=%0d env_period=%0d env_drive=%0d",
-                 n_por, n_period, n_drive);
+  final $display("SRX_SVA_COVER [srx_env_sva] env_por=%0d env_period=%0d env_drive=%0d env_known=%0d",
+                 n_por, n_period, n_drive, n_known);
 endmodule
 
 bind serial_dp srx_env_sva u_env_sva (.*);

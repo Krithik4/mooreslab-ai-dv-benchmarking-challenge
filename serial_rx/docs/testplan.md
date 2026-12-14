@@ -23,7 +23,7 @@ Environment: `tb/` (SystemVerilog UVM on Verilator 5.053, `toolchain.md`).
 | `tb/src/srx_parity_sva.sv` | the parity checker sub-block on its own ports (§6.3): cleared by its reset, toggles on a 1, holds on a 0 |
 | `tb/src/srx_bitcount_sva.sv` | the `bit_count` named by the §6 DATA guards: 0 in the first DATA cycle, +1 per DATA cycle, at most 7 in DATA, exit exactly at 7 |
 | `tb/src/srx_parity_path_sva.sv` | what the FSM feeds the parity checker (§6.3, §7.1): the line in DATA and PARITY only, a fresh count for every frame, no checker reset mid-frame |
-| `tb/src/srx_env_sva.sv` | the stimulus contract on the DUT's input pins: power-on reset at the first edge, one fixed clock period, inputs changing only 1 ns after a rising edge (§3.1, §10.1, §10.2, §5.2, `srx_if` timing contract) |
+| `tb/src/srx_env_sva.sv` | the stimulus contract on the DUT's input pins: power-on reset at the first edge, one fixed clock period, inputs changing only 1 ns after a rising edge, both inputs known (0 or 1) at every edge from the first reset on (`a_env_inputs_known`; 2-state here, carried for a 4-state simulator) (§3.1, §10.1, §10.2, §5.1, §5.2, `srx_if` timing contract) |
 | `tb/src/srx_sva_report.svh` | failure reporting shared by the checker modules (UVM error, or `$error` with `+define+SRX_SVA_STANDALONE`). Each checker module binds itself to `serial_dp`, has an antecedent cover for every assertion, and prints its own `SRX_SVA_COVER [<module>]` counter line |
 | `tb/src/srx_line_framer.svh` | the frame monitor's MAS §6 line framer (from the `in`/`reset` pins and the `done`/`out_byte` pins only, never the reference model or a DUT internal): classifies each cycle and frame, judges nothing; applies each cycle one cycle late and flushes the last one at the end of the run (D8) |
 | `tb/src/srx_coverage.svh` | common collector base (`srx_cov_base`: subscribes to the frame monitor's line events, FCOV dump, the `+srx_cov_verdict_bins_off` switch); `srx_coverage`: `cg_cycle`, `cg_reset` |
@@ -68,46 +68,47 @@ How each requirement is closed:
 2. Assertions bound into the DUT check every FSM transition, the received byte,
    the parity and the start-to-done latency. They use trackers built from the
    `in` pin only, and each assertion has an antecedent cover against vacuity.
-3. A frame monitor layered on the pin monitor owns the one line framer, which
-   follows MAS §6 from the pins (not the reference model), and publishes a
-   line event per cycle and a frame item per frame. Three coverage
-   collectors (cycle/reset, frame/output, error path) sample only those
-   transactions and measure each data value sent and delivered, outcome,
-   spacing, reset phase, hazard and which MAS reading `out_byte` showed
-   between `done` pulses. Coverage does not time `done` (the scoreboard and
-   the assertions do). Their illegal bins are outcomes the spec rules out:
-   `done` high in two consecutive cycles (`cg_cycle.cp_done.held`, whatever
-   the line carried), and the verdict bins: a valid frame with no `done` or
-   an invalid one with `done` (`cg_frame.cp_done`), and an `out_byte` value
-   that is none of the MAS readings (`cg_ob.cp_reading.other`). The framer
-   works one cycle late, so the scoreboard reports a failure before an
-   illegal bin stops the run. A fourth collector, `srx_state_coverage`, reads
-   the DUT's FSM register from the passive state agent: every MAS §6.1
-   state, every §6 arc, a reset from each state, the parity verdict at STOP,
-   the DATA and WAIT_STOP dwell times, and how STOP was left against the
-   parity verdict (`cg_stop_exit`). Its illegal bins are a register value
-   that encodes no state (6, 7), an arc the §6 diagram does not draw, taken
-   without reset (`cg_arc.cp_arc.undrawn`), and the verdict bin IDLE after a
-   failed parity check (`cg_stop_exit.cp_exit_verdict.idle_after_fail`,
-   SRX-BUG-001's path). The verdict bins are armed on every run except those
-   on the supplied RTL, which violate them at SRX-BUG-001 by design and pass
-   `+srx_cov_verdict_bins_off` so they reach the checkers' report; their
-   coverage is never merged and no checker is switched off. The verdict
-   bins are an intentional, redundant second check, not a judge: every
-   outcome they forbid is already a scoreboard or assertion error that is
-   reported first (the mutant table names the checker that caught each
-   fault). They make sure no coverage number can include a sample the MAS
-   rules out. Two more
-   white-box collectors read the datapath agent: `srx_bitcount_coverage`
-   (every count of the §6 DATA loop with both line values, the count at DATA
-   entry for the first and a later frame, the DATA exit) and
-   `srx_parity_ckr_coverage` (each checker event from each output value,
-   each fed bit in DATA and PARITY from each output value, the two STOP
-   decision inputs crossed). Their illegal bins are counter values and feeds
-   the §6 guards and §6.3/§7.1 rule out, read off the DUT (they mirror
-   `srx_bitcount_sva` and `srx_parity_path_sva`). All white-box collectors
-   sample from the first reset edge on, so `make xinit`'s random power-up
-   values are not sampled.
+3. Functional coverage, in three kinds of collector:
+   - **Pin level** (`srx_coverage`, `srx_frame_coverage`, `srx_error_coverage`).
+     A frame monitor layered on the pin monitor owns the one line framer,
+     which follows MAS §6 from the pins (not the reference model) and
+     publishes a line event per cycle and a frame item per frame. The
+     collectors sample only those transactions: each data value sent and
+     delivered, outcome, spacing, reset phase, hazard, and which MAS reading
+     `out_byte` showed between `done` pulses. Coverage does not time `done`
+     (the scoreboard and the assertions do).
+   - **White-box FSM** (`srx_state_coverage`, from the passive state agent):
+     every MAS §6.1 state, every §6 arc, a reset from each state, the parity
+     verdict at STOP, the DATA and WAIT_STOP dwell times, and how STOP was
+     left against the parity verdict (`cg_stop_exit`).
+   - **White-box datapath** (`srx_bitcount_coverage`, `srx_parity_ckr_coverage`,
+     from the datapath agent): every count of the §6 DATA loop with both line
+     values, the count at DATA entry and exit; each parity-checker event and
+     fed bit from each output value, and the two STOP decision inputs.
+     White-box collectors sample from the first reset edge on, so `make
+     xinit`'s random power-up values are not sampled.
+
+   Illegal bins, by kind:
+   - **Impossible values** (always armed): `done` high in two consecutive
+     cycles (`cg_cycle.cp_done.held`); a state encoding 6 or 7; an arc the §6
+     diagram does not draw (`cg_arc.cp_arc.undrawn`); counter values and
+     parity feeds the §6 guards rule out (mirroring `srx_bitcount_sva` and
+     `srx_parity_path_sva`); combinations the framer cannot produce
+     (`cg_reset.cp_phase_during.impossible`, `cg_wait.cp_cause.not_invalid`).
+   - **Verdict checks** (checker-only groups `cg_verdict_done`,
+     `cg_verdict_ob`, `cg_verdict_exit`): a valid frame with no `done` or an
+     invalid one with `done`; an `out_byte` none of the MAS readings explains;
+     IDLE after a failed parity check (SRX-BUG-001's path). These are an
+     intentional, redundant second check, not a judge: every outcome they
+     forbid is already a scoreboard or assertion error that is reported first
+     (the mutant table names the checker that caught each fault). They make
+     sure no coverage number includes a sample the MAS rules out. They are
+     kept apart from the occurrence groups (`cg_frame`, `cg_ob`,
+     `cg_stop_exit` count the same outcomes ungated, with the forbidden
+     values ignored there), so `+srx_cov_verdict_bins_off` gates only the
+     three verdict groups. Only the supplied-RTL runs pass it: they violate
+     the verdict checks at SRX-BUG-001 by design and must reach the checkers'
+     report. Their coverage is never merged and no checker is switched off.
 4. Directed tests pin down the spec examples and corners; constrained-random
    tests explore the rest. The seven seed-dependent tests run on the three fixed
    gating seeds 1, 7, 42, and the six seed-invariant tests on seed 1 only (their
@@ -318,7 +319,7 @@ Every run writes its covergroup bins and cover-property hits to
 `<test>_s<seed>.dat` (`--coverage-user`). `make cov-summary` merges all runs of the
 regression with `verilator_coverage` and prints, per covergroup, the bins hit, every
 hole, illegal-bin hits and cover properties never hit. Each run also prints
-`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the eighteen covergroups (paths
+`FCOV <path>.<cg> samples=<n> pct=<p>` for each of the twenty-one covergroups (paths
 `uvm_test_top.env.cov`, `.frame_cov`, `.err_cov`, `.state_cov`, `.bc_cov`, `.pck_cov`), so a covergroup that was
 never sampled is visible; a run that UVM or an illegal bin ends early prints
 these lines before it stops. The run's last cycle is sampled too (the frame
@@ -327,8 +328,8 @@ monitor flushes its framer in `extract_phase`).
 | Covergroup | Content | Goal (merged regression) |
 | --- | --- | --- |
 | `cg_cycle` | every cycle after the first reset edge, reset cycles included, from the pins only (no framer state, no expected slot): `cp_done` the cycle a `done` pulse rises, and quiet cycles; illegal: `done` high in two consecutive cycles (MAS §5.4). `cp_reset`: cycles with reset low and high. `cp_done_reset`: a pulse and a quiet cycle, each with reset low and high (a reset asserted in the cycle a `done` is shown). Whether a `done` belongs to a valid frame is judged by the scoreboard and `a_done_after_valid_stop`, not here | 100%, 0 illegal hits |
-| `cg_frame` | 256 data values sent; corner patterns × outcome; outcome; gap (0, 1, 2–5, 6–11, 12+: against the 12-cycle frame); previous outcome × gap and × outcome; START slot × outcome; done after each verdict (a valid frame delivered, an invalid one discarded; illegal: a valid frame with no `done`, an invalid one with `done`, sampled one cycle after the scoreboard and `a_done_after_valid_stop` judge them); the frame started right after a stop error / both errors × its outcome (`cp_hazard_outcome`, 8) | 100% |
-| `cg_ob` | `out_byte` on every non-done cycle where a MAS reading defines it (SRX-REQ-014/015, D2): the byte the last `done` carried (§7.1, `held_in_frame`), the line bits shifted so far (§4.2, `shreg_in_frame`), the rejected frame's bits after a rejected frame (§8.3, `rejected_bits`), and the delivered byte inside that window, which happens when the rejected frame repeats it (`held_in_rejected_window`); illegal: none of them (`other`, an intentional redundant check behind `SRX_SB_OUT_BYTE_VALUE`, which reports first); and the shift-register reading at each count of line bits shifted, 1–8 (`cp_shreg_bits`). The frame monitor's counts equal the scoreboard's `held=`, `shreg=` and `rejected_window=` on every run | 100%, 0 illegal hits |
+| `cg_frame` | 256 data values sent; corner patterns × outcome; outcome; gap (0, 1, 2–5, 6–11, 12+: against the 12-cycle frame); previous outcome × gap and × outcome; START slot × outcome; done after each verdict (a valid frame delivered, an invalid one discarded; the two forbidden outcomes are ignored here and judged by `cg_verdict_done`); the frame started right after a stop error / both errors × its outcome (`cp_hazard_outcome`, 8) | 100% |
+| `cg_ob` | `out_byte` on every non-done cycle where a MAS reading defines it (SRX-REQ-014/015, D2): the byte the last `done` carried (§7.1, `held_in_frame`), the line bits shifted so far (§4.2, `shreg_in_frame`), the rejected frame's bits after a rejected frame (§8.3, `rejected_bits`), and the delivered byte inside that window, which happens when the rejected frame repeats it (`held_in_rejected_window`); `other` (none of them) is ignored here and judged by `cg_verdict_ob`; and the shift-register reading at each count of line bits shifted, 1–8 (`cp_shreg_bits`). The frame monitor's counts equal the scoreboard's `held=`, `shreg=` and `rejected_window=` on every run | 100%, 0 illegal hits |
 | `cg_out` | result side, occurrence only (the byte's correctness is the scoreboard's and `a_done_byte`'s): each `out_byte` bit seen at 0 and at 1 on a done cycle (`cp_bit0..7`; a stuck output bit leaves a hole), and the eight single-bit bytes (each output bit alone at 1, which locates a swapped bit). The 256 byte values are covered on the stimulus side (`cg_frame.cp_data`) | 100% |
 | `cg_wait` | WAIT_STOP length (1, 2–3, 4–15, 16+) × cause (parity error, stop error, both) | 100% |
 | `cg_reset` | phase hit (8); within DATA, the data-bit position (first, middle, last: `cp_data_pos`); within WAIT_STOP, the cause (parity error, stop error, both: `cp_wait_cause`); length (1, 2–3, 4+), line during reset (steady high, steady low, toggling), line at release; length × release line, phase × release line, phase × length, phase × line during reset (22 pairs; STOP high with a line held low, and STOP low with a line held high, cannot occur) | 100% |
@@ -336,7 +337,7 @@ monitor flushes its framer in `extract_phase`).
 | `cg_state` | DUT FSM register (white-box, `srx_state_coverage`): each MAS §6.1 state (6); the parity checker's output at STOP, both values; illegal: encodings 6 and 7 | 100%, 0 illegal hits |
 | `cg_arc` | each §6 arc the DUT took at an edge without reset: IDLE hold, IDLE→START, START→DATA, DATA hold, DATA→PARITY, PARITY→STOP, STOP→IDLE, STOP→WAIT_STOP, WAIT_STOP hold, WAIT_STOP→IDLE (10); illegal: any other arc (`undrawn`) | 100%, 0 illegal hits |
 | `cg_reset_from` | the state the DUT was in at each reset edge (6) | 100% |
-| `cg_stop_exit` | how the DUT left STOP (to IDLE, to WAIT_STOP), the parity checker's verdict in that cycle, and the two together (`cp_exit_verdict`: the three combinations MAS §6 allows; illegal: IDLE after a failed check, `idle_after_fail`, SRX-BUG-001's path, also judged by `a_stop_bad_parity` and the state scoreboard in that cycle). Semantic table in `srx_state_coverage.svh` | 100%, 0 illegal hits |
+| `cg_stop_exit` | how the DUT left STOP (to IDLE, to WAIT_STOP), the parity checker's verdict in that cycle, and the two together (`cp_exit_verdict`: the three combinations MAS §6 allows; IDLE after a failed check, SRX-BUG-001's path, is ignored here and judged by `cg_verdict_exit`, `a_stop_bad_parity` and the state scoreboard). Semantic table in `srx_state_coverage.svh` | 100% |
 | `cg_dwell` | cycles in DATA when it is left (8: a whole byte; 1–7: cut by a reset) and in WAIT_STOP (1; 2 or more) | 100% |
 | `cg_bc_data` | DUT `bit_count` in each DATA cycle (white-box, `srx_bitcount_coverage`): each count 0–7 × the line bit (`x_bc_line`: every data-bit position received as 0 and as 1); illegal: a count of 8–15 in DATA (`over_range`) | 100%, 0 illegal hits |
 | `cg_bc_entry` | the count in the first DATA cycle (0) × first frame after reset or a later frame (`x_entry`); illegal: any other count (`stale`) | 100%, 0 illegal hits |
@@ -344,7 +345,8 @@ monitor flushes its framer in `extract_phase`).
 | `cg_pck_event` | the parity checker each cycle (white-box, `srx_parity_ckr_coverage`): restarted, fed a 1, fed a 0 × its output before (`x_event_odd`) | 100% |
 | `cg_pck_feed` | in DATA and PARITY each fed bit value × the checker output (`x_feed_odd`), the fed bit is the line (illegal `not_line`); outside them nothing is fed (illegal `leak`) | 100%, 0 illegal hits |
 | `cg_pck_verdict` | the two §6 STOP decision inputs: checker output × stop bit (`x_verdict_stop`) | 100% |
-| cover properties | every assertion antecedent (`c_*`, 50 over the nine checker modules) | all hit |
+| `cg_verdict_done`, `cg_verdict_ob`, `cg_verdict_exit` | checker-only verdict groups (strategy item 3): the allowed outcomes as bins (valid frame with `done`, invalid without; `out_byte` held, shift register, rejected bits; STOP left to IDLE after a pass, to WAIT_STOP after a fail or a pass) and the forbidden ones as illegal bins; gated by `+srx_cov_verdict_bins_off` | 100%, 0 illegal hits |
+| cover properties | every assertion antecedent (`c_*`, 51 over the nine checker modules) | all hit |
 
 Bin edges are derived in the comments of the collector files (for example,
 WAIT_STOP 16+ is longer than any 12-cycle frame, so it is a line break; reset
@@ -391,10 +393,10 @@ other way. Sign-off accepts them as deviations, not as resolved.
 | ID | Conflict | Decision | Evidence | If ruled the other way |
 | --- | --- | --- | --- | --- |
 | FD-1 (D1) | §17 waveform framing vs the §6 FSM | requirement: §17 as drawn, **not met** (SRX-DISC-002); stimulus framing of the other tests: §6 FSM (test-bench choice) | `srx_spec_as_drawn_test` drives the waveforms as drawn. The DUT matches the §6 model on every cycle and receives `a5 a5 b1` for the labels `4b 62 / 4b` (checked in every regression: `SRX_D1_CHANGED` fails the test if the bytes differ). The §17 reading is also a pass/fail data expectation: with `+srx_strict_frame` the same test expects the labelled bytes `4b 62 4b` and fails with `SRX_D1_STRICT`, a tracked expected failure in every regression (seed 1004). | If the owner rules the §6 framing normative, §17 is redrawn with the START slot, SRX-DISC-002 closes and `+srx_strict_frame` is dropped; the other tests already frame that way. If §17 stands, the RTL must drop the START slot, and the model's START step and `srx_frame.to_bits` lose the slot cycle. |
-| FD-2 (D9) | "10 cycles" (§5.4, §9.2, §12.2) vs the §6 FSM (12) | requirement: 10 cycles, **not met** (SRX-DISC-001); 12 tracked as characterization | `a_latency` passes on every frame of every test; `latency_ok` equals `done` in every `SRX_SVA_COVER` line | If the owner amends the MAS to 12 (the §6 count), SRX-REQ-012 becomes met: `a_latency` already checks 12 on every frame, and the strict runs are dropped. If 10 stands, the RTL must be fixed (no START slot, `done` from STOP); the default of `LATENCY` in `tb/src/srx_timing_sva.sv` becomes `LATENCY_MAS` (10), which `+srx_strict_latency` already selects for the assertions and the scoreboard together (and `srx_reset_sva.sv`'s lower bound follows). |
+| FD-2 (D9) | "10 cycles" (§5.4, §9.2, §12.2) vs the §6 FSM (12) | requirement: 10 cycles, **not met** (SRX-DISC-001); 12 tracked as characterization | `a_latency` passes on every frame of every test; `latency_ok` equals `done` in every `SRX_SVA_COVER` line | If the owner amends the MAS to 12 (the §6 count), SRX-REQ-012 becomes met: `a_latency` already checks 12 on every frame, and the strict runs are dropped. If 10 stands, the RTL must be fixed (no START slot, `done` from STOP); the default of `LATENCY` in `tb/src/srx_timing_sva.sv` becomes `LATENCY_MAS` (10), which `+srx_strict_latency` already selects for the scoreboard and every timing assertion together (`a_latency`, `a_stop_timing`, `a_done_spacing`'s frame period and `srx_reset_sva.sv`'s lower bound). |
 | FD-3 (D5) | §6.2 "left-shifting" vs LSB first (§2.1, §3.2, §4.1) | LSB first | `srx_all_bytes_test` (all 256 values) and `a_done_byte`; mutant M1 (MSB first) is caught | If MSB first is normative, the RTL is wrong on every non-palindromic byte; the model and tracker shift direction flip. |
 | FD-4 (D2) | §7.1 "out_byte latched when STOP bit is verified" vs §4/§4.2 (shift register drives `out_byte`) and §5.2/§17 (don't-care outside done) | either reading accepted on every cycle (`SRX_SB_OUT_BYTE_VALUE` otherwise) | `out_byte_moves=` in every run's scoreboard line (non-zero on this RTL: `out_byte` shifts during every frame) | If §7.1 is normative, the RTL deviates on every frame: a new RTL bug, shown by any test with `+srx_strict_out_byte` (`SRX_SB_OUT_BYTE`); that check becomes part of the regression. |
-| FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | requirement: 10 cycles per byte, **not met** (SRX-DISC-001); 12 tracked as characterization | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If the owner amends §12.1 to 12, SRX-REQ-013 becomes met (`a_done_spacing` already checks it). If 10 stands, the RTL is 2 cycles per byte too slow and must be fixed; `FRAME_CYCLES` in `tb/src/srx_timing_sva.sv` becomes 10. |
+| FD-5 (D10) | §12.1 "1 byte every 10 cycles" vs the §6 FSM (12) | requirement: 10 cycles per byte, **not met** (SRX-DISC-001); 12 tracked as characterization | `a_done_spacing` on every done; `done_period_min=` ≥ 150 in `srx_back_to_back_test` | If the owner amends §12.1 to 12, SRX-REQ-013 becomes met (`a_done_spacing` already checks it). If 10 stands, the RTL is 2 cycles per byte too slow and must be fixed; `FRAME_CYCLES` in `tb/src/srx_timing_sva.sv` becomes 10 (`+srx_strict_latency` already selects it). |
 | FD-6 (D11) | §6.1 "START: Validates start bit" vs the §6 diagram (START → DATA on "next clock") | START does not examine the line | `cg_frame.x_slot_outcome` (both slot values in every outcome), `a_start_to_data` on every frame; the §6.1 reading runs in every regression as a tracked expected failure (`srx_all_bytes_test` seed 1003 `+srx_strict_start`: `SRX_SB_MISMATCH`) | If START must re-check the line, a start bit seen only for one cycle (START slot high) is a false start that must return to IDLE: a new RTL bug for every frame with the slot high; the model's START step and `a_start_to_data` change. |
 
 Why each reading was chosen. One tie-break rule, applied in order to every
@@ -466,7 +468,7 @@ by captured output in `docs/results/` (`make evidence`):
 | 1 | Every requirement SRX-REQ-001..018 has at least one checker and one test; the requirement table, the test table and the tests' `reqs()` agree | this plan, `plan_check.txt` | met |
 | 2 | Regression (48 runs, every outcome as expected): on the reference-fixed RTL, 7 tests × seeds 1, 7, 42 and the 6 seed-invariant tests × seed 1 = 27 runs pass, each with its minimum frames and target events; every assertion antecedent hit; all of them pass on the reference-fixed RTL, and on the supplied RTL the 4 tests without bad-parity frames pass and the 9 with them fail with `a_stop_bad_parity` (SRX-BUG-001); the tracked SRX-BUG-001 reproduction fails on the supplied RTL with both signatures and passes on the fixed one, the tracked strict-`out_byte` run fails with `SRX_SB_OUT_BYTE` (FD-4), the three tracked strict-latency runs fail with `SRX_SB_LATENCY` (FD-2/FD-5), and the tracked strict-START run fails with `SRX_SB_MISMATCH` (FD-6), and the tracked strict-§17-frames run fails with `SRX_D1_STRICT` (FD-1) | `regression.txt`, `runs.txt` | met: 32 pass (27 regression runs and the SRX-BUG-001 reproduction on the fixed RTL; 4 on the supplied RTL), 16 expected failures (10 SRX-BUG-001 on the supplied RTL, each meeting the expected-failure contract; FD-1, FD-2/FD-5 ×3, FD-4, FD-6) |
 | 2a | Seed sweep: the same tests on five fresh seeds pass | `seed_sweep.txt` | met |
-| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 50/50 cover properties | `coverage.txt` | met |
+| 3 | Merged coverage 100% on every covergroup, 0 illegal-bin hits, 51/51 cover properties | `coverage.txt` | met |
 | 4 | Every RTL/MAS discrepancy reproduced by a test that fails with its signature, and reported | `known_bugs.txt`, `regression.txt`, `bugs.md` | met (SRX-BUG-001; SRX-DISC-001/002 as tracked expected failures) |
 | 5 | Checker efficacy: each mutant of the reference-fixed RTL caught by its intended checker; the stimulus-contract fault caught | `checkers.txt` | met (20/20 mutants by the intended checker; stimulus-contract fault 1/1) |
 | 6 | Every ambiguity has a decision; every spec conflict is a recorded formal deviation | this plan (D1–D13, FD-1..6) | **open, blocks sign-off**: FD-1..6 await the spec owner's disposition; the readings of FD-1/FD-2/FD-4/FD-5/FD-6 the RTL does not follow run as tracked expected failures in every regression |

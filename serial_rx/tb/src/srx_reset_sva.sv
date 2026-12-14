@@ -29,8 +29,13 @@ module srx_reset_sva #(
 
   // A frame needs the start bit in IDLE plus 11 more edges before done is
   // visible (testplan D1, D9), so after a reset edge done stays low for at
-  // least LATENCY cycles.
-  localparam int LATENCY = 12;
+  // least LATENCY cycles. LATENCY follows the same selection as
+  // srx_timing_sva: the §6-FSM 12 by default, the MAS §5.4/§9.2 literal 10
+  // with +srx_strict_latency (FD-2), so both modules check one reading.
+  localparam int LATENCY_FSM = 12;
+  localparam int LATENCY_MAS = 10;
+  int unsigned LATENCY = LATENCY_FSM;
+  initial if ($test$plusargs("srx_strict_latency")) LATENCY = LATENCY_MAS;
   int unsigned since_reset = 32'hFFFF;  // cycles since the last reset edge (saturating)
   always_ff @(posedge clk)
     since_reset <= reset ? 1 : (since_reset == 32'hFFFF ? since_reset : since_reset + 1);

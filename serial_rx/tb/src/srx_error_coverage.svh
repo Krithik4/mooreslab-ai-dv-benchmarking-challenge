@@ -30,6 +30,9 @@ class srx_error_coverage extends srx_cov_base;
       bins parity_err = {srx_line_framer::OUT_PARITY_ERR};
       bins stop_err   = {srx_line_framer::OUT_STOP_ERR};
       bins both_err   = {srx_line_framer::OUT_BOTH_ERR};
+      // Only an invalid frame enters WAIT_STOP under MAS §6: a valid or no
+      // outcome here is a framer contradiction, so it stops the run.
+      illegal_bins not_invalid = {srx_line_framer::OUT_VALID, srx_line_framer::OUT_NONE};
     }
     // Every wait length for every cause: the exit must not depend on why
     // WAIT_STOP was entered.

@@ -83,8 +83,10 @@ a ruling either way changes one switch, not the checkers.
 **If 10 is normative:** the RTL misses the latency by 2 cycles and the throughput
 by 2 cycles per byte on every frame. Fix: remove the START slot (IDLE → DATA on
 the start bit) and drive `done` combinationally from STOP, or amend §5.4, §9.2,
-§12.1 and §12.2 to 12 cycles. The environment then sets `LATENCY` and
-`FRAME_CYCLES` in `srx_timing_sva.sv` (and `LATENCY` in `srx_reset_sva.sv`) to 10 and makes `+srx_strict_latency` the default.
+§12.1 and §12.2 to 12 cycles. The environment then makes `+srx_strict_latency`
+the default: that switch already sets the scoreboard, `LATENCY` and
+`FRAME_CYCLES` in `srx_timing_sva.sv` and `LATENCY` in `srx_reset_sva.sv` to 10
+together.
 
 ### SRX-DISC-002: the RTL does not receive the §17 waveforms as drawn
 
