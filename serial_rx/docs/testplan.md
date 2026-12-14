@@ -92,7 +92,12 @@ How each requirement is closed:
    SRX-BUG-001's path). The verdict bins are armed on every run except those
    on the supplied RTL, which violate them at SRX-BUG-001 by design and pass
    `+srx_cov_verdict_bins_off` so they reach the checkers' report; their
-   coverage is never merged and no checker is switched off. Two more
+   coverage is never merged and no checker is switched off. The verdict
+   bins are an intentional, redundant second check, not a judge: every
+   outcome they forbid is already a scoreboard or assertion error that is
+   reported first (the mutant table names the checker that caught each
+   fault). They make sure no coverage number can include a sample the MAS
+   rules out. Two more
    white-box collectors read the datapath agent: `srx_bitcount_coverage`
    (every count of the §6 DATA loop with both line values, the count at DATA
    entry for the first and a later frame, the DATA exit) and
