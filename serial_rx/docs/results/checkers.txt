@@ -1,14 +1,14 @@
 # Checker efficacy: mutants of a copy of the RTL
 # command:   make --no-print-directory checkers   (run in serial_rx/tb)
-# generated: 2026-12-14 17:20 UTC
+# generated: 2026-12-14 19:38 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git fdc1486, serial_rx/tb unmodified
+# source:    git e591ab7, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with the SRX-BUG-001 fix in serial_dp.sv (1 edit)
 DETECTED M1_msb_first: bits shifted MSB first instead of LSB first (SRX-REQ-003): out_byte is not the line's shift register from the first data bit, before any byte is delivered
          XFAIL srx_all_bytes_test         seed=1    rc=1, signature SRX_SB_OUT_BYTE_VALUE found (expected)  log=build/mut/M1_msb_first/obj/srx_all_bytes_test_s1.log
       UVM_ERROR src/srx_scoreboard.svh(131) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE_VALUE] cyc=19 reset=0 in=0 done=0 out_byte=01 | out_byte is neither the byte delivered with the last done (00, MAS §7.1) nor the shift register (top 1 bits of 80, MAS §4.2/§7.1; model state S_DATA)
-         checkers that fired: scoreboard, illegal-bin
+         checkers that fired: scoreboard, assertions, illegal-bin
 DETECTED M2_even_parity: accepts even parity instead of odd (SRX-REQ-005)
          XFAIL srx_smoke_test             seed=1    rc=1, signature a_stop_valid found (expected)  log=build/mut/M2_even_parity/obj/srx_smoke_test_s1.log
       UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_valid: valid frame: now state=0 done=0
