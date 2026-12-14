@@ -43,7 +43,7 @@ switch, no model that adapts to the DUT. Every check follows MAS §6 on every ru
 - The passing baseline is the reference-fixed RTL: `tb/scripts/fix_rtl.py` copies
   `ref/rtl` to `tb/build/fixed_rtl/` and applies only the suggested fix below
   (one condition in one line). All tests pass there with every check on, and
-  coverage, the seed sweep, xinit and the 19 mutants use it.
+  coverage, the seed sweep, xinit and the 20 mutants use it.
 - The supplied RTL runs every test on seed 1. The nine tests whose stimulus
   contains a bad-parity frame with a good stop bit must fail with
   `a_stop_bad_parity`; the four others must pass. A listed test that passes

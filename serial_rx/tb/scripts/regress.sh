@@ -108,6 +108,11 @@ if [ -n "$sdir" ]; then
   # FD-2/FD-5 characterization: the spec-literal 10-cycle latency. This RTL
   # follows the §6 FSM (12 cycles), so the strict check must keep failing.
   run "$sdir" srx_smoke_test 1002 fail:SRX_SB_LATENCY +srx_strict_latency
+  # The same MAS 10-cycle reading (SRX-REQ-012/013) on back-to-back traffic
+  # and on the constrained-random mix, on the reference-fixed RTL: the
+  # throughput figure and every frame kind, not one smoke run only.
+  run "$fdir" srx_back_to_back_test 1005 fail:SRX_SB_LATENCY +srx_strict_latency
+  run "$fdir" srx_random_test 1006 fail:SRX_SB_LATENCY +srx_strict_latency
   # FD-6 characterization: §6.1 "START: Validates start bit" read literally (a
   # START slot with the line high is a false start). This RTL ignores the line
   # in START (the §6 diagram), so frames with the slot high must keep failing.
@@ -119,7 +124,7 @@ if [ -n "$sdir" ]; then
   # check must keep failing. Its frames include a bad-parity one, so it runs
   # on the fixed RTL, where only the FD-1 reading can make it fail.
   run "$fdir" srx_spec_as_drawn_test 1004 fail:SRX_D1_STRICT +srx_strict_frame
-  xfails=$((xfails + 4))
+  xfails=$((xfails + 6))
 fi
 
 # Sum the assertion-antecedent counters over the passing baseline runs.
@@ -139,7 +144,7 @@ if [ "${zero:-1}" -ne 0 ]; then
   echo "SVA_COVER: $zero assertion-antecedent counter(s) never hit in the regression"; fails=$((fails + 1))
 fi
 if [ -n "$sdir" ]; then
-  echo "REGRESSION: $runs runs ($xfails expected failures on purpose: SRX-BUG-001 on the supplied RTL in $((xfails - 4)) runs, FD-4 strict out_byte, FD-2 strict latency, FD-6 strict START, FD-1 strict §17 frames), $fails not as expected"
+  echo "REGRESSION: $runs runs ($xfails expected failures on purpose: SRX-BUG-001 on the supplied RTL in $((xfails - 6)) runs, FD-4 strict out_byte, FD-2/FD-5 strict latency x3, FD-6 strict START, FD-1 strict §17 frames), $fails not as expected"
 else
   echo "REGRESSION: $runs runs on $(basename "$fdir"), $fails not as expected"
 fi

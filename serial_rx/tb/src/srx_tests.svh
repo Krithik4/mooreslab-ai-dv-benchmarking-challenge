@@ -315,6 +315,8 @@ class srx_random_test extends srx_base_test;
     need("bad-parity frames", env.sb.n_bad_parity_stops, 10);
     need("completed WAIT_STOP exits", env.err_cov.n_wait, 10);
     need("back-to-back done pairs", env.sb.n_done_period_min, 10);
+    need("start bits right after a bad-parity frame (MAS §6: ignored in WAIT_STOP)", env.sb.n_start_in_wait, 1);
+    need("reset cycles (mid-frame resets included)", env.sb.n_resets, 10);
   endfunction
   task body();
     repeat (6) begin
