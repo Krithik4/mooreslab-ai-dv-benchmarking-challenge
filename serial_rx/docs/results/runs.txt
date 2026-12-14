@@ -1,8 +1,8 @@
 # Per-run summary lines, taken from each regression log listed in regression.txt
 # command:   scripts/evidence.sh regress   (run in serial_rx/tb)
-# generated: 2026-12-13 20:34 UTC
+# generated: 2026-12-13 23:48 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 39644cd, serial_rx/tb unmodified
+# source:    git 6b45ce6, serial_rx/tb unmodified
 
 ## [default] srx_model_selftest seed=1
 [SRX_TEST] srx_model_selftest reqs=model min_frames=0
@@ -23,7 +23,8 @@
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2 pct=10.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=0 pct=0.0
-[SRX_COV] cg_state=12.5% cg_arc=10.0% cg_reset_from=16.7% cg_dwell=0.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=0 pct=0.0
+[SRX_COV] cg_state=12.5% cg_arc=10.0% cg_reset_from=16.7% cg_dwell=0.0% cg_stop_exit=0.0%
 [SRX_TEST] TEST PASSED: srx_model_selftest
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -53,7 +54,8 @@ SRX_SVA_COVER [srx_output_sva] done=0 stop_valid=0 out_byte_hold=4 outputs_check
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=188 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=10 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -83,7 +85,8 @@ SRX_SVA_COVER [srx_output_sva] done=10 stop_valid=10 out_byte_hold=90 outputs_ch
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=188 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=10 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -113,7 +116,8 @@ SRX_SVA_COVER [srx_output_sva] done=10 stop_valid=10 out_byte_hold=90 outputs_ch
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=166 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=10 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_smoke_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -144,7 +148,8 @@ SRX_SVA_COVER [srx_output_sva] done=10 stop_valid=10 out_byte_hold=68 outputs_ch
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=58 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=4 pct=25.0
-[SRX_COV] cg_state=87.5% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=4 pct=62.5
+[SRX_COV] cg_state=87.5% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=62.5%
 [SRX_TEST] TEST PASSED: srx_spec_example_test
 UVM_WARNING :    3
 UVM_ERROR :    0
@@ -175,7 +180,8 @@ SRX_SVA_COVER [srx_output_sva] done=3 stop_valid=3 out_byte_hold=21 outputs_chec
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=65 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=4 pct=25.0
-[SRX_COV] cg_state=87.5% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=4 pct=62.5
+[SRX_COV] cg_state=87.5% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=62.5%
 [SRX_TEST] TEST PASSED: srx_spec_as_drawn_test
 UVM_WARNING :    3
 UVM_ERROR :    0
@@ -205,7 +211,8 @@ SRX_SVA_COVER [srx_output_sva] done=3 stop_valid=3 out_byte_hold=28 outputs_chec
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3502 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=256 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=256 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_all_bytes_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -236,7 +243,8 @@ SRX_SVA_COVER [srx_output_sva] done=256 stop_valid=256 out_byte_hold=944 outputs
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2758 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=174 pct=50.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=166 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :  183
 UVM_ERROR :    0
@@ -267,7 +275,8 @@ SRX_SVA_COVER [srx_output_sva] done=67 stop_valid=67 out_byte_hold=1199 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2594 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=174 pct=50.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=166 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :  197
 UVM_ERROR :    0
@@ -298,7 +307,8 @@ SRX_SVA_COVER [srx_output_sva] done=60 stop_valid=60 out_byte_hold=1042 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2695 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=174 pct=50.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=166 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_parity_error_test
 UVM_WARNING :  209
 UVM_ERROR :    0
@@ -329,7 +339,8 @@ SRX_SVA_COVER [srx_output_sva] done=54 stop_valid=54 out_byte_hold=1149 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2882 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=232 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=150 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   21
 UVM_ERROR :    0
@@ -360,7 +371,8 @@ SRX_SVA_COVER [srx_output_sva] done=58 stop_valid=58 out_byte_hold=1476 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2776 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=215 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=150 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   17
 UVM_ERROR :    0
@@ -391,7 +403,8 @@ SRX_SVA_COVER [srx_output_sva] done=77 stop_valid=77 out_byte_hold=1351 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2718 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=224 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=150 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_stop_error_test
 UVM_WARNING :   23
 UVM_ERROR :    0
@@ -422,7 +435,8 @@ SRX_SVA_COVER [srx_output_sva] done=65 stop_valid=65 out_byte_hold=1305 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2405 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=200 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=200 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -453,7 +467,8 @@ SRX_SVA_COVER [srx_output_sva] done=200 stop_valid=200 out_byte_hold=407 outputs
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2405 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=200 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=200 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -484,7 +499,8 @@ SRX_SVA_COVER [srx_output_sva] done=200 stop_valid=200 out_byte_hold=407 outputs
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2405 pct=70.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=200 pct=25.0
-[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=200 pct=37.5
+[SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=37.5%
 [SRX_TEST] TEST PASSED: srx_back_to_back_test
 UVM_WARNING :    0
 UVM_ERROR :    0
@@ -516,7 +532,8 @@ SRX_SVA_COVER [srx_output_sva] done=200 stop_valid=200 out_byte_hold=407 outputs
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3193 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=238 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=269 pct=100.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=100.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=184 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=100.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :   25
 UVM_ERROR :    0
@@ -548,7 +565,8 @@ SRX_SVA_COVER [srx_output_sva] done=144 stop_valid=144 out_byte_hold=1055 output
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3019 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=243 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=258 pct=100.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=100.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=183 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=100.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :   11
 UVM_ERROR :    0
@@ -580,7 +598,8 @@ SRX_SVA_COVER [srx_output_sva] done=159 stop_valid=159 out_byte_hold=889 outputs
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3113 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=257 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=259 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=172 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_reset_test
 UVM_WARNING :   15
 UVM_ERROR :    0
@@ -612,7 +631,8 @@ SRX_SVA_COVER [srx_output_sva] done=144 stop_valid=144 out_byte_hold=1027 output
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=560 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=56 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=40 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_invalid_b2b_test
 UVM_WARNING :   25
 UVM_ERROR :    0
@@ -643,7 +663,8 @@ SRX_SVA_COVER [srx_output_sva] done=16 stop_valid=16 out_byte_hold=186 outputs_c
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=276 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=14 pct=50.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_line_break_test
 UVM_WARNING :    3
 UVM_ERROR :    0
@@ -674,7 +695,8 @@ SRX_SVA_COVER [srx_output_sva] done=5 stop_valid=5 out_byte_hold=183 outputs_che
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3940 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=441 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=269 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   93
 UVM_ERROR :    0
@@ -705,7 +727,8 @@ SRX_SVA_COVER [srx_output_sva] done=58 stop_valid=58 out_byte_hold=1463 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=1368 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=117 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=92 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   56
 UVM_ERROR :    0
@@ -736,7 +759,8 @@ SRX_SVA_COVER [srx_output_sva] done=45 stop_valid=45 out_byte_hold=497 outputs_c
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3129 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=347 pct=75.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=216 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_noise_test
 UVM_WARNING :   81
 UVM_ERROR :    0
@@ -769,7 +793,8 @@ SRX_SVA_COVER [srx_output_sva] done=51 stop_valid=51 out_byte_hold=1136 outputs_
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=7167 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=37 pct=83.3
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=558 pct=100.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=465 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :  118
 UVM_ERROR :    0
@@ -802,7 +827,8 @@ SRX_SVA_COVER [srx_output_sva] done=332 stop_valid=332 out_byte_hold=2577 output
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=7487 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=58 pct=83.3
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=586 pct=100.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=464 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :  114
 UVM_ERROR :    0
@@ -835,7 +861,8 @@ SRX_SVA_COVER [srx_output_sva] done=300 stop_valid=300 out_byte_hold=2951 output
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=7677 pct=100.0
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=50 pct=83.3
 [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=572 pct=100.0
-[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0%
+[SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=466 pct=100.0
+[SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=83.3% cg_dwell=100.0% cg_stop_exit=100.0%
 [SRX_TEST] TEST PASSED: srx_random_test
 UVM_WARNING :  160
 UVM_ERROR :    0
