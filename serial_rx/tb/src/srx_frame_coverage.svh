@@ -76,8 +76,9 @@ class srx_frame_coverage extends srx_cov_base;
     // be seen. Illegal: the two the spec rules out whatever the frame
     // carried, a valid frame with no done and an invalid frame with done
     // (the scoreboard and a_done_after_valid_stop report them first: this
-    // group samples one cycle late). Verdict bins: armed unless
-    // +srx_cov_verdict_bins_off (srx_cov_base).
+    // group samples one cycle late). Verdict bins: an intentional redundant
+    // check behind the scoreboard (srx_cov_base), armed unless
+    // +srx_cov_verdict_bins_off.
     cp_done : coverpoint s_done iff (verdict_bins_armed) {
       bins valid_done              = {srx_line_framer::D_VALID_DONE};
       bins invalid_no_done         = {srx_line_framer::D_INVALID_NO_DONE};
@@ -144,10 +145,13 @@ class srx_frame_coverage extends srx_cov_base;
   // frame's bits define the register; the line bits shifted so far (§4.2);
   // and, after a rejected frame until the next start bit, that frame's bits
   // (§8.3: discarded, not delivered). The delivered byte in the rejected
-  // window happens only when the rejected frame repeated it, so it is not a
-  // target (ignore). Illegal: none of the readings (the scoreboard's
-  // SRX_SB_OUT_BYTE_VALUE, which reports it first); verdict bin, armed unless
-  // +srx_cov_verdict_bins_off. cp_shreg_bits: the shift-register reading at
+  // window (held_in_rejected_window) is legal and reached when the rejected
+  // frame repeats the delivered byte (the 0x00/0xFF/0x55/0xAA patterns of
+  // srx_parity_error_test); the framer reports a value both readings explain
+  // as held, so this bin is that tie and is a target. Illegal: none of the
+  // readings, an intentional redundant check behind the scoreboard's
+  // SRX_SB_OUT_BYTE_VALUE, which reports it first (srx_cov_base); armed
+  // unless +srx_cov_verdict_bins_off. cp_shreg_bits: the shift-register reading at
   // every number of line bits shifted (1..8), so every DATA position and the
   // whole byte (PARITY, STOP) were compared. Coded as window*4 + reading.
   covergroup cg_ob with function sample(srx_line_framer::srx_ob_reading_e s_r,
@@ -156,7 +160,7 @@ class srx_frame_coverage extends srx_cov_base;
       bins held_in_frame                  = {0*4 + 0};
       bins shreg_in_frame                 = {0*4 + 1};
       bins rejected_bits                  = {1*4 + 2};
-      ignore_bins held_in_rejected_window = {1*4 + 0};
+      bins held_in_rejected_window        = {1*4 + 0};
       illegal_bins other                  = {0*4 + 3, 1*4 + 3};
     }
     cp_shreg_bits : coverpoint s_fbits iff (s_r == srx_line_framer::OB_SHREG) {

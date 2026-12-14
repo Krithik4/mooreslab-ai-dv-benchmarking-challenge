@@ -365,8 +365,23 @@ class srx_model_selftest extends srx_base_test;
     end
     return -1;
   endfunction
+  // Feed line bits after one reset cycle (or with a reset cycle where the
+  // string has 'r'); count done pulses, keep the last byte and its index.
+  function int feed(srx_ref_model m, string bits, output bit [7:0] b, output int last);
+    int n = 0;
+    last = -1;
+    m.step(1'b1, 1'b1);
+    foreach (bits[i]) begin
+      m.step(bits[i] == "r", bits[i] == "1");
+      if (m.exp_done) begin
+        n++; b = m.exp_byte; last = i;
+      end
+    end
+    return n;
+  endfunction
   task body();
     srx_ref_model m = srx_ref_model::type_id::create("m");
+    int n, last;
     bit [7:0] b;
     int at;
     // Frame layout: start 0, START slot, 8 data LSB first, parity, stop.
@@ -386,6 +401,26 @@ class srx_model_selftest extends srx_base_test;
     // 0x00: no data ones, parity bit 1.
     at = run_bits(m, "000000000011", b);
     if (at != 11 || b != 8'h00) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("0x00: at=%0d byte=%02h", at, b))
+    // Back to back (MAS §12.1): 0x4b, then 0x00 starting on the next cycle:
+    // two done pulses 12 cycles apart, the second carrying 0x00.
+    n = feed(m, {"001101001011", "000000000011"}, b, last);
+    if (n != 2 || last != 23 || b != 8'h00)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("back to back: dones=%0d last=%0d byte=%02h", n, last, b))
+    // Reset in the middle of DATA (MAS §10.2), then a whole 0x00 frame:
+    // the cut frame gives no done, the new one does, 11 cycles after its start.
+    n = feed(m, {"00110", "r", "000000000011"}, b, last);
+    if (n != 1 || last != 17 || b != 8'h00)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("reset mid-frame: dones=%0d last=%0d byte=%02h", n, last, b))
+    // Bad parity, good stop, a start bit at once (ignored in WAIT_STOP),
+    // then high (to IDLE) and a good 0x4b: exactly one done, for 0x4b.
+    n = feed(m, {"001101001001", "0", "1", "001101001011"}, b, last);
+    if (n != 1 || last != 25 || b != 8'h4b)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("start in WAIT_STOP: dones=%0d last=%0d byte=%02h", n, last, b))
+    // Missing stop held low for 40 cycles (line break), then high, then 0xff
+    // (eight ones, parity bit 1): one done, for 0xff.
+    n = feed(m, {"00010101010", {40{"0"}}, "1", "001111111111"}, b, last);
+    if (n != 1 || b != 8'hff)
+      `uvm_error("SRX_MODEL_SELFTEST", $sformatf("line break: dones=%0d byte=%02h", n, b))
     `uvm_info("SRX_TEST", "model self-test examples evaluated", UVM_NONE)
   endtask
 endclass

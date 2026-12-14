@@ -44,6 +44,20 @@
 // expected-failure contract needs the run to reach the scoreboards' and
 // assertions' end-of-test report. Their coverage is never merged, and no
 // checker is switched off.
+// These verdict bins are an intentional, redundant second check, not a
+// pass/fail judge: every outcome they forbid is already a scoreboard or
+// assertion error, and the framer runs one cycle late, so that error is
+// always reported first (the mutant table shows which checker caught each
+// fault). They exist so that a coverage number can never include a sample
+// the MAS rules out: a forbidden outcome stops the run instead of being
+// counted as covered.
+// These verdict bins are an intentional, redundant second check, not a
+// pass/fail judge: every outcome they forbid is already a scoreboard or
+// assertion error, and the framer runs one cycle late, so that error is
+// always reported first (the mutant table shows which checker caught each
+// fault). They exist so that a coverage number can never include a sample
+// the MAS rules out: a forbidden outcome stops the run instead of being
+// counted as covered.
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
   bit verdict_bins_armed;        // see above

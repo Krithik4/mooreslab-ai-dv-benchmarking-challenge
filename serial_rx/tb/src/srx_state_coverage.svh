@@ -88,7 +88,9 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // WAIT_STOP). Illegal: IDLE after a failed parity check (idle_after_fail,
   // SRX-BUG-001's path), read off the DUT register like the other bins and
   // judged in the same cycle by a_stop_bad_parity and the state scoreboard.
-  // Verdict bin: armed unless +srx_cov_verdict_bins_off, which only the
+  // Verdict bin: an intentional redundant check behind the state
+  // scoreboard and a_stop_bad_parity (srx_cov_base), which report first;
+  // armed unless +srx_cov_verdict_bins_off, which only the
   // supplied-RTL runs pass (srx_coverage.svh, srx_cov_base), so the SRX-BUG-001
   // reproduction reaches the frame the RTL wrongly receives 12 cycles later
   // (bugs.md) instead of stopping here.

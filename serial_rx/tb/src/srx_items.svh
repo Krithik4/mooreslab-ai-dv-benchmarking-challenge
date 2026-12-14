@@ -11,7 +11,13 @@ class srx_bit_item extends uvm_sequence_item;
   endfunction
 endclass
 
-// Observed item: all pins at one rising edge (built by the monitor).
+// Observed item: all pins at one rising edge (built by the monitor through
+// mon_cb, input #1step: every value is the one just before the edge).
+// reset and in are the inputs this edge clocks in; done and out_byte are the
+// DUT's registered outputs, so they are the result of the previous edge.
+// Every consumer (scoreboard model, framer) steps its model on reset/in and
+// compares done/out_byte with the model's outputs from the step before:
+// that one-cycle offset is intended, not a misalignment.
 class srx_cycle_item extends uvm_sequence_item;
   `uvm_object_utils(srx_cycle_item)
   longint unsigned cycle;
