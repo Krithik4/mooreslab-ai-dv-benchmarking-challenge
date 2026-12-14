@@ -3,10 +3,12 @@
 No confirmed RTL bug is claimed for this sample (MooresLab lists 0 known bugs).
 Three places where the RTL differs from the MAS are reported below, each with a
 reproduction, the checks that see it, and the fix if the MAS is normative.
-The checks stay strict: nothing is waived. SRX-BUG-001 fails every run that
-exercises it on the supplied RTL; the two timing discrepancies run in every
-regression as tracked expected failures behind a switch that selects the
-other spec reading.
+The checks stay strict: nothing is waived, and all three are failing
+requirements that block sign-off (testplan, "Sign-off criteria"). SRX-BUG-001
+fails every run that exercises it on the supplied RTL. For the two timing and
+framing entries the MAS statement is the requirement: it is checked in every
+regression by tracked runs that fail on this RTL, and the RTL's own timing is
+checked only as a characterization, never accepted as meeting it.
 
 ## SRX-BUG-001: a bad-parity frame returns to IDLE instead of WAIT_STOP, so the next back-to-back frame is accepted
 
@@ -72,10 +74,10 @@ a ruling either way changes one switch, not the checkers.
 
 | Field | Value |
 | --- | --- |
-| Status | Open, candidate RTL defect (pending the spec owner; FD-2, FD-5) |
+| Status | Open, candidate RTL defect, blocking sign-off: SRX-REQ-012/013 not met (pending the spec owner; FD-2, FD-5) |
 | Specification | §5.4, §9.2, §12.2: latency 10 cycles from start bit to `done` (§5.4 adds it up as 1 + 8 + 1 + 1, which is 11); §12.1: "Processes 1 byte every 10 cycles". The §6 FSM (IDLE → START → DATA ×8 → PARITY → STOP, `done` registered) needs 12. |
 | RTL | `ref/rtl/serial_dp.sv` lines 67-70: START always lasts one cycle (`next_state = DATA`) without using the line; line 155: `done <= 1'b1` is registered, so it rises the cycle after STOP. Start bit + START + 8 DATA + PARITY + STOP + registered `done` = 12 cycles. |
-| Reproduction | `srx_smoke_test` seed 1002 with `+srx_strict_latency` (run by `make regress` as a tracked expected failure): fails with `SRX_SB_LATENCY` "done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10" on every frame. |
+| Reproduction | `srx_smoke_test` seed 1002, `srx_back_to_back_test` seed 1005 and `srx_random_test` seed 1006 with `+srx_strict_latency` (run by `make regress` as tracked expected failures): fails with `SRX_SB_LATENCY` "done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10" on every frame. |
 | Evidence that 12 is consistent | `a_latency` (12) holds on every frame of every run; `a_done_spacing` (12) holds and back-to-back frames reach exactly 12 (`done_period_min=`). |
 
 **If 10 is normative:** the RTL misses the latency by 2 cycles and the throughput
@@ -88,7 +90,7 @@ the start bit) and drive `done` combinationally from STOP, or amend §5.4, §9.2
 
 | Field | Value |
 | --- | --- |
-| Status | Open, candidate RTL defect (pending the spec owner; FD-1) |
+| Status | Open, candidate RTL defect, blocking sign-off (pending the spec owner; FD-1) |
 | Specification | §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit. §6 FSM: IDLE → START → DATA, START ignores the line for one cycle. |
 | RTL | `ref/rtl/serial_dp.sv` lines 62-70: the start bit moves IDLE to START, and START moves to DATA one cycle later without sampling, so the cycle after the start bit is not a data bit. |
 | Reproduction | `srx_spec_as_drawn_test` (in the regression) drives both §17 examples exactly as drawn, with one high cycle between the two frames of an example and 6 idle cycles between the examples (`srx_spec_as_drawn_seq`). The DUT receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every log records this, and the test fails with `SRX_D1_CHANGED` if the bytes ever differ. |

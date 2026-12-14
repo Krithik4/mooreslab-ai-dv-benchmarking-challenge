@@ -1,8 +1,11 @@
 # Serial Data Receiver
 
-Status (2026-12-09): one RTL deviation from the MAS §6 diagram is reproduced
-(SRX-BUG-001, `bugs.md`), and the RTL misses the MAS 10-cycle latency and
-throughput by 2 cycles (SRX-DISC-001); six specification conflicts are recorded as formal deviations
+Status (2026-12-14): **not ready for sign-off.** The verification environment
+meets its criteria, but the block fails three MAS requirements, each reproduced
+and reported in `bugs.md`: a bad-parity frame returns to IDLE instead of
+WAIT_STOP (SRX-BUG-001), `done` comes 12 cycles after the start bit where the
+MAS states 10 (SRX-DISC-001), and the §17 waveforms are not received as drawn
+(SRX-DISC-002). Six specification conflicts are recorded as formal deviations
 (`testplan.md`, FD-1..6).
 
 Documents:
