@@ -1,0 +1,140 @@
+UVM_INFO @ 0: reporter [RNTST] Running test srx_parity_error_test...
+UVM_INFO src/srx_tests.svh(50) @ 0: uvm_test_top [SRX_TEST] seed=1
+UVM_INFO src/srx_tests.svh(51) @ 0: uvm_test_top [SRX_TEST] srx_parity_error_test reqs=003,005,006,007,015,018 min_frames=30
+UVM_ERROR @ 365000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 365000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=36 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 975000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 975000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=97 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 1585000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 1585000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=158 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 2195000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 2195000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=219 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_INFO src/srx_seqs.svh(99) @ 2525000: uvm_test_top.env.agent.sqr@@s [SRX_SEQ] frames frames=150 bad_parity=60 bad_stop=0 b2b=30 b2b_after_invalid=0 reset=0 slot=1
+UVM_ERROR @ 2785000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 2785000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=278 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 3035000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 3035000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=303 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 3465000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 3465000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=346 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 3605000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 3605000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=360 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 3735000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 3735000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=373 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 4075000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 4075000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=407 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 4205000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 4525000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 4655000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 4785000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 4975000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 5225000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 5845000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 6165000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 6335000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 6625000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 7055000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 7445000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 8185000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 8365000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 8495000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 8795000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 8925000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 9055000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 9195000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 9355000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 9485000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 9635000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 10245000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 10835000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 11035000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 11225000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 11355000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 11825000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 12075000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 12405000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 12555000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 12835000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 13105000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 13355000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 13555000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 13735000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 13915000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 14045000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 14175000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 14865000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 15705000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 15845000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 16045000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 16235000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 16385000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 16835000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 16985000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 17485000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 17625000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 17825000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 18305000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 18585000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 18735000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 19125000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 19375000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 19505000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 19695000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 19875000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20025000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20155000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20315000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20455000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20785000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 20935000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 21225000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 21565000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 22205000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 22535000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 22735000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 23285000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 23575000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 23765000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 23895000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 24035000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 24165000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 24305000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 24635000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 25545000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 26335000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 26795000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 26995000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(124) @ 27635000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] 91 mismatches in all; 81 after the first 10 were counted but not printed
+UVM_INFO src/srx_tests.svh(71) @ 27635000: uvm_test_top [SRX_TEST_EVENTS] bad-parity frames: 91 (>= 60)
+UVM_INFO src/srx_agent.svh(100) @ 27635000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
+UVM_INFO src/srx_agent.svh(135) @ 27635000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=2763
+UVM_INFO src/srx_bitcount_coverage.svh(133) @ 27635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=1328 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(134) @ 27635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=166 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(135) @ 27635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=166 pct=100.0
+UVM_INFO src/srx_coverage.svh(209) @ 27635000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=2759 pct=62.5
+UVM_INFO src/srx_coverage.svh(210) @ 27635000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
+UVM_INFO src/srx_coverage.svh(211) @ 27635000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
+UVM_INFO src/srx_dp_agent.svh(79) @ 27635000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=2763 unknown=0
+UVM_INFO src/srx_error_coverage.svh(75) @ 27635000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=99 pct=42.1
+UVM_INFO src/srx_error_coverage.svh(76) @ 27635000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
+UVM_INFO src/srx_error_coverage.svh(77) @ 27635000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=42.1% cg_hazard=0.0%
+UVM_INFO src/srx_frame_coverage.svh(203) @ 27635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=166 pct=37.9
+UVM_INFO src/srx_frame_coverage.svh(204) @ 27635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=67 pct=79.2
+UVM_INFO src/srx_frame_coverage.svh(205) @ 27635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=2353 pct=100.0
+UVM_INFO src/srx_frame_coverage.svh(206) @ 27635000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=37.9% cg_out=79.2% cg_ob=100.0%
+UVM_INFO src/srx_frame_monitor.svh(173) @ 27635000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=166 valid=67 parity_err=91 stop_err=4 both_err=4
+UVM_INFO src/srx_frame_monitor.svh(175) @ 27635000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=2353 held=367 shreg=1441 rejected_bits=545 other=0 rejected_window=606
+UVM_INFO src/srx_parity_ckr_coverage.svh(130) @ 27635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=2763 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(131) @ 27635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=2763 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(132) @ 27635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=166 pct=100.0
+UVM_INFO src/srx_state_agent.svh(68) @ 27635000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=2763 unknown_after_reset=0
+UVM_INFO src/srx_scoreboard.svh(199) @ 27635000: uvm_test_top.env.sb [SRX_SB] checked=2762 done=67 resets=4 bad_parity_stops=91 start_in_wait=0 out_byte_moves=2224 out_byte_checked=2353 (held=367 shreg=1986 rejected_window=606) done_period_min=5 mismatches=0
+UVM_INFO src/srx_state_scoreboard.svh(131) @ 27635000: uvm_test_top.env.ssb [SRX_SSB] checked=2762 parity_checked=166 bad_parity_stops=91 reset_cycles=4 mismatches=91
+UVM_INFO src/srx_state_coverage.svh(212) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=2763 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(213) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=2758 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(214) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
+UVM_INFO src/srx_state_coverage.svh(215) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=174 pct=50.0
+UVM_INFO src/srx_state_coverage.svh(216) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=166 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(218) @ 27635000: uvm_test_top.env.state_cov [SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=100.0%
+[27635000] %Fatal: srx_tests.svh:80: Assertion failed in srx_pkg.srx_base_test.report_phase: TEST FAILED: srx_parity_error_test (102 errors)
+%Error: src/srx_tests.svh:80: Verilog $stop
+Aborting...

@@ -1,0 +1,62 @@
+UVM_INFO @ 0: reporter [RNTST] Running test srx_reset_test...
+UVM_INFO src/srx_tests.svh(50) @ 0: uvm_test_top [SRX_TEST] seed=1
+UVM_INFO src/srx_tests.svh(51) @ 0: uvm_test_top [SRX_TEST] srx_reset_test reqs=007,009,017 min_frames=100
+UVM_ERROR @ 16285000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 16285000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=1628 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_INFO src/srx_seqs.svh(99) @ 18815000: uvm_test_top.env.agent.sqr@@s [SRX_SEQ] frames frames=100 bad_parity=10 bad_stop=10 b2b=40 b2b_after_invalid=0 reset=20 slot=1
+UVM_ERROR @ 19535000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 19535000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=1953 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 19895000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 19895000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=1989 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 24365000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 24365000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2436 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 26505000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 26505000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2650 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 26635000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 26635000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2663 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 26965000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 26965000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2696 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 27285000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 27285000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2728 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 29455000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 29455000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=2945 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 30315000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(82) @ 30315000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=3031 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+UVM_ERROR @ 30685000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR @ 31115000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
+UVM_ERROR src/srx_state_scoreboard.svh(124) @ 34325000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] 12 mismatches in all; 2 after the first 10 were counted but not printed
+UVM_INFO src/srx_tests.svh(71) @ 34325000: uvm_test_top [SRX_TEST_EVENTS] resets released (power-on reset excluded): 95 (>= 60)
+UVM_INFO src/srx_tests.svh(71) @ 34325000: uvm_test_top [SRX_TEST_EVENTS] resets released by the random part (reset_pct): 19 (>= 5)
+UVM_INFO src/srx_agent.svh(100) @ 34325000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
+UVM_INFO src/srx_agent.svh(135) @ 34325000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=3432
+UVM_INFO src/srx_bitcount_coverage.svh(133) @ 34325000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=1790 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(134) @ 34325000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=241 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(135) @ 34325000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=206 pct=100.0
+UVM_INFO src/srx_coverage.svh(209) @ 34325000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=3427 pct=100.0
+UVM_INFO src/srx_coverage.svh(210) @ 34325000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=95 pct=98.9
+UVM_INFO src/srx_coverage.svh(211) @ 34325000: uvm_test_top.env.cov [SRX_COV] cg_cycle=100.0% cg_reset=98.9%
+UVM_INFO src/srx_dp_agent.svh(79) @ 34325000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=3432 unknown=0
+UVM_INFO src/srx_error_coverage.svh(75) @ 34325000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=24 pct=57.9
+UVM_INFO src/srx_error_coverage.svh(76) @ 34325000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
+UVM_INFO src/srx_error_coverage.svh(77) @ 34325000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=57.9% cg_hazard=0.0%
+UVM_INFO src/srx_frame_coverage.svh(203) @ 34325000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=184 pct=40.5
+UVM_INFO src/srx_frame_coverage.svh(204) @ 34325000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=144 pct=70.8
+UVM_INFO src/srx_frame_coverage.svh(205) @ 34325000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=2330 pct=91.7
+UVM_INFO src/srx_frame_coverage.svh(206) @ 34325000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=40.5% cg_out=70.8% cg_ob=91.7%
+UVM_INFO src/srx_frame_monitor.svh(173) @ 34325000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=184 valid=144 parity_err=12 stop_err=27 both_err=1
+UVM_INFO src/srx_frame_monitor.svh(175) @ 34325000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=2330 held=261 shreg=1903 rejected_bits=166 other=0 rejected_window=166
+UVM_INFO src/srx_parity_ckr_coverage.svh(130) @ 34325000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=3432 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(131) @ 34325000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=3432 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(132) @ 34325000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=184 pct=100.0
+UVM_INFO src/srx_state_agent.svh(68) @ 34325000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=3432 unknown_after_reset=0
+UVM_INFO src/srx_scoreboard.svh(199) @ 34325000: uvm_test_top.env.sb [SRX_SB] checked=3431 done=144 resets=238 bad_parity_stops=12 start_in_wait=0 out_byte_moves=1277 out_byte_checked=2330 (held=261 shreg=2069 rejected_window=166) done_period_min=12 mismatches=0
+UVM_INFO src/srx_state_scoreboard.svh(131) @ 34325000: uvm_test_top.env.ssb [SRX_SSB] checked=3431 parity_checked=197 bad_parity_stops=12 reset_cycles=238 mismatches=12
+UVM_INFO src/srx_state_coverage.svh(212) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=3432 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(213) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=3193 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(214) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=238 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(215) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=269 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(216) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=184 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(218) @ 34325000: uvm_test_top.env.state_cov [SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=100.0% cg_dwell=100.0% cg_stop_exit=100.0%
+[34325000] %Fatal: srx_tests.svh:80: Assertion failed in srx_pkg.srx_base_test.report_phase: TEST FAILED: srx_reset_test (23 errors)
+%Error: src/srx_tests.svh:80: Verilog $stop
+Aborting...
