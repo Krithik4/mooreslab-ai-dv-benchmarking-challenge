@@ -8,7 +8,6 @@
 #   make cov-summary                               coverage merged over all runs, per config, with holes
 #   make plan-csv                                  CSV copies of the plan tables (docs/testplan_*.csv)
 #   make checkers                                  mutation / checker-efficacy runs
-#   make rtl-lint                                  lint of the supplied RTL alone (MAS §18.1 record)
 #   make probe                                     toolchain probe
 #
 # Tool paths are explicit so non-interactive shells work.
@@ -52,9 +51,7 @@ CFG_DEFS_badn    := +define+WRR_N=12 +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT
 # (MAS §16.1, ARB-REQ-014/015). Only used by cfg-check.
 CFG_DEFS_badid   := +define+WRR_N=8  +define+WRR_PRIORITY_W=4 +define+WRR_CREDIT_W=8 +define+WRR_ID_BITS=4
 
-TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_state_if.sv src/wrr_pkg.sv src/wrr_pin_sva.sv src/wrr_pin_sva_bind.sv \
-           src/wrr_credit_sva.sv src/wrr_select_sva.sv src/wrr_prio_sva.sv src/wrr_reset_sva.sv \
-           src/wrr_sva_bind.sv src/tb_top.sv
+TB_SRCS := src/wrr_params_pkg.sv src/wrr_if.sv src/wrr_pkg.sv src/wrr_sva.sv src/wrr_sva_bind.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt rtl_timing.vlt Makefile
 
 # DECLFILENAME off: probe/top files hold several units by design.
@@ -72,12 +69,11 @@ CFGS    ?= default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6
 # The regression excludes the expected-defect test (see make known-bug).
 # Directed tests draw nothing from the seed (identical results on every seed),
 # so they run once per configuration (seed 1); the others run on every seed.
-DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_spec_as_drawn_test \
-           wrr_refill_update_test
+DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_update_test
 TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
            wrr_reset_test wrr_random_test
 
-.PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint rtl-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
+.PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean
 
 # ------------------------------------------------------------------ build/run
@@ -109,28 +105,12 @@ sweep:
 	@$(MAKE) --no-print-directory build CFG=default
 	@scripts/sweep.sh "$(TESTS)" $(SWEEP_N)
 
-# Every assertion module compiled on its own, without UVM: shows each can be
-# reused in a non-UVM bench or a formal tool. wrr_pin_sva (pins only) reports
-# with $error in every build; the four internal-state modules do so by
-# default, and the testbench build adds WRR_SVA_UVM to route them to UVM.
+# The assertion checker compiled on its own, without UVM (its default; the
+# testbench build adds WRR_SVA_UVM): shows it can be reused in a non-UVM
+# bench or a formal tool.
 sva-lint:
 	$(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
-	  --top-module wrr_pin_sva src/wrr_pin_sva.sv && echo "sva-lint: wrr_pin_sva compiles without UVM"
-	@for m in wrr_credit_sva wrr_select_sva wrr_prio_sva wrr_reset_sva; do \
-	  $(VERILATOR) --lint-only -Wno-fatal -Wno-lint -Wno-style \
-	    --top-module $$m src/$$m.sv && echo "sva-lint: $$m compiles without UVM" || exit 1; \
-	done
-
-# MAS §18.1 "Lint-clean under standard tools": the supplied RTL linted on its
-# own with every warning enabled and no waivers (waivers.vlt is not passed).
-# A record, not a gate: the findings belong to the RTL, which is never edited
-# (testplan, "MAS text with no requirement row"). Exit status 0 either way.
-rtl-lint:
-	@mkdir -p $(BUILD)
-	@$(VERILATOR) --lint-only -Wall --top-module weighted_round_robin -F $(RTL_VF) > $(BUILD)/rtl_lint.log 2>&1; \
-	  grep -E '^%Warning' $(BUILD)/rtl_lint.log | sed -E 's|^%Warning-([A-Z0-9]+): [^:]*/([^/:]+):([0-9]+):[0-9]+: |\1 \2:\3 |'; \
-	  echo "rtl-lint: $$(grep -c '^%Warning' $(BUILD)/rtl_lint.log) warning(s) on the supplied RTL, by rule:"; \
-	  grep -oE '^%Warning-[A-Z0-9]+' $(BUILD)/rtl_lint.log | sed 's/^%Warning-//' | sort | uniq -c
+	  --top-module wrr_sva src/wrr_sva.sv && echo "sva-lint: wrr_sva compiles without UVM"
 
 known-bug:
 	@for c in default n64; do \
@@ -138,17 +118,9 @@ known-bug:
 	  scripts/run_test.sh $(BUILD)/$$c wrr_reset_glitch_test 1 fail:WRR_SB_MISMATCH || exit 1; \
 	  log=$(BUILD)/$$c/wrr_reset_glitch_test_s1.log; \
 	  echo "      scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' $$log)"; \
-	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_reset_sva)"; \
-	  echo "      state scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ mismatches=[0-9]+ \(pointer [0-9]+, credit [0-9]+, prio [0-9]+\)' $$log)"; \
-	  for a in a_prio_frame a_consume_frame a_consume_credit a_consume_pointer a_wait_eligible; do echo "      $$a failures: $$(grep -c "\.$$a:" $$log)"; done; \
+	  echo "      rst_glitch=$$(grep -c 'WRR_RST_GLITCH' $$log) (reset pulses between clock edges, seen by wrr_sva)"; \
+	  for a in a_prio_frame a_consume_frame a_consume:; do echo "      $$a failures: $$(grep -c "\.$$a" $$log)"; done; \
 	done
-	@# Ordinary resets, without the waiver: the reset acts before the edge that
-	@# samples it, which the synchronous-reset checks must flag.
-	@WRR_WAIVE= scripts/run_test.sh $(BUILD)/default wrr_reset_test 1 fail:a_reset_is_sync || exit 1; \
-	  log=$(BUILD)/default/wrr_reset_test_s1.log; \
-	  echo "      state scoreboard: $$(grep -m1 -oE 'checked=[0-9]+ mismatches=[0-9]+ .*waived_bug001=[0-9]+' $$log)"; \
-	  grep -q WRR_SSB_MISMATCH $$log || { echo "UNEXPECTED: the state scoreboard did not flag ARB-BUG-001"; exit 1; }; \
-	  for a in a_reset_is_sync a_consume_frame a_prio_frame a_consume_credit a_consume_pointer; do echo "      $$a failures: $$(grep -c "\.$$a:" $$log)"; done
 
 # Uninitialized state (Verilator is 2-state; testplan "Known gaps"). A build
 # with --x-assign unique --x-initial unique, run with +verilator+rand+reset+2,

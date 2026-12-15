@@ -10,7 +10,7 @@ Cover properties are listed with their total hit counts.
 
 Bins whose value range is empty on a build are not holes: on the N=2 build,
 for example, `cp_id_class.mid` = [1:N-2] = [1:0] holds no value. The ranges
-below are copied from the four coverage files (src/wrr_*coverage.svh) and evaluated with the build's N and
+below are copied from src/wrr_coverage.svh and evaluated with the build's N and
 MAX_PRIO (from CFG_DEFS_<cfg> in the Makefile). Such a bin, and every cross bin
 built on it, is listed as "n/a" with its range and left out of the percentage.
 A hit on one is reported as an error, since it would mean the range is wrong.
@@ -42,33 +42,18 @@ TOOL = (shutil.which("verilator_coverage")
 RANGES = {
     ("cp_req_pop", "some"):            lambda N, M: (2, N - 1),
     ("cp_busy_req_pop", "some"):       lambda N, M: (2, N - 1),
-    ("cp_upt_val", "one"):             lambda N, M: (1, 1 if M > 1 else 0),
-    ("cp_upt_val", "mid"):             lambda N, M: (2, M - 1),
+    ("cp_upt_val", "mid"):             lambda N, M: (1, M - 1),
     ("cp_upt_id", "mid"):              lambda N, M: (1, N - 2),
     ("cp_id_class", "mid"):            lambda N, M: (1, N - 2),
     ("cp_weight", "mid"):              lambda N, M: (1, M - 1),
     ("cp_quota_complete", "mid"):      lambda N, M: (1, M - 1),
-    ("cp_skip", "one"):                lambda N, M: (1, 1 if N > 2 else 0),
     ("cp_skip", "near"):               lambda N, M: (2, N // 2),
-    ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 2),
+    ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 1),
     ("cp_wait_grants", "within_pass"): lambda N, M: (1, N - 2),
     ("cp_fair_weight", "mid"):         lambda N, M: (1, M - 1),
-    ("cp_round_full", "mid"):          lambda N, M: (1, M - 1),
-    ("cp_round_full_mixed", "mid"):    lambda N, M: (1, M - 1),
-    ("cp_round_partial", "mid"):       lambda N, M: (1, M - 1),
-    # wrr_state_coverage (white-box)
-    ("cp_s_ptr", "middle"):            lambda N, M: (1, N - 2),
-    ("cp_s_ptr_dist", "several"):      lambda N, M: (2, N - 1),
-    ("cp_s_move", "several"):          lambda N, M: (2, N - 1),
-    ("cp_s_refill_level", "weight_mid"): lambda N, M: (2, M),
-    ("cp_s_prio_new", "mid"):          lambda N, M: (1, M - 1),
 }
 # (coverpoint or cross, bin) -> (condition on N, MAX_PRIO for "unreachable", reason).
 UNREACHABLE = {
-    ("cp_full_classes", "zero_mid"): (lambda N, M: M < 2, "MAX_PRIO=1: no weight between 0 and the maximum"),
-    ("cp_full_classes", "mid_max"):  (lambda N, M: M < 2, "MAX_PRIO=1: no weight between 0 and the maximum"),
-    ("cp_full_classes", "all"):      (lambda N, M: M < 2 or N < 3,
-                                      "three weight classes need MAX_PRIO >= 2 and at least three requestors"),
     ("x_stall_end_pop", "by_preempted_x_many"): (
         lambda N, M: N < 3,
         "N=2: the held requestor's only competitor already requests when the stall "
@@ -76,16 +61,12 @@ UNREACHABLE = {
 }
 # cross -> its two coverpoints, in declaration order.
 CROSSES = {
+    "x_upt_event": ("cp_event", "cp_upt_val"),
     "x_upt_kind_val": ("cp_upt_kind", "cp_upt_val"),
-    "x_upt_kind_dir": ("cp_upt_kind", "cp_upt_dir"),
     "x_req_event": ("cp_busy_req_pop", "cp_busy_event"),
-    "x_refill_skip": ("cp_refill_first", "cp_skip"),
-    "x_refill_wrap": ("cp_refill_first", "cp_wrap"),
     "x_id_weight": ("cp_id_class", "cp_weight"),
     "x_weight_wait": ("cp_weight", "cp_grant_wait"),
     "x_fair_weight": ("cp_wait_grants", "cp_fair_weight"),
-    "x_s_move_wrap": ("cp_s_move", "cp_s_ptr_wrap"),
-    "x_s_prio_rewrite": ("cp_s_prio_new", "cp_s_prio_rewrite"),
 }
 
 

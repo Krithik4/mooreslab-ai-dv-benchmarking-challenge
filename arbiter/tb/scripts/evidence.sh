@@ -4,12 +4,11 @@
 # target, with a header giving the command, date, simulator and source revision.
 #
 #   scripts/evidence.sh [step ...]     steps: regress cov known-bug cfg-check plan sweep xinit
-#                                      rtl-lint checkers (default: all, in that order;
-#                                      cfg-check, plan, sweep, xinit and rtl-lint only where
-#                                      the Makefile has them)
+#                                      checkers (default: all, in that order; cfg-check,
+#                                      plan and sweep only where the Makefile has them)
 #
 #   regression.txt  make regress: one PASS/FAIL line per config x test x seed
-#   runs.txt        from each regression log: scoreboard and state-scoreboard summaries, coverage lines,
+#   runs.txt        from each regression log: scoreboard summary, coverage lines,
 #                   performance lines, SVA cover counters, final UVM error/warning
 #                   counts
 #   coverage.txt    make cov-summary: coverage merged over the regression
@@ -20,7 +19,6 @@
 #   xinit.txt       make xinit: tests with every register starting at a random
 #                   value (reset sets all state), and a missing-reset mutant
 #   checkers.txt    make checkers: each mutant caught by its intended checker
-#   rtl_lint.txt    make rtl-lint: the supplied RTL linted alone (MAS §18.1 record)
 #
 # Local home-directory paths in the output are shown as ~.
 #
@@ -38,7 +36,6 @@ grep -q '^cfg-check:' Makefile && default_steps="$default_steps cfg-check"
 grep -q '^plan-csv:' Makefile && default_steps="$default_steps plan"
 grep -q '^sweep:' Makefile && default_steps="$default_steps sweep"
 grep -q '^xinit:' Makefile && default_steps="$default_steps xinit"
-grep -q '^rtl-lint:' Makefile && default_steps="$default_steps rtl-lint"
 steps=${*:-$default_steps checkers}
 
 hdr() {
@@ -78,7 +75,7 @@ runs_summary() {
       log=build/$cfg/${t}_s${s}.log
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
-        grep -E '_SB\] |_SSB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
+        grep -E '_SB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
           | sed -E 's/^UVM_INFO [^[]*\[/[/' | grep -vE '^\[[A-Z0-9_/]+\] +[0-9]+$' | sed "s|$HOME|~|g"
       else
         echo "(log not found: $log)"
@@ -98,7 +95,6 @@ for step in $steps; do
     plan)      capture plan_check.txt "Plan traceability: requirement table, test table and reqs() agree" make --no-print-directory plan-csv ;;
     sweep)     capture seed_sweep.txt "Seed sweep: every test on fresh seeds derived from the date" make --no-print-directory sweep ;;
     xinit)     capture xinit.txt "Uninitialized state: random power-up values (reset sets all state) and a missing-reset mutant" make --no-print-directory xinit ;;
-    rtl-lint)  capture rtl_lint.txt "Supplied RTL linted alone, every warning enabled (MAS §18.1 record, not a gate)" make --no-print-directory rtl-lint ;;
     checkers)  capture checkers.txt "Checker efficacy: mutants of a copy of the RTL" make --no-print-directory checkers ;;
     *) echo "unknown step: $step" >&2; exit 2 ;;
   esac

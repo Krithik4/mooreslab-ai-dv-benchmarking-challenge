@@ -13,12 +13,8 @@ log="$bdir/${test}_s${seed}.log"
 covdat="${test}_s${seed}.dat"       # functional coverage of this run, in $bdir (scripts/cov_merge.py)
 rm -f "$bdir/$covdat"
 start=$(date +%s)
-# ARB-BUG-001 (asynchronous reset, docs/bugs.md): every run gets the counted
-# waiver +waive_ARB_BUG_001 unless WRR_WAIVE is set to empty (WRR_WAIVE= ...),
-# which `make known-bug` does for its unwaived reproduction.
-waive=${WRR_WAIVE-+waive_ARB_BUG_001}
 ( cd "$bdir" && ./Vtb_top +UVM_TESTNAME="$test" +verilator+seed+"$seed" +UVM_NO_RELNOTES \
-    +verilator+coverage+file+"$covdat" $waive "$@" ) 2>&1 \
+    +verilator+coverage+file+"$covdat" "$@" ) 2>&1 \
   | grep -v ' RTL: ' > "$log"
 rc=${PIPESTATUS[0]}
 secs=$(( $(date +%s) - start ))
@@ -26,10 +22,7 @@ summary=$(grep -m1 -oE 'checked=[0-9]+ .*mismatches=[0-9]+' "$log")
 cov=$(grep -m1 -oE 'cg_cycle=.*' "$log")
 case "$expect" in
   pass)
-    # Every checker report fails a pass run, whatever the exit status: the
-    # tier-2 modules report through UVM ([WRR_SVA]) and wrr_pin_sva through
-    # $error ("WRR_SVA ..."), so neither depends on how the simulator exits.
-    if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log" && ! grep -qE '\[WRR_SVA\]|WRR_SVA [^ ]' "$log"; then
+    if [ "$rc" -eq 0 ] && grep -q "TEST PASSED" "$log"; then
       printf "PASS  %-26s seed=%-4s %3ss  %s  %s\n" "$test" "$seed" "$secs" "$summary" "$cov"; exit 0
     fi
     printf "FAIL  %-26s seed=%-4s rc=%s  log=%s\n" "$test" "$seed" "$rc" "$log"

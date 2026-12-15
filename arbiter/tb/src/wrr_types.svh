@@ -8,8 +8,7 @@ typedef enum bit [1:0] {
 
 class wrr_cfg extends uvm_object;
   `uvm_object_utils(wrr_cfg)
-  virtual wrr_if       vif;
-  virtual wrr_state_if state_vif;   // debug-visible state (wrr_state_agent)
+  virtual wrr_if vif;
   // End-of-test completion check: a test that compared fewer cycles fails.
   int unsigned min_checked_cycles = 20;
   function new(string name = "wrr_cfg");

@@ -1,41 +1,26 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in arbiter/tb)
-# generated: 2026-12-14 04:27 UTC
+# generated: 2026-12-09 21:25 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 641a399, arbiter/tb unmodified
+# source:    git ceb8af8, arbiter/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_reset_glitch_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(64) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
-      UVM_ERROR src/wrr_scoreboard.svh(64) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
       scoreboard: checked=138 grants=105 consumed=98 refills=33 resets=3 mismatches=101
-      rst_glitch=1 (reset pulses between clock edges, seen by wrr_reset_sva)
-      state scoreboard: checked=138 mismatches=5644 (pointer 101, credit 2311, prio 3232)
+      rst_glitch=1 (reset pulses between clock edges, seen by wrr_sva)
       a_prio_frame failures: 32
       a_consume_frame failures: 31
-      a_consume_credit failures: 1
-      a_consume_pointer failures: 1
-      a_wait_eligible failures: 15
+      a_consume: failures: 1
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/n64/wrr_reset_glitch_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(64) @ 725000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=72 rst=0 req=ffffffffffffffff ack=0 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
-      UVM_ERROR src/wrr_scoreboard.svh(64) @ 735000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=73 rst=0 req=ffffffffffffffff ack=1 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 725000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=72 rst=0 req=ffffffffffffffff ack=0 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(58) @ 735000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=73 rst=0 req=ffffffffffffffff ack=1 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
       scoreboard: checked=266 grants=201 consumed=194 refills=65 resets=3 mismatches=197
-      rst_glitch=1 (reset pulses between clock edges, seen by wrr_reset_sva)
-      state scoreboard: checked=266 mismatches=21548 (pointer 197, credit 8743, prio 12608)
+      rst_glitch=1 (reset pulses between clock edges, seen by wrr_sva)
       a_prio_frame failures: 64
       a_consume_frame failures: 63
-      a_consume_credit failures: 1
-      a_consume_pointer failures: 1
-      a_wait_eligible failures: 15
-XFAIL wrr_reset_test             seed=1    rc=1, signature a_reset_is_sync found (expected)  log=build/default/wrr_reset_test_s1.log
-      UVM_ERROR @ 4415000: reporter [WRR_SVA] tb_top.dut.u_reset_sva.a_reset_is_sync: state at the reset values at the first edge that samples rst: the reset acted before the edge (MAS §10.2 synchronous; ARB-BUG-001)
-      UVM_ERROR @ 7175000: reporter [WRR_SVA] tb_top.dut.u_reset_sva.a_reset_is_sync: state at the reset values at the first edge that samples rst: the reset acted before the edge (MAS §10.2 synchronous; ARB-BUG-001)
-      state scoreboard: checked=1022 mismatches=4 (pointer 0, credit 0, prio 0) rst_cycles=16 rst_checked=12 waived_bug001=0
-      a_reset_is_sync failures: 3
-      a_consume_frame failures: 50
-      a_prio_frame failures: 74
-      a_consume_credit failures: 2
-      a_consume_pointer failures: 2
+      a_consume: failures: 1
 
 # exit status: 0

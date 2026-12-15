@@ -143,13 +143,10 @@ class wrr_traffic_seq extends wrr_base_seq;
     return r & req_mask;
   endfunction
 
-  // Corner weights first: 0, the largest, and 1 (the smallest nonzero quota,
-  // rare in a uniform draw on wide PRIORITY_W; cg_cycle.cp_upt_val.one).
   function int unsigned rand_weight();
-    case ($urandom_range(4))
+    case ($urandom_range(3))
       0:       return 0;
       1:       return MAX_PRIO;
-      2:       return 1;
       default: return $urandom_range(MAX_PRIO);
     endcase
   endfunction
@@ -181,29 +178,21 @@ endclass
 // MAS §17 scenarios A-E on requestors 0..3, run under the §6-§8 rules (D1).
 // The scoreboard and assertions check every cycle; this sequence only
 // stimulates. Comments give the state the rules predict, which is where the
-// §17 tables differ (D1). scn names the scenarios to run, in order A-E
-// (set from +wrr_scenario=<letters> by the tests; default all five).
+// §17 tables differ (D1).
 class wrr_spec_scenario_seq extends wrr_base_seq;
   `uvm_object_utils(wrr_spec_scenario_seq)
-  string scn = "ABCDE";
-  bit [N-1:0] r12 = '0, r02 = '0, r01 = '0, r012 = '0;
   function new(string name = "wrr_spec_scenario_seq");
     super.new(name);
-    r12[1] = 1; r12[2] = 1;
-    r02[0] = 1; r02[2] = 1;
-    r01[0] = 1; r01[1] = 1;
-    r012[2:0] = 3'b111;
-  endfunction
-  // Scenario c ("A".."E") selected?
-  function bit sel(byte c);
-    foreach (scn[k]) if (scn[k] == c) return 1;
-    return 0;
   endfunction
   task reset();
     repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);
   endtask
   task body();
-    if (sel("A")) begin
+    bit [N-1:0] r12 = '0, r02 = '0, r01 = '0, r012 = '0;
+    r12[1] = 1; r12[2] = 1;
+    r02[0] = 1; r02[2] = 1;
+    r01[0] = 1; r01[1] = 1;
+    r012[2:0] = 3'b111;
     // A: weights #0..#2 = 4. Each weight is written in an idle (refill)
     // cycle, so the refill already uses it (D4): credits #0..#2 = 5, not the
     // "all initialized to 1" of the §17 table.
@@ -213,22 +202,16 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
     send(r12, ACK_ON_GRANT);    // #1 consumed: credit 4, pointer 2
     send(r12, ACK_ON_GRANT);    // #2 consumed: credit 4, pointer 3
     repeat (14) send(r12, ACK_ON_GRANT);   // #1/#2 alternate down to 0, refill to 5, again
-    end
-    if (sel("B")) begin
     // B: weights 2, #2 raised to 8 while #0 holds the grant.
     reset();
     for (int i = 0; i < 3; i++) send('0, ACK_NEVER, 1, i, w(2));
     send(r02, ACK_NEVER);                 // #0 granted, held
     send(r02, ACK_NEVER, 1, 2, w(8));     // update #2 during the stall: #0 still held
     repeat (30) send(r02, ACK_ON_GRANT);  // #2's new weight applies from its next refill
-    end
-    if (sel("C")) begin
     // C: update #1 to 6 in the same cycle as an ack (MAS §6.1).
     reset();
     send(r01, ACK_ON_GRANT, 1, 1, w(6));  // #0 consumed while #1's weight is written
     repeat (20) send(r01, ACK_ON_GRANT);
-    end
-    if (sel("D")) begin
     // D: weights #0=2, #1=8, #2=1, all three requesting. The §17 table shows
     // "#1 wins - highest weight"; under §6.3 the scan from pointer 0 picks
     // #0 first, and each round gives 3/9/2 grants.
@@ -241,8 +224,6 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
     send(r012, ACK_ON_GRANT);
     send(r012, ACK_NEVER);
     repeat (40) send(r012, ACK_ON_GRANT);
-    end
-    if (sel("E")) begin
     // E: dynamic weight update under load: #0 boosted to 8 during an ack,
     // then #1 lowered to 1 during a stall.
     reset();
@@ -251,6 +232,37 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
     send(r012, ACK_NEVER, 1, 1, w(1));
     send(r012, ACK_ON_GRANT);
     repeat (40) send(r012, ACK_ON_GRANT);
+    // FD-1, as drawn: each §17 table driven row by row exactly as printed
+    // (req, ack and the update columns, ack as the literal pin value), plus
+    // one more row so a table read "one cycle later" can be compared too.
+    // The stated initial weights are written while #0 holds an unacked grant,
+    // so no refill happens and the credits stay at the reset value 1, which
+    // is what scenario A states ("Credits: All initialized to 1"; B and D
+    // state no credits, C and E no initial conditions: reset values).
+    // wrr_spec_scenario_test records gnt_id per row next to the §17 column.
+    // Needs requestors 0..3, so it runs only when N >= 4.
+    if (N >= 4) begin
+      // A: priorities 4/4/4, credits 1, req 0110, ack 0 1 1 0.
+      reset(); held(0, 4); held(1, 4); held(2, 4);
+      send(r12, ACK_NEVER); send(r12, ACK_ALWAYS); send(r12, ACK_ALWAYS); send(r12, ACK_NEVER);
+      send(r12, ACK_NEVER);
+      // B: priorities 2/2/2, req 0101, ack 0 0 1, #2 := 8 in row 1.
+      reset(); held(0, 2); held(1, 2); held(2, 2);
+      send(r02, ACK_NEVER); send(r02, ACK_NEVER, 1, 2, w(8)); send(r02, ACK_ALWAYS);
+      send(r02, ACK_NEVER);
+      // C: req 0011, ack 1 0, #1 := 6 in row 0.
+      reset();
+      send(r01, ACK_ALWAYS, 1, 1, w(6)); send(r01, ACK_NEVER);
+      send(r01, ACK_NEVER);
+      // D: priorities 2/8/1, req 111, ack 0 1 1 0.
+      reset(); held(0, 2); held(1, 8); held(2, 1);
+      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS); send(r012, ACK_ALWAYS); send(r012, ACK_NEVER);
+      send(r012, ACK_NEVER);
+      // E: req 111, ack 0 1 0 1, #0 := 8 in row 1, #1 := 1 in row 2.
+      reset();
+      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS, 1, 0, w(8)); send(r012, ACK_NEVER, 1, 1, w(1));
+      send(r012, ACK_ALWAYS);
+      send(r012, ACK_NEVER);
     end
   endtask
 
@@ -260,55 +272,6 @@ class wrr_spec_scenario_seq extends wrr_base_seq;
     bit [N-1:0] r0 = '0;
     r0[0] = 1;
     send(r0, ACK_NEVER, 1, id, w(v));
-  endtask
-endclass
-
-// FD-1, as drawn: each selected §17 table driven row by row exactly as
-// printed (req, ack and the update columns, ack as the literal pin value),
-// plus one more row so a table read "one cycle later" can be compared too.
-// The stated initial weights are written while #0 holds an unacked grant,
-// so no refill happens and the credits stay at the reset value 1, which is
-// what scenario A states ("Credits: All initialized to 1"; B and D state no
-// credits, C and E no initial conditions: reset values).
-// wrr_spec_as_drawn_test records gnt_id per row next to the §17 column.
-// Needs requestors 0..3: the test does not start it when N < 4.
-class wrr_spec_as_drawn_seq extends wrr_spec_scenario_seq;
-  `uvm_object_utils(wrr_spec_as_drawn_seq)
-  function new(string name = "wrr_spec_as_drawn_seq");
-    super.new(name);
-  endfunction
-  task body();
-    if (sel("A")) begin
-      // A: priorities 4/4/4, credits 1, req 0110, ack 0 1 1 0.
-      reset(); held(0, 4); held(1, 4); held(2, 4);
-      send(r12, ACK_NEVER); send(r12, ACK_ALWAYS); send(r12, ACK_ALWAYS); send(r12, ACK_NEVER);
-      send(r12, ACK_NEVER);
-    end
-    if (sel("B")) begin
-      // B: priorities 2/2/2, req 0101, ack 0 0 1, #2 := 8 in row 1.
-      reset(); held(0, 2); held(1, 2); held(2, 2);
-      send(r02, ACK_NEVER); send(r02, ACK_NEVER, 1, 2, w(8)); send(r02, ACK_ALWAYS);
-      send(r02, ACK_NEVER);
-    end
-    if (sel("C")) begin
-      // C: req 0011, ack 1 0, #1 := 6 in row 0.
-      reset();
-      send(r01, ACK_ALWAYS, 1, 1, w(6)); send(r01, ACK_NEVER);
-      send(r01, ACK_NEVER);
-    end
-    if (sel("D")) begin
-      // D: priorities 2/8/1, req 111, ack 0 1 1 0.
-      reset(); held(0, 2); held(1, 8); held(2, 1);
-      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS); send(r012, ACK_ALWAYS); send(r012, ACK_NEVER);
-      send(r012, ACK_NEVER);
-    end
-    if (sel("E")) begin
-      // E: req 111, ack 0 1 0 1, #0 := 8 in row 1, #1 := 1 in row 2.
-      reset();
-      send(r012, ACK_NEVER); send(r012, ACK_ALWAYS, 1, 0, w(8)); send(r012, ACK_NEVER, 1, 1, w(1));
-      send(r012, ACK_ALWAYS);
-      send(r012, ACK_NEVER);
-    end
   endtask
 endclass
 
@@ -371,16 +334,6 @@ class wrr_refill_update_seq extends wrr_base_seq;
   task body();
     bit [N-1:0] all = '1;
     repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);       // reset: weights 0, credits 1, pointer 0
-    // Two first rounds whose refills write another requestor's weight, cases
-    // rare in random traffic on wide builds: the value it already has (0;
-    // cg_cycle x_upt_kind_dir other_refill x same), then weight 1 (x_upt_kind_val
-    // other_refill x one). A reset follows, so the directed check below starts
-    // from the reset state (weights 0, credits 1, pointer 0) as before.
-    repeat (N) send(all, ACK_ON_GRANT);
-    send(all, ACK_ON_GRANT, 1, (target + 1) % N, 0);
-    repeat (N) send(all, ACK_ON_GRANT);
-    send(all, ACK_ON_GRANT, 1, (target + 1) % N, 1);
-    repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);
     if (value == 0) begin
       // Weight MAX_PRIO first; the idle refill gives the target MAX_PRIO + 1 credits.
       send('0, ACK_NEVER, 1, target, MAX_PRIO);

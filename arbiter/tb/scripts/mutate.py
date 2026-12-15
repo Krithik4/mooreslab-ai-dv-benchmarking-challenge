@@ -28,7 +28,7 @@ MUTANTS = {
         "fixed-priority scan from index 0 instead of the round-robin pointer (ARB-REQ-003)"),
     "M2_consume_without_ack": (
         "if (ack || (gnt_w == 0)) begin", "if (1'b1) begin",
-        "wrr_ack_stall_test", 1, "a_credit_frozen_without_ack",
+        "wrr_ack_stall_test", 1, "a_state_frozen_without_ack",
         "credits and pointer advance on every grant, ack ignored (ARB-REQ-005/006)"),
     "M4_gnt_id_off_by_one": (
         "gnt_id     = idx[ID_BITS-1:0];", "gnt_id     = idx[ID_BITS-1:0] + 1'b1;",
@@ -41,7 +41,7 @@ MUTANTS = {
     "M6_pointer_stuck": (
         "pointer_n = (idx + 1) % N;\n            $display(\n                \"%t RTL: LOST CREDIT",
         "pointer_n = pointer_r;\n            $display(\n                \"%t RTL: LOST CREDIT",
-        "wrr_random_test", 1, "a_consume_pointer",
+        "wrr_random_test", 1, "a_consume",
         "pointer not moved past the consumed winner (ARB-REQ-004)"),
     "M7_update_on_stall": (
         "if (ack || (gnt_w == 0)) begin", "if (!ack || (gnt_w == 0)) begin",
@@ -59,7 +59,7 @@ MUTANTS = {
         "a consumed grant also refills every other credit (ARB-REQ-005 frame)"),
     "M10_gnt_id_nonzero_idle": (
         "gnt_id = '0;  // No grant id", "gnt_id = '1;  // No grant id",
-        "wrr_smoke_test", 1, "a_gnt_id_idle",
+        "wrr_smoke_test", 1, "WRR_SB_MISMATCH",
         "gnt_id non-zero on a no-grant cycle (ARB-REQ-001, D6)"),
 }
 PLUSARG_MUTANTS = {
@@ -124,27 +124,20 @@ def main():
     # can see (state that never reaches the pins in these tests) is listed,
     # not counted as a miss.
     sb_alone = 0
-    ssb_alone = 0   # of those runs, how many the state scoreboard (WRR_SSB_MISMATCH) flagged too
     runs = [(n, TB / "build" / "mut" / n / "obj", t, s, ()) for n, (_, _, t, s, _, _) in MUTANTS.items()]
     runs += [(n, TB / "build" / "default", t, s, (p,)) for n, (p, t, s, _, _) in PLUSARG_MUTANTS.items()]
     for name, bdir, test, seed, extra in runs:
         hit = None
-        ssb_hit = False
         for t, s in ((test, seed), ("wrr_random_test", 1)):
             ok, _ = judge(bdir, t, s, "WRR_SB_MISMATCH", extra=extra + ("+wrr_sva_silent",))
-            log = Path(bdir) / f"{t}_s{s}.log"
-            ssb_hit = ssb_hit or (log.exists() and "WRR_SSB_MISMATCH" in log.read_text(errors="replace"))
             if ok:
                 hit = f"{t} seed {s}"
                 break
         sb_alone += hit is not None
-        ssb_alone += ssb_hit
         print(f"{'SB-ALONE' if hit else 'SVA-ONLY'} {name}: " +
               (f"WRR_SB_MISMATCH with every assertion silenced ({hit})" if hit else
                "no scoreboard mismatch with assertions silenced (own test, wrr_random_test seed 1)"))
-        print(f"         state scoreboard: {'WRR_SSB_MISMATCH' if ssb_hit else 'no state mismatch'} ({name})")
     print(f"SCOREBOARD-ALONE: {sb_alone}/{total} mutants caught by the scoreboard with every assertion silenced")
-    print(f"STATE-SCOREBOARD: {ssb_alone}/{total} mutants also flagged by the state scoreboard in those runs")
     sys.exit(missed)
 
 

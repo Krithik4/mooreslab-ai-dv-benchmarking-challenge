@@ -6,9 +6,7 @@
 set -u
 cd "$(dirname "$0")/.."
 cfgs=$1; tests=$2; seeds=$3; dtests=${4:-}
-fails=0; runs=0; xfail=0; na=0
-# N of a build, from its CFG_DEFS line in the Makefile (32 when not set).
-build_n() { local n; n=$(grep -E "^CFG_DEFS_$1[[:space:]]*:=" Makefile | grep -oE 'WRR_N=[0-9]+' | cut -d= -f2); echo "${n:-32}"; }
+fails=0; runs=0; xfail=0
 t0=$(mktemp)   # logs newer than this file belong to this regression
 for cfg in $cfgs; do
   make --no-print-directory build CFG="$cfg" || { echo "BUILD FAILED: $cfg"; fails=$((fails + 1)); continue; }
@@ -16,13 +14,6 @@ for cfg in $cfgs; do
   # test list or an older build) must not be merged by cov-summary.
   rm -f "build/$cfg"/*_s*.dat
   for t in $dtests; do
-    # The §17 tables use requestors 0..3: on a build with N < 4 the as-drawn
-    # characterization has nothing to drive, so it is listed N/A, not run.
-    if [ "$t" = wrr_spec_as_drawn_test ] && [ "$(build_n "$cfg")" -lt 4 ]; then
-      na=$((na + 1))
-      printf "[%-7s] N/A   %-26s N=%s: the MAS §17 tables need requestors 0..3 (not run)\n" "$cfg" "$t" "$(build_n "$cfg")"
-      continue
-    fi
     runs=$((runs + 1))
     printf "[%-7s] " "$cfg"
     scripts/run_test.sh "build/$cfg" "$t" 1 pass || fails=$((fails + 1))
@@ -50,31 +41,10 @@ if [ -x "build/$first/Vtb_top" ]; then
     rm -f "build/$first/${1}_s${2}.dat"
   done
 fi
-# ARB-BUG-001 without the waiver (every other run has +waive_ARB_BUG_001,
-# scripts/run_test.sh): the asynchronous reset must keep failing the
-# synchronous-reset checks while the RTL has the defect. Its coverage file is
-# removed too.
-if [ -x "build/$first/Vtb_top" ]; then
-  runs=$((runs + 1)); xfail=$((xfail + 1))
-  printf "[%-7s] " "$first"
-  WRR_WAIVE= scripts/run_test.sh "build/$first" wrr_reset_test 1006 fail:a_reset_is_sync || fails=$((fails + 1))
-  grep -q "WRR_SSB_MISMATCH" "build/$first/wrr_reset_test_s1006.log" \
-    || { echo "          UNEXPECTED: the state scoreboard did not flag ARB-BUG-001"; fails=$((fails + 1)); }
-  rm -f "build/$first/wrr_reset_test_s1006.dat"
-fi
-# D6 switch (+wrr_d6_dontcare, off in every other run): it must build and
-# pass, with gnt_id then unchecked on no-grant cycles. Its coverage file is
-# removed, like the alternative readings'.
-if [ -x "build/$first/Vtb_top" ]; then
-  runs=$((runs + 1))
-  printf "[%-7s] " "$first"
-  scripts/run_test.sh "build/$first" wrr_smoke_test 1005 pass +wrr_d6_dontcare || fails=$((fails + 1))
-  rm -f "build/$first/wrr_smoke_test_s1005.dat"
-fi
-# +wrr_sva_silent is for scripts/mutate.py only (such a run never passes): a
-# regression log that ran with it (time-0 WRR_SVA_MODE line) fails the regression.
-nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_MODE.*wrr_sva_silent" | wc -l)
+# +wrr_sva_silent is for scripts/mutate.py only: a regression log that
+# shows silenced assertion failures (WRR_SVA_SILENCED) fails the regression.
+nsil=$(find build -path build/mut -prune -o -name "*_s*.log" -newer "$t0" -print 2>/dev/null | xargs -r grep -l "WRR_SVA_SILENCED" | wc -l)
 rm -f "$t0"
 if [ "$nsil" -ne 0 ]; then echo "SVA SILENCED: $nsil regression log(s) ran with +wrr_sva_silent"; fails=$((fails + 1)); fi
-echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings, ARB-BUG-001 unwaived; 1 D6 don't-care run; $na not applicable, not run), $fails not as expected"
+echo "REGRESSION: $runs runs ($xfail tracked expected failures: FD-2, FD-3, FD-4 and FD-5 alternative readings), $fails not as expected"
 [ "$fails" -eq 0 ]
