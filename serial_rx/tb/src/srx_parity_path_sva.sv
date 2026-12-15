@@ -40,40 +40,49 @@ module srx_parity_path_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
+  // The cycles that carry a data bit: START (D0, DEC-1) and DATA; under
+  // +srx_rtl_frame (alternative-reading runs) DATA only.
+  bit rtl_frame;
+  initial rtl_frame = $test$plusargs("srx_rtl_frame");
+  wire data_cyc = st_data || (st_start && !rtl_frame);
+  // Last cycle before a frame's first data bit: the IDLE cycle that samples
+  // the start bit (DEC-1), or the START slot (+srx_rtl_frame).
+  wire pre_data = !reset && (rtl_frame ? st_start : (st_idle && !in));
+
   // a_pp_feed. SRX-REQ-005 (MAS §6.3 "across data and parity bit", §7.1):
-  // in DATA and PARITY the checker's input is the line.
+  // in every data-bit cycle and in PARITY the checker's input is the line.
   // Fails if: a data or parity bit does not reach the checker (or reaches
-  // it changed).
+  // it changed), D0 in START included.
   // Cover: c_pp_feed_data_one, c_pp_feed_parity_one (a 1 fed in each state).
-  a_pp_feed: assert property (@(posedge clk) seen_reset && (st_data || st_parity) |-> parity_in == in)
+  a_pp_feed: assert property (@(posedge clk) seen_reset && (data_cyc || st_parity) |-> parity_in == in)
     else sva_fail($sformatf("%m: state=%0d in=%0b but parity_in=%0b", $sampled(state), $sampled(in), $sampled(parity_in)));
 
-  // a_pp_gate. SRX-REQ-005 (MAS §6.3, §7.1): outside DATA and PARITY the
-  // checker gets nothing, so the start bit, the stop bit and idle line
-  // levels never enter the count.
-  // Fails if: the checker input is 1 in IDLE, START, STOP or WAIT_STOP.
+  // a_pp_gate. SRX-REQ-005 (MAS §6.3, §7.1): outside the data-bit cycles
+  // and PARITY the checker gets nothing, so the start bit, the stop bit and
+  // idle line levels never enter the count.
+  // Fails if: the checker input is 1 in IDLE, STOP or WAIT_STOP.
   // Cover: c_pp_gate_stop_one (a high stop bit kept out), c_pp_gate_idle_one
   // (a high idle line kept out).
-  a_pp_gate: assert property (@(posedge clk) seen_reset && !(st_data || st_parity) |-> !parity_in)
+  a_pp_gate: assert property (@(posedge clk) seen_reset && !(data_cyc || st_parity) |-> !parity_in)
     else sva_fail($sformatf("%m: parity_in=1 in state=%0d", $sampled(state)));
 
   // a_pp_fresh. SRX-REQ-005 (MAS §6.3 per frame, §4.2 "Reset parity"):
-  // every frame's count starts from 0: in the first DATA cycle the checker
-  // output is 0, whatever the previous frame left in it.
+  // every frame's count starts from 0: in the cycle that carries D0 the
+  // checker output is 0, whatever the previous frame left in it.
   // Fails if: the checker is not restarted for a frame, so the previous
   // frame's parity leaks into this one's verdict.
-  // Cover: c_pp_fresh_from_one (a frame whose START cycle still shows the
-  // previous frame's odd = 1).
-  a_pp_fresh: assert property (@(posedge clk) !reset && st_start |=> !odd_parity)
-    else sva_fail($sformatf("%m: odd_parity=1 in the first DATA cycle (state=%0d; in the START cycle parity_reset=%0b, odd_parity=%0b)",
+  // Cover: c_pp_fresh_from_one (a frame whose start-bit cycle still shows
+  // the previous frame's odd = 1: a frame right after a valid one).
+  a_pp_fresh: assert property (@(posedge clk) pre_data |=> !odd_parity)
+    else sva_fail($sformatf("%m: odd_parity=1 in the first data-bit cycle (state=%0d; one cycle earlier parity_reset=%0b, odd_parity=%0b)",
                             $sampled(state), $past(parity_reset), $past(odd_parity)));
 
   // a_pp_no_reset_midframe. SRX-REQ-005 (MAS §6.3): the checker is not
-  // reset while the frame's bits enter it (DATA, PARITY), which would drop
-  // the bits counted so far.
-  // Fails if: "Reset parity" is active in a DATA or PARITY cycle.
+  // reset while the frame's bits enter it (data-bit cycles, PARITY), which
+  // would drop the bits counted so far.
+  // Fails if: "Reset parity" is active in a data-bit or PARITY cycle.
   // Cover: c_pp_feed_data_one, c_pp_feed_parity_one.
-  a_pp_no_reset_midframe: assert property (@(posedge clk) seen_reset && (st_data || st_parity) |-> !parity_reset)
+  a_pp_no_reset_midframe: assert property (@(posedge clk) seen_reset && (data_cyc || st_parity) |-> !parity_reset)
     else sva_fail($sformatf("%m: parity_reset=1 in state=%0d", $sampled(state)));
 
   // a_parity_matches. SRX-REQ-005 (MAS §6.3): the DUT's parity checker
@@ -89,21 +98,21 @@ module srx_parity_path_sva #(
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);
   // the same conditions are counted and printed in this module's
   // SRX_SVA_COVER line.
-  c_pp_feed_data_one:   cover property (@(posedge clk) seen_reset && st_data && in);
+  c_pp_feed_data_one:   cover property (@(posedge clk) seen_reset && data_cyc && in);
   c_pp_feed_parity_one: cover property (@(posedge clk) seen_reset && st_parity && in);
   c_pp_gate_stop_one:   cover property (@(posedge clk) seen_reset && st_stop && in);
   c_pp_gate_idle_one:   cover property (@(posedge clk) seen_reset && st_idle && in);
-  c_pp_fresh_from_one:  cover property (@(posedge clk) !reset && st_start && odd_parity);
+  c_pp_fresh_from_one:  cover property (@(posedge clk) pre_data && odd_parity);
   c_parity_odd:         cover property (@(posedge clk) !reset && st_stop && tb_par);
   c_parity_even:        cover property (@(posedge clk) !reset && st_stop && !tb_par);
 
   int unsigned n_feed_data, n_feed_par, n_gate_stop, n_gate_idle, n_fresh_one, n_parity_odd, n_parity_even;
   always @(posedge clk) if (seen_reset) begin
-    if (st_data && in)   n_feed_data <= n_feed_data + 1;
+    if (data_cyc && in)  n_feed_data <= n_feed_data + 1;
     if (st_parity && in) n_feed_par  <= n_feed_par + 1;
     if (st_stop && in)   n_gate_stop <= n_gate_stop + 1;
     if (st_idle && in)   n_gate_idle <= n_gate_idle + 1;
-    if (!reset && st_start && odd_parity) n_fresh_one <= n_fresh_one + 1;
+    if (pre_data && odd_parity) n_fresh_one <= n_fresh_one + 1;
     if (!reset && st_stop &&  tb_par) n_parity_odd  <= n_parity_odd + 1;
     if (!reset && st_stop && !tb_par) n_parity_even <= n_parity_even + 1;
   end

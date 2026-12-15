@@ -1,14 +1,21 @@
 // Reference model: a cycle-accurate transcription of the MAS §6 FSM diagram
-// ("Serial Data Receiver FSM") and §6.2/§6.3/§7.1, written from the spec only.
+// ("Serial Data Receiver FSM") and §6.2/§6.3/§7.1, written from the spec only,
+// with the frame timing of MAS §5.4/§9.2/§12.2/§17 (testplan DEC-1):
 //
-//   IDLE      --in==0-->                         START   (start bit detected)
-//   START     --next clock-->                    DATA    (line not examined)
-//   DATA      shift in LSB first; after 8 bits-> PARITY  (§3.2, §6.2)
-//   PARITY    parity bit sampled -->             STOP
-//   STOP      in==1 && odd parity --> IDLE, done pulses with the byte (§5.4)
+//   IDLE      --in==0-->                         START   (start bit, edge 0)
+//   START     samples D0, next clock -->         DATA    (edge 1)
+//   DATA      shift in D1..D7 LSB first; after 8 bits -> PARITY (edges 2-8)
+//   PARITY    parity bit sampled -->             STOP    (edge 9)
+//   STOP      in==1 && odd parity --> IDLE, done pulses with the byte
+//             (edge 10: done is high 10 cycles after the start bit)
 //             in==0 || even parity --> WAIT_STOP (invalid frame, §8.3)
 //   WAIT_STOP --in==1-->                         IDLE
 //   reset (synchronous, §10.2/§10.3): IDLE, done = 0.
+//
+// Alternative reading (+srx_rtl_frame, srx_types.svh; alternative-reading
+// runs only): START does not look at the line, so D0 is the cycle after
+// START and done comes 12 cycles after the start bit. This is the supplied
+// RTL's reading (SRX-BUG-002).
 //
 // Outputs are registered: step() at an edge gives done/out_byte for the
 // following cycle. Odd parity is over the 8 data bits plus the parity bit (§6.3).
@@ -16,14 +23,11 @@ class srx_ref_model extends uvm_object;
   `uvm_object_utils(srx_ref_model)
 
   srx_state_e  state;
-  int unsigned nbits;     // data bits collected in DATA
+  int unsigned nbits;     // data bits collected in this frame
   bit [7:0]    shreg;
   int unsigned fbits;     // data bits shifted in the current frame (0..8):
-                          // shreg[7 -: fbits] are defined by the line. The MAS
-                          // does not say whether the register is cleared at a
-                          // start bit or at reset, so the other bits are not.
-                          // A rejected frame's data "is discarded" (§8.3,
-                          // §13.3), which leaves the register open: fbits = 0.
+                          // shreg[7 -: fbits] are defined by the line. Used
+                          // only under +srx_ob_shreg (§4.2 reading).
   int unsigned ones;      // ones among data + parity bits
   bit          valid;     // state known (after the first reset)
   // Predicted registered outputs for the coming cycle.
@@ -33,19 +37,19 @@ class srx_ref_model extends uvm_object;
   // the spec FSM goes to WAIT_STOP (MAS §6), where a receiver with
   // SRX-BUG-001 goes to IDLE instead. The model only reports this.
   bit          bad_parity_stop;
-  // FD-6 alternative reading (+srx_strict_start, tracked expected failure):
-  // START "validates start bit" (§6.1), so a line already high again in the
-  // START slot is a false start and returns to IDLE. Off by default: the §6
-  // diagram leaves START on "next clock" (D11).
-  bit          strict_start;
-  // FD-1 alternative reading (+srx_strict_frame, tracked expected failure):
-  // the §17 waveforms read as normative, the first data bit right after the
-  // start bit (no START slot): IDLE goes straight to DATA. Off by default:
-  // the §6 diagram has the START state (D1).
-  bit          strict_frame;
+  // +srx_rtl_frame alternative reading (see above).
+  bit          rtl_frame;
 
   function new(string name = "srx_ref_model");
     super.new(name);
+    rtl_frame = srx_rtl_frame();
+  endfunction
+
+  local function void shift_in(bit in);
+    shreg = {in, shreg[7:1]};
+    if (fbits < 8) fbits++;
+    ones += in;
+    nbits++;
   endfunction
 
   function void step(bit reset, bit in);
@@ -60,22 +64,18 @@ class srx_ref_model extends uvm_object;
     end
     if (!valid) return;
     case (state)
-      S_IDLE:  if (!in) begin
+      S_IDLE: if (!in) begin
         fbits = 0;
-        if (strict_frame) begin state = S_DATA; nbits = 0; ones = 0; end  // FD-1 alternative
-        else state = S_START;
-      end
-      S_START: if (strict_start && in) state = S_IDLE;  // FD-6 alternative: false start
-      else begin
-        state = S_DATA;
         nbits = 0;
         ones  = 0;
+        state = S_START;
+      end
+      S_START: begin
+        if (!rtl_frame) shift_in(in);   // D0 (DEC-1)
+        state = S_DATA;
       end
       S_DATA: begin
-        shreg = {in, shreg[7:1]};
-        if (fbits < 8) fbits++;
-        ones += in;
-        nbits++;
+        shift_in(in);
         if (nbits == 8) state = S_PARITY;
       end
       S_PARITY: begin

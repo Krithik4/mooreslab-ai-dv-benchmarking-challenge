@@ -41,18 +41,20 @@ endclass
 class srx_frame extends uvm_object;
   `uvm_object_utils(srx_frame)
   rand bit [7:0]   data;
-  rand bit         start_slot;    // line value in the START-state cycle (MAS §6: not examined)
+  rand bit         start_slot;    // +srx_rtl_frame only: line value in the START slot
   bit              bad_parity;    // flip the parity bit
   int unsigned     stop_low;      // cycles of 0 in place of the stop bit (0 = good stop)
   int unsigned     idle_after;    // idle-high cycles after the stop bit
   function new(string name = "srx_frame");
     super.new(name);
   endfunction
-  // Line bits, one per cycle (D1, testplan): start, START slot, 8 data LSB
+  // Line bits, one per cycle (MAS §5.4, §17; DEC-1): start, 8 data LSB
   // first, parity, stop (or stop_low zeros then the line returns high), idle.
+  // Under +srx_rtl_frame (alternative-reading runs) a START slot follows the
+  // start bit.
   function void to_bits(ref bit q[$]);
     q.push_back(1'b0);
-    q.push_back(start_slot);
+    if (srx_rtl_frame()) q.push_back(start_slot);
     for (int i = 0; i < 8; i++) q.push_back(data[i]);
     q.push_back(srx_odd_parity_bit(data) ^ bad_parity);
     if (stop_low == 0) q.push_back(1'b1);

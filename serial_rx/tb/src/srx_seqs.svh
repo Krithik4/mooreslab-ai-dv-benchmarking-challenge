@@ -1,6 +1,7 @@
 // Sequence library. Items are single line bits; frames are expanded here.
-// Frame layout on the line (D1): start bit, START slot (not examined), 8 data
-// bits LSB first, parity, stop (or stop_low zeros, then the line returns high).
+// Frame layout on the line (MAS §5.4, §17; DEC-1): start bit, 8 data bits LSB
+// first, parity, stop (or stop_low zeros, then the line returns high);
+// srx_frame.to_bits.
 
 class srx_base_seq extends uvm_sequence #(srx_bit_item);
   `uvm_object_utils(srx_base_seq)
@@ -81,7 +82,7 @@ class srx_frames_seq extends srx_base_seq;
   rand int unsigned b2b_pct           = 30;   // no idle after the stop bit
   rand bit          b2b_after_invalid = 0;    // allow a start bit right after an invalid frame (D6)
   rand int unsigned reset_pct         = 0;    // frames cut by a reset at a random bit
-  bit               random_slot       = 1;    // randomize the START-cycle line value
+  bit               random_slot       = 1;    // randomize the START slot (+srx_rtl_frame only)
   constraint c_ranges {
     bad_parity_pct inside {[0:40]};
     bad_stop_pct   inside {[0:30]};
@@ -183,8 +184,8 @@ class srx_corner_seq extends srx_base_seq;
   endtask
 endclass
 
-// MAS §17 waveform frames re-timed to the §6 FSM (D1): 0x4b and 0x62 with
-// good parity, then 0x4b good and 0x62 with failing parity.
+// MAS §17 example frames through the frame helper: 0x4b and 0x62 with good
+// parity, then 0x4b good and 0x62 with failing parity, with idle gaps.
 class srx_spec_example_seq extends srx_base_seq;
   `uvm_object_utils(srx_spec_example_seq)
   function new(string name = "srx_spec_example_seq");
@@ -199,14 +200,13 @@ class srx_spec_example_seq extends srx_base_seq;
   endtask
 endclass
 
-// MAS §17 waveforms driven exactly as drawn (D1 characterization): idle, a
-// one-cycle start bit, the 8 data bits LSB first in the following cycles,
-// parity, stop, one high cycle (the done cycle in the drawing), then the
-// next frame's start bit.
+// MAS §17 waveforms driven exactly as drawn, bit by bit (not through
+// srx_frame): idle, a one-cycle start bit, the 8 data bits LSB first in the
+// following cycles, parity, stop, one high cycle (the done cycle in the
+// drawing), then the next frame's start bit.
 // Error-free example: 0x4b then 0x62, both good parity. Second example: 0x4b
-// good, 0x62 with failing parity. The reference model (MAS §6 FSM, with its
-// START cycle) predicts what the DUT receives; the test reports it against
-// the bytes the waveform labels.
+// good, 0x62 with failing parity. The test checks the received bytes against
+// the bytes the waveforms label (an independent golden list).
 class srx_spec_as_drawn_seq extends srx_base_seq;
   `uvm_object_utils(srx_spec_as_drawn_seq)
   function new(string name = "srx_spec_as_drawn_seq");
@@ -214,7 +214,7 @@ class srx_spec_as_drawn_seq extends srx_base_seq;
   endfunction
   task drawn_frame(bit [7:0] data, bit bad_parity);
     send_bit(1'b0);                                   // start bit (one cycle)
-    for (int i = 0; i < 8; i++) send_bit(data[i]);    // data, no START slot
+    for (int i = 0; i < 8; i++) send_bit(data[i]);    // data
     send_bit(srx_odd_parity_bit(data) ^ bad_parity);  // parity
     send_bit(1'b1);                                   // stop
     send_bit(1'b1);                                   // high cycle before the next start
@@ -342,7 +342,10 @@ class srx_invalid_b2b_seq extends srx_base_seq;
       frame(8'h40 + 8'(k), 1, 2, 0, 0);           // parity and stop error, then start at once
       frame(8'h60 + 8'(k), 0, 0, 1, 2);           // valid frame after the recovery
       frame(8'h80 + 8'(k), 1, 0, 0, 0);           // bad parity, good stop, start at once
-      frame(8'ha0 + 8'(k), 0, 0, 0, 3);
+      // MAS §6 loses this frame (its start bit arrives in WAIT_STOP) and
+      // frames the rest of its bits from the first 0 after the line rises;
+      // 12 idle cycles let that frame end before the next iteration.
+      frame(8'ha0 + 8'(k), 0, 0, 0, 12);
     end
   endtask
 endclass

@@ -47,7 +47,7 @@ class srx_driver extends uvm_driver #(srx_bit_item);
           `uvm_warning("SRX_DRV_IDLE_FILL",
             "no item ready right after a reset cycle: reset held high (sequence stalled inside a reset)")
         end
-        if (fpos inside {[1:10]} || (fpos == 11 && !last_in)) begin
+        if (fpos inside {[1:stop_pos + 1]}) begin
           n_mid_frame_fills++;
           `uvm_error("SRX_DRV_IDLE_FILL",
             $sformatf("no item ready at bit %0d of a frame: the line was driven idle high (sequence stalled mid-frame), so the frame sent is not the one the sequence meant", fpos))
@@ -71,21 +71,23 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   longint unsigned n_mid_frame_fills;   // of those, inside a frame (warned)
   // Position in the frame being driven, counted after each driven bit: 0
   // between frames, 1 after the start bit, 2..9 after data bits 0..7, 10
-  // after the parity bit (the stop-bit slot is next), 11 after the stop bit
-  // (stays 11 while the line is held low after it). A stall is mid-frame at
-  // 1..10, and at 11 only while the line is held low (a fill would end the
-  // hold); 11 after a high stop bit is the normal end of the frame.
-  // Only used for the mid-frame warning.
+  // after the parity bit (DEC-1 frame; one more for the START slot under
+  // +srx_rtl_frame, so the stop bit is then at 11). A high stop bit ends the
+  // frame (back to 0); a low one is held as STOP_POS + 1 while the line stays
+  // low (a missing stop bit), and the line rising ends it. A stall is
+  // mid-frame from 1 to STOP_POS, and at STOP_POS + 1 (a fill would end the
+  // hold). Only used for the mid-frame error.
   int unsigned fpos;
+  int unsigned stop_pos = srx_rtl_frame() ? 11 : 10;   // fpos when the stop bit is next
   bit          last_in = 1'b1;
   bit          last_rst = 1'b1;   // the driver starts in reset (time 0)
   function void track(bit rst, bit in);
     last_in  = in;
     last_rst = rst;
-    if (rst)            fpos = 0;
-    else if (fpos == 0) fpos = in ? 0 : 1;
-    else if (fpos < 11) fpos++;
-    else                fpos = in ? 0 : 11;
+    if (rst)                   fpos = 0;
+    else if (fpos == 0)        fpos = in ? 0 : 1;
+    else if (fpos < stop_pos)  fpos++;
+    else                       fpos = in ? 0 : stop_pos + 1;   // stop bit, or a held-low stop
   endfunction
 
   // Starvation counter: cycles the sequence did not supply an item (the

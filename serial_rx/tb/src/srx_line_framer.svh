@@ -4,19 +4,20 @@
 // DUT output and judges nothing.
 //
 // Frames are delimited from the observed `in`/`reset` pins by following the
-// MAS §6 FSM. It does not use the reference model or any DUT signal (coverage
+// MAS §6 FSM with the frame timing of DEC-1 (D0 in the START cycle; a
+// START slot instead under +srx_rtl_frame, srx_types.svh). It does not use the reference model or any DUT signal (coverage
 // stays independent of both); frame validity is judged from the line (parity
 // over data + parity bit, stop bit), and `done`/`out_byte` are taken from the
 // pins. It never decides pass/fail.
 //
-// out_byte between done pulses (SRX-REQ-014/015, D2, FD-4): on each non-done
-// cycle it records which MAS reading the out_byte pin showed: the byte the
+// out_byte between done pulses (SRX-REQ-014/015, DEC-2): on each non-done
+// cycle after a done it records what the out_byte pin showed: the byte the
 // done pin last carried (§7.1, OB_HELD), the line bits shifted in the current
-// frame (§4.2, OB_SHREG: the top f_fbits bits, the only ones the line
-// defines), or, after a rejected frame and before the next start bit, that
-// frame's bits (OB_REJECTED); OB_OTHER is none of them. The scoreboard judges
-// the same cycles against its reference model (SRX_SB_OUT_BYTE_VALUE); this
-// is the coverage-side record of which reading was exercised, from the pins.
+// frame (OB_SHREG: the top f_fbits bits), after a rejected frame and before
+// the next start bit that frame's bits (OB_REJECTED), or none of them
+// (OB_OTHER). Under DEC-2 only OB_HELD is allowed; the scoreboard judges the
+// same cycles (SRX_SB_OUT_BYTE), and this is the coverage-side record, from
+// the pins.
 //
 // Timing: observe(t) first applies the item seen before t, then stores t. So
 // every event below describes the previous cycle, whichever collector calls
@@ -198,7 +199,9 @@ class srx_line_framer;
       bit sr   = f_fbits != 0 && ((t.out_byte ^ f_shreg) & mask) == 0;
       bit held = have_byte && t.out_byte == delivered;
       bit rwin = rej_valid && f_fbits == 0 && f_state inside {S_IDLE, S_WAIT_STOP};
-      if (f_fbits != 0 || (rwin && have_byte)) begin
+      // Only after a delivered byte: before it (after a reset) the MAS gives
+      // out_byte no value (DEC-2).
+      if (have_byte && (f_fbits != 0 || rwin)) begin
         ev_ob = 1;
         ev_ob_fbits  = f_fbits;
         ev_ob_window = rwin ? W_REJECTED : W_FRAME;
@@ -221,8 +224,17 @@ class srx_line_framer;
         end else idle_run++;
       end
       S_START: begin
+        // DEC-1: the START cycle carries D0. +srx_rtl_frame: a START slot
+        // the receiver does not examine. start_slot records the line value
+        // in this cycle either way.
         start_slot = t.in;
         f_nbits = 0; f_par = 0;
+        if (!srx_rtl_frame()) begin
+          f_shreg = {t.in, f_shreg[7:1]};
+          f_par ^= t.in;
+          f_nbits++;
+          if (f_fbits < 8) f_fbits++;
+        end
         f_state = S_DATA;
       end
       S_DATA: begin

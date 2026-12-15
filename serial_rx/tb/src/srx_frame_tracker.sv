@@ -11,8 +11,11 @@
 //
 // Trackers, built from the `in` pin only (never from the DUT's own parity or
 // shift register), framed by the DUT state (whose sequence srx_fsm_sva
-// asserts):
-//   tb_nbits  DATA cycles already seen in this frame
+// asserts). Frame timing DEC-1 (testplan): the START cycle carries D0, so
+// the tracker shifts in START and in DATA; under +srx_rtl_frame (the
+// supplied RTL's reading, alternative-reading runs only) START carries no
+// data bit:
+//   tb_nbits  data bits already seen in this frame
 //   tb_shreg  data bits LSB first (MAS §2.1, §3.2)
 //   tb_par    XOR of the 8 data bits and the parity bit; 1 means odd parity,
 //             i.e. a valid frame (§6.3)
@@ -56,15 +59,23 @@ module srx_frame_tracker #(
   always_ff @(posedge clk) if (reset) seen_r <= 1'b1;
   assign seen_reset = seen_r;
 
+  bit rtl_frame;
+  initial rtl_frame = $test$plusargs("srx_rtl_frame");
+
   always_ff @(posedge clk) begin
     if (reset) begin
       tb_nbits <= '0;
       tb_par   <= 1'b0;
     end else begin
       case (state)
-        START: begin
+        IDLE: begin
           tb_nbits <= '0;
           tb_par   <= 1'b0;
+        end
+        START: if (!rtl_frame) begin
+          tb_nbits <= 4'd1;
+          tb_shreg <= {in, tb_shreg[7:1]};
+          tb_par   <= in;
         end
         DATA: begin
           tb_nbits <= tb_nbits + 4'd1;

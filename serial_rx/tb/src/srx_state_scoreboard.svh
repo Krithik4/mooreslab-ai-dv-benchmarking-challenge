@@ -17,10 +17,11 @@
 // modules' elaboration check (SRX_SVA_ENC) stops any run whose RTL encoding
 // differs, so the two compare numerically.
 //
-// Known defect SRX-BUG-001 (docs/bugs.md): nothing here adapts to it. On the
-// supplied RTL a bad-parity frame with a good stop bit leaves STOP for IDLE
-// where MAS §6 gives WAIT_STOP, an SRX_SSB_MISMATCH in that very cycle
-// (the message names the defect). The passing baseline is the
+// Known defects (docs/bugs.md): nothing here adapts to them. On the supplied
+// RTL a bad-parity frame with a good stop bit leaves STOP for IDLE where MAS
+// §6 gives WAIT_STOP (SRX-BUG-001; the message names the defect), and the
+// START cycle that ignores D0 makes every frame one cycle longer than the
+// model's (SRX-BUG-002): both are SRX_SSB_MISMATCH in the cycle they happen. The passing baseline is the
 // reference-fixed RTL copy (scripts/fix_rtl.py, scripts/regress.sh).
 class srx_state_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(srx_state_scoreboard)
@@ -50,11 +51,9 @@ class srx_state_scoreboard extends uvm_scoreboard;
   function void build_phase(uvm_phase phase);
     if (!uvm_config_db#(srx_cfg)::get(this, "", "cfg", cfg))
       `uvm_fatal("SRX_CFG", "no srx_cfg")
+    // The model takes the reading in force from srx_rtl_frame(), as in the
+    // pin scoreboard.
     model = srx_ref_model::type_id::create("state_model");
-    // The spec reading in force (FD-6 alternative under +srx_strict_start),
-    // as in the pin scoreboard.
-    model.strict_start = $test$plusargs("srx_strict_start");
-    model.strict_frame = $test$plusargs("srx_strict_frame");
   endfunction
 
   function void write_pins(srx_cycle_item t);
@@ -122,8 +121,11 @@ class srx_state_scoreboard extends uvm_scoreboard;
     if (n_mismatch > max_reported)
       `uvm_error("SRX_SSB_MISMATCH", $sformatf("%0d mismatches in all; %0d after the first %0d were counted but not printed",
                                                n_mismatch, n_mismatch - max_reported, max_reported))
-    if (n_checked < 64'(12 * cfg.min_done_frames))
-      `uvm_error("SRX_SSB_NOCHECK", $sformatf("only %0d cycles compared, need >= %0d", n_checked, 12 * cfg.min_done_frames))
+    // At least one frame length (11 cycles, DEC-1; 12 under +srx_rtl_frame)
+    // compared per frame the test requires.
+    if (n_checked < 64'((srx_rtl_frame() ? 12 : 11) * cfg.min_done_frames))
+      `uvm_error("SRX_SSB_NOCHECK", $sformatf("only %0d cycles compared, need >= %0d", n_checked,
+                                              (srx_rtl_frame() ? 12 : 11) * cfg.min_done_frames))
   endfunction
 
   function void report_phase(uvm_phase phase);

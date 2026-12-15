@@ -1,16 +1,18 @@
 # Serial Data Receiver
 
-Status (2026-12-14): **not ready for sign-off.** The verification environment
-meets its criteria, but the block fails three MAS requirements, each reproduced
-and reported in `bugs.md`: a bad-parity frame returns to IDLE instead of
-WAIT_STOP (SRX-BUG-001), `done` comes 12 cycles after the start bit where the
-MAS states 10 (SRX-DISC-001), and the §17 waveforms are not received as drawn
-(SRX-DISC-002). Six specification conflicts are recorded as formal deviations
-(`testplan.md`, FD-1..6).
+Status (2026-12-14): **verification complete under the recorded decisions**
+(`testplan.md`, DEC-1..3, sign-off criteria). The supplied RTL is not signed
+off: it has three defects, each reproduced alone and reported with a fix in
+`bugs.md`. A bad-parity frame returns to IDLE instead of WAIT_STOP
+(SRX-BUG-001). START takes no bit, so every frame is received one bit late
+and `done` comes one cycle after the stated 10 cycles (SRX-BUG-002). And
+`out_byte` shows the shift register instead of holding the delivered byte
+(SRX-BUG-003). One MAS figure no receiver can meet (§12.1, 1 byte every 10
+cycles with an 11-bit frame) is an erratum request (ISSUE-001).
 
 Documents:
-- `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D13, formal deviations FD-1..6 with the spec sentences they rest on quoted, and sign-off criteria.
-- `bugs.md`: SRX-BUG-001 (reproduced on the supplied RTL, passing on the reference-fixed copy), plus the §17 framing and latency inconsistencies.
+- `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D14 and DEC-1..3 (conflicting MAS statements: the reading checked, why, and the tracked alternative) with the spec sentences they rest on quoted, and sign-off criteria.
+- `bugs.md`: SRX-BUG-001/002/003, each reproduced on an RTL copy with only that bug left in and passing on the reference-fixed copy; ISSUE-001.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run
@@ -20,10 +22,10 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=srx_random_test SEED=7 [RTL=supplied] [TRACE=1]` | One test on the reference-fixed RTL (default; log in `build/fixed/<test>_s<seed>.log`) or on the supplied RTL (`build/supplied/`) |
-| `make regress [SEEDS="1 7 42"]` | All tests × seeds on the reference-fixed RTL (must pass, every check on); then every test on seed 1 on the supplied RTL (the 9 tests with bad-parity frames must fail with `a_stop_bad_parity`, SRX-BUG-001; the other 4 must pass); then the SRX-BUG-001 reproduction on both RTLs and four tracked expected failures: strict `out_byte` (FD-4), strict 10-cycle latency (FD-2/FD-5), strict START (FD-6) and the §17 frames as labelled (FD-1); nonzero exit if anything is not as expected. Nothing is waived |
+| `make regress [SEEDS="1 7 42"]` | All tests × seeds on the reference-fixed RTL (must pass, every check on); then each bug alone on its one-bug copy (`build/bug001`: every test on seed 1, the 9 tests with bad-parity frames failing with SRX-BUG-001 alone, and the reproduction; `bug002`, `bug003`: the reproduction), every test on the supplied RTL (each that drives it must fail), and every test on the supplied RTL under its own readings (`+srx_rtl_frame +srx_ob_shreg`: only SRX-BUG-001 left); nonzero exit if anything is not as expected. Nothing is waived |
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/fixed/merged_cov.dat`, plus the sweep and xinit builds; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
 | `make plan-csv` | Regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
-| `make known-bug` | SRX-BUG-001 reproduction: on the supplied RTL it must fail with `SRX_SB_MISMATCH`, `a_stop_bad_parity` and `SRX_SSB_MISMATCH` (state scoreboard); on the reference-fixed RTL the same run must pass |
+| `make known-bug` | each bug alone: SRX-BUG-001 (`srx_parity_b2b_test` must fail with `SRX_SB_MISMATCH`, `a_stop_bad_parity` and `SRX_SSB_MISMATCH`), SRX-BUG-002 (`srx_spec_as_drawn_test`: `SRX_SB_GOLDEN`), SRX-BUG-003 (`srx_smoke_test`: `SRX_SB_OUT_BYTE` and `a_out_byte_hold`); the same runs must pass on the reference-fixed RTL |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | every regression test on fresh seeds derived from the UTC date (seed policy: testplan, "Stimulus, timing and completion"); runs in `build/sweep` |
 | `make checkers` | mutants of the reference-fixed RTL in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired; then the stimulus-contract fault (`srx_env_sva`). `python3 scripts/mutate.py <names>` runs a subset (`env` for the stimulus check only) |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `state` alone must fail with `a_reset` |
@@ -31,12 +33,14 @@ All commands run from `tb/`.
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit, sva-standalone and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
-`EXTRA` plusargs: `+srx_strict_out_byte` makes `out_byte` moving between `done`
-pulses an error (the MAS §7.1 reading, FD-4); `+srx_strict_latency` requires the
-MAS 10 cycles (FD-2/FD-5); `+srx_strict_start` makes START check the line (FD-6). The assertions compile without UVM
-by default; this bench builds them with `+define+SRX_SVA_UVM` so failures are UVM errors.
+Alternative readings (plusargs, for the alternative-reading runs only):
+`+srx_rtl_frame` gives the model, scoreboard, framer, stimulus and timing
+assertions a START cycle that takes no bit (12-cycle frame);
+`+srx_ob_shreg` lets `out_byte` show the shift register between `done` pulses
+(testplan DEC-1, DEC-2). The assertions compile without UVM by default; this
+bench builds them with `+define+SRX_SVA_UVM` so failures are UVM errors.
 
-Builds (testplan D7, "Known defect handling"): `build/fixed` uses `build/fixed_rtl/`, which `scripts/fix_rtl.py` makes from `../ref/rtl` with only the one-line SRX-BUG-001 fix from `bugs.md` (`diff ../ref/rtl/serial_dp.sv build/fixed_rtl/serial_dp.sv` shows it); `build/supplied` uses `../ref/rtl` as delivered. Every check is the MAS one on both, and nothing in the environment recognizes the defect or adapts to it.
+Builds (testplan D7, "Known defect handling"): `build/fixed` uses `build/fixed_rtl/`, which `scripts/fix_rtl.py` makes from `../ref/rtl` with the three fixes from `bugs.md`, each changed line marked `[FIX SRX-BUG-00n]` (`diff ../ref/rtl/serial_dp.sv build/fixed_rtl/serial_dp.sv` shows them); `build/bug00n` leaves only that bug in (`fix_rtl.py --keep BUG-00n`); `build/supplied` uses `../ref/rtl` as delivered. Every check is the same on all of them, and nothing in the environment recognizes a defect or adapts to it.
 
 ## Results (2026-12-14)
 
@@ -117,6 +121,7 @@ Included in the entry, unchanged, under `ref/`: the MooresLab files of the sampl
 
 ## Spec notes
 
-Each ambiguity is resolved in `testplan.md` (D1–D13); the six that are spec
-conflicts are formal deviations FD-1..6, open for the specification owner. Other notes:
+Each ambiguity is resolved in `testplan.md` (D1–D14); conflicting MAS
+statements are decided in DEC-1..3, with confirmation requested from the
+specification owner (non-gating). Other notes:
 - §4.3 names `top_module.sv`; the supplied file is `serial_dp.sv`.

@@ -5,8 +5,8 @@
 //
 // Every value sampled here is read from the DUT; there is no model and no
 // expected value. Illegal bins mark feeds §6.3/§7.1 rule out whatever the
-// line does: a 1 fed to the checker outside DATA and PARITY, and a fed bit
-// in DATA or PARITY that is not the line. They mirror a_pp_gate and
+// line does: a 1 fed to the checker outside the data-bit cycles (START and
+// DATA under DEC-1) and PARITY, and a fed bit in them that is not the line. They mirror a_pp_gate and
 // a_pp_feed (srx_parity_path_sva).
 //
 // Timing: an item at edge k holds the values of the cycle that ends at edge
@@ -17,6 +17,7 @@
 // covergroups once per run (report_phase, or pre_abort on an early end).
 class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
   `uvm_component_utils(srx_parity_ckr_coverage)
+  bit verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");   // srx_cov_base
 
   localparam bit [2:0] S_IDLE = 0, S_START = 1, S_DATA = 2, S_PARITY = 3, S_STOP = 4, S_WAIT = 5;
   typedef enum bit [1:0] { EV_RESET, EV_ONE, EV_ZERO } ev_e;
@@ -56,11 +57,12 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins odd  = {1};
     }
     x_feed_odd : cross cp_feed, cp_feed_odd;
-    cp_feed_line : coverpoint s_match iff (s_framed) {
+    // Verdict coverpoints (srx_cov_base): armed unless +srx_cov_verdict_bins_off.
+    cp_feed_line : coverpoint s_match iff (s_framed && verdict_bins_armed) {
       bins line = {1};
       illegal_bins not_line = {0};
     }
-    cp_gate : coverpoint s_fed iff (!s_framed) {
+    cp_gate : coverpoint s_fed iff (!s_framed && verdict_bins_armed) {
       bins nothing_fed = {0};
       illegal_bins leak = {1};
     }
@@ -98,11 +100,13 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
     ev = t.parity_reset ? EV_RESET : (t.parity_in ? EV_ONE : EV_ZERO);
     cg_pck_event.sample(ev, t.odd_parity);
     n_event++;
-    framed = (t.state == S_DATA || t.state == S_PARITY);
-    fd = (t.state == S_DATA) ? (t.parity_in ? FD_DATA_ONE : FD_DATA_ZERO)
-                             : (t.parity_in ? FD_PARITY_ONE : FD_PARITY_ZERO);
+    // Data-bit cycles: START (D0, DEC-1) and DATA; DATA only under
+    // +srx_rtl_frame.
+    framed = (t.state == S_DATA || t.state == S_PARITY || (t.state == S_START && !srx_rtl_frame()));
+    fd = (t.state != S_PARITY) ? (t.parity_in ? FD_DATA_ONE : FD_DATA_ZERO)
+                               : (t.parity_in ? FD_PARITY_ONE : FD_PARITY_ZERO);
     // An illegal bin stops the run inside sample(): print the lines first.
-    if ((framed && t.parity_in != t.in) || (!framed && t.parity_in)) fcov_dump();
+    if (verdict_bins_armed && ((framed && t.parity_in != t.in) || (!framed && t.parity_in))) fcov_dump();
     cg_pck_feed.sample(framed, fd, t.odd_parity, t.parity_in, t.parity_in == t.in);
     n_feed++;
     if (t.state == S_STOP && !t.reset) begin

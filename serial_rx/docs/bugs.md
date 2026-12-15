@@ -1,24 +1,42 @@
 # Serial Data Receiver: RTL/MAS discrepancies
 
-No confirmed RTL bug is claimed for this sample (MooresLab lists 0 known bugs).
-Three places where the RTL differs from the MAS are reported below, each with a
-reproduction, the checks that see it, and the fix if the MAS is normative.
-The checks stay strict: nothing is waived, and all three are failing
-requirements that block sign-off (testplan, "Sign-off criteria"). SRX-BUG-001
-fails every run that exercises it on the supplied RTL. For the two timing and
-framing entries the MAS statement is the requirement: it is checked in every
-regression by tracked runs that fail on this RTL, and the RTL's own timing is
-checked only as a characterization, never accepted as meeting it.
+Three RTL defects are reported against MAS statements, each with a
+reproduction that fails on an RTL copy with only that defect left in. Every
+check follows the readings recorded in the test plan (DEC-1 frame timing,
+DEC-2 `out_byte`); nothing is waived. One MAS statement no RTL can meet is
+reported as a spec issue for the owner (ISSUE-001).
+
+MooresLab lists 0 known bugs for this sample, so the owner may rule that the
+RTL's behavior is intended. For SRX-BUG-002 and SRX-BUG-003 the supplied RTL
+follows a different reading of the MAS (the §6 diagram's START cycle without
+a line sample, and §4.2's shift register driving `out_byte`). The regression
+runs the supplied RTL under those readings too (`+srx_rtl_frame
++srx_ob_shreg`): then only SRX-BUG-001 is left. So each of SRX-BUG-002 and
+SRX-BUG-003 is exactly that reading, and a ruling either way changes one
+plusarg, not the checkers. The same question went to MooresLab on 2026-12-08
+(no ruling yet).
+
+| ID | Summary | MAS | Reproduction (`make known-bug`) | Fix |
+| --- | --- | --- | --- | --- |
+| SRX-BUG-001 | bad parity with a good stop bit returns to IDLE, not WAIT_STOP | §6 STOP arcs | `srx_parity_b2b_test` seed 1 on `build/bug001` | one condition |
+| SRX-BUG-002 | the cycle after the start bit is not sampled, so every frame is one bit late | §5.4, §9.2, §12.2, §17 | `srx_spec_as_drawn_test` seed 1 on `build/bug002` | sample D0 in START |
+| SRX-BUG-003 | `out_byte` shows the shift register between `done` pulses | §7.1, §5.2 | `srx_smoke_test` seed 1 on `build/bug003` | separate receive register |
+| ISSUE-001 | §12.1 "1 byte every 10 cycles" with 11-bit frames | §12.1 vs §5.4 | `a_done_spacing`, `done_period_min=` (11) | erratum request |
+
+`build/bug00n` is the reference-fixed RTL with only SRX-BUG-00n left in
+(`tb/scripts/fix_rtl.py --keep BUG-00n`); `build/fixed` has all three fixes.
+Every fixed line carries a `[FIX SRX-BUG-00n]` comment, so
+`diff ref/rtl/serial_dp.sv tb/build/fixed_rtl/serial_dp.sv` shows each fix.
 
 ## SRX-BUG-001: a bad-parity frame returns to IDLE instead of WAIT_STOP, so the next back-to-back frame is accepted
 
 | Field | Value |
 | --- | --- |
-| Status | Open discrepancy with the MAS §6 diagram, reproduced locally. Not claimed as a confirmed RTL bug: MooresLab lists 0 known bugs for this sample, so the RTL behavior may be intended (question sent to MooresLab on 2026-12-08, no ruling yet). Checked strictly: no waiver exists. |
-| Severity | Low: the RTL recovers faster than specified, but its behavior differs from the specified FSM |
-| Specification | MAS §6 FSM diagram: STOP goes to IDLE only on "in == 1 && odd_parity == 1 (Valid Byte; done asserted)", and goes to WAIT_STOP on "in == 0 or odd_parity == 0 (Invalid frame)". WAIT_STOP goes to IDLE only when in == 1. |
-| RTL | `ref/rtl/serial_dp.sv` lines 85-91 (next-state logic): STOP goes to IDLE whenever `in == 1`, regardless of `odd_parity`. Quoted: `STOP: begin if (in == 1'b1) next_state = IDLE; else next_state = WAIT_STOP; end` |
-| Reproduction | `make -C serial_rx/tb known-bug`: `srx_parity_b2b_test`, seed 1, fails on the supplied RTL and passes on the reference-fixed RTL (the same RTL with only the fix below, `tb/scripts/fix_rtl.py`) |
+| Status | Open, reproduced. Checked on every run; no waiver |
+| Severity | Low: the RTL recovers sooner than specified, and a frame that MAS §6 drops is received |
+| Specification | MAS §6 FSM diagram: STOP goes to IDLE only on "in == 1 && odd_parity == 1 (Valid Byte; done asserted)", and to WAIT_STOP on "in == 0 or odd_parity == 0 (Invalid frame)". WAIT_STOP goes to IDLE only when in == 1. |
+| RTL | `ref/rtl/serial_dp.sv` lines 85-91 (next-state logic): STOP goes to IDLE whenever `in == 1`, whatever `odd_parity` is. Quoted: `STOP: begin if (in == 1'b1) next_state = IDLE; else next_state = WAIT_STOP; end` |
+| Reproduction | `make -C serial_rx/tb known-bug`: `srx_parity_b2b_test`, seed 1, fails on `build/bug001` and passes on `build/fixed` |
 
 **Stimulus** (`srx_parity_b2b_seq`):
 1. A good frame 0x11.
@@ -29,75 +47,61 @@ checked only as a characterization, never accepted as meeting it.
 - After the bad-parity frame, the FSM is in WAIT_STOP.
 - The next start bit (0) keeps it in WAIT_STOP, so frame 0x4b is not received as a frame.
 
-**Actual**: the RTL goes straight to IDLE, detects the start bit, and receives 0x4b (`done=1, out_byte=4b` at cycle 44).
+**Actual**: the RTL goes straight to IDLE, sees the start bit, and receives 0x4b (`done=1, out_byte=4b` at cycle 41).
 
 **Detected by:**
 - the scoreboard:
-  `[SRX_SB_MISMATCH] cyc=44 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)`;
+  `[SRX_SB_MISMATCH] cyc=41 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)`;
 - the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP;
-- the state scoreboard, at the transition itself (cycle 32, 12 cycles before the pin scoreboard):
-  `[SRX_SSB_MISMATCH] cyc=32 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001)`.
+- the state scoreboard, at the transition itself (cycle 30, 11 cycles before the pin scoreboard):
+  `[SRX_SSB_MISMATCH] cyc=30 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: ...)`.
 
-The assertion fires on every bad-parity frame, even when the frames are not back to back. The scoreboard fires only when the next frame starts in the cycle after the bad-parity stop bit, which is when the behaviors differ on the outputs.
+The assertion fires on every bad-parity frame, even when the frames are not
+back to back. The pin scoreboard fires only when the next frame starts in the
+cycle after the bad-parity stop bit, which is when the behaviors differ on the
+outputs. In the regression, the nine tests whose stimulus has a bad-parity
+frame with a good stop bit fail on `build/bug001` and must meet the
+expected-failure contract (`bug_contract` in `tb/scripts/regress.sh`): only
+`a_stop_bad_parity` fails, nothing fails earlier, and the state scoreboard's
+first mismatch names SRX-BUG-001.
 
-**How the regression handles it** (testplan D7, "Known defect handling"): no waiver, no
-switch, no model that adapts to the DUT. Every check follows MAS §6 on every run.
-- The passing baseline is the reference-fixed RTL: `tb/scripts/fix_rtl.py` copies
-  `ref/rtl` to `tb/build/fixed_rtl/` and applies only the suggested fix below
-  (one condition in one line). All tests pass there with every check on, and
-  coverage, the seed sweep, xinit and the 21 mutants use it.
-- The supplied RTL runs every test on seed 1. The nine tests whose stimulus
-  contains a bad-parity frame with a good stop bit must fail with
-  `a_stop_bad_parity`; the four others must pass. A listed test that passes
-  fails the regression. The two RTLs differ only by the fix and the stimulus
-  does not depend on the DUT, so each of these failures is this discrepancy.
-- `srx_parity_b2b_test` runs on both: it must fail on the supplied RTL with
-  `SRX_SB_MISMATCH` and `a_stop_bad_parity`, and pass on the fixed RTL. This
-  also shows the suggested fix is right.
-- White-box coverage requires the MAS path on the fixed RTL
-  (`cg_stop_exit.cp_exit_verdict.wait_after_fail`: WAIT_STOP after a failed
-  parity check).
+**Fix:** in STOP use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`.
 
-**If §6 is normative, suggested fix:** in the STOP state use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`, or amend the MAS diagram if the RTL behavior is intended.
-
-## SRX-DISC-001 and SRX-DISC-002: timing and framing
-
-The two entries below are places where the RTL does not do what parts of the MAS
-literally state, while it does match the §6 FSM. The MAS contradicts itself on
-both points, so neither is claimed as a confirmed RTL bug. Each is reported as
-a candidate defect, open until the specification owner rules which section is
-normative (testplan formal deviations FD-1, FD-2, FD-5). The environment keeps
-both visible: the spec-literal behavior runs as a tracked expected failure, so
-a ruling either way changes one switch, not the checkers.
-
-### SRX-DISC-001: `done` comes 12 cycles after the start bit; the MAS states 10
+## SRX-BUG-002: the cycle after the start bit is not sampled, so every frame is received one bit late
 
 | Field | Value |
 | --- | --- |
-| Status | Open, candidate RTL defect, blocking sign-off: SRX-REQ-012/013 not met (pending the spec owner; FD-2, FD-5) |
-| Specification | §5.4, §9.2, §12.2: latency 10 cycles from start bit to `done` (§5.4 adds it up as 1 + 8 + 1 + 1, which is 11); §12.1: "Processes 1 byte every 10 cycles". The §6 FSM (IDLE → START → DATA ×8 → PARITY → STOP, `done` registered) needs 12. |
-| RTL | `ref/rtl/serial_dp.sv` lines 67-70: START always lasts one cycle (`next_state = DATA`) without using the line; line 155: `done <= 1'b1` is registered, so it rises the cycle after STOP. Start bit + START + 8 DATA + PARITY + STOP + registered `done` = 12 cycles. |
-| Reproduction | `srx_smoke_test` seed 1002, `srx_back_to_back_test` seed 1005 and `srx_random_test` seed 1006 with `+srx_strict_latency` (run by `make regress` as tracked expected failures): fails with `SRX_SB_LATENCY` "done 12 cycles after the start bit; MAS §5.4/§9.2/§12.2 state 10" on every frame. |
-| Evidence that 12 is consistent | `a_latency` (12) holds on every frame of every run; `a_done_spacing` (12) holds and back-to-back frames reach exactly 12 (`done_period_min=`). |
+| Status | Open, reproduced against DEC-1. The supplied RTL follows the other reading of the §6 diagram (a START cycle that ignores the line); the alternative-reading runs (`+srx_rtl_frame`) show that this is the only frame-timing difference |
+| Severity | High under DEC-1: a line framed as the MAS draws it is received with every bit shifted by one, and the latency is one cycle over the stated figure |
+| Specification | §5.4 "Data is captured over 10 cycles (1 start + 8 data + 1 parity + 1 stop)": the 11 bits sampled on 11 consecutive edges, 10 cycles from the start bit's edge to the stop bit's. §9.2 "Nominal: 10 cycles from start to done signal"; §12.2 "Fixed latency: 10 cycles". §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit, labelled 0x4b and 0x62. The §6 diagram's START → DATA "next clock" holds under this reading: START is the cycle that takes D0 (DEC-1). |
+| RTL | `ref/rtl/serial_dp.sv` lines 132-137: START clears `out_byte` and samples nothing; line 43: the parity checker is fed only in DATA and PARITY. So the cycle after the start bit is dropped, DATA takes 8 cycles, and `done` is raised 11 cycles after the start bit, not 10. |
+| Reproduction | `make -C serial_rx/tb known-bug`: `srx_spec_as_drawn_test`, seed 1, on `build/bug002` drives both §17 examples exactly as drawn and fails: `[SRX_SB_GOLDEN] MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received a5 a5 b1`. It passes on `build/fixed`. |
 
-**If 10 is normative:** the RTL misses the latency by 2 cycles and the throughput
-by 2 cycles per byte on every frame. Fix: remove the START slot (IDLE → DATA on
-the start bit) and drive `done` combinationally from STOP, or amend §5.4, §9.2,
-§12.1 and §12.2 to 12 cycles. The environment then makes `+srx_strict_latency`
-the default: that switch already sets the scoreboard, `LATENCY` and
-`FRAME_CYCLES` in `srx_timing_sva.sv` and `LATENCY` in `srx_reset_sva.sv` to 10
-together.
+Every other test fails on `build/bug002` too: the scoreboard (`SRX_SB_LATENCY`,
+`SRX_SB_MISMATCH`) and the state scoreboard (DATA one cycle too long) see it
+on the first frame.
 
-### SRX-DISC-002: the RTL does not receive the §17 waveforms as drawn
+**Fix** (`fix_rtl.py`, `[FIX SRX-BUG-002]`): sample D0 in START (`shreg <= {in, 7'd0}; bit_count <= 4'd1;`), feed the parity checker in START as well, and hold the checker in reset while IDLE sees a high line (`parity_reset <= in;`), restarting it from STOP and WAIT_STOP, so its count is fresh when D0 arrives in the cycle right after the start bit. The FSM state path is unchanged.
+
+## SRX-BUG-003: `out_byte` shows the shift register between `done` pulses instead of holding the delivered byte
 
 | Field | Value |
 | --- | --- |
-| Status | Open, candidate RTL defect, blocking sign-off (pending the spec owner; FD-1) |
-| Specification | §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit. §6 FSM: IDLE → START → DATA, START ignores the line for one cycle. |
-| RTL | `ref/rtl/serial_dp.sv` lines 62-70: the start bit moves IDLE to START, and START moves to DATA one cycle later without sampling, so the cycle after the start bit is not a data bit. |
-| Reproduction | `srx_spec_as_drawn_test` (in the regression) drives both §17 examples exactly as drawn, with one high cycle between the two frames of an example and 6 idle cycles between the examples (`srx_spec_as_drawn_seq`). The DUT receives `a5 a5 b1` for the waveform labels `4b 62` and `4b` (the second example's 0x62 has failing parity). The `SRX_D1` line in every log records this, and the test fails with `SRX_D1_CHANGED` if the bytes ever differ. |
+| Status | Open, reproduced against DEC-2. The supplied RTL drives `out_byte` from its shift register (the §4.2 block diagram); the alternative-reading runs (`+srx_ob_shreg`) show that this is the only `out_byte` difference |
+| Severity | Medium: a consumer that reads `out_byte` outside the `done` cycle sees bits of the frame being received, and after a rejected frame it sees the discarded data |
+| Specification | §7.1 "out_byte latched when STOP bit is verified"; §5.2 "out_byte (8-bit): Parallel byte output after successful reception"; §8.3 "If parity check fails or stop bit is not 1, data is discarded". |
+| RTL | `ref/rtl/serial_dp.sv` line 136: START clears `out_byte` (`out_byte <= 8'd0;`); line 141: DATA shifts the line into it (`out_byte <= {in, out_byte[7:1]};`). The output register is the shift register, so it changes on every frame, valid or not. |
+| Reproduction | `make -C serial_rx/tb known-bug`: `srx_smoke_test`, seed 1, on `build/bug003` fails at the first frame: `[SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 \| out_byte left 00, its value after the reset, with no byte delivered`; `a_out_byte_hold` fires in the same cycle. It passes on `build/fixed`. |
 
-**If §17 is normative:** the RTL loses or corrupts every frame. Fix: the same as
-SRX-DISC-001 (no START slot), or redraw §17 with the START slot. The
-environment then drops the START step from the model and the slot cycle from
-`srx_frame.to_bits`.
+**Fix** (`fix_rtl.py`, `[FIX SRX-BUG-003]`): a separate receive register
+`shreg` takes the start-clear and the DATA shifts, and `out_byte <= shreg;`
+is loaded only with `done` at the verified stop bit.
+
+## ISSUE-001 (spec erratum request): §12.1 throughput
+
+| Field | Value |
+| --- | --- |
+| Status | Reported to the spec owner; not an RTL defect and not gating sign-off |
+| Specification | §12.1 "Processes 1 byte every 10 cycles". §5.4 and §17 define an 11-bit frame (start, 8 data, parity, stop), one bit per cycle (§2.1). |
+| Observation | Back-to-back frames occupy 11 line cycles, so no receiver of this frame format can deliver more than one byte every 11 cycles. With all fixes, back-to-back `done` pulses are exactly 11 cycles apart (`done_period_min=` in `srx_back_to_back_test`; `a_done_spacing` holds on every `done`). |
+| Requested change | §12.1: "1 byte every 11 cycles" (one frame time), or a statement of what "10 cycles" counts. Until then the plan checks the frame time (DEC-3). |

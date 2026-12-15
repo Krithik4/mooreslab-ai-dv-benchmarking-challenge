@@ -27,15 +27,15 @@ module srx_reset_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
-  // A frame needs the start bit in IDLE plus 11 more edges before done is
-  // visible (testplan D1, D9), so after a reset edge done stays low for at
-  // least LATENCY cycles. LATENCY follows the same selection as
-  // srx_timing_sva: the §6-FSM 12 by default, the MAS §5.4/§9.2 literal 10
-  // with +srx_strict_latency (FD-2), so both modules check one reading.
-  localparam int LATENCY_FSM = 12;
-  localparam int LATENCY_MAS = 10;
-  int unsigned LATENCY = LATENCY_FSM;
-  initial if ($test$plusargs("srx_strict_latency")) LATENCY = LATENCY_MAS;
+  // A frame needs the start bit in IDLE plus LATENCY more edges before done
+  // is seen (11: raised 10 cycles after the start bit, MAS §5.4/§9.2/§12.2,
+  // DEC-1), so after a reset edge done stays low for at least LATENCY
+  // cycles. LATENCY follows the same selection as srx_timing_sva (12 under
+  // +srx_rtl_frame), so both modules check one reading.
+  localparam int LATENCY_MAS = 11;
+  localparam int LATENCY_RTL = 12;
+  int unsigned LATENCY = LATENCY_MAS;
+  initial if ($test$plusargs("srx_rtl_frame")) LATENCY = LATENCY_RTL;
   int unsigned since_reset = 32'hFFFF;  // cycles since the last reset edge (saturating)
   always_ff @(posedge clk)
     since_reset <= reset ? 1 : (since_reset == 32'hFFFF ? since_reset : since_reset + 1);
@@ -49,7 +49,7 @@ module srx_reset_sva #(
     else sva_fail($sformatf("%m: after reset state=%0d done=%0b", $sampled(state), $sampled(done)));
 
   // a_reset_drops_frame. SRX-REQ-009 (MAS §10.2: reset returns the FSM to
-  // IDLE, so a frame cut by reset is lost) with D1/D9: the first done after
+  // IDLE, so a frame cut by reset is lost) with DEC-1: the first done after
   // a reset edge needs a whole new frame, at least LATENCY + 1 cycles after
   // that edge.
   // Fails if: a frame interrupted by reset is still delivered, or a done

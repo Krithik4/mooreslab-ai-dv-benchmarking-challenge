@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Timing checker for serial_dp: start-to-stop and start-to-done latency and
-// done spacing (MAS §5.4, §9.2, §12.1, §12.2 under testplan D1/D9/D10). The
+// done spacing (MAS §5.4, §9.2, §12.1, §12.2 under testplan DEC-1/DEC-3). The
 // parity checker's verdict is srx_parity_path_sva (a_parity_matches). Bound into
 // the DUT at the end of this file (no RTL edits).
 //
@@ -33,35 +33,37 @@ module srx_timing_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
-  // Start bit sampled in IDLE -> done visible: START slot + 8 DATA + PARITY +
-  // STOP cycles, then the registered done (testplan D1, D9). LATENCY_FSM is
-  // the §6-FSM reading (the default); +srx_strict_latency selects the MAS
-  // §5.4/§9.2 literal 10 (FD-2), the same switch as the scoreboard, so the
-  // assertions and the scoreboard always check the same reading.
-  localparam int LATENCY_FSM = 12;
-  localparam int LATENCY_MAS = 10;
-  int unsigned LATENCY = LATENCY_FSM;
-  initial if ($test$plusargs("srx_strict_latency")) LATENCY = LATENCY_MAS;
-  // One frame occupies FRAME_CYCLES line cycles under the §6 FSM (start bit,
-  // START slot, 8 data, parity, stop); FD-5. The same switch selects the
-  // MAS §12.1 literal 10 cycles per byte, so latency and frame period always
-  // check one reading together.
-  int unsigned FRAME_CYCLES = LATENCY_FSM;
-  initial if ($test$plusargs("srx_strict_latency")) FRAME_CYCLES = LATENCY_MAS;
+  // Start bit sampled in IDLE (edge 0) -> D0 in START (edge 1), D1..D7 in
+  // DATA (edges 2-8), parity (9), stop bit (10), and done raised at edge 10:
+  // 10 cycles after the start-bit sample (MAS §5.4, §9.2, §12.2, §17;
+  // DEC-1), seen at edge 11. LATENCY counts edges from the start-bit sample
+  // to the edge where done is seen. Under +srx_rtl_frame (the supplied
+  // RTL's reading, alternative-reading runs only) a START slot adds one, the
+  // same switch as the scoreboard, so both always check one reading.
+  localparam int LATENCY_MAS = 11;
+  localparam int LATENCY_RTL = 12;
+  int unsigned LATENCY = LATENCY_MAS;
+  initial if ($test$plusargs("srx_rtl_frame")) LATENCY = LATENCY_RTL;
+  // One frame occupies FRAME_CYCLES line cycles: start, 8 data, parity,
+  // stop (MAS §5.4, §2.1). So two done pulses are at least one frame apart,
+  // and back-to-back frames give exactly that. MAS §12.1's "1 byte every 10
+  // cycles" cannot be met by an 11-bit frame (testplan DEC-3, ISSUE-001).
+  int unsigned FRAME_CYCLES = LATENCY_MAS;
+  initial if ($test$plusargs("srx_rtl_frame")) FRAME_CYCLES = LATENCY_RTL;
 
   // start_hist[i]: a start bit was sampled in IDLE i+1 edges before the
   // current one (shift register instead of $past(..., 12)).
-  logic [LATENCY_FSM-1:0] start_hist;
+  logic [LATENCY_RTL-1:0] start_hist;
   always_ff @(posedge clk)
-    start_hist <= {start_hist[LATENCY_FSM-2:0], !reset && st_idle && !in};
+    start_hist <= {start_hist[LATENCY_RTL-2:0], !reset && st_idle && !in};
 
   int unsigned since_done = 32'hFFFF;   // cycles since the last done (saturating)
   always_ff @(posedge clk)
     since_done <= done ? 1 : (since_done == 32'hFFFF ? since_done : since_done + 1);
 
-  // a_latency. SRX-REQ-012 (MAS §5.4, §9.2, §12.2 under D1/D9): done comes
-  // exactly LATENCY cycles after the start bit was sampled in IDLE, for every
-  // frame (fixed latency).
+  // a_latency. SRX-REQ-012 (MAS §5.4, §9.2, §12.2; DEC-1): done is raised
+  // exactly 10 cycles after the start bit was sampled in IDLE (seen
+  // LATENCY = 11 edges after it), for every frame (fixed latency).
   // Fails if: a frame takes more or fewer cycles from start bit to done.
   // Cover: c_done_latency (every done is measured; counted as latency_ok).
   a_latency: assert property (@(posedge clk) seen_reset && done |-> start_hist[LATENCY-1])
@@ -81,7 +83,7 @@ module srx_timing_sva #(
     else sva_fail($sformatf("%m: STOP without a start bit %0d cycles earlier (start-bit history, newest first: %b)",
                             LATENCY - 1, $sampled(start_hist)));
 
-  // a_done_spacing. SRX-REQ-013 (MAS §12.1 throughput, under FD-5): two
+  // a_done_spacing. SRX-REQ-013 (MAS §12.1 throughput, DEC-3): two
   // done pulses are never closer than FRAME_CYCLES, and back-to-back frames
   // reach exactly FRAME_CYCLES (counted as done_period_min=; the regression
   // requires it to be non-zero).

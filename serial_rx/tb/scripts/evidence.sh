@@ -73,7 +73,7 @@ runs_summary() {
       [ -z "$cfg" ] && cfg=default
       t=$(echo "$line" | sed -E 's/^(\[[^]]*\] *)?(PASS|FAIL) +([^ ]+) .*/\3/')
       s=$(echo "$line" | sed -nE 's/.* seed=([0-9]+).*/\1/p')
-      log=build/$cfg/${t}_s${s}.log
+      log=build/${cfg%+alt}/${t}_s${s}.log   # [supplied+alt] runs live in build/supplied
       echo "## [$cfg] $t seed=$s"
       if [ -f "$log" ]; then
         grep -E '_SB\] |_SSB\] |_TEST\] .*reqs=|_TEST_EVENTS\] |_COV\]|_PERF\] |_D1\] |_DRV\] |_SVA_COVER|TEST (PASSED|FAILED)|^UVM_(ERROR|FATAL|WARNING) *: *[0-9]+' "$log" \
@@ -87,15 +87,20 @@ runs_summary() {
   echo "wrote docs/results/runs.txt"
 }
 
-# One full simulation log per test (seed 1) from each RTL, for audit of the
-# checks that fired: docs/results/logs/<rtl>_<test>_s1.log.
+# One full simulation log per test (seed 1) from each RTL build, and the
+# supplied RTL's alternative-reading runs (seed 1001), for audit of the
+# checks that fired: docs/results/logs/<build>_<test>_s<seed>.log.
 save_logs() {
   rm -rf "$out/logs"; mkdir -p "$out/logs"
-  for cfg in fixed supplied; do
+  for cfg in fixed bug001 bug002 bug003 supplied; do
     for log in build/$cfg/*_s1.log; do
       [ -f "$log" ] || continue
       sed "s|$HOME|~|g" "$log" > "$out/logs/${cfg}_$(basename "$log")"
     done
+  done
+  for log in build/supplied/*_s1001.log; do
+    [ -f "$log" ] || continue
+    sed "s|$HOME|~|g" "$log" > "$out/logs/supplied-alt_$(basename "$log")"
   done
   echo "wrote docs/results/logs/ ($(ls "$out/logs" | wc -l) logs)"
 }

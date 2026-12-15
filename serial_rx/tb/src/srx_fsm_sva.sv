@@ -55,7 +55,8 @@ module srx_fsm_sva #(
     else sva_fail($sformatf("%m: left IDLE without a start bit (now state=%0d)", $sampled(state)));
 
   // a_start_to_data. SRX-REQ-002/010 (MAS §6, "next clock"): START lasts one
-  // cycle whatever the line value (D11).
+  // cycle whatever the line value (under DEC-1 that value is D0, which the
+  // datapath takes; the FSM path does not depend on it).
   // Fails if: START lasts longer, or the line value in START changes the path.
   // Cover: c_start_line_low, c_start_line_high (both line values).
   a_start_to_data: assert property (@(posedge clk) !reset && st_start |=> st_data)

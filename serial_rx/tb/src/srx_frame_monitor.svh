@@ -28,7 +28,7 @@ class srx_frame_item extends uvm_sequence_item;
   srx_line_framer::srx_outcome_e    prev;        // outcome of the frame before
   srx_line_framer::srx_outcome_e    after;       // outcome before the hazard that preceded it, if any
   int unsigned                      gap;         // idle cycles before the start bit
-  bit                               start_slot;  // line value in the START slot (D11)
+  bit                               start_slot;  // line value in the START cycle (D0, DEC-1)
   srx_line_framer::srx_done_check_e done_check;  // outcome x done pin in the cycle after the stop bit
   bit [7:0]                         out_byte;    // out_byte pin in the cycle after the stop bit
   function new(string name = "srx_frame_item");

@@ -16,7 +16,7 @@ class srx_error_coverage extends srx_cov_base;
   covergroup cg_wait with function sample(int unsigned s_len, srx_line_framer::srx_outcome_e s_cause, bit s_done);
     // Bin edges: 1 cycle (the line recovers in the cycle after the stop bit,
     // the shortest wait); 2-3 (the shortest multi-cycle waits); 4-15 (up to
-    // one frame of 12 cycles plus margin: a short break); 16+ (longer than
+    // one frame of 11 cycles plus margin: a short break); 16+ (longer than
     // any frame, a line break). Sampled when WAIT_STOP exits, so every sample
     // is a completed wait.
     cp_len : coverpoint s_len {

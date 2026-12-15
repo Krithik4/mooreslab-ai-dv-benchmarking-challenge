@@ -82,7 +82,7 @@ class srx_base_test extends uvm_test;
   endfunction
 endclass
 
-// Smoke: ten good frames with gaps, START slot 0. Bring-up check.
+// Smoke: ten good frames with gaps. Bring-up check.
 class srx_smoke_test extends srx_base_test;
   `uvm_component_utils(srx_smoke_test)
   function new(string name, uvm_component parent);
@@ -97,7 +97,7 @@ class srx_smoke_test extends srx_base_test;
   endtask
 endclass
 
-// MAS §17 example frames (re-timed per D1).
+// MAS §17 example frames through the frame helper, with idle gaps.
 class srx_spec_example_test extends srx_base_test;
   `uvm_component_utils(srx_spec_example_test)
   function new(string name, uvm_component parent);
@@ -114,37 +114,28 @@ class srx_spec_example_test extends srx_base_test;
   endtask
 endclass
 
-// D1 characterization: the MAS §17 waveforms driven exactly as drawn (no
-// START slot). Passes when the DUT matches the MAS §6 reference model on
-// every cycle (scoreboard, assertions). It also reports the bytes received
-// against the bytes the waveforms label (0x4b 0x62, then 0x4b): they differ,
-// which is the D1 spec inconsistency, evidenced in every regression. The
-// received bytes are checked against the characterized result (a5 a5 b1),
-// so a change in that characterization fails the test (SRX_D1_CHANGED).
+// MAS §17 waveforms driven exactly as drawn (SRX-REQ-012, DEC-1): the
+// receiver must deliver the bytes the waveforms label for the valid frames,
+// 4b 62 then 4b (the second example's 0x62 fails parity), checked against
+// that independent golden list (SRX_SB_GOLDEN) as well as cycle by cycle by
+// the scoreboard. The supplied RTL receives a5 a5 b1 here (SRX-BUG-002).
 class srx_spec_as_drawn_test extends srx_base_test;
   `uvm_component_utils(srx_spec_as_drawn_test)
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   function string reqs(); return "001,002,005,007,012"; endfunction
-  // Under the §6 FSM the four drawn frames give three valid receptions.
   function int unsigned min_frames(); return 3; endfunction
   task body();
     srx_spec_as_drawn_seq s = srx_spec_as_drawn_seq::type_id::create("s");
     string got = "";
     s.start(env.agent.sqr);
     foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
-    `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received under the §6 FSM:%s", got), UVM_NONE)
-    // FD-1 alternative reading (+srx_strict_frame, a tracked expected
-    // failure in every regression): §17 is normative, so the receiver must
-    // deliver the labelled bytes of the valid frames, 4b 62 then 4b (the
-    // second example's 0x62 fails parity). This RTL follows the §6 FSM and
-    // must keep failing; if it ever passes, FD-1 changed: investigate.
-    if ($test$plusargs("srx_strict_frame")) begin
-      if (got != " 4b 62 4b")
-        `uvm_error("SRX_D1_STRICT", $sformatf("MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received%s (FD-1, SRX-DISC-002)", got))
-    end else if (got != " a5 a5 b1")
-      `uvm_error("SRX_D1_CHANGED", $sformatf("received%s, characterized as a5 a5 b1 (testplan FD-1)", got))
+    `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received:%s", got), UVM_NONE)
+    // Under +srx_rtl_frame (alternative-reading runs) the drawn line is
+    // framed differently by construction, so the labels do not apply.
+    if (!srx_rtl_frame() && got != " 4b 62 4b")
+      `uvm_error("SRX_SB_GOLDEN", $sformatf("MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received%s", got))
   endtask
 endclass
 
@@ -210,7 +201,7 @@ class srx_back_to_back_test extends srx_base_test;
   function string reqs(); return "008,013"; endfunction
   function int unsigned min_frames(); return 200; endfunction
   function void check_events();
-    need("done pulses exactly one frame (12 cycles) apart", env.sb.n_done_period_min, 150);
+    need("done pulses exactly one frame (11 cycles) apart", env.sb.n_done_period_min, 150);
   endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
@@ -395,68 +386,78 @@ class srx_model_selftest extends srx_base_test;
     int n, last;
     bit [7:0] b;
     int at;
-    // Frame layout: start 0, START slot, 8 data LSB first, parity, stop.
+    m.rtl_frame = 0;   // the known answers below are DEC-1; m2 checks +srx_rtl_frame
+    // Frame layout (DEC-1): start 0, 8 data LSB first, parity, stop; the
+    // start bit is index 0, D0 index 1, the stop bit index 10.
     // 0x4b = 0100_1011 -> data bits 1,1,0,1,0,0,1,0; four ones -> parity bit 1.
-    at = run_bits(m, "001101001011", b);           // done on the stop bit, index 11
-    if (at != 11 || b != 8'h4b) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("0x4b: at=%0d byte=%02h", at, b))
+    at = run_bits(m, "01101001011", b);            // done on the stop bit, index 10
+    if (at != 10 || b != 8'h4b) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("0x4b: at=%0d byte=%02h", at, b))
     // Same frame with the parity bit flipped (0), good stop, idle: no done.
-    at = run_bits(m, "00110100100111", b);
+    at = run_bits(m, "0110100100111", b);
     if (at != -1) `uvm_error("SRX_MODEL_SELFTEST", "bad parity produced done")
     // Bad parity, good stop, then a 0 at once: the spec holds WAIT_STOP (D6/SRX-REQ-007).
-    at = run_bits(m, "0011010010010", b);
+    at = run_bits(m, "011010010010", b);
     if (at != -1 || m.state != S_WAIT_STOP)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("bad parity then 0: state %s, not WAIT_STOP", m.state.name()))
     // Good parity but the stop bit missing for two cycles, then high: no done, back in IDLE.
-    at = run_bits(m, "00110100101001", b);
+    at = run_bits(m, "0110100101001", b);
     if (at != -1 || m.state != S_IDLE) `uvm_error("SRX_MODEL_SELFTEST", "missing stop not handled")
     // 0x00: no data ones, parity bit 1.
-    at = run_bits(m, "000000000011", b);
-    if (at != 11 || b != 8'h00) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("0x00: at=%0d byte=%02h", at, b))
+    at = run_bits(m, "00000000011", b);
+    if (at != 10 || b != 8'h00) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("0x00: at=%0d byte=%02h", at, b))
     // Back to back (MAS §12.1): 0x4b, then 0x00 starting on the next cycle:
-    // two done pulses 12 cycles apart, the second carrying 0x00.
-    n = feed(m, {"001101001011", "000000000011"}, b, last);
-    if (n != 2 || last != 23 || b != 8'h00)
+    // two done pulses 11 cycles apart (one frame), the second carrying 0x00.
+    n = feed(m, {"01101001011", "00000000011"}, b, last);
+    if (n != 2 || last != 21 || b != 8'h00)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("back to back: dones=%0d last=%0d byte=%02h", n, last, b))
     // Reset in the middle of DATA (MAS §10.2), then a whole 0x00 frame:
-    // the cut frame gives no done, the new one does, 11 cycles after its start.
-    n = feed(m, {"00110", "r", "000000000011"}, b, last);
-    if (n != 1 || last != 17 || b != 8'h00)
+    // the cut frame gives no done, the new one does, 10 cycles after its start.
+    n = feed(m, {"0110", "r", "00000000011"}, b, last);
+    if (n != 1 || last != 15 || b != 8'h00)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("reset mid-frame: dones=%0d last=%0d byte=%02h", n, last, b))
     // Bad parity, good stop, a start bit at once (ignored in WAIT_STOP),
     // then high (to IDLE) and a good 0x4b: exactly one done, for 0x4b.
-    n = feed(m, {"001101001001", "0", "1", "001101001011"}, b, last);
-    if (n != 1 || last != 25 || b != 8'h4b)
+    n = feed(m, {"01101001001", "0", "1", "01101001011"}, b, last);
+    if (n != 1 || last != 23 || b != 8'h4b)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("start in WAIT_STOP: dones=%0d last=%0d byte=%02h", n, last, b))
-    // A frame with bad parity (0x55 sent LSB first, parity bit 0) whose stop
-    // bit is missing for 40 cycles (a line break), then high, then 0xff
-    // (eight ones, parity bit 1): one done, for 0xff.
-    n = feed(m, {"00010101010", {40{"0"}}, "1", "001111111111"}, b, last);
+    // A frame with bad parity (data 0x55... sent LSB first, parity bit 0)
+    // whose stop bit is missing for 40 cycles (a line break), then high, then
+    // 0xff (eight ones, parity bit 1): one done, for 0xff.
+    n = feed(m, {"0010101010", {40{"0"}}, "1", "01111111111"}, b, last);
     if (n != 1 || b != 8'hff)
       `uvm_error("SRX_MODEL_SELFTEST", $sformatf("line break: dones=%0d byte=%02h", n, b))
-    // Every MAS §6 arc, one step at a time (state after each step).
+    // Every MAS §6 arc, one step at a time (state after each step). START
+    // samples D0 (DEC-1), so DATA takes D1..D7: six holds, then PARITY.
     arc(m, 1, 1, S_IDLE, "reset -> IDLE");
     arc(m, 0, 1, S_IDLE, "IDLE hold (in == 1)");
     arc(m, 0, 0, S_START, "IDLE -> START (in == 0)");
-    arc(m, 0, 1, S_DATA, "START -> DATA (next clock)");
-    for (int i = 0; i < 7; i++) arc(m, 0, i == 0, S_DATA, "DATA hold (bit_count < 7)");
-    arc(m, 0, 0, S_PARITY, "DATA -> PARITY (bit_count == 7)");
-    arc(m, 0, 0, S_STOP, "PARITY -> STOP (next clock)");
+    arc(m, 0, 1, S_DATA, "START -> DATA (D0 = 1 sampled)");
+    for (int i = 0; i < 7; i++) arc(m, 0, 0, i < 6 ? S_DATA : S_PARITY, "DATA D1..D7 = 0, then PARITY");
+    arc(m, 0, 0, S_STOP, "PARITY -> STOP (parity bit 0: one 1 in all, odd)");
     arc(m, 0, 1, S_IDLE, "STOP -> IDLE (in == 1, odd parity)");
-    if (!m.exp_done) `uvm_error("SRX_MODEL_SELFTEST", "arc STOP -> IDLE: no done")
+    if (!m.exp_done || m.exp_byte != 8'h01) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("arc STOP -> IDLE: done=%0b byte=%02h, expected 01", m.exp_done, m.exp_byte))
     arc(m, 0, 0, S_START, "IDLE -> START");
-    arc(m, 0, 0, S_DATA, "START -> DATA");
-    for (int i = 0; i < 8; i++) arc(m, 0, 0, i < 7 ? S_DATA : S_PARITY, "DATA, all zeros");
+    arc(m, 0, 0, S_DATA, "START -> DATA (D0 = 0)");
+    for (int i = 0; i < 7; i++) arc(m, 0, 0, i < 6 ? S_DATA : S_PARITY, "DATA, all zeros");
     arc(m, 0, 0, S_STOP, "PARITY -> STOP (parity bit 0: even)");
     arc(m, 0, 1, S_WAIT_STOP, "STOP -> WAIT_STOP (odd_parity == 0)");
     arc(m, 0, 0, S_WAIT_STOP, "WAIT_STOP hold (in == 0)");
     arc(m, 0, 1, S_IDLE, "WAIT_STOP -> IDLE (in == 1)");
     arc(m, 0, 0, S_START, "IDLE -> START");
     arc(m, 0, 0, S_DATA, "START -> DATA");
-    for (int i = 0; i < 8; i++) arc(m, 0, 0, i < 7 ? S_DATA : S_PARITY, "DATA, all zeros");
+    for (int i = 0; i < 7; i++) arc(m, 0, 0, i < 6 ? S_DATA : S_PARITY, "DATA, all zeros");
     arc(m, 0, 1, S_STOP, "PARITY -> STOP (parity bit 1: odd)");
     arc(m, 0, 0, S_WAIT_STOP, "STOP -> WAIT_STOP (in == 0)");
     arc(m, 1, 0, S_IDLE, "reset from WAIT_STOP");
-    if (n_arcs != 41) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("%0d arcs passed, 41 expected", n_arcs))
+    if (n_arcs != 38) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("%0d arcs passed, 38 expected", n_arcs))
+    // The alternative reading (+srx_rtl_frame) on one known answer: with a
+    // START slot after the start bit, 0x4b is done on index 11.
+    begin
+      srx_ref_model m2 = srx_ref_model::type_id::create("m2");
+      m2.rtl_frame = 1;
+      at = run_bits(m2, "001101001011", b);
+      if (at != 11 || b != 8'h4b) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("+srx_rtl_frame 0x4b: at=%0d byte=%02h", at, b))
+    end
     `uvm_info("SRX_TEST", $sformatf("model self-test examples evaluated, %0d single-step arcs checked", n_arcs), UVM_NONE)
   endtask
 endclass

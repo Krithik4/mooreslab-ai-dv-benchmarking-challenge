@@ -5,9 +5,14 @@
 // Every value sampled here is read from the DUT; there is no model and no
 // expected value. Illegal bins mark counter values the §6 guards rule out
 // whatever the line does: a count above 7 in DATA, a DATA entry at a count
-// other than 0, and a DATA exit at a count other than 7 or to a state other
-// than PARITY (taken without reset). They mirror a_bc_range, a_bc_first and
-// a_bc_guard (srx_bitcount_sva).
+// other than the bits already received (1: D0 in START, DEC-1; 0 under
+// +srx_rtl_frame), and a DATA exit at a count other than 7 or to a state
+// other than PARITY (taken without reset). They mirror a_bc_range,
+// a_bc_first and a_bc_guard (srx_bitcount_sva).
+//
+// Data-bit cycles: START (D0, count 0) and DATA (D1..D7, counts 1..7) under
+// DEC-1; DATA only (counts 0..7) under +srx_rtl_frame. Either way the count
+// in a data-bit cycle is the index of the bit received in it.
 //
 // Timing: an item at edge k holds the values of the cycle that ends at edge
 // k; a transition prev -> cur was made at the previous edge, under the
@@ -27,10 +32,13 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
   bit          prev_in, prev_reset;
   bit          had_frame;      // a frame reached PARITY since the last reset
   int unsigned n_data, n_entry, n_exit;
+  bit          verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");   // srx_cov_base
+  bit          rtl_frame = srx_rtl_frame();      // srx_types.svh
+  int          bc_first  = srx_rtl_frame() ? 0 : 1;   // count in the first DATA cycle
 
-  // SRX-REQ-002/003 (MAS §6 guards, §6.1): every count the DATA loop goes
-  // through, with both line values: each data-bit position received as a 0
-  // and as a 1.
+  // SRX-REQ-002/003 (MAS §6 guards, §6.1): the count in every data-bit
+  // cycle, with both line values: each data-bit position 0..7 received as a
+  // 0 and as a 1.
   covergroup cg_bc_data with function sample(bit [3:0] s_bc, bit s_in);
     cp_bc_value : coverpoint s_bc {
       bins count[] = {[0:7]};
@@ -43,13 +51,15 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
     x_bc_line : cross cp_bc_value, cp_bc_line;
   endgroup
 
-  // SRX-REQ-002 (MAS §6 guards): the count in the first DATA cycle, for the
-  // first frame after a reset and for a later frame (where a stale count
-  // from the previous frame would show).
-  covergroup cg_bc_entry with function sample(bit [3:0] s_bc, bit s_later);
-    cp_entry_count : coverpoint s_bc {
-      bins zero = {0};
-      illegal_bins stale = {[1:15]};
+  // SRX-REQ-002 (MAS §6 guards): the count in the first DATA cycle minus
+  // the bits START already counted (1 under DEC-1, 0 under +srx_rtl_frame),
+  // for the first frame after a reset and for a later frame (where a stale
+  // count from the previous frame would show). 0 is the only legal value.
+  covergroup cg_bc_entry with function sample(int s_bc, bit s_later);
+    // Verdict coverpoint (srx_cov_base): armed unless +srx_cov_verdict_bins_off.
+    cp_entry_count : coverpoint s_bc iff (verdict_bins_armed) {
+      bins as_counted = {0};
+      illegal_bins stale = {[-16:-1], [1:15]};
     }
     cp_entry_frame : coverpoint s_later {
       bins first_frame = {0};
@@ -88,7 +98,7 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
     if (!seen_reset && !t.reset) return;      // power-up values are not sampled
     seen_reset = 1;
     if (!t.known) return;                     // never under 2-state Verilator
-    if (t.state == S_DATA) begin
+    if (t.state == S_DATA || (t.state == S_START && !rtl_frame)) begin
       // An illegal bin stops the run inside sample(): print the lines first.
       if (t.bit_count > 7) fcov_dump();
       cg_bc_data.sample(t.bit_count, t.in);
@@ -96,8 +106,8 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
     end
     if (have_prev && !prev_reset) begin
       if (prev_state == S_START && t.state == S_DATA) begin
-        if (t.bit_count != 0) fcov_dump();
-        cg_bc_entry.sample(t.bit_count, had_frame);
+        if (verdict_bins_armed && int'(t.bit_count) != bc_first) fcov_dump();
+        cg_bc_entry.sample(int'(t.bit_count) - bc_first, had_frame);
         n_entry++;
       end
       if (prev_state == S_DATA && t.state != S_DATA) begin

@@ -90,7 +90,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // and the state scoreboard, which judge it in the same cycle; armed unless
   // +srx_cov_verdict_bins_off, which only the supplied-RTL runs pass
   // (srx_cov_base), so the SRX-BUG-001 reproduction reaches the frame the RTL
-  // wrongly receives 12 cycles later (bugs.md) instead of stopping here.
+  // wrongly receives right after it (bugs.md) instead of stopping here.
   //   parity (odd_parity)  stop bit  MAS §6 destination  bin
   //   pass (1)             1         IDLE, done          idle_after_pass
   //   pass (1)             0         WAIT_STOP           wait_after_pass
@@ -127,9 +127,10 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
     }
   endgroup
 
-  // SRX-REQ-002/003/007/009: how long the FSM stayed in DATA (8 cycles for a
-  // whole byte; fewer only when a reset cut the frame) and in WAIT_STOP (one
-  // cycle when the line rose at once, more while it stayed low), counted on
+  // SRX-REQ-002/003/007/009: the data bits received when the FSM left DATA
+  // (the DATA cycles, plus D0 taken in START under DEC-1: 8 for a whole
+  // byte; fewer only when a reset cut the frame) and the cycles in WAIT_STOP
+  // (one when the line rose at once, more while it stayed low), counted on
   // the DUT register when it leaves the state.
   covergroup cg_dwell with function sample(bit [2:0] s_state, int unsigned s_len);
     cp_data_len : coverpoint s_len iff (s_state == S_DATA) {
@@ -183,7 +184,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
       end
       if (t.state != prev_state || prev_reset) begin
         if (prev_state == S_DATA || prev_state == S_WAIT) begin
-          cg_dwell.sample(prev_state, run_len);
+          cg_dwell.sample(prev_state, run_len + ((prev_state == S_DATA && !srx_rtl_frame()) ? 1 : 0));
           n_dwell++;
         end
         run_len = 1;

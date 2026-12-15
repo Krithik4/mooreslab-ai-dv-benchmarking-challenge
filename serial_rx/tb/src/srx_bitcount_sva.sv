@@ -2,8 +2,12 @@
 // Data-bit counter checker for serial_dp: the `bit_count` the MAS §6 FSM
 // diagram names in its DATA guards ("bit_count < 7" stays in DATA,
 // "bit_count == 7" goes to PARITY), with §6.1 "DATA: Shifts 8 bits" and
-// §5.4 (8 data bits). For DATA to take exactly 8 cycles under those guards
-// the counter is 0 in the first DATA cycle and counts every DATA cycle.
+// §5.4 (8 data bits). Under the frame timing of DEC-1 the START cycle
+// carries D0 and counts it, so the counter is 1 in the first DATA cycle and
+// counts every DATA cycle: DATA takes D1..D7 and leaves at the count 7, as
+// the guards say. (+srx_rtl_frame, the supplied RTL's reading for the
+// alternative-reading runs: START carries no bit, the first DATA count is 0
+// and DATA takes 8 cycles.)
 // The frame length itself, counted from the line, is srx_fsm_sva
 // (a_data_continue, a_data_to_parity); this module checks the counter the
 // diagram's guards are written on. Bound into the DUT at the end of this
@@ -39,14 +43,18 @@ module srx_bitcount_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
-  // a_bc_first. SRX-REQ-002 (MAS §6 guards, §6.1 "Shifts 8 bits"): the
-  // first DATA cycle of every frame sees bit_count 0, so the "< 7" loop
-  // runs for exactly 8 bits.
+  // a_bc_first. SRX-REQ-002 (MAS §6 guards, DEC-1): the first DATA cycle of
+  // every frame sees bit_count 1 (D0 counted in START), so the "< 7" loop
+  // ends after D7 and the frame has exactly 8 data bits.
   // Fails if: the counter is not restarted for a new frame (a stale count
-  // from the previous frame or from before a reset).
+  // from the previous frame or from before a reset), or START does not count
+  // the bit it samples.
   // Cover: c_bc_first (every DATA entry), c_bc_first_after_frame (an entry
   // after an earlier frame reached PARITY, so a stale count was possible).
-  a_bc_first: assert property (@(posedge clk) !reset && st_start |=> bit_count == 4'd0)
+  bit rtl_frame;
+  initial rtl_frame = $test$plusargs("srx_rtl_frame");
+  wire [3:0] BC_FIRST = rtl_frame ? 4'd0 : 4'd1;
+  a_bc_first: assert property (@(posedge clk) !reset && st_start |=> bit_count == BC_FIRST)
     else sva_fail($sformatf("%m: bit_count=%0d in the first DATA cycle", $sampled(bit_count)));
 
   // a_bc_step. SRX-REQ-002 (MAS §6 guards): each DATA cycle counts one bit.
@@ -55,7 +63,7 @@ module srx_bitcount_sva #(
   a_bc_step: assert property (@(posedge clk) !reset && st_data && bit_count < 4'd7 |=> bit_count == $past(bit_count) + 4'd1)
     else sva_fail($sformatf("%m: bit_count %0d -> %0d in DATA", $past(bit_count), $sampled(bit_count)));
 
-  // a_bc_range. SRX-REQ-002 (MAS §6 guards): in DATA the counter is 0..7;
+  // a_bc_range. SRX-REQ-002 (MAS §6 guards): in DATA the counter is 7 or less;
   // the diagram has no DATA guard for a larger value.
   // Fails if: DATA is reached with bit_count above 7.
   // Cover: c_bc_last (bit_count == 7 in DATA).

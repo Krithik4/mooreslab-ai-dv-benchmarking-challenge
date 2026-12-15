@@ -2,7 +2,7 @@
 """Checker efficacy: each mutant must be caught by the intended checker.
 
 Every mutant is one exact text edit applied to a COPY of the reference-fixed
-RTL (build/fixed_rtl: the supplied RTL with only the SRX-BUG-001 fix,
+RTL (build/fixed_rtl: the supplied RTL with the SRX-BUG-001/002/003 fixes,
 scripts/fix_rtl.py) in build/mut/<name>/ref/rtl/; the original in ../ref is
 never touched. The fixed RTL passes every test, so a mutant run that fails
 fails because of the mutant alone. The copy is built with the normal
@@ -11,7 +11,7 @@ nonzero with the listed signature in its log. Exit status: number of mutants
 not detected.
 
 Each line also records which other checkers fired in the same run (scoreboard
-SRX_SB_MISMATCH or SRX_SB_OUT_BYTE_VALUE, assertions SRX_SVA, an illegal coverage bin), so the
+SRX_SB_MISMATCH or SRX_SB_OUT_BYTE, assertions SRX_SVA, an illegal coverage bin), so the
 scoreboard's own kill rate is visible per mutant, not only the intended
 checker's. Only the intended checker decides DETECTED/MISSED.
 """
@@ -27,9 +27,9 @@ RTL = TB / "build" / "fixed_rtl"     # make checkers generates it (scripts/fix_r
 # name: (original text, mutated text, test, seed, expected signature, what it breaks)
 MUTANTS = {
     "M1_msb_first": (
-        "out_byte <= {in, out_byte[7:1]};", "out_byte <= {out_byte[6:0], in};",
-        "srx_all_bytes_test", 1, "SRX_SB_OUT_BYTE_VALUE",
-        "bits shifted MSB first instead of LSB first (SRX-REQ-003): out_byte is not the line's shift register from the first data bit, before any byte is delivered"),
+        "shreg <= {in, shreg[7:1]};", "shreg <= {shreg[6:0], in};",
+        "srx_all_bytes_test", 1, "SRX_SB_MISMATCH",
+        "data bits 1..7 shifted MSB first instead of LSB first, so the delivered byte is wrong (SRX-REQ-003)"),
     "M2_even_parity": (
         "if (in == 1'b1 && odd_parity == 1'b1) begin", "if (in == 1'b1 && odd_parity == 1'b0) begin",
         "srx_smoke_test", 1, "a_stop_valid",
@@ -52,15 +52,15 @@ MUTANTS = {
         "srx_stop_error_test", 1, "a_wait_hold",
         "WAIT_STOP left while the line is still low (SRX-REQ-006)"),
     "M7_parity_not_restarted": (
-        "if (in == 1'b0)\n                        parity_reset <= 1'b1;",
-        "if (1'b0)\n                        parity_reset <= 1'b1;",
-        "srx_random_test", 1, "a_parity_matches",
-        "parity accumulator not cleared at the start bit (SRX-REQ-005)"),
+        "parity_reset <= 1'b1;   // [FIX SRX-BUG-002] restart the checker for the next frame\n                    // If stop bit",
+        "// If stop bit",
+        "srx_back_to_back_test", 1, "a_pp_fresh",
+        "parity checker not restarted after a frame, so a start bit right after the stop bit counts on the old parity (SRX-REQ-005)"),
     "M8_shift_in_parity": (
         "// No need to store it in out_byte.",
-        "out_byte <= {in, out_byte[7:1]};",
+        "shreg <= {in, shreg[7:1]};",
         "srx_smoke_test", 1, "a_done_byte",
-        "the parity bit is shifted into out_byte as well (SRX-REQ-003)"),
+        "the parity bit is shifted into the receive register as well (SRX-REQ-003)"),
     "M9_reset_ignored_in_stop": (
         "if (reset) begin", "if (reset && state != STOP) begin",
         "srx_reset_test", 1, "a_reset",
@@ -68,18 +68,17 @@ MUTANTS = {
     "M10_out_byte_drifts_in_idle": (
         "// Clear counters, outputs\n                    bit_count <= 4'd0;",
         "// Clear counters, outputs\n                    out_byte <= ~out_byte;\n                    bit_count <= 4'd0;",
-        "srx_smoke_test", 1, "SRX_SB_OUT_BYTE_VALUE",
-        "out_byte changes while idle between frames; the delivered byte stays right (D2)"),
+        "srx_smoke_test", 1, "SRX_SB_OUT_BYTE",
+        "out_byte changes while idle between frames; the delivered byte stays right (SRX-REQ-015, DEC-2)"),
     "M11_out_byte_corrupted_at_stop": (
-        "done <= 1'b1;  // Good frame + correct parity",
-        "done <= 1'b1; out_byte <= ~out_byte;  // Good frame + correct parity",
+        "out_byte <= shreg;", "out_byte <= ~shreg;",
         "srx_smoke_test", 1, "a_out_byte_stop",
         "the verified stop bit writes a wrong value into out_byte (SRX-REQ-014)"),
     "M12_out_byte_drifts_after_reject": (
         "// Wait until line is high, then we",
         "out_byte <= ~out_byte;\n                    // Wait until line is high, then we",
-        "srx_stop_error_test", 1, "SRX_SB_OUT_BYTE_VALUE",
-        "out_byte changes in WAIT_STOP after a rejected frame: neither the delivered byte nor the rejected bits (D2)"),
+        "srx_stop_error_test", 1, "SRX_SB_OUT_BYTE",
+        "out_byte changes in WAIT_STOP after a rejected frame instead of holding the delivered byte (SRX-REQ-015, DEC-2)"),
     "M13_wait_stop_to_start": (
         "// Stay here until the line goes high to re-sync\n                if (in == 1'b1)\n                    next_state = IDLE;",
         "// Stay here until the line goes high to re-sync\n                if (in == 1'b1)\n                    next_state = START;",
@@ -109,35 +108,26 @@ MUTANTS = {
         "else if (in) odd <= ~odd;", "else if (in) odd <= 1'b1;",
         "srx_parity_error_test", 1, "a_par_toggle",
         "the parity checker sets odd on a 1 instead of toggling it (MAS §6.3)"),
-    "M18_bit_count_not_cleared": (
-        "// Clear counters, outputs\n                    bit_count <= 4'd0;",
-        "// Clear counters, outputs",
+    "M18_start_not_counted": (
+        "bit_count <= 4'd1;", "bit_count <= 4'd0;",
         "srx_smoke_test", 1, "a_bc_first",
-        "bit_count is not cleared between frames, so a later frame starts at 8 (MAS §6 guards)"),
+        "START does not count the bit it samples, so DATA takes 8 cycles and the frame 9 data bits (MAS §6 guards, DEC-1)"),
     "M19_stop_bit_into_parity": (
-        "assign parity_in = ( (state == DATA) || (state == PARITY) ) ? in : 1'b0;",
-        "assign parity_in = ( (state == DATA) || (state == PARITY) || (state == STOP) ) ? in : 1'b0;",
+        "assign parity_in = ( (state == START) || (state == DATA) || (state == PARITY) ) ? in : 1'b0;",
+        "assign parity_in = ( (state == START) || (state == DATA) || (state == PARITY) || (state == STOP) ) ? in : 1'b0;",
         "srx_smoke_test", 1, "a_pp_gate",
         "the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right"),
     "M20_async_reset": (
         "always @(posedge clk) begin", "always @(posedge clk or posedge reset) begin",
         "srx_reset_test", 1, "SRX_SSB_MISMATCH",
         "the reset acts at once (asynchronous) instead of at the next rising edge (SRX-REQ-009, MAS §5.2, §10.2)"),
-    "M21_mixed_reading": (
-        "out_byte <= {in, out_byte[7:1]};", "if (bit_count[0] == 1'b0) out_byte <= {in, out_byte[7:1]};",
-        "srx_smoke_test", 1, "a_out_byte_reading",
-        "out_byte shifts on every other DATA edge and holds on the rest, mixing the MAS §4.2 and §7.1 readings inside one frame (SRX-REQ-014, D2/FD-4)"),
 }
 
 # RTL file each mutant edits (default serial_dp.sv).
 MUTANT_FILE = {"M17_parity_sticky": "parity.sv"}
 
-# Extra run arguments for a mutant. M21 is a fault the scoreboard also sees
-# in the same cycle, and the coverage verdict bins stop the run there; it
-# exists to show the assertion layer alone (as a standalone or formal user of
-# the checkers gets it) catches a frame that mixes the two out_byte readings,
-# so its run disarms the verdict bins (no checker is switched off).
-MUTANT_ARGS = {"M21_mixed_reading": ["+srx_cov_verdict_bins_off"]}
+# Extra run arguments for a mutant (none at present).
+MUTANT_ARGS = {}
 
 
 def run(cmd):
@@ -211,8 +201,8 @@ def main():
         log = TB / "build" / "mut" / name / "obj" / f"{test}_s{seed}.log"
         text = log.read_text(errors="replace") if log.exists() else ""
         # The scoreboard's default compare: done/out_byte on done cycles
-        # (SRX_SB_MISMATCH) and out_byte between dones (SRX_SB_OUT_BYTE_VALUE).
-        sb = "[SRX_SB_MISMATCH]" in text or "[SRX_SB_OUT_BYTE_VALUE]" in text
+        # (SRX_SB_MISMATCH) and out_byte between dones (SRX_SB_OUT_BYTE).
+        sb = "[SRX_SB_MISMATCH]" in text or "[SRX_SB_OUT_BYTE]" in text
         # The state scoreboard (DUT FSM state and parity verdict against the
         # MAS §6 model) sees only mutants that change the state path or the
         # parity checker, not those that change done/out_byte alone.
