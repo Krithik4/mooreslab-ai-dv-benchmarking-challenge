@@ -366,6 +366,10 @@ class wrr_refill_update_test extends wrr_base_test;
       s.value  = values[k];
       s.start(env.agent.sqr);
     end
+    begin
+      wrr_upt_dir_seq d = wrr_upt_dir_seq::type_id::create("d");
+      d.start(env.agent.sqr);
+    end
   endtask
 endclass
 

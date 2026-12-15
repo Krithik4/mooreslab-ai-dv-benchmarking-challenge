@@ -51,6 +51,9 @@ RANGES = {
     ("cp_skip", "far"):                lambda N, M: (N // 2 + 1, N - 1),
     ("cp_wait_grants", "within_pass"): lambda N, M: (1, N - 2),
     ("cp_fair_weight", "mid"):         lambda N, M: (1, M - 1),
+    # Raise and lower need two nonzero weights (MAX_PRIO >= 2): UD_RAISE_HI, UD_LOWER_HI.
+    ("cp_upt_dir", "raise"):           lambda N, M: (1, 1 if M >= 2 else 0),
+    ("cp_upt_dir", "lower"):           lambda N, M: (2, 2 if M >= 2 else 1),
 }
 # (coverpoint or cross, bin) -> (condition on N, MAX_PRIO for "unreachable", reason).
 UNREACHABLE = {
@@ -63,6 +66,7 @@ UNREACHABLE = {
 CROSSES = {
     "x_upt_event": ("cp_event", "cp_upt_val"),
     "x_upt_kind_val": ("cp_upt_kind", "cp_upt_val"),
+    "x_upt_kind_dir": ("cp_upt_kind", "cp_upt_dir"),
     "x_req_event": ("cp_busy_req_pop", "cp_busy_event"),
     "x_id_weight": ("cp_id_class", "cp_weight"),
     "x_weight_wait": ("cp_weight", "cp_grant_wait"),

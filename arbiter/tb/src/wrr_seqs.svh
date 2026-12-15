@@ -346,6 +346,49 @@ class wrr_refill_update_seq extends wrr_base_seq;
   endtask
 endclass
 
+// ARB-REQ-009/010 (MAS §6.1, §11.1): every direction of a weight write
+// (unchanged, raised, lowered, 0 -> nonzero, nonzero -> 0) in every update
+// context: to the granted requestor with ack and in a stall, and to another
+// requestor with ack, in a stall, in an idle cycle and in a refill cycle
+// (cg_cycle.x_upt_kind_dir). Each case starts from a reset with only
+// requestor t requesting, so the grant is known: after the reset every
+// credit is 1, and the idle cycle that writes the previous weight refills
+// (credit = weight + 1). Raise and lower need two nonzero weights, so they
+// are skipped when MAX_PRIO is 1.
+class wrr_upt_dir_seq extends wrr_base_seq;
+  `uvm_object_utils(wrr_upt_dir_seq)
+  function new(string name = "wrr_upt_dir_seq");
+    super.new(name);
+  endfunction
+  task body();
+    int unsigned t = N / 2, o = (N / 2 + 1) % N;
+    int unsigned prev[$], nxt[$];
+    prev = '{1, 0, 1}; nxt = '{1, 1, 0};              // same, 0 -> nonzero, nonzero -> 0
+    if (MAX_PRIO >= 2) begin
+      prev.push_back(1);        nxt.push_back(MAX_PRIO);   // raise
+      prev.push_back(MAX_PRIO); nxt.push_back(1);          // lower
+    end
+    for (int k = 0; k < 6; k++)
+      foreach (prev[d]) begin
+        int unsigned id = (k < 2) ? t : o;
+        repeat (2) send('0, ACK_NEVER, 0, 0, 0, 1);      // reset
+        send('0, ACK_NEVER, 1, id, prev[d]);              // the previous weight, in an idle cycle
+        case (k)
+          0: send(N'(1) << t, ACK_ON_GRANT, 1, id, nxt[d]); // to the granted requestor, acked
+          1: send(N'(1) << t, ACK_NEVER,    1, id, nxt[d]); // to the granted requestor, stalled
+          2: send(N'(1) << t, ACK_ON_GRANT, 1, id, nxt[d]); // to another requestor, acked grant
+          3: send(N'(1) << t, ACK_NEVER,    1, id, nxt[d]); // to another requestor, stalled grant
+          4: send('0,         ACK_NEVER,    1, id, nxt[d]); // to another requestor, idle cycle
+          default: begin
+            send(N'(1) << t, ACK_ON_GRANT);                 // t uses its one credit
+            send(N'(1) << t, ACK_ON_GRANT, 1, id, nxt[d]);  // the refill cycle
+          end
+        endcase
+        repeat (2) send(N'(1) << t, ACK_ON_GRANT);
+      end
+  endtask
+endclass
+
 // ARB-REQ-013: weights 2, five consumed grants (pointer at 5, requestors 0..4
 // down to 2 credits), then an rst pulse that never overlaps a rising edge,
 // then traffic. A synchronous reset ignores the pulse.

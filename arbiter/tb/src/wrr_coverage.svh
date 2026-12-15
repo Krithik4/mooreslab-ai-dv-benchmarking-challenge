@@ -45,6 +45,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   // Direction of a weight write: the written value against the weight last
   // written to the same index (shadow_prio, observed on the pins).
   typedef enum {UD_SAME, UD_RAISE, UD_LOWER, UD_ZERO_TO_NONZERO, UD_NONZERO_TO_ZERO} wrr_upt_dir_e;
+  localparam int unsigned UD_RAISE_HI = (MAX_PRIO >= 2) ? 1 : 0;
+  localparam int unsigned UD_LOWER_HI = (MAX_PRIO >= 2) ? 2 : 1;
 
   int unsigned shadow_prio[N];
   int          last_consumed_id;   // -1: none since reset
@@ -64,7 +66,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
                                            wrr_upt_kind_e s_upt_kind, int unsigned s_upt_id,
                                            bit s_ack_without_grant, bit s_gnt_to_idle,
                                            bit s_id_mismatch, bit s_upt_in_round,
-                                           wrr_upt_dir_e s_upt_dir);
+                                           int unsigned s_upt_dir);
     // ARB-REQ-003/007 (MAS §6.2, §7.1): each arbitration outcome occurs.
     cp_event : coverpoint s_ev {
       bins grant_ack       = {EV_GRANT_ACK};
@@ -145,10 +147,13 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // ARB-REQ-009/010 (MAS §6.1, §11.1): the written weight against the one
     // it replaces: rewritten unchanged, raised, lowered, enabled from 0, and
     // disabled to 0 (a requestor taken out of or put back into arbitration).
+    // With PRIORITY_W = 1 the only weights are 0 and 1, so a raise or a
+    // lower between two nonzero weights cannot happen: those two ranges are
+    // empty there ([1:0], [2:1]) and the bins drop out, like cp_upt_val.mid.
     cp_upt_dir : coverpoint s_upt_dir iff (s_upt) {
       bins same               = {UD_SAME};
-      bins raise              = {UD_RAISE};
-      bins lower              = {UD_LOWER};
+      bins raise              = {[UD_RAISE:UD_RAISE_HI]};
+      bins lower              = {[UD_LOWER:UD_LOWER_HI]};
       bins zero_to_nonzero    = {UD_ZERO_TO_NONZERO};
       bins nonzero_to_zero    = {UD_NONZERO_TO_ZERO};
     }
@@ -405,7 +410,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
                     granted && !t.gnt_w[t.gnt_id],
-                    used[t.prio_id] > 0, ud);
+                    used[t.prio_id] > 0, int'(ud));
     n_cycle++;
     if (prev_refill) begin
       cg_progress.sample(granted ? (t.ack ? 0 : 1) : (t.req == '0 ? 2 : 3));
