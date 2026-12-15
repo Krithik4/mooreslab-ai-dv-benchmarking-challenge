@@ -44,7 +44,7 @@ endclass
 // that SRX-BUG-002 and SRX-BUG-003 are exactly those readings):
 //   +srx_rtl_frame  a START cycle that does not look at the line, so a
 //                   frame is 12 line cycles (start, START slot, 8 data,
-//                   parity, stop) and done comes 12 cycles after the start bit
+//                   parity, stop) and done comes 11 cycles after the start bit
 //   +srx_ob_shreg   out_byte is the shift register between done pulses
 //                   (MAS §4.2 block diagram)
 function automatic bit srx_rtl_frame();

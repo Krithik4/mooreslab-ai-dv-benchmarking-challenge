@@ -14,7 +14,7 @@
 //
 // Alternative reading (+srx_rtl_frame, srx_types.svh; alternative-reading
 // runs only): START does not look at the line, so D0 is the cycle after
-// START and done comes 12 cycles after the start bit. This is the supplied
+// START and done comes 11 cycles after the start bit (12-cycle frame). This is the supplied
 // RTL's reading (SRX-BUG-002).
 //
 // Outputs are registered: step() at an edge gives done/out_byte for the

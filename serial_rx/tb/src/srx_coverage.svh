@@ -35,23 +35,25 @@
 // cycle from the frame monitor (ev_ap), the FCOV dump, and the switch for
 // the verdict illegal bins.
 //
-// Verdict illegal bins: four coverpoints hold the outcomes the MAS allows
-// as bins and the ones it forbids as illegal bins (cg_frame.cp_done: a valid
-// frame with no done, an invalid one with done; cg_ob.cp_reading: an
-// out_byte none of the MAS readings explains; cg_wait.cp_done_in_wait: done
-// during WAIT_STOP; srx_state_coverage cg_stop_exit.cp_exit_verdict: IDLE
-// after a failed parity check). They are
+// Verdict illegal bins: these coverpoints hold the outcomes the MAS allows
+// as bins and the ones it forbids as illegal bins: cg_frame.cp_done (a valid
+// frame with no done, an invalid one with done); cg_ob.cp_reading (an
+// out_byte other than the held byte between dones, DEC-2);
+// cg_wait.cp_done_in_wait (done during WAIT_STOP); srx_state_coverage
+// cg_stop_exit.cp_exit_verdict (IDLE after a failed parity check);
+// srx_bitcount_coverage cg_bc_entry.cp_entry_count and
+// srx_parity_ckr_coverage cg_pck_feed.cp_feed_line/cp_gate (the DEC-1 frame
+// timing seen on the counter and the parity feed). They are
 // an intentional, redundant second check, not the judge: every outcome they
 // forbid is a scoreboard or assertion error first (the framer runs one cycle
 // late), and they keep a forbidden outcome from ever being counted as
 // covered. They are armed on every run of the reference-fixed RTL, the seed
-// sweep, `make xinit` and every mutant but M21 (mutate.py MUTANT_ARGS).
-// +srx_cov_verdict_bins_off disarms those four coverpoints only (no other
-// bin, no checker); the supplied-RTL runs pass it (scripts/regress.sh,
+// sweep, `make xinit` and every mutant. +srx_cov_verdict_bins_off disarms
+// those coverpoints only (no other bin, no checker); the runs on the
+// supplied RTL and the one-bug copies pass it (scripts/regress.sh,
 // `make known-bug`, `make run RTL=supplied`), because they violate the bins
-// at SRX-BUG-001 by design and an illegal bin ends the run with $stop before
-// the checkers' report the expected-failure contract reads. Their coverage
-// is never merged.
+// by design and an illegal bin ends the run with $stop before the checkers'
+// report the expected-failure checks read. Their coverage is never merged.
 //
 // Every collector registers itself here at construction. tb_top's final
 // block calls srx_fcov_final() (srx_env.svh), which prints each collector's

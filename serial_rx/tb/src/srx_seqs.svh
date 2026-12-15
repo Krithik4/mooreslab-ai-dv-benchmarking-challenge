@@ -299,6 +299,13 @@ class srx_reset_phase_seq extends srx_base_seq;
     // so its odd-parity bit is 0, and the reset keeps the line at 0.
     cut(8'h07, 0, 9, 2, 1'b0);
     frame(8'h78);
+    // A reset in START with the line held high throughout
+    // (cg_reset.cp_phase_during, START x steady high): the START cycle
+    // carries D0 (DEC-1), so the byte needs D0 = 1; 0x3d's is, and the
+    // reset keeps the line at 1.
+    cut(8'h3d, 0, 1, 2, 1'b1);
+    idle(2);
+    frame(8'h87);
     // A reset followed by an idle line longer than a frame (14 cycles, the
     // frame is 11) before the first frame: the first frame after reset at
     // the longest gap class (cg_frame.x_prev_gap none x frame_gap).
