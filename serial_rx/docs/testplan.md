@@ -389,6 +389,7 @@ the reason. Holes closed so far:
 - the corner patterns with errors, and the first frame after a long gap (the directed prefix of `srx_parity_error_test`);
 - reset phase × release line (the release-low half of `srx_reset_phase_seq`);
 - reset phase × length (every phase at lengths 1, 2, 4), and STOP high or low × release line (the first reset cycle carries the frame's own bit, so a reset in STOP sees the stop bit's value).
+- after the move to the 11-cycle frame (DEC-1): the directed reset offsets of `srx_reset_phase_seq` re-timed to it (DATA cut at D1, D4, D7; STOP at 10), and PARITY × line held low (a 0x07 frame, parity bit 0).
 
 No bin is excluded as unreachable. A WAIT_STOP longer than one cycle after a
 parity error alone needs 0s right after the good stop bit (where the

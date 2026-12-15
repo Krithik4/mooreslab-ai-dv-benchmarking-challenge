@@ -150,11 +150,13 @@ class srx_coverage extends srx_cov_base;
       bins stop_low  = {srx_line_framer::P_STOP_LOW};
       bins wait_stop = {srx_line_framer::P_WAIT};
     }
-    // SRX-REQ-009: a reset in DATA at the first data bit, in the middle, and
-    // at the last one (the shift register empty, partly and fully loaded).
+    // SRX-REQ-009: a reset in DATA at its first cycle (D1; D0 already taken
+    // in START, DEC-1), in the middle, and at its last cycle (D7): the
+    // receive register holding 1, some, and 7 bits. s_nbits is the data
+    // bits taken before the reset cycle.
     cp_data_pos : coverpoint s_nbits iff (s_phase == srx_line_framer::P_DATA) {
-      bins first = {0};
-      bins mid   = {[1:6]};
+      bins first = {1};
+      bins mid   = {[2:6]};
       bins last  = {7};
     }
     // SRX-REQ-009 with 006/007: a reset in WAIT_STOP after each kind of

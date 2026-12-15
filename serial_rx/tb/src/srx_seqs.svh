@@ -257,15 +257,16 @@ class srx_reset_phase_seq extends srx_base_seq;
     end
   endtask
   task body();
-    // A: bit offsets (0 = start bit) into a frame whose stop bit is missing
-    // for 3 cycles: IDLE (start bit), START, DATA (first, middle), PARITY,
-    // STOP with the line low, WAIT_STOP with the line still low (13), and
-    // WAIT_STOP as the line returns high (14: the reset's first cycle carries
-    // that high bit, so a reset in WAIT_STOP is also seen with a high line).
-    // DATA is cut at its first (2), a middle (6) and its last (9) data bit.
-    int a_offsets[] = '{0, 1, 2, 6, 9, 10, 11, 13, 14};
-    // B: a valid frame: STOP with the stop bit high (11) and the done cycle (12).
-    int b_offsets[] = '{11, 12};
+    // A: bit offsets (0 = start bit; DEC-1 frame: D0 at 1 in START, D1..D7
+    // at 2..8 in DATA, parity 9, stop 10) into a frame whose stop bit is
+    // missing for 3 cycles: IDLE (start bit), START, DATA (first, middle,
+    // last), PARITY, STOP with the line low (10), WAIT_STOP with the line
+    // still low (12), and WAIT_STOP as the line returns high (13: the
+    // reset's first cycle carries that high bit, so a reset in WAIT_STOP is
+    // also seen with a high line). DATA is cut at D1 (2), D4 (5) and D7 (8).
+    int a_offsets[] = '{0, 1, 2, 5, 8, 9, 10, 12, 13};
+    // B: a valid frame: STOP with the stop bit high (10) and the done cycle (11).
+    int b_offsets[] = '{10, 11};
     // Each phase, each length, released twice: into an idle line (reset
     // held with the line high), and straight into the next frame's start bit
     // (reset held with the line low).
@@ -285,16 +286,21 @@ class srx_reset_phase_seq extends srx_base_seq;
       end
     // Resets in WAIT_STOP after the other two invalid-frame kinds
     // (cg_reset.cp_wait_cause; the loop above covers the stop error): a
-    // parity error with a good stop bit (offset 12, the first line-high
-    // cycle after it) and a parity error with a missing stop bit (13).
-    cut(8'h3c, 0, 12, 2, 1'b1, 1'b1);
+    // parity error with a good stop bit (offset 11, the first line-high
+    // cycle after it) and a parity error with a missing stop bit (12).
+    cut(8'h3c, 0, 11, 2, 1'b1, 1'b1);
     idle(2);
     frame(8'hc3);
-    cut(8'h3c, 3, 13, 2, 1'b1, 1'b1);
+    cut(8'h3c, 3, 12, 2, 1'b1, 1'b1);
     idle(2);
     frame(8'h96);
+    // A reset in PARITY with the line held low throughout
+    // (cg_reset.cp_phase_during, PARITY x steady low): 0x07 has three ones,
+    // so its odd-parity bit is 0, and the reset keeps the line at 0.
+    cut(8'h07, 0, 9, 2, 1'b0);
+    frame(8'h78);
     // A reset followed by an idle line longer than a frame (14 cycles, the
-    // frame is 12) before the first frame: the first frame after reset at
+    // frame is 11) before the first frame: the first frame after reset at
     // the longest gap class (cg_frame.x_prev_gap none x frame_gap).
     cut(8'h3c, 0, 5, 2, 1'b1);
     idle(14);
