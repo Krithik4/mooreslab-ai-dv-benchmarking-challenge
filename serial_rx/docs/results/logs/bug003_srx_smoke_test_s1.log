@@ -1,194 +1,266 @@
 UVM_INFO @ 0: reporter [RNTST] Running test srx_smoke_test...
 UVM_INFO src/srx_tests.svh(50) @ 0: uvm_test_top [SRX_TEST] seed=1
 UVM_INFO src/srx_tests.svh(51) @ 0: uvm_test_top [SRX_TEST] srx_smoke_test reqs=001,002,003,004,014,016,017 min_frames=10
-UVM_INFO src/srx_seqs.svh(100) @ 25000: uvm_test_top.env.agent.sqr@@s [SRX_SEQ] frames frames=10 bad_parity=0 bad_stop=0 b2b=0 b2b_after_invalid=0 reset=0 slot=0
-UVM_ERROR @ 95000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(112) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR @ 105000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(112) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=0 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR @ 115000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(112) @ 115000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=11 reset=0 in=1 done=0 out_byte=20 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR @ 125000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 90 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(112) @ 125000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=12 reset=0 in=1 done=0 out_byte=90 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 90 to c8 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(112) @ 135000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=13 reset=0 in=0 done=0 out_byte=c8 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR src/srx_scoreboard.svh(112) @ 145000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=14 reset=0 in=1 done=0 out_byte=c8 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-UVM_ERROR @ 225000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c8 to 00 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=22 reset=0 in=1 done=0 out_byte=00 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 235000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 235000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=23 reset=0 in=1 done=0 out_byte=80 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 245000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 245000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=24 reset=0 in=0 done=0 out_byte=c0 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 255000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 255000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=25 reset=0 in=0 done=0 out_byte=60 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 265000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 265000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=26 reset=0 in=1 done=0 out_byte=30 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 275000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 275000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=27 reset=0 in=0 done=0 out_byte=98 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 285000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 285000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=28 reset=0 in=1 done=0 out_byte=4c | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 295000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 295000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=29 reset=0 in=1 done=0 out_byte=a6 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 305000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=30 reset=0 in=1 done=0 out_byte=a6 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 415000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 80 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 415000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=41 reset=0 in=0 done=0 out_byte=80 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 425000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 425000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=42 reset=0 in=0 done=0 out_byte=40 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 435000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 435000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=43 reset=0 in=0 done=0 out_byte=20 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 445000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 10 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 445000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=44 reset=0 in=0 done=0 out_byte=10 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 455000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 10 to 08 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 455000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=45 reset=0 in=1 done=0 out_byte=08 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 465000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 08 to 84 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 465000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=46 reset=0 in=1 done=0 out_byte=84 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 475000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 84 to c2 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 475000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=47 reset=0 in=1 done=0 out_byte=c2 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 485000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c2 to e1 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 485000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=48 reset=0 in=1 done=0 out_byte=e1 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 495000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=49 reset=0 in=1 done=0 out_byte=e1 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 565000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e1 to 80 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 565000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=56 reset=0 in=1 done=0 out_byte=80 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 575000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 575000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=57 reset=0 in=0 done=0 out_byte=c0 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 585000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 585000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=58 reset=0 in=0 done=0 out_byte=60 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 595000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 595000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=59 reset=0 in=1 done=0 out_byte=30 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 605000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 605000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=60 reset=0 in=0 done=0 out_byte=98 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 615000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 615000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=61 reset=0 in=0 done=0 out_byte=4c | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 625000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to 26 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 625000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=62 reset=0 in=0 done=0 out_byte=26 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 635000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 26 to 13 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 635000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=63 reset=0 in=0 done=0 out_byte=13 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 645000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=64 reset=0 in=1 done=0 out_byte=13 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 715000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 13 to 00 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 715000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=71 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 725000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=72 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 735000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=73 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 745000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=74 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 755000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=75 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 765000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=76 reset=0 in=1 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 775000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 775000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=77 reset=0 in=1 done=0 out_byte=80 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 785000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 785000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=78 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 795000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=79 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 865000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 80 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 865000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=86 reset=0 in=1 done=0 out_byte=80 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 875000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR @ 885000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 885000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=88 reset=0 in=1 done=0 out_byte=e0 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 895000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 895000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=89 reset=0 in=1 done=0 out_byte=f0 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 905000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 905000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=90 reset=0 in=1 done=0 out_byte=f8 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 915000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to fc in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 915000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=91 reset=0 in=1 done=0 out_byte=fc | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 925000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fc to fe in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 925000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=92 reset=0 in=0 done=0 out_byte=fe | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 935000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fe to 7f in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 935000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=93 reset=0 in=0 done=0 out_byte=7f | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 945000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=94 reset=0 in=1 done=0 out_byte=7f | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 1025000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7f to 00 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1025000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=102 reset=0 in=1 done=0 out_byte=00 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1035000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1035000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=103 reset=0 in=0 done=0 out_byte=80 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1045000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1045000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=104 reset=0 in=1 done=0 out_byte=40 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1055000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to a0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1055000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=105 reset=0 in=1 done=0 out_byte=a0 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1065000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a0 to d0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1065000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=106 reset=0 in=1 done=0 out_byte=d0 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1075000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from d0 to e8 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1075000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=107 reset=0 in=0 done=0 out_byte=e8 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1085000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e8 to 74 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1085000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=108 reset=0 in=1 done=0 out_byte=74 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1095000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 74 to ba in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1095000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=109 reset=0 in=0 done=0 out_byte=ba | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=110 reset=0 in=1 done=0 out_byte=ba | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 1195000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from ba to 00 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=119 reset=0 in=1 done=0 out_byte=00 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1205000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1205000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=120 reset=0 in=1 done=0 out_byte=80 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1215000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1215000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=121 reset=0 in=1 done=0 out_byte=c0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1225000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=122 reset=0 in=1 done=0 out_byte=e0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1235000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1235000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=123 reset=0 in=1 done=0 out_byte=f0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1245000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1245000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=124 reset=0 in=0 done=0 out_byte=f8 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1255000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1255000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=125 reset=0 in=0 done=0 out_byte=7c | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1265000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7c to 3e in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1265000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=126 reset=0 in=0 done=0 out_byte=3e | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1275000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=127 reset=0 in=1 done=0 out_byte=3e | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 1315000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 3e to 80 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1315000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=131 reset=0 in=1 done=0 out_byte=80 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1325000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1325000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=132 reset=0 in=0 done=0 out_byte=c0 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1335000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1335000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=133 reset=0 in=0 done=0 out_byte=60 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1345000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1345000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=134 reset=0 in=1 done=0 out_byte=30 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1355000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1355000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=135 reset=0 in=0 done=0 out_byte=98 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1365000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1365000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=136 reset=0 in=1 done=0 out_byte=4c | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1375000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1375000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=137 reset=0 in=0 done=0 out_byte=a6 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1385000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 53 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1385000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=138 reset=0 in=1 done=0 out_byte=53 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1395000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=139 reset=0 in=1 done=0 out_byte=53 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_ERROR @ 1505000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 53 to 00 in state 1 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1505000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=150 reset=0 in=0 done=0 out_byte=00 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1515000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=151 reset=0 in=1 done=0 out_byte=00 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1525000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1525000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=152 reset=0 in=1 done=0 out_byte=80 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1535000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1535000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=153 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1545000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1545000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=154 reset=0 in=1 done=0 out_byte=e0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1555000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1555000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=155 reset=0 in=1 done=0 out_byte=f0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1565000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1565000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=156 reset=0 in=0 done=0 out_byte=f8 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
-UVM_ERROR @ 1575000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c in state 2 without a verified stop bit
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1575000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=157 reset=0 in=0 done=0 out_byte=7c | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
-UVM_ERROR src/srx_scoreboard.svh(123) @ 1585000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=158 reset=0 in=1 done=0 out_byte=7c | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
-UVM_INFO src/srx_agent.svh(102) @ 1715000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
-UVM_INFO src/srx_agent.svh(137) @ 1715000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=171
-UVM_INFO src/srx_bitcount_coverage.svh(143) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=80 pct=100.0
-UVM_INFO src/srx_bitcount_coverage.svh(144) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=10 pct=40.0
-UVM_INFO src/srx_bitcount_coverage.svh(145) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=10 pct=100.0
-UVM_INFO src/srx_coverage.svh(230) @ 1715000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=167 pct=62.5
-UVM_INFO src/srx_coverage.svh(231) @ 1715000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
-UVM_INFO src/srx_coverage.svh(232) @ 1715000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
+UVM_INFO src/srx_seqs.svh(118) @ 25000: uvm_test_top.env.agent.sqr@@s [SRX_SEQ] frames frames=10 bad_parity=0 bad_stop=0 b2b=0 b2b_after_invalid=0 reset=0 stop<=6 break=5%<=64 gap<=8 long_gap=5%<=40 reset_len<=4
+[95000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+-Info: src/srx_sva_report.svh:15: Verilog $stop, ignored due to +verilator+error+limit
+UVM_ERROR @ 95000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(76) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+[105000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR @ 105000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(76) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=0 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+[115000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 without a verified stop bit
+UVM_ERROR @ 115000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(76) @ 115000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=11 reset=0 in=1 done=0 out_byte=20 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+[125000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 90 without a verified stop bit
+UVM_ERROR @ 125000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 90 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(76) @ 125000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=12 reset=0 in=1 done=0 out_byte=90 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+[135000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 90 to c8 without a verified stop bit
+UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 90 to c8 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(76) @ 135000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=13 reset=0 in=0 done=0 out_byte=c8 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(76) @ 145000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=14 reset=0 in=1 done=0 out_byte=c8 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+[225000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c8 to 00 without a verified stop bit
+UVM_ERROR @ 225000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c8 to 00 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=22 reset=0 in=1 done=0 out_byte=00 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[235000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR @ 235000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 235000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=23 reset=0 in=1 done=0 out_byte=80 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[245000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 245000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 245000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=24 reset=0 in=0 done=0 out_byte=c0 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[255000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR @ 255000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 255000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=25 reset=0 in=0 done=0 out_byte=60 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[265000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR @ 265000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 265000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=26 reset=0 in=1 done=0 out_byte=30 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[275000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR @ 275000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 275000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=27 reset=0 in=0 done=0 out_byte=98 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[285000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR @ 285000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 285000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=28 reset=0 in=1 done=0 out_byte=4c | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[295000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 without a verified stop bit
+UVM_ERROR @ 295000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 295000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=29 reset=0 in=1 done=0 out_byte=a6 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 305000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=30 reset=0 in=1 done=0 out_byte=a6 | out_byte is not c8, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[415000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 80 without a verified stop bit
+UVM_ERROR @ 415000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 415000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=41 reset=0 in=0 done=0 out_byte=80 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[425000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR @ 425000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 425000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=42 reset=0 in=0 done=0 out_byte=40 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[435000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 without a verified stop bit
+UVM_ERROR @ 435000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to 20 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 435000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=43 reset=0 in=0 done=0 out_byte=20 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[445000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 10 without a verified stop bit
+UVM_ERROR @ 445000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 20 to 10 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 445000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=44 reset=0 in=0 done=0 out_byte=10 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[455000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 10 to 08 without a verified stop bit
+UVM_ERROR @ 455000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 10 to 08 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 455000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=45 reset=0 in=1 done=0 out_byte=08 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[465000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 08 to 84 without a verified stop bit
+UVM_ERROR @ 465000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 08 to 84 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 465000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=46 reset=0 in=1 done=0 out_byte=84 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[475000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 84 to c2 without a verified stop bit
+UVM_ERROR @ 475000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 84 to c2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 475000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=47 reset=0 in=1 done=0 out_byte=c2 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[485000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c2 to e1 without a verified stop bit
+UVM_ERROR @ 485000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c2 to e1 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 485000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=48 reset=0 in=1 done=0 out_byte=e1 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 495000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=49 reset=0 in=1 done=0 out_byte=e1 | out_byte is not a6, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[565000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e1 to 80 without a verified stop bit
+UVM_ERROR @ 565000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e1 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 565000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=56 reset=0 in=1 done=0 out_byte=80 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[575000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 575000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 575000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=57 reset=0 in=0 done=0 out_byte=c0 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[585000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR @ 585000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 585000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=58 reset=0 in=0 done=0 out_byte=60 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[595000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR @ 595000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 595000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=59 reset=0 in=1 done=0 out_byte=30 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[605000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR @ 605000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 605000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=60 reset=0 in=0 done=0 out_byte=98 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[615000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR @ 615000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 615000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=61 reset=0 in=0 done=0 out_byte=4c | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[625000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to 26 without a verified stop bit
+UVM_ERROR @ 625000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to 26 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 625000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=62 reset=0 in=0 done=0 out_byte=26 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[635000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 26 to 13 without a verified stop bit
+UVM_ERROR @ 635000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 26 to 13 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 635000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=63 reset=0 in=0 done=0 out_byte=13 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 645000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=64 reset=0 in=1 done=0 out_byte=13 | out_byte is not e1, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[715000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 13 to 00 without a verified stop bit
+UVM_ERROR @ 715000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 13 to 00 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 715000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=71 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 725000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=72 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 735000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=73 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 745000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=74 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 755000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=75 reset=0 in=0 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 765000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=76 reset=0 in=1 done=0 out_byte=00 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[775000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR @ 775000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 775000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=77 reset=0 in=1 done=0 out_byte=80 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[785000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 785000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 785000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=78 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 795000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=79 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 13, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[865000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 80 without a verified stop bit
+UVM_ERROR @ 865000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 865000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=86 reset=0 in=1 done=0 out_byte=80 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[875000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 875000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+[885000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR @ 885000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 885000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=88 reset=0 in=1 done=0 out_byte=e0 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[895000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR @ 895000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 895000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=89 reset=0 in=1 done=0 out_byte=f0 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[905000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR @ 905000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 905000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=90 reset=0 in=1 done=0 out_byte=f8 | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[915000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to fc without a verified stop bit
+UVM_ERROR @ 915000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to fc without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 915000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=91 reset=0 in=1 done=0 out_byte=fc | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[925000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fc to fe without a verified stop bit
+UVM_ERROR @ 925000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fc to fe without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 925000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=92 reset=0 in=0 done=0 out_byte=fe | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[935000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fe to 7f without a verified stop bit
+UVM_ERROR @ 935000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fe to 7f without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 935000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=93 reset=0 in=0 done=0 out_byte=7f | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 945000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=94 reset=0 in=1 done=0 out_byte=7f | out_byte is not c0, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[1025000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7f to 00 without a verified stop bit
+UVM_ERROR @ 1025000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7f to 00 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1025000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=102 reset=0 in=1 done=0 out_byte=00 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1035000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR @ 1035000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1035000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=103 reset=0 in=0 done=0 out_byte=80 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1045000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR @ 1045000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1045000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=104 reset=0 in=1 done=0 out_byte=40 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1055000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to a0 without a verified stop bit
+UVM_ERROR @ 1055000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to a0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1055000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=105 reset=0 in=1 done=0 out_byte=a0 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1065000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a0 to d0 without a verified stop bit
+UVM_ERROR @ 1065000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a0 to d0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1065000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=106 reset=0 in=1 done=0 out_byte=d0 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1075000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from d0 to e8 without a verified stop bit
+UVM_ERROR @ 1075000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from d0 to e8 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1075000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=107 reset=0 in=0 done=0 out_byte=e8 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1085000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e8 to 74 without a verified stop bit
+UVM_ERROR @ 1085000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e8 to 74 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1085000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=108 reset=0 in=1 done=0 out_byte=74 | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1095000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 74 to ba without a verified stop bit
+UVM_ERROR @ 1095000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 74 to ba without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1095000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=109 reset=0 in=0 done=0 out_byte=ba | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=110 reset=0 in=1 done=0 out_byte=ba | out_byte is not 7f, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[1195000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from ba to 00 without a verified stop bit
+UVM_ERROR @ 1195000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from ba to 00 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=119 reset=0 in=1 done=0 out_byte=00 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1205000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR @ 1205000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1205000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=120 reset=0 in=1 done=0 out_byte=80 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1215000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 1215000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1215000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=121 reset=0 in=1 done=0 out_byte=c0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1225000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR @ 1225000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1225000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=122 reset=0 in=1 done=0 out_byte=e0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1235000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR @ 1235000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1235000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=123 reset=0 in=1 done=0 out_byte=f0 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1245000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR @ 1245000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1245000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=124 reset=0 in=0 done=0 out_byte=f8 | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1255000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c without a verified stop bit
+UVM_ERROR @ 1255000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1255000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=125 reset=0 in=0 done=0 out_byte=7c | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1265000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7c to 3e without a verified stop bit
+UVM_ERROR @ 1265000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 7c to 3e without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1265000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=126 reset=0 in=0 done=0 out_byte=3e | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1275000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=127 reset=0 in=1 done=0 out_byte=3e | out_byte is not ba, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[1315000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 3e to 80 without a verified stop bit
+UVM_ERROR @ 1315000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 3e to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1315000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=131 reset=0 in=1 done=0 out_byte=80 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1325000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 1325000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1325000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=132 reset=0 in=0 done=0 out_byte=c0 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1335000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR @ 1335000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1335000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=133 reset=0 in=0 done=0 out_byte=60 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1345000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR @ 1345000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1345000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=134 reset=0 in=1 done=0 out_byte=30 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1355000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR @ 1355000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1355000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=135 reset=0 in=0 done=0 out_byte=98 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1365000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR @ 1365000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to 4c without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1365000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=136 reset=0 in=1 done=0 out_byte=4c | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1375000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 without a verified stop bit
+UVM_ERROR @ 1375000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4c to a6 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1375000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=137 reset=0 in=0 done=0 out_byte=a6 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1385000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 53 without a verified stop bit
+UVM_ERROR @ 1385000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a6 to 53 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1385000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=138 reset=0 in=1 done=0 out_byte=53 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1395000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=139 reset=0 in=1 done=0 out_byte=53 | out_byte is not 3e, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+[1505000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 53 to 00 without a verified stop bit
+UVM_ERROR @ 1505000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 53 to 00 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1505000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=150 reset=0 in=0 done=0 out_byte=00 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1515000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=151 reset=0 in=1 done=0 out_byte=00 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1525000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR @ 1525000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1525000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=152 reset=0 in=1 done=0 out_byte=80 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1535000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR @ 1535000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1535000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=153 reset=0 in=1 done=0 out_byte=c0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1545000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR @ 1545000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1545000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=154 reset=0 in=1 done=0 out_byte=e0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1555000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR @ 1555000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1555000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=155 reset=0 in=1 done=0 out_byte=f0 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1565000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR @ 1565000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1565000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=156 reset=0 in=0 done=0 out_byte=f8 | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_DATA)
+[1575000] %Error: srx_sva_report.svh:15: Assertion failed in tb_top.dut.u_output_sva.sva_fail: SRX_SVA tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c without a verified stop bit
+UVM_ERROR @ 1575000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to 7c without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1575000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=157 reset=0 in=0 done=0 out_byte=7c | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_PARITY)
+UVM_ERROR src/srx_scoreboard.svh(84) @ 1585000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=158 reset=0 in=1 done=0 out_byte=7c | out_byte is not 53, the byte delivered with the last done (MAS §7.1 'out_byte latched when STOP bit is verified'; model state S_STOP)
+UVM_INFO src/srx_agent.svh(101) @ 1715000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
+UVM_INFO src/srx_agent.svh(136) @ 1715000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=171
+UVM_INFO src/srx_bitcount_coverage.svh(134) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=80 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(135) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=10 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(136) @ 1715000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=10 pct=100.0
+UVM_INFO src/srx_coverage.svh(209) @ 1715000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=167 pct=62.5
+UVM_INFO src/srx_coverage.svh(210) @ 1715000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
+UVM_INFO src/srx_coverage.svh(211) @ 1715000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
 UVM_INFO src/srx_dp_agent.svh(79) @ 1715000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=171 unknown=0
-UVM_INFO src/srx_error_coverage.svh(85) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=0 pct=0.0
-UVM_INFO src/srx_error_coverage.svh(86) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
-UVM_INFO src/srx_error_coverage.svh(87) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=0.0% cg_hazard=0.0%
-UVM_INFO src/srx_frame_coverage.svh(205) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=10 pct=8.7
-UVM_INFO src/srx_frame_coverage.svh(206) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=10 pct=66.7
-UVM_INFO src/srx_frame_coverage.svh(207) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=137 pct=20.0
-UVM_INFO src/srx_frame_coverage.svh(208) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=8.7% cg_out=66.7% cg_ob=20.0%
-UVM_INFO src/srx_frame_monitor.svh(175) @ 1715000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=10 valid=10 parity_err=0 stop_err=0 both_err=0
-UVM_INFO src/srx_frame_monitor.svh(177) @ 1715000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=137 held=57 shreg=80 rejected_bits=0 other=0 rejected_window=0
-UVM_INFO src/srx_parity_ckr_coverage.svh(134) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=171 pct=100.0
-UVM_INFO src/srx_parity_ckr_coverage.svh(135) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=171 pct=75.0
-UVM_INFO src/srx_parity_ckr_coverage.svh(136) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=10 pct=37.5
+UVM_INFO src/srx_error_coverage.svh(75) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=0 pct=0.0
+UVM_INFO src/srx_error_coverage.svh(76) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
+UVM_INFO src/srx_error_coverage.svh(77) @ 1715000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=0.0% cg_hazard=0.0%
+UVM_INFO src/srx_frame_coverage.svh(183) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=10 pct=8.7
+UVM_INFO src/srx_frame_coverage.svh(184) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=10 pct=66.7
+UVM_INFO src/srx_frame_coverage.svh(185) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=80 pct=71.4
+UVM_INFO src/srx_frame_coverage.svh(186) @ 1715000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=8.7% cg_out=66.7% cg_ob=71.4%
+UVM_INFO src/srx_frame_monitor.svh(156) @ 1715000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=10 valid=10 parity_err=0 stop_err=0 both_err=0
+UVM_INFO src/srx_frame_monitor.svh(157) @ 1715000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte unchanged on non-done cycles after a done: 80
+UVM_INFO src/srx_parity_ckr_coverage.svh(152) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=171 pct=87.5
+UVM_INFO src/srx_parity_ckr_coverage.svh(153) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=171 pct=87.5
+UVM_INFO src/srx_parity_ckr_coverage.svh(154) @ 1715000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=10 pct=37.5
 UVM_INFO src/srx_state_agent.svh(68) @ 1715000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=171 unknown_after_reset=0
-UVM_INFO src/srx_scoreboard.svh(191) @ 1715000: uvm_test_top.env.sb [SRX_SB] checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=66 after_reset=4 shreg=0 rejected_window=0) done_period_min=0 mismatches=86
-UVM_INFO src/srx_state_scoreboard.svh(133) @ 1715000: uvm_test_top.env.ssb [SRX_SSB] checked=170 parity_checked=10 bad_parity_stops=0 reset_cycles=4 mismatches=0
-UVM_INFO src/srx_state_coverage.svh(217) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=171 pct=75.0
-UVM_INFO src/srx_state_coverage.svh(218) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=166 pct=70.0
-UVM_INFO src/srx_state_coverage.svh(219) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
-UVM_INFO src/srx_state_coverage.svh(220) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=10 pct=25.0
-UVM_INFO src/srx_state_coverage.svh(221) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=28.6
-UVM_INFO src/srx_state_coverage.svh(223) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=28.6%
+UVM_INFO src/srx_scoreboard.svh(146) @ 1715000: uvm_test_top.env.sb [SRX_SB] checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=66 after_reset=4) done_period_min=0 mismatches=86
+UVM_INFO src/srx_state_scoreboard.svh(131) @ 1715000: uvm_test_top.env.ssb [SRX_SSB] checked=170 parity_checked=10 bad_parity_stops=0 reset_cycles=4 mismatches=0
+UVM_INFO src/srx_state_coverage.svh(211) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=171 pct=75.0
+UVM_INFO src/srx_state_coverage.svh(212) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=166 pct=70.0
+UVM_INFO src/srx_state_coverage.svh(213) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
+UVM_INFO src/srx_state_coverage.svh(214) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=10 pct=25.0
+UVM_INFO src/srx_state_coverage.svh(215) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=10 pct=42.9
+UVM_INFO src/srx_state_coverage.svh(217) @ 1715000: uvm_test_top.env.state_cov [SRX_COV] cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=42.9%
 [1715000] %Fatal: srx_tests.svh:80: Assertion failed in srx_pkg.srx_base_test.report_phase: TEST FAILED: srx_smoke_test (157 errors)
 %Error: src/srx_tests.svh:80: Verilog $stop
 Aborting...

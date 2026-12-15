@@ -42,12 +42,12 @@ Builds (testplan D7, "Known defect handling"): `build/fixed` uses `build/fixed_r
 
 ## Results (2026-12-15)
 
-All results come from one `make evidence` run on the submitted code (GitHub Actions, `evidence.yml`, source revision `78c1419`); its captured output is in `docs/results/`, and every number below can be checked there. Each file's header gives the command, date, simulator and source revision.
+All results come from one `make evidence` run on the submitted code (GitHub Actions, `evidence.yml`, source revision `8e874bc`); its captured output is in `docs/results/`, and every number below can be checked there. Each file's header gives the command, date, simulator and source revision.
 
 | File | Content |
 | --- | --- |
-| `results/regression.txt` | `make regress`: one line per run, prefixed with its build (`[fixed]`, `[bug001]`, `[bug002]`, `[bug003]`, `[supplied]`, `[supplied+alt]` = the supplied RTL under its own readings), the expected-failure contract result of each SRX-BUG-001 run, and the `SVA_COVER_TOTAL` line |
-| `results/logs/` | the full simulation log of every test on seed 1 on each build (`fixed_`, `bug001_`, `supplied_` + `<test>_s1.log`; `bug002_`, `bug003_` for their reproductions; `supplied-alt_<test>_s1001.log`) |
+| `results/regression.txt` | `make regress`: one line per run, prefixed with its build (`[fixed]`, `[bug001]`, `[bug002]`, `[bug003]`, `[supplied]`), the expected-failure contract result of each SRX-BUG-001 run, and the `SVA_COVER_TOTAL` line |
+| `results/logs/` | the full simulation log of every test on seed 1 on each build (`fixed_`, `bug001_`, `supplied_` + `<test>_s1.log`; `bug002_`, `bug003_` for their reproductions) |
 | `results/runs.txt` | from each passing regression log: the test's requirement list and seed, scoreboard and state-scoreboard summaries, target-event checks (`SRX_TEST_EVENTS`), per-covergroup `FCOV` lines, the assertion modules' `SRX_SVA_COVER` counters, driver idle cycles, final UVM error/warning counts |
 | `results/plan_check.txt` | `make plan-csv`: the requirement table, the test table and the tests' `reqs()` agree |
 | `results/seed_sweep.txt` | `make sweep`: the regression tests on five fresh seeds (reference-fixed RTL), with the seeds used |
@@ -59,44 +59,43 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 
 | Check | Result |
 | --- | --- |
-| Regression accounting | **70 runs, every outcome as expected**: 37 pass, 33 expected failures (each listed by build in `regression.txt`) |
-| Reference-fixed RTL (7 tests × seeds 1, 7, 42, the 6 seed-invariant tests × seed 1, plus the SRX-BUG-001 reproduction) | **28 runs pass**, each with its minimum frames and target events: 66,584 cycles compared by the scoreboard, 2,777 frames received, 0 mismatches. 647 bad-parity frames with a good stop bit went to WAIT_STOP as MAS §6 requires; 111 start bits arrived at once after one and were ignored (`start_in_wait=`) |
-| State scoreboard (`SRX_SSB`: the RTL's `state` and `odd_parity` against its own §6 model, every cycle) | 66,584 cycles compared, `odd_parity` checked at 4,469 STOP cycles, 0 mismatches; 946 reset cycles |
+| Regression accounting | **57 runs, every outcome as expected**: 33 pass, 24 expected failures (each listed by build in `regression.txt`) |
+| Reference-fixed RTL (7 tests × seeds 1, 7, 42, the 6 seed-invariant tests × seed 1, plus the SRX-BUG-001 reproduction) | **28 runs pass**, each with its minimum frames and target events: 64,929 cycles compared by the scoreboard, 2,799 frames received, 0 mismatches. 653 bad-parity frames with a good stop bit went to WAIT_STOP as MAS §6 requires; 109 start bits arrived at once after one and were ignored (`start_in_wait=`) |
+| State scoreboard (`SRX_SSB`: the RTL's `state` and `odd_parity` against its own §6 model, every cycle) | 64,929 cycles compared, `odd_parity` checked at 4,481 STOP cycles, 0 mismatches; 862 reset cycles |
 | Each bug alone (`build/bug00n`) | `bug001`: 10 expected failures (the 9 tests with a bad-parity frame and a good stop bit, each meeting the expected-failure contract, and the reproduction), 4 pass; `bug002`: `srx_spec_as_drawn_test` fails with `SRX_SB_GOLDEN` (received `a5 a5 b1` for the §17 labels `4b 62 4b`); `bug003`: `srx_smoke_test` fails with `SRX_SB_OUT_BYTE` at cyc=9 |
 | Supplied RTL (every test, seed 1) | 12 tests that drive the DUT fail, each first with `SRX_SSB_MISMATCH` in the first frame (e.g. `srx_smoke_test` cyc=13: DATA one cycle too long, SRX-BUG-002); `srx_model_selftest` (no DUT) passes |
-| Supplied RTL under its own readings (`+srx_rtl_frame +srx_ob_shreg`, seed 1001) | 9 tests fail with SRX-BUG-001 alone, each meeting the expected-failure contract; 4 pass: SRX-BUG-002 and -003 are exactly those two readings |
 | Known bugs (`make known-bug`) | bug001: `srx_parity_b2b_test` fails with `SRX_SB_MISMATCH`, bug002: `srx_spec_as_drawn_test` fails with `SRX_SB_GOLDEN`, bug003: `srx_smoke_test` fails with `SRX_SB_OUT_BYTE`; the same 3 runs pass on the reference-fixed RTL. SRX-BUG-001: `SRX_SB_MISMATCH` at cyc=41 (frame 0x4b received where MAS §6 ignores it) |
-| Latency (SRX-REQ-012, DEC-1) | `done` seen 11 edges after the start-bit sample (10 cycles after the start bit) on every frame: `latency_ok=2776` equals the assertions' `done=2776` |
-| Throughput (SRX-REQ-013, DEC-3) | back-to-back frames: `done` pulses exactly one frame time (11 cycles) apart in 1,076 cases, never closer (`a_done_spacing`); §12.1's 10 cycles is ISSUE-001 |
-| `out_byte` between `done` pulses (SRX-REQ-014/015, DEC-2) | 62,550 cycles checked by the scoreboard (57,312 holding the delivered byte, 5,238 after a reset before the first `done`), 0 errors; `a_out_byte_hold` held 62,872 times (1,643 after a rejected frame) |
+| Latency (SRX-REQ-012, DEC-1) | `done` seen 11 edges after the start-bit sample (10 cycles after the start bit) on every frame: `latency_ok=2798` equals the assertions' `done=2798` |
+| Throughput (SRX-REQ-013, DEC-3) | back-to-back frames: `done` pulses exactly one frame time (11 cycles) apart in 1,084 cases, never closer (`a_done_spacing`); §12.1's 10 cycles is ISSUE-001 |
+| `out_byte` between `done` pulses (SRX-REQ-014/015, DEC-2) | 60,974 cycles checked by the scoreboard (56,346 holding the delivered byte, 4,628 after a reset before the first `done`), 0 errors; `a_out_byte_hold` held 61,279 times (1,635 after a rejected frame) |
 | Assertion antecedents | every `SRX_SVA_COVER` counter non-zero over the regression (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
 | Seed sweep (fresh seeds 75872, 180601, 285330, 866414, 971143) | **41 runs pass** on the reference-fixed RTL |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value; the RTL copy whose reset leaves `state` alone fails with `a_reset` |
-| Merged functional coverage (reference-fixed RTL) | `cg_arc` 10/10, `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_cycle` 8/8, `cg_dwell` 4/4, `cg_frame` 380/380, `cg_hazard` 3/3, `cg_ob` 10/10, `cg_out` 24/24, `cg_pck_event` 11/11, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8, `cg_reset` 90/90, `cg_reset_from` 6/6, `cg_state` 8/8, `cg_stop_exit` 7/7, `cg_wait` 20/20: **100%**; 18 illegal bins, 0 hit; 0 key clashes |
-| Cover properties | **50/50 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 65,648 cycles after the first reset) |
-| Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 13/20, the state scoreboard on 7/20 (M6, M7, M9, M14, M15, M17, M20), an illegal coverage bin on 17/20 (table below). Stimulus-contract fault (`srx_env_sva`, injected by `srx_fault_driver`): **1/1** |
+| Merged functional coverage (reference-fixed RTL) | `cg_arc` 10/10, `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_cycle` 8/8, `cg_dwell` 4/4, `cg_frame` 378/378, `cg_hazard` 3/3, `cg_ob` 14/14, `cg_out` 24/24, `cg_pck_event` 16/16, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8, `cg_reset` 90/90, `cg_reset_from` 6/6, `cg_state` 8/8, `cg_stop_exit` 7/7, `cg_wait` 19/19: **100%**; 8 illegal bins, 0 hit; 0 key clashes |
+| Cover properties | **50/50 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 64,077 cycles after the first reset) |
+| Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 14/20, the state scoreboard on 8/20 (M6, M7, M9, M14, M15, M17, M18, M20), an illegal coverage bin on 6/20 (table below). Stimulus-contract fault (`srx_env_sva`, injected by `srx_fault_driver`): **1/1** |
 
 | Mutant | Fault | Test | Caught by (intended checker) | Every checker class that fired (`checkers.txt`) |
 | --- | --- | --- | --- | --- |
 | M1 | data bits 1..7 shifted MSB first instead of LSB first, so the delivered byte is wrong (SRX-REQ-003) | all_bytes | `SRX_SB_MISMATCH` | scoreboard, assertions |
-| M2 | accepts even parity instead of odd (SRX-REQ-005) | smoke | `a_stop_valid` | scoreboard, assertions, illegal bin |
-| M3 | done raised although the stop bit is 0 (SRX-REQ-006) | stop_error | `a_stop_missing` | scoreboard, assertions, illegal bin |
+| M2 | accepts even parity instead of odd (SRX-REQ-005) | smoke | `a_stop_valid` | scoreboard, assertions |
+| M3 | done raised although the stop bit is 0 (SRX-REQ-006) | stop_error | `a_stop_missing` | scoreboard, assertions |
 | M4 | DATA ends after 7 bits (SRX-REQ-002) | smoke | `a_data_continue` | assertions, illegal bin |
 | M5 | done is never cleared after a frame (SRX-REQ-004) | smoke | `a_done_one_cycle` | scoreboard, assertions, illegal bin |
-| M6 | WAIT_STOP left while the line is still low (SRX-REQ-006) | stop_error | `a_wait_hold` | scoreboard, state scoreboard, assertions, illegal bin |
-| M7 | parity checker not restarted after a frame, so a start bit right after the stop bit counts on the old parity (SRX-REQ-005) | back_to_back | `a_pp_fresh` | scoreboard, state scoreboard, assertions, illegal bin |
+| M6 | WAIT_STOP left while the line is still low (SRX-REQ-006) | stop_error | `a_wait_hold` | scoreboard, state scoreboard, assertions |
+| M7 | parity checker not restarted after a frame, so a start bit right after the stop bit counts on the old parity (SRX-REQ-005) | back_to_back | `a_pp_fresh` | scoreboard, state scoreboard, assertions |
 | M8 | the parity bit is shifted into the receive register as well (SRX-REQ-003) | smoke | `a_done_byte` | scoreboard, assertions |
-| M9 | a reset in the STOP cycle is ignored (SRX-REQ-009) | reset | `a_reset` | scoreboard, state scoreboard, assertions, illegal bin |
-| M10 | out_byte changes while idle between frames; the delivered byte stays right (SRX-REQ-015, DEC-2) | smoke | `SRX_SB_OUT_BYTE` | scoreboard, assertions, illegal bin |
+| M9 | a reset in the STOP cycle is ignored (SRX-REQ-009) | reset | `a_reset` | scoreboard, state scoreboard, assertions |
+| M10 | out_byte changes while idle between frames; the delivered byte stays right (SRX-REQ-015, DEC-2) | smoke | `SRX_SB_OUT_BYTE` | scoreboard, assertions |
 | M11 | the verified stop bit writes a wrong value into out_byte (SRX-REQ-014) | smoke | `a_out_byte_stop` | scoreboard, assertions |
-| M12 | out_byte changes in WAIT_STOP after a rejected frame instead of holding the delivered byte (SRX-REQ-015, DEC-2) | stop_error | `SRX_SB_OUT_BYTE` | scoreboard, assertions, illegal bin |
+| M12 | out_byte changes in WAIT_STOP after a rejected frame instead of holding the delivered byte (SRX-REQ-015, DEC-2) | stop_error | `SRX_SB_OUT_BYTE` | scoreboard, assertions |
 | M13 | WAIT_STOP goes to START instead of IDLE when the line rises (SRX-REQ-006, MAS §6) | stop_error | `a_wait_exit` | assertions, illegal bin |
 | M14 | START lasts two cycles when the previous byte was nonzero (SRX-REQ-002, MAS §6) | smoke | `a_start_to_data` | state scoreboard, assertions, illegal bin |
 | M15 | PARITY moves to the unused encoding 6 and the FSM sticks there (MAS §6.1) | smoke | `a_state_legal` | state scoreboard, assertions, illegal bin |
-| M16 | done rises one cycle late, after the post-stop cycle (SRX-REQ-004, MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard, assertions, illegal bin |
-| M17 | the parity checker sets odd on a 1 instead of toggling it (MAS §6.3) | parity_error | `a_par_toggle` | scoreboard, state scoreboard, assertions, illegal bin |
-| M18 | START does not count the bit it samples, so DATA takes 8 cycles and the frame 9 data bits (MAS §6 guards, DEC-1) | smoke | `a_bc_first` | assertions, illegal bin |
-| M19 | the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right | smoke | `a_pp_gate` | assertions, illegal bin |
+| M16 | done rises one cycle late, after the post-stop cycle (SRX-REQ-004, MAS §5.4) | smoke | `a_done_after_valid_stop` | scoreboard, assertions |
+| M17 | the parity checker sets odd on a 1 instead of toggling it (MAS §6.3) | parity_error | `a_par_toggle` | scoreboard, state scoreboard, assertions |
+| M18 | START does not count the bit it samples, so DATA takes 8 cycles and the frame 9 data bits (MAS §6 guards, DEC-1) | smoke | `a_bc_first` | scoreboard, state scoreboard, assertions |
+| M19 | the stop bit is also fed to the parity checker (MAS §6.3, §7.1); the verdict at STOP is still right | smoke | `a_pp_gate` | assertions |
 | M20 | the reset acts at once (asynchronous) instead of at the next rising edge (SRX-REQ-009, MAS §5.2, §10.2) | reset | `SRX_SSB_MISMATCH` | state scoreboard, assertions, illegal bin |
 
 ## Supplied inputs (`../ref/`)

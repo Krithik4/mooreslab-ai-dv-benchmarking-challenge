@@ -1,49 +1,49 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in serial_rx/tb)
-# generated: 2026-12-15 07:34 UTC
+# generated: 2026-12-15 16:52 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 78c1419, serial_rx/tb unmodified
+# source:    git 8e874bc, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-002, SRX-BUG-003 fixed
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM +define+SRX_ENV_TIMING  -Mdir build/fixed -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv -F build/fixed_rtl/rtl.vf > build/fixed/compile.log 2>&1 \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_ENV_TIMING  -Mdir build/fixed -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/srx_sva_bridge.sv src/tb_top.sv -F build/fixed_rtl/rtl.vf > build/fixed/compile.log 2>&1 \
   || (grep -E '%Error' build/fixed/compile.log | head -30; exit 1)
 built build/fixed: 0 warnings in build/fixed/compile.log
 fix_rtl: build/bug001_rtl = ../ref/rtl with SRX-BUG-002, SRX-BUG-003 fixed; SRX-BUG-001 left in
 fix_rtl: build/bug001_rtl = ../ref/rtl with SRX-BUG-002, SRX-BUG-003 fixed; SRX-BUG-001 left in
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM +define+SRX_ENV_TIMING  -Mdir build/bug001 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv -F build/bug001_rtl/rtl.vf > build/bug001/compile.log 2>&1 \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_ENV_TIMING  -Mdir build/bug001 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/srx_sva_bridge.sv src/tb_top.sv -F build/bug001_rtl/rtl.vf > build/bug001/compile.log 2>&1 \
   || (grep -E '%Error' build/bug001/compile.log | head -30; exit 1)
 built build/bug001: 0 warnings in build/bug001/compile.log
 fix_rtl: build/bug002_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-003 fixed; SRX-BUG-002 left in
 fix_rtl: build/bug002_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-003 fixed; SRX-BUG-002 left in
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM +define+SRX_ENV_TIMING  -Mdir build/bug002 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv -F build/bug002_rtl/rtl.vf > build/bug002/compile.log 2>&1 \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_ENV_TIMING  -Mdir build/bug002 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/srx_sva_bridge.sv src/tb_top.sv -F build/bug002_rtl/rtl.vf > build/bug002/compile.log 2>&1 \
   || (grep -E '%Error' build/bug002/compile.log | head -30; exit 1)
 built build/bug002: 0 warnings in build/bug002/compile.log
 fix_rtl: build/bug003_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-002 fixed; SRX-BUG-003 left in
 fix_rtl: build/bug003_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-002 fixed; SRX-BUG-003 left in
-~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_SVA_UVM +define+SRX_ENV_TIMING  -Mdir build/bug003 -o Vtb_top \
-  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv -F build/bug003_rtl/rtl.vf > build/bug003/compile.log 2>&1 \
+~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_ENV_TIMING  -Mdir build/bug003 -o Vtb_top \
+  ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh ~/tools/verilator-src/test_regress/t/uvm/v2020_3_2/dpi/uvm_dpi.cc src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv src/srx_sva_bridge.sv src/tb_top.sv -F build/bug003_rtl/rtl.vf > build/bug003/compile.log 2>&1 \
   || (grep -E '%Error' build/bug003/compile.log | head -30; exit 1)
 built build/bug003: 0 warnings in build/bug003/compile.log
 SRX-BUG-001 alone (must fail):
 XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found (expected)  log=build/bug001/srx_parity_b2b_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(134) @ 415000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=41 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
+      UVM_ERROR src/srx_scoreboard.svh(95) @ 415000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=41 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)
       a_stop_bad_parity also fired (required)
-      UVM_ERROR src/srx_state_scoreboard.svh(81) @ 305000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=30 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
+      UVM_ERROR src/srx_state_scoreboard.svh(79) @ 305000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=30 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
       the state scoreboard also fired (required)
 SRX-BUG-002 alone (must fail):
 XFAIL srx_spec_as_drawn_test     seed=1    rc=1, signature SRX_SB_GOLDEN found (expected)  log=build/bug002/srx_spec_as_drawn_test_s1.log
-      UVM_ERROR src/srx_tests.svh(138) @ 655000: uvm_test_top [SRX_SB_GOLDEN] MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received a5 a5 b1
+      UVM_ERROR src/srx_tests.svh(136) @ 655000: uvm_test_top [SRX_SB_GOLDEN] MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received a5 a5 b1
 SRX-BUG-003 alone (must fail):
 XFAIL srx_smoke_test             seed=1    rc=1, signature SRX_SB_OUT_BYTE found (expected)  log=build/bug003/srx_smoke_test_s1.log
-      UVM_ERROR src/srx_scoreboard.svh(112) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
-      UVM_ERROR src/srx_scoreboard.svh(112) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=0 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+      UVM_ERROR src/srx_scoreboard.svh(76) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+      UVM_ERROR src/srx_scoreboard.svh(76) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=0 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
       a_out_byte_hold also fired (required)
 reference-fixed RTL (the bugs.md fixes; the same tests and seed must pass):
-PASS  srx_parity_b2b_test        seed=1      0s  checked=47 done=1 latency_ok=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_checked=42 (held=30 after_reset=12 shreg=0 rejected_window=0) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=30.0% cg_hazard=33.3% cg_frame=7.1% cg_out=33.3% cg_ob=100.0% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
-PASS  srx_spec_as_drawn_test     seed=1      0s  checked=69 done=3 latency_ok=3 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_checked=62 (held=49 after_reset=13 shreg=0 rejected_window=0) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=20.0% cg_hazard=0.0% cg_frame=7.6% cg_out=45.8% cg_ob=100.0% cg_state=100.0% cg_arc=90.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=85.7% 
-PASS  srx_smoke_test             seed=1      0s  checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=146 after_reset=10 shreg=0 rejected_window=0) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=0.0% cg_hazard=0.0% cg_frame=8.9% cg_out=66.7% cg_ob=90.0% cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=42.9% 
+PASS  srx_parity_b2b_test        seed=1      0s  checked=47 done=1 latency_ok=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_checked=42 (held=30 after_reset=12) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=6.6% cg_out=33.3% cg_ob=100.0% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
+PASS  srx_spec_as_drawn_test     seed=1      0s  checked=69 done=3 latency_ok=3 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_checked=62 (held=49 after_reset=13) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=15.8% cg_hazard=0.0% cg_frame=7.1% cg_out=45.8% cg_ob=100.0% cg_state=100.0% cg_arc=90.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=85.7% 
+PASS  srx_smoke_test             seed=1      0s  checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=146 after_reset=10) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=0.0% cg_hazard=0.0% cg_frame=8.7% cg_out=66.7% cg_ob=92.9% cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=42.9% 
 
 # exit status: 0
