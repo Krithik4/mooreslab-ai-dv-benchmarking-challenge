@@ -131,9 +131,9 @@ class srx_spec_as_drawn_test extends srx_base_test;
     string got = "";
     s.start(env.agent.sqr);
     foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
-    `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received:%s", got), UVM_NONE)
+    `uvm_info("SRX_D1", $sformatf("MAS §17 labelled bytes, drawn spacing: waveform labels 4b 62 / 4b; received:%s", got), UVM_NONE)
     if (got != " 4b 62 4b")
-      `uvm_error("SRX_SB_GOLDEN", $sformatf("MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received%s", got))
+      `uvm_error("SRX_SB_GOLDEN", $sformatf("MAS §17 labelled bytes with the drawn spacing: expected 4b 62 4b (waveform labels), received%s", got))
   endtask
 endclass
 

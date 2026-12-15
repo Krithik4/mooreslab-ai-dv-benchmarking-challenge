@@ -285,7 +285,7 @@ parity, and the drawing is reported as ISSUE-002. The valid frames must
 deliver `4b 62 4b`, checked against that golden list (`SRX_SB_GOLDEN`) as
 well as cycle by cycle by the scoreboard.
 With SRX-BUG-002 left in, the RTL spends the first data bit in START and
-takes the parity bit as D7, and receives `a5 a5 b1` (`bugs.md`).
+takes the parity bit as D7, and receives `a5 f6` (`bugs.md`).
 
 **`srx_reset_test` scenarios** (MAS §10.2, §10.3):
 
@@ -355,7 +355,7 @@ or the regression fails:
    must fail with `SRX_SB_MISMATCH` and `a_stop_bad_parity` and pass on
    `build/fixed`.
 2. `build/bug002`: `srx_spec_as_drawn_test` seed 1 must fail with
-   `SRX_SB_GOLDEN` (the §17 waveforms received as `a5 a5 b1`).
+   `SRX_SB_GOLDEN` (the §17 waveforms received as `a5 f6`).
 3. `build/bug003`: `srx_smoke_test` seed 1 must fail with `SRX_SB_OUT_BYTE`.
 4. `build/supplied`: every test on seed 1; each that drives the DUT must fail
    with `SRX_SSB_MISMATCH` (`srx_model_selftest` drives none and passes).
