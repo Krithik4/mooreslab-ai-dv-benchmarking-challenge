@@ -92,7 +92,7 @@ class srx_smoke_test extends srx_base_test;
   function int unsigned min_frames(); return 10; endfunction
   task body();
     srx_frames_seq s = srx_frames_seq::type_id::create("s");
-    s.n_frames = 10; s.b2b_pct = 0; s.random_slot = 0;
+    s.n_frames = 10; s.b2b_pct = 0;
     s.start(env.agent.sqr);
   endtask
 endclass
@@ -132,9 +132,7 @@ class srx_spec_as_drawn_test extends srx_base_test;
     s.start(env.agent.sqr);
     foreach (env.sb.rx_bytes[i]) got = {got, $sformatf(" %02h", env.sb.rx_bytes[i])};
     `uvm_info("SRX_D1", $sformatf("MAS §17 as drawn: waveform labels 4b 62 / 4b; received:%s", got), UVM_NONE)
-    // Under +srx_rtl_frame (alternative-reading runs) the drawn line is
-    // framed differently by construction, so the labels do not apply.
-    if (!srx_rtl_frame() && got != " 4b 62 4b")
+    if (got != " 4b 62 4b")
       `uvm_error("SRX_SB_GOLDEN", $sformatf("MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received%s", got))
   endtask
 endclass
@@ -386,7 +384,6 @@ class srx_model_selftest extends srx_base_test;
     int n, last;
     bit [7:0] b;
     int at;
-    m.rtl_frame = 0;   // the known answers below are DEC-1; m2 checks +srx_rtl_frame
     // Frame layout (DEC-1): start 0, 8 data LSB first, parity, stop; the
     // start bit is index 0, D0 index 1, the stop bit index 10.
     // 0x4b = 0100_1011 -> data bits 1,1,0,1,0,0,1,0; four ones -> parity bit 1.
@@ -450,14 +447,6 @@ class srx_model_selftest extends srx_base_test;
     arc(m, 0, 0, S_WAIT_STOP, "STOP -> WAIT_STOP (in == 0)");
     arc(m, 1, 0, S_IDLE, "reset from WAIT_STOP");
     if (n_arcs != 38) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("%0d arcs passed, 38 expected", n_arcs))
-    // The alternative reading (+srx_rtl_frame) on one known answer: with a
-    // START slot after the start bit, 0x4b is done on index 11.
-    begin
-      srx_ref_model m2 = srx_ref_model::type_id::create("m2");
-      m2.rtl_frame = 1;
-      at = run_bits(m2, "001101001011", b);
-      if (at != 11 || b != 8'h4b) `uvm_error("SRX_MODEL_SELFTEST", $sformatf("+srx_rtl_frame 0x4b: at=%0d byte=%02h", at, b))
-    end
     `uvm_info("SRX_TEST", $sformatf("model self-test examples evaluated, %0d single-step arcs checked", n_arcs), UVM_NONE)
   endtask
 endclass

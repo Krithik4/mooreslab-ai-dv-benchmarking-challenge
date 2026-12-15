@@ -51,8 +51,6 @@ class srx_state_scoreboard extends uvm_scoreboard;
   function void build_phase(uvm_phase phase);
     if (!uvm_config_db#(srx_cfg)::get(this, "", "cfg", cfg))
       `uvm_fatal("SRX_CFG", "no srx_cfg")
-    // The model takes the reading in force from srx_rtl_frame(), as in the
-    // pin scoreboard.
     model = srx_ref_model::type_id::create("state_model");
   endfunction
 
@@ -121,11 +119,11 @@ class srx_state_scoreboard extends uvm_scoreboard;
     if (n_mismatch > max_reported)
       `uvm_error("SRX_SSB_MISMATCH", $sformatf("%0d mismatches in all; %0d after the first %0d were counted but not printed",
                                                n_mismatch, n_mismatch - max_reported, max_reported))
-    // At least one frame length (11 cycles, DEC-1; 12 under +srx_rtl_frame)
-    // compared per frame the test requires.
-    if (n_checked < 64'((srx_rtl_frame() ? 12 : 11) * cfg.min_done_frames))
+    // At least one frame length (11 cycles, DEC-1) compared per frame the
+    // test requires.
+    if (n_checked < 64'(11 * cfg.min_done_frames))
       `uvm_error("SRX_SSB_NOCHECK", $sformatf("only %0d cycles compared, need >= %0d", n_checked,
-                                              (srx_rtl_frame() ? 12 : 11) * cfg.min_done_frames))
+                                              11 * cfg.min_done_frames))
   endfunction
 
   function void report_phase(uvm_phase phase);

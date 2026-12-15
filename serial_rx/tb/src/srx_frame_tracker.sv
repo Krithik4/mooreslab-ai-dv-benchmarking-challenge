@@ -1,8 +1,10 @@
 `timescale 1ns/1ps
-// Shared helper of the five serial_dp checker modules (srx_output_sva,
-// srx_timing_sva, srx_fsm_sva, srx_stop_sva, srx_reset_sva): it decodes the
-// DUT state once and keeps the frame trackers, so no checker re-implements
-// them. It checks nothing itself.
+// Shared helper of the white-box serial_dp checker modules (srx_fsm_sva,
+// srx_stop_sva, srx_reset_sva, srx_bitcount_sva, srx_parity_path_sva): it
+// decodes the DUT state once and keeps the frame trackers, so no checker
+// re-implements them. It checks nothing itself. The pin-level checkers
+// (srx_output_sva, srx_timing_sva) use srx_pin_framer instead, which reads
+// no DUT signal.
 //
 // State encoding: the localparams follow the MAS §6.1 state list. The bind
 // passes the RTL's own enum constants in as parameters (RTL_IDLE ...), and an
@@ -12,9 +14,7 @@
 // Trackers, built from the `in` pin only (never from the DUT's own parity or
 // shift register), framed by the DUT state (whose sequence srx_fsm_sva
 // asserts). Frame timing DEC-1 (testplan): the START cycle carries D0, so
-// the tracker shifts in START and in DATA; under +srx_rtl_frame (the
-// supplied RTL's reading, alternative-reading runs only) START carries no
-// data bit:
+// the tracker shifts in START and in DATA:
 //   tb_nbits  data bits already seen in this frame
 //   tb_shreg  data bits LSB first (MAS §2.1, §3.2)
 //   tb_par    XOR of the 8 data bits and the parity bit; 1 means odd parity,
@@ -59,9 +59,6 @@ module srx_frame_tracker #(
   always_ff @(posedge clk) if (reset) seen_r <= 1'b1;
   assign seen_reset = seen_r;
 
-  bit rtl_frame;
-  initial rtl_frame = $test$plusargs("srx_rtl_frame");
-
   always_ff @(posedge clk) begin
     if (reset) begin
       tb_nbits <= '0;
@@ -72,7 +69,7 @@ module srx_frame_tracker #(
           tb_nbits <= '0;
           tb_par   <= 1'b0;
         end
-        START: if (!rtl_frame) begin
+        START: begin
           tb_nbits <= 4'd1;
           tb_shreg <= {in, tb_shreg[7:1]};
           tb_par   <= in;

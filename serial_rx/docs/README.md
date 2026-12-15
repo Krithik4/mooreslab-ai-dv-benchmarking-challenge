@@ -11,7 +11,7 @@ and `done` comes one cycle after the stated 10 cycles (SRX-BUG-002). And
 cycles with an 11-bit frame) is an erratum request (ISSUE-001).
 
 Documents:
-- `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D14 and DEC-1..3 (conflicting MAS statements: the reading checked, why, and the tracked alternative) with the spec sentences they rest on quoted, and sign-off criteria.
+- `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D14 and DEC-1..3 (conflicting MAS statements: the reading checked, why, and the statements left over as erratum requests) with the spec sentences they rest on quoted, and sign-off criteria.
 - `bugs.md`: SRX-BUG-001/002/003, each reproduced on an RTL copy with only that bug left in and passing on the reference-fixed copy; ISSUE-001.
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
@@ -22,23 +22,21 @@ All commands run from `tb/`.
 | Command | What it does |
 | --- | --- |
 | `make run TEST=srx_random_test SEED=7 [RTL=supplied] [TRACE=1]` | One test on the reference-fixed RTL (default; log in `build/fixed/<test>_s<seed>.log`) or on the supplied RTL (`build/supplied/`) |
-| `make regress [SEEDS="1 7 42"]` | All tests × seeds on the reference-fixed RTL (must pass, every check on); then each bug alone on its one-bug copy (`build/bug001`: every test on seed 1, the 9 tests with bad-parity frames failing with SRX-BUG-001 alone, and the reproduction; `bug002`, `bug003`: the reproduction), every test on the supplied RTL (each that drives it must fail), and every test on the supplied RTL under its own readings (`+srx_rtl_frame +srx_ob_shreg`: only SRX-BUG-001 left); nonzero exit if anything is not as expected. Nothing is waived |
+| `make regress [SEEDS="1 7 42"]` | All tests × seeds on the reference-fixed RTL (must pass, every check on); then each bug alone on its one-bug copy (`build/bug001`: every test on seed 1, the 9 tests with bad-parity frames failing with SRX-BUG-001 alone, and the reproduction; `bug002`, `bug003`: the reproduction), and every test on the supplied RTL (each that drives it must fail); nonzero exit if anything is not as expected. Nothing is waived |
 | `make cov-summary` | Merges the per-run coverage files of the last regression (`build/fixed/merged_cov.dat`, plus the sweep and xinit builds; `make regress` deletes older ones first); prints per-covergroup bins, holes, key clashes (bins from a stale build), illegal-bin hits and cover-property hits |
 | `make plan-csv` | Regenerates `docs/testplan_requirements.csv` and `docs/testplan_tests.csv` from the test plan's tables and checks that the requirement table, the test table and every test's `reqs()` name the same requirement-test links (`scripts/plan_csv.py --check` also reports a stale copy) |
 | `make known-bug` | each bug alone: SRX-BUG-001 (`srx_parity_b2b_test` must fail with `SRX_SB_MISMATCH`, `a_stop_bad_parity` and `SRX_SSB_MISMATCH`), SRX-BUG-002 (`srx_spec_as_drawn_test`: `SRX_SB_GOLDEN`), SRX-BUG-003 (`srx_smoke_test`: `SRX_SB_OUT_BYTE` and `a_out_byte_hold`); the same runs must pass on the reference-fixed RTL |
 | `make sweep [SWEEP_N=5] [SWEEP_SEEDS="..."]` | every regression test on fresh seeds derived from the UTC date (seed policy: testplan, "Stimulus, timing and completion"); runs in `build/sweep` |
 | `make checkers` | mutants of the reference-fixed RTL in `build/mut/` (the original RTL is untouched); each must be caught by its intended checker, and the log lists every other checker that fired; then the stimulus-contract fault (`srx_env_sva`). `python3 scripts/mutate.py <names>` runs a subset (`env` for the stimulus check only) |
 | `make xinit` | a build with `--x-assign unique --x-initial unique`: three tests on five seeds with every register starting at a random value must pass (the reset sets all state); an RTL copy whose reset leaves `state` alone must fail with `a_reset` |
-| `make sva-standalone` | compiles the nine checker modules, the frame tracker and the supplied RTL without the UVM package, in their default form (failures are `$error`; this bench opts into UVM errors with `+define+SRX_SVA_UVM`), showing the checkers bind into any environment |
+| `make sva-standalone` | compiles the nine checker modules, the two frame trackers and the supplied RTL without the UVM package and without this bench's UVM bridge (`srx_sva_bridge.sv`), showing the checkers bind into any environment |
 | `make evidence [STEPS=...]` | runs regress, cov-summary, known-bug, plan-csv, sweep, xinit, sva-standalone and checkers in that order and writes their output to `docs/results/` (below) |
 
 Each run passes only if the exit code is 0 and the log contains "TEST PASSED".
-Alternative readings (plusargs, for the alternative-reading runs only):
-`+srx_rtl_frame` gives the model, scoreboard, framer, stimulus and timing
-assertions a START cycle that takes no bit (12-cycle frame);
-`+srx_ob_shreg` lets `out_byte` show the shift register between `done` pulses
-(testplan DEC-1, DEC-2). The assertions compile without UVM by default; this
-bench builds them with `+define+SRX_SVA_UVM` so failures are UVM errors.
+The assertion modules report with `$error` only; `srx_sva_bridge` (in
+`tb_top`, outside the checkers) turns each failure into `UVM_ERROR` id
+`SRX_SVA`, so it fails the test, and `scripts/run_test.sh` passes
+`+verilator+error+limit` so the run still reaches its UVM report.
 
 Builds (testplan D7, "Known defect handling"): `build/fixed` uses `build/fixed_rtl/`, which `scripts/fix_rtl.py` makes from `../ref/rtl` with the three fixes from `bugs.md`, each changed line marked `[FIX SRX-BUG-00n]` (`diff ../ref/rtl/serial_dp.sv build/fixed_rtl/serial_dp.sv` shows them); `build/bug00n` leaves only that bug in (`fix_rtl.py --keep BUG-00n`); `build/supplied` uses `../ref/rtl` as delivered. Every check is the same on all of them, and nothing in the environment recognizes a defect or adapts to it.
 

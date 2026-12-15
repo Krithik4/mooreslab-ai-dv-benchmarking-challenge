@@ -1,8 +1,9 @@
-// Frame coverage: what each frame carried and how the DUT answered it
-// (cg_frame), the byte delivered with done (cg_out), and which MAS reading
-// out_byte showed between done pulses (cg_ob). Frames and cycles come from the
-// frame monitor (srx_frame_item, srx_line_event); see srx_coverage.svh for
-// the collector structure and the sampling timing.
+// Frame coverage: what each frame carried on the line (cg_frame), the
+// out_byte value seen on each done pulse (cg_out), and where out_byte was
+// seen holding its value between done pulses (cg_ob). Occurrence only: no
+// coverpoint compares an output with an expected value. Frames and cycles
+// come from the frame monitor (srx_frame_item, srx_line_event); see
+// srx_coverage.svh for the collector structure and the sampling timing.
 class srx_frame_coverage extends srx_cov_base;
   `uvm_component_utils(srx_frame_coverage)
 
@@ -10,8 +11,7 @@ class srx_frame_coverage extends srx_cov_base;
 
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_line_framer::srx_outcome_e s_out,
                                            srx_line_framer::srx_outcome_e s_prev, int unsigned s_gap,
-                                           bit s_start_slot, srx_line_framer::srx_done_check_e s_done,
-                                           srx_line_framer::srx_outcome_e s_after);
+                                           bit s_d0, srx_line_framer::srx_outcome_e s_after);
     // SRX-REQ-003: every byte value received in a valid frame. Bins: all
     // 256 values, so every bit position is seen 0 and 1 in every pattern.
     // Not vacuous: sampled only for frames the line made valid (iff), so a
@@ -64,26 +64,11 @@ class srx_frame_coverage extends srx_cov_base;
       bins frame_gap    = {[12:$]};
     }
     // SRX-REQ-010 (DEC-1): the line value the START cycle samples (D0).
-    // Bins: both values, crossed with the outcome (x_slot_outcome): the FSM
+    // Bins: both values, crossed with the outcome (x_d0_outcome): the FSM
     // path never depends on it, so both values reach every outcome.
-    cp_start_slot : coverpoint s_start_slot {
+    cp_d0 : coverpoint s_d0 {
       bins zero = {0};
       bins one  = {1};
-    }
-    // SRX-REQ-004..007 (MAS §5.4, §6, §8.3): done in the cycle after each
-    // frame's stop bit, against the line's verdict. The two outcomes the spec
-    // asks for (a valid frame delivered, an invalid one discarded) must both
-    // be seen. Illegal: the two the spec rules out whatever the frame
-    // carried, a valid frame with no done and an invalid frame with done
-    // (the scoreboard and a_done_after_valid_stop report them first: this
-    // group samples one cycle late). Verdict bins: an intentional redundant
-    // check behind the scoreboard (srx_cov_base), armed unless
-    // +srx_cov_verdict_bins_off.
-    cp_done : coverpoint s_done iff (verdict_bins_armed) {
-      bins valid_done              = {srx_line_framer::D_VALID_DONE};
-      bins invalid_no_done         = {srx_line_framer::D_INVALID_NO_DONE};
-      illegal_bins valid_no_done   = {srx_line_framer::D_VALID_NO_DONE};
-      illegal_bins invalid_done    = {srx_line_framer::D_INVALID_DONE};
     }
     // Each verdict at each spacing: an error frame followed closely by the
     // next start bit is where a recovery bug would show.
@@ -91,9 +76,8 @@ class srx_frame_coverage extends srx_cov_base;
     // Each corner pattern in each verdict: a parity or shift bug that only
     // shows for all-zero, all-one or alternating data.
     x_class_outcome : cross cp_data_class, cp_outcome;
-    // Both START-slot values in each verdict (SRX-REQ-010): the slot value
-    // must never change the outcome.
-    x_slot_outcome  : cross cp_start_slot, cp_outcome;
+    // Both D0 values in each outcome (SRX-REQ-010).
+    x_d0_outcome    : cross cp_d0, cp_outcome;
     // Recovery after each kind of frame, at every spacing.
     x_prev_gap      : cross cp_prev, cp_gap;
     // Outcome transitions frame to frame.
@@ -121,8 +105,8 @@ class srx_frame_coverage extends srx_cov_base;
   // group records only occurrence on the output pins: each out_byte bit seen
   // at 0 and at 1 on a done cycle (a stuck output bit leaves a hole), plus
   // the single-bit bytes, which locate a swapped output bit. Correctness of
-  // the byte is the scoreboard's and a_done_byte's job. Sampled only when
-  // done was observed for a valid frame.
+  // the byte is the scoreboard's and a_done_byte's job. Sampled on every
+  // cycle the done pin is high.
   covergroup cg_out with function sample(bit [7:0] s_out_byte);
     cp_bit0 : coverpoint s_out_byte[0] { bins zero = {0}; bins one = {1}; }
     cp_bit1 : coverpoint s_out_byte[1] { bins zero = {0}; bins one = {1}; }
@@ -139,29 +123,26 @@ class srx_frame_coverage extends srx_cov_base;
   endgroup
 
   // SRX-REQ-014/015, DEC-2 (MAS §7.1 "out_byte latched when STOP bit is
-  // verified", §5.2): what out_byte showed on each non-done cycle after a
-  // byte was delivered, while a frame was being received (window W_FRAME,
-  // 1..8 line bits shifted) and after a rejected frame until the next start
-  // bit (W_REJECTED, §8.3). The held byte is the only value DEC-2 allows,
-  // in both windows; held_in_rejected_window is the hold across an invalid
-  // frame. Verdict illegal bins (an intentional redundant check behind the
-  // scoreboard's SRX_SB_OUT_BYTE, which reports it first; srx_cov_base;
-  // armed unless +srx_cov_verdict_bins_off): the shift register's bits in a
-  // frame (shreg_in_frame, the supplied RTL's SRX-BUG-003), the rejected
-  // frame's bits (rejected_bits), and anything else (other).
-  // cp_held_bits: the hold seen at every number of line bits received
-  // (1..8), so every data-bit position of a frame and the whole byte
-  // (PARITY, STOP) were checked. Coded as window*4 + reading.
-  covergroup cg_ob with function sample(srx_line_framer::srx_ob_reading_e s_r,
-                                        srx_line_framer::srx_ob_window_e s_w, int unsigned s_fbits);
-    cp_reading : coverpoint (int'(s_w) * 4 + int'(s_r)) iff (verdict_bins_armed) {
-      bins held_in_frame                  = {0*4 + 0};
-      bins held_in_rejected_window        = {1*4 + 0};
-      illegal_bins shreg_in_frame         = {0*4 + 1};
-      illegal_bins rejected_bits          = {1*4 + 2};
-      illegal_bins other                  = {0*4 + 3, 1*4 + 3};
+  // verified", §5.2): the stimulus conditions under which out_byte was seen
+  // keeping its value from one non-done cycle to the next after a done
+  // pulse. Occurrence only, from the pins: a cycle in which out_byte changed
+  // is not sampled (the scoreboard's SRX_SB_OUT_BYTE and a_out_byte_hold
+  // judge it). cp_phase: the hold seen in every phase of the line's frame,
+  // including WAIT_STOP after an invalid frame (§8.3: rejected data is not
+  // shown) and IDLE between frames. cp_held_bits: the hold seen at every
+  // number of line bits received in the frame (1..8), so every data-bit
+  // position of a frame was gone through with out_byte held.
+  covergroup cg_ob with function sample(srx_line_framer::srx_phase_e s_phase, int unsigned s_fbits);
+    cp_phase : coverpoint s_phase {
+      bins idle      = {srx_line_framer::P_IDLE};
+      bins start     = {srx_line_framer::P_START};
+      bins data      = {srx_line_framer::P_DATA};
+      bins parity    = {srx_line_framer::P_PARITY};
+      bins stop      = {srx_line_framer::P_STOP_HIGH, srx_line_framer::P_STOP_LOW};
+      bins wait_stop = {srx_line_framer::P_WAIT};
     }
-    cp_held_bits : coverpoint s_fbits iff (s_r == srx_line_framer::OB_HELD && s_w == srx_line_framer::W_FRAME) {
+    cp_held_bits : coverpoint s_fbits iff (s_phase inside {srx_line_framer::P_DATA, srx_line_framer::P_PARITY,
+                                                         srx_line_framer::P_STOP_HIGH, srx_line_framer::P_STOP_LOW}) {
       bins bits[] = {[1:8]};
     }
   endgroup
@@ -179,22 +160,19 @@ class srx_frame_coverage extends srx_cov_base;
   uvm_analysis_imp_frame #(srx_frame_item, srx_frame_coverage) frame_imp;
 
   function void sample_event(srx_line_event e);
-    if (!e.ob_ev) return;
-    if (verdict_bins_armed && e.ob_reading != srx_line_framer::OB_HELD)
-      fcov_dump();   // the sample below stops the run
-    cg_ob.sample(e.ob_reading, e.ob_window, e.ob_fbits);
-    n_ob++;
+    if (e.cycle && e.done && !e.reset) begin
+      cg_out.sample(e.out_byte);
+      n_out++;
+    end
+    if (e.ob_ev) begin
+      cg_ob.sample(e.ob_phase, e.ob_fbits);
+      n_ob++;
+    end
   endfunction
 
   function void write_frame(srx_frame_item f);
-    if (verdict_bins_armed && f.done_check inside {srx_line_framer::D_VALID_NO_DONE, srx_line_framer::D_INVALID_DONE})
-      fcov_dump();   // the sample below stops the run
-    cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.start_slot, f.done_check, f.after);
+    cg_frame.sample(f.data, f.outcome, f.prev, f.gap, f.d0, f.after);
     n_frame++;
-    if (f.done_check == srx_line_framer::D_VALID_DONE) begin
-      cg_out.sample(f.out_byte);
-      n_out++;
-    end
   endfunction
 
   function void dump_lines();

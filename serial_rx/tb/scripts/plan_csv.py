@@ -68,9 +68,12 @@ def enrich_tests(req_hdr, req_rows, test_hdr, test_rows):
             p = min((pri[i] for i in ids if i in pri), default="")
             crit = ("exit 0, TEST PASSED, 0 UVM_ERROR and 0 UVM_FATAL, 0 scoreboard mismatches, "
                     "every assertion passes")
-            neg = next((c for c in r if c.startswith("must fail")), None)
+            # A reproduction test passes on build/fixed and must fail on its
+            # one-bug build: state each build's criterion.
+            neg = next((c for c in r if "must fail" in c), None)
             if neg:
-                crit = f"expected failure: {neg}"
+                fixed_min, _, bug = neg.partition("; ")
+                crit = f"build/fixed: {crit}; min frames: {fixed_min}. {bug[0].upper()}{bug[1:]}"
             elif mins is not None and r[mins] not in ("", "—"):
                 crit += f"; {test_hdr[mins].lower()}: {r[mins]}"
         rows.append(r + [p, "; ".join(f"{prefix}-{i}" for i in ids) or "none (model check)", crit])

@@ -40,14 +40,11 @@ module srx_parity_path_sva #(
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
 
-  // The cycles that carry a data bit: START (D0, DEC-1) and DATA; under
-  // +srx_rtl_frame (alternative-reading runs) DATA only.
-  bit rtl_frame;
-  initial rtl_frame = $test$plusargs("srx_rtl_frame");
-  wire data_cyc = st_data || (st_start && !rtl_frame);
+  // The cycles that carry a data bit: START (D0, DEC-1) and DATA.
+  wire data_cyc = st_data || st_start;
   // Last cycle before a frame's first data bit: the IDLE cycle that samples
-  // the start bit (DEC-1), or the START slot (+srx_rtl_frame).
-  wire pre_data = !reset && (rtl_frame ? st_start : (st_idle && !in));
+  // the start bit (DEC-1).
+  wire pre_data = !reset && st_idle && !in;
 
   // a_pp_feed. SRX-REQ-005 (MAS §6.3 "across data and parity bit", §7.1):
   // in every data-bit cycle and in PARITY the checker's input is the line.

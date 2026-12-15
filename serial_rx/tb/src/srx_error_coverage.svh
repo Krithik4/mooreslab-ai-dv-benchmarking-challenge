@@ -13,7 +13,7 @@ class srx_error_coverage extends srx_cov_base;
   // WAIT_STOP lasts one cycle unless 0s follow the stop bit; that start is
   // the SRX-BUG-001 hazard (cg_hazard). Every length is reachable for every
   // cause, and the cross covers all three.
-  covergroup cg_wait with function sample(int unsigned s_len, srx_line_framer::srx_outcome_e s_cause, bit s_done);
+  covergroup cg_wait with function sample(int unsigned s_len, srx_line_framer::srx_outcome_e s_cause);
     // Bin edges: 1 cycle (the line recovers in the cycle after the stop bit,
     // the shortest wait); 2-3 (the shortest multi-cycle waits); 4-15 (up to
     // one frame of 11 cycles plus margin: a short break); 16+ (longer than
@@ -37,15 +37,6 @@ class srx_error_coverage extends srx_cov_base;
     // Every wait length for every cause: the exit must not depend on why
     // WAIT_STOP was entered.
     x_len_cause : cross cp_len, cp_cause;
-    // SRX-REQ-004/007 (MAS §6, §7.2): no done is raised while the receiver
-    // waits in WAIT_STOP after an invalid frame. Verdict bin: an intentional
-    // redundant check behind the scoreboard and a_done_after_valid_stop,
-    // which report it first (srx_cov_base); armed unless
-    // +srx_cov_verdict_bins_off.
-    cp_done_in_wait : coverpoint s_done iff (verdict_bins_armed) {
-      bins no_done             = {0};
-      illegal_bins done_in_wait = {1};
-    }
   endgroup
 
   // SRX-REQ-006/007 (D6): a start bit immediately after an invalid frame.
@@ -72,8 +63,7 @@ class srx_error_coverage extends srx_cov_base;
       n_hazard++;
     end
     if (e.wait_ev) begin
-      if (verdict_bins_armed && e.wait_done) fcov_dump();   // the sample below stops the run
-      cg_wait.sample(e.wait_len, e.wait_cause, e.wait_done);
+      cg_wait.sample(e.wait_len, e.wait_cause);
       n_wait++;
     end
   endfunction

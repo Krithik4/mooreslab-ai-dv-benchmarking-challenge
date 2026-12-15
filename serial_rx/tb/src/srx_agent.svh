@@ -71,14 +71,13 @@ class srx_driver extends uvm_driver #(srx_bit_item);
   longint unsigned n_mid_frame_fills;   // of those, inside a frame (warned)
   // Position in the frame being driven, counted after each driven bit: 0
   // between frames, 1 after the start bit, 2..9 after data bits 0..7, 10
-  // after the parity bit (DEC-1 frame; one more for the START slot under
-  // +srx_rtl_frame, so the stop bit is then at 11). A high stop bit ends the
+  // after the parity bit (DEC-1 frame). A high stop bit ends the
   // frame (back to 0); a low one is held as STOP_POS + 1 while the line stays
   // low (a missing stop bit), and the line rising ends it. A stall is
   // mid-frame from 1 to STOP_POS, and at STOP_POS + 1 (a fill would end the
   // hold). Only used for the mid-frame error.
   int unsigned fpos;
-  int unsigned stop_pos = srx_rtl_frame() ? 11 : 10;   // fpos when the stop bit is next
+  localparam int unsigned stop_pos = 10;   // fpos when the stop bit is next
   bit          last_in = 1'b1;
   bit          last_rst = 1'b1;   // the driver starts in reset (time 0)
   function void track(bit rst, bit in);

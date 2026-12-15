@@ -4,10 +4,9 @@
 // agent publishes them (srx_dp_if, srx_dp_agent).
 //
 // Every value sampled here is read from the DUT; there is no model and no
-// expected value. Illegal bins mark feeds §6.3/§7.1 rule out whatever the
-// line does: a 1 fed to the checker outside the data-bit cycles (START and
-// DATA under DEC-1) and PARITY, and a fed bit in them that is not the line. They mirror a_pp_gate and
-// a_pp_feed (srx_parity_path_sva).
+// expected value and no illegal bin: whether the feed and the restarts were
+// right is judged by srx_parity_path_sva (a_pp_feed, a_pp_gate, a_pp_fresh)
+// and srx_parity_sva. Data-bit cycles (DEC-1): START (D0) and DATA.
 //
 // Timing: an item at edge k holds the values of the cycle that ends at edge
 // k. Sampling starts at the first item with reset high, so power-up values
@@ -17,18 +16,26 @@
 // covergroups once per run (report_phase, or pre_abort on an early end).
 class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
   `uvm_component_utils(srx_parity_ckr_coverage)
-  bit verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");   // srx_cov_base
 
   localparam bit [2:0] S_IDLE = 0, S_START = 1, S_DATA = 2, S_PARITY = 3, S_STOP = 4, S_WAIT = 5;
   typedef enum bit [1:0] { EV_RESET, EV_ONE, EV_ZERO } ev_e;
   typedef enum bit [1:0] { FD_DATA_ZERO, FD_DATA_ONE, FD_PARITY_ZERO, FD_PARITY_ONE } feed_e;
+  // Where a restart (parity_reset high) happened.
+  typedef enum bit [2:0] { RC_UNDER_RESET, RC_IDLE_LINE, RC_AFTER_VALID, RC_WAIT_STOP, RC_AFTER_WAIT, RC_MID_FRAME } rctx_e;
+  bit [2:0]    prev_state;
 
   bit          seen_reset, dumped;
   int unsigned n_event, n_feed, n_verdict;
 
   // SRX-REQ-005 (MAS §6.3 "XOR toggle"): what the checker does each cycle
-  // (restarted, given a 1, given a 0) from each output value.
-  covergroup cg_pck_event with function sample(ev_e s_ev, bit s_odd);
+  // (restarted, given a 1, given a 0) from each output value, and where each
+  // restart happened (cp_restart_ctx, §4.2 "Reset parity"): during a system
+  // reset, while IDLE sees a high line (held restarted until the start bit),
+  // in the IDLE cycle after a valid frame's STOP, in WAIT_STOP after an
+  // invalid frame, and in the IDLE cycle after WAIT_STOP. A restart inside a
+  // frame (START to STOP) has no bin: it would lose received bits, and
+  // a_pp_fresh / a_pp_feed judge it.
+  covergroup cg_pck_event with function sample(ev_e s_ev, bit s_odd, rctx_e s_ctx);
     cp_event : coverpoint s_ev {
       bins restart  = {EV_RESET};
       bins fed_one  = {EV_ONE};
@@ -39,6 +46,13 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins odd  = {1};
     }
     x_event_odd : cross cp_event, cp_odd_before;
+    cp_restart_ctx : coverpoint s_ctx iff (s_ev == EV_RESET) {
+      bins under_reset = {RC_UNDER_RESET};
+      bins idle_line   = {RC_IDLE_LINE};
+      bins after_valid = {RC_AFTER_VALID};
+      bins wait_stop   = {RC_WAIT_STOP};
+      bins after_wait  = {RC_AFTER_WAIT};
+    }
   endgroup
 
   // SRX-REQ-005 (MAS §6.3, §7.1): the checker's feed. In DATA and PARITY,
@@ -57,14 +71,13 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins odd  = {1};
     }
     x_feed_odd : cross cp_feed, cp_feed_odd;
-    // Verdict coverpoints (srx_cov_base): armed unless +srx_cov_verdict_bins_off.
-    cp_feed_line : coverpoint s_match iff (s_framed && verdict_bins_armed) {
+    // Occurrence of the line reaching the checker in the data-bit cycles and
+    // PARITY, and of nothing reaching it outside them.
+    cp_feed_line : coverpoint s_match iff (s_framed) {
       bins line = {1};
-      illegal_bins not_line = {0};
     }
-    cp_gate : coverpoint s_fed iff (!s_framed && verdict_bins_armed) {
+    cp_gate : coverpoint s_fed iff (!s_framed) {
       bins nothing_fed = {0};
-      illegal_bins leak = {1};
     }
   endgroup
 
@@ -94,19 +107,24 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
     bit framed;
     feed_e fd;
     ev_e ev;
+    rctx_e ctx;
     if (!seen_reset && !t.reset) return;      // power-up values are not sampled
+    if (!seen_reset) prev_state = S_IDLE;
     seen_reset = 1;
     if (!t.known) return;                     // never under 2-state Verilator
     ev = t.parity_reset ? EV_RESET : (t.parity_in ? EV_ONE : EV_ZERO);
-    cg_pck_event.sample(ev, t.odd_parity);
+    ctx = t.reset                 ? RC_UNDER_RESET :
+          t.state == S_WAIT       ? RC_WAIT_STOP :
+          t.state != S_IDLE       ? RC_MID_FRAME :
+          prev_state == S_STOP    ? RC_AFTER_VALID :
+          prev_state == S_WAIT    ? RC_AFTER_WAIT : RC_IDLE_LINE;
+    cg_pck_event.sample(ev, t.odd_parity, ctx);
     n_event++;
-    // Data-bit cycles: START (D0, DEC-1) and DATA; DATA only under
-    // +srx_rtl_frame.
-    framed = (t.state == S_DATA || t.state == S_PARITY || (t.state == S_START && !srx_rtl_frame()));
+    prev_state = t.state;
+    // Data-bit cycles: START (D0, DEC-1) and DATA.
+    framed = (t.state == S_DATA || t.state == S_PARITY || t.state == S_START);
     fd = (t.state != S_PARITY) ? (t.parity_in ? FD_DATA_ONE : FD_DATA_ZERO)
                                : (t.parity_in ? FD_PARITY_ONE : FD_PARITY_ZERO);
-    // An illegal bin stops the run inside sample(): print the lines first.
-    if (verdict_bins_armed && ((framed && t.parity_in != t.in) || (!framed && t.parity_in))) fcov_dump();
     cg_pck_feed.sample(framed, fd, t.odd_parity, t.parity_in, t.parity_in == t.in);
     n_feed++;
     if (t.state == S_STOP && !t.reset) begin

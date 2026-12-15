@@ -34,14 +34,13 @@ class srx_cycle_item extends uvm_sequence_item;
 endclass
 
 // Frame descriptor used by sequences (not sent to the driver directly).
-// data and start_slot are drawn by randomize(). The error and spacing fields
+// data is drawn by randomize(). The error and spacing fields
 // are set by the sequence that owns the frame (directed values, or draws
 // governed by srx_frames_seq's knobs), so their legal ranges live in one
 // place: srx_frames_seq.
 class srx_frame extends uvm_object;
   `uvm_object_utils(srx_frame)
   rand bit [7:0]   data;
-  rand bit         start_slot;    // +srx_rtl_frame only: line value in the START slot
   bit              bad_parity;    // flip the parity bit
   int unsigned     stop_low;      // cycles of 0 in place of the stop bit (0 = good stop)
   int unsigned     idle_after;    // idle-high cycles after the stop bit
@@ -50,11 +49,8 @@ class srx_frame extends uvm_object;
   endfunction
   // Line bits, one per cycle (MAS §5.4, §17; DEC-1): start, 8 data LSB
   // first, parity, stop (or stop_low zeros then the line returns high), idle.
-  // Under +srx_rtl_frame (alternative-reading runs) a START slot follows the
-  // start bit.
   function void to_bits(ref bit q[$]);
     q.push_back(1'b0);
-    if (srx_rtl_frame()) q.push_back(start_slot);
     for (int i = 0; i < 8; i++) q.push_back(data[i]);
     q.push_back(srx_odd_parity_bit(data) ^ bad_parity);
     if (stop_low == 0) q.push_back(1'b1);
@@ -65,7 +61,7 @@ class srx_frame extends uvm_object;
     repeat (idle_after) q.push_back(1'b1);
   endfunction
   function string convert2string();
-    return $sformatf("data=%02h bad_parity=%0b stop_low=%0d start_slot=%0b idle_after=%0d",
-                     data, bad_parity, stop_low, start_slot, idle_after);
+    return $sformatf("data=%02h bad_parity=%0b stop_low=%0d idle_after=%0d",
+                     data, bad_parity, stop_low, idle_after);
   endfunction
 endclass

@@ -2,6 +2,9 @@
 // Reset checker for serial_dp: synchronous reset to IDLE with done low from
 // any state and line value, and no frame delivered across a reset (MAS
 // §10.2, §10.3). Bound into the DUT at the end of this file (no RTL edits).
+// Owner: this module owns the reset rules; a reset held for several cycles
+// is the same rule (a_reset) at every edge, so it has no assertion of its
+// own, only a cover (c_reset_held_line_low).
 //
 // Each property comment gives: the requirement and spec source, what a
 // failure means, and the antecedent cover (c_*) that proves it was exercised.
@@ -30,21 +33,20 @@ module srx_reset_sva #(
   // A frame needs the start bit in IDLE plus LATENCY more edges before done
   // is seen (11: raised 10 cycles after the start bit, MAS §5.4/§9.2/§12.2,
   // DEC-1), so after a reset edge done stays low for at least LATENCY
-  // cycles. LATENCY follows the same selection as srx_timing_sva (12 under
-  // +srx_rtl_frame), so both modules check one reading.
-  localparam int LATENCY_MAS = 11;
-  localparam int LATENCY_RTL = 12;
-  int unsigned LATENCY = LATENCY_MAS;
-  initial if ($test$plusargs("srx_rtl_frame")) LATENCY = LATENCY_RTL;
+  // cycles (the same LATENCY as srx_timing_sva).
+  localparam int LATENCY = 11;
   int unsigned since_reset = 32'hFFFF;  // cycles since the last reset edge (saturating)
   always_ff @(posedge clk)
     since_reset <= reset ? 1 : (since_reset == 32'hFFFF ? since_reset : since_reset + 1);
 
   // a_reset. SRX-REQ-009 (MAS §10.2/§10.3): synchronous reset to IDLE, done
-  // low, whatever the phase and the line value.
-  // Fails if: any state survives a reset edge, or done is high after it.
-  // Cover: c_reset, and one c_reset_in_* per state (phases also in
-  // cg_reset.cp_phase).
+  // low, whatever the phase and the line value, at every reset edge, so also
+  // all through a reset held for several cycles with the line low (a start
+  // bit during reset is ignored).
+  // Fails if: any state survives a reset edge, done is high after it, or a
+  // low line during a held reset starts a frame.
+  // Cover: c_reset, one c_reset_in_* per state (phases also in
+  // cg_reset.cp_phase), c_reset_held_line_low.
   a_reset: assert property (@(posedge clk) reset |=> st_idle && !done)
     else sva_fail($sformatf("%m: after reset state=%0d done=%0b", $sampled(state), $sampled(done)));
 
@@ -59,14 +61,6 @@ module srx_reset_sva #(
   a_reset_drops_frame: assert property (@(posedge clk) seen_reset && done |-> since_reset > LATENCY)
     else sva_fail($sformatf("%m: done %0d cycles after a reset edge (a whole frame needs %0d)",
                             $sampled(since_reset), LATENCY + 1));
-
-  // a_reset_hold. MAS §10.3: while reset stays high the receiver stays in
-  // IDLE whatever the line does (a start bit during reset is ignored).
-  // Fails if: a low line during a held reset starts a frame. From the first
-  // reset edge on (seen_reset): before it $past(reset) is a power-up value.
-  // Cover: c_reset_held_line_low.
-  a_reset_hold: assert property (@(posedge clk) seen_reset && reset && $past(reset) |-> st_idle && !done)
-    else sva_fail($sformatf("%m: reset held: state=%0d done=%0b", $sampled(state), $sampled(done)));
 
   // ------------------------------------------------- antecedent coverage
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);

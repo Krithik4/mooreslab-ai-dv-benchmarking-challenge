@@ -4,28 +4,21 @@
 // DUT output and judges nothing.
 //
 // Frames are delimited from the observed `in`/`reset` pins by following the
-// MAS §6 FSM with the frame timing of DEC-1 (D0 in the START cycle; a
-// START slot instead under +srx_rtl_frame, srx_types.svh). It does not use the reference model or any DUT signal (coverage
-// stays independent of both); frame validity is judged from the line (parity
-// over data + parity bit, stop bit), and `done`/`out_byte` are taken from the
-// pins. It never decides pass/fail.
-//
-// out_byte between done pulses (SRX-REQ-014/015, DEC-2): on each non-done
-// cycle after a done it records what the out_byte pin showed: the byte the
-// done pin last carried (§7.1, OB_HELD), the line bits shifted in the current
-// frame (OB_SHREG: the top f_fbits bits), after a rejected frame and before
-// the next start bit that frame's bits (OB_REJECTED), or none of them
-// (OB_OTHER). Under DEC-2 only OB_HELD is allowed; the scoreboard judges the
-// same cycles (SRX_SB_OUT_BYTE), and this is the coverage-side record, from
-// the pins.
+// MAS §6 FSM with the frame timing of DEC-1 (D0 in the START cycle). It does
+// not use the reference model or any DUT-internal signal; a frame's outcome
+// (valid, parity error, stop error, both) is what the line carried (parity
+// over data + parity bit, stop bit). The DUT's outputs are only recorded as
+// observed: the done pin each cycle, out_byte on a done cycle, and whether
+// out_byte kept its previous value on a non-done cycle. Nothing here compares
+// an output with an expected value; that is the scoreboard's and the
+// assertions' job.
 //
 // Timing: observe(t) first applies the item seen before t, then stores t. So
 // every event below describes the previous cycle, whichever collector calls
 // first, and each step happens exactly once (step_no counts them). The one-
-// cycle delay lets the scoreboard, which is called after the collectors for
-// the same item, print its diagnostic before an illegal coverage bin stops the
-// run. flush() applies the last stored item at the end of the run, so the
-// final cycle is sampled too.
+// cycle delay means a cycle is sampled after the scoreboard has checked it.
+// flush() applies the last stored item at the end of the run, so the final
+// cycle is sampled too.
 //
 // Known defect SRX-BUG-001: the framer follows MAS §6 on every run and never
 // adapts to the DUT. On the supplied RTL the frame the DUT receives after a
@@ -43,29 +36,20 @@ class srx_line_framer;
   typedef enum {H_PARITY_ERR_THEN_START, H_STOP_ERR_THEN_START, H_BOTH_ERR_THEN_START} srx_hazard_e;
   // Line value over all cycles of one reset (SRX-REQ-009, MAS §10.3).
   typedef enum {RL_STEADY_HIGH, RL_STEADY_LOW, RL_TOGGLED} srx_reset_line_e;
-  // done observed after a frame, against the line's verdict (SRX-REQ-004..007).
-  typedef enum {D_VALID_DONE, D_INVALID_NO_DONE, D_VALID_NO_DONE, D_INVALID_DONE} srx_done_check_e;
-  // out_byte on a non-done cycle against the MAS readings (SRX-REQ-014/015).
-  typedef enum {OB_HELD, OB_SHREG, OB_REJECTED, OB_OTHER} srx_ob_reading_e;
-  // Where that cycle lies: in or after a frame whose bits define the shift
-  // register (W_FRAME), or in the rejected-frame window (W_REJECTED).
-  typedef enum {W_FRAME, W_REJECTED} srx_ob_window_e;
 
   // ------------------------------------------------ events of the last step
   int unsigned     step_no;           // steps applied so far
   bit              ev_cycle;          // a cycle to sample (after the first reset)
   bit              ev_cyc_done, ev_cyc_prev_done, ev_cyc_reset;
+  bit [7:0]        ev_cyc_out_byte;   // out_byte pin this cycle
   bit              ev_frame;          // a frame ended at the edge before this cycle
   bit [7:0]        ev_data;
   srx_outcome_e    ev_outcome, ev_prev, ev_after;
   int unsigned     ev_gap;
-  bit              ev_start_slot;
-  srx_done_check_e ev_done;
-  bit [7:0]        ev_out_byte;       // out_byte in the cycle after the stop bit
+  bit              ev_d0;             // line value in the START cycle (D0, DEC-1)
   bit              ev_wait;           // WAIT_STOP exited
   int unsigned     ev_wait_len;
   srx_outcome_e    ev_wait_cause;
-  bit              ev_wait_done;      // done was high in a cycle of that WAIT_STOP interval
   bit              ev_reset;          // a reset was released (power-on reset excluded)
   srx_phase_e      ev_reset_phase;
   int unsigned     ev_reset_len, ev_reset_nbits;
@@ -74,10 +58,10 @@ class srx_line_framer;
   srx_outcome_e    ev_reset_wcause;
   bit              ev_hazard;
   srx_hazard_e     ev_hazard_kind;
-  bit              ev_ob;             // out_byte compared on a non-done cycle
-  srx_ob_reading_e ev_ob_reading;
-  srx_ob_window_e  ev_ob_window;
-  int unsigned     ev_ob_fbits;       // line bits shifted in this frame (0 in the rejected window)
+  bit              ev_ob;             // out_byte kept its previous value on a non-done
+                                      // cycle after a done (SRX-REQ-014/015)
+  srx_phase_e      ev_ob_phase;       // where that cycle lies in the line's frame
+  int unsigned     ev_ob_fbits;       // line bits received in the current frame (0..8)
 
   // ------------------------------------------------------ framer state
   srx_state_e   f_state;
@@ -88,8 +72,7 @@ class srx_line_framer;
   bit           f_wait_from_parity;   // WAIT_STOP entered from a bad-parity, good-stop frame
   bit           f_just_done;      // this cycle is the done cycle of a valid frame
   int unsigned  idle_run, gap_before, wait_len;
-  bit           wait_done;
-  bit           start_slot;
+  bit           d0;
   srx_outcome_e prev_outcome = OUT_NONE, last_outcome = OUT_NONE, wait_cause = OUT_NONE;
   bit [7:0]     frame_data;
   bit           pending_outcome;  // frame just ended: judged with next cycle's done
@@ -99,13 +82,9 @@ class srx_line_framer;
   srx_outcome_e reset_wcause = OUT_NONE;
   bit           in_reset, reset_saw0, reset_saw1;
   bit           last_done;
-  // out_byte readings: the byte the done pin carried last (cleared by reset),
-  // the line bits shifted in the current frame, the rejected frame's bits.
-  bit           have_byte;
-  bit [7:0]     delivered;
-  int unsigned  f_fbits;          // 0..8; 0 after a start bit, a rejection or a reset
-  bit           rej_valid;        // rejected-frame window open
-  bit [7:0]     rej_bits;
+  bit           have_byte;        // the done pin has pulsed since the last reset
+  bit [7:0]     last_ob;          // out_byte pin in the previous cycle
+  int unsigned  f_fbits;          // line bits received in this frame, 0..8
 
   srx_cycle_item held;            // stored item, applied at the next observe/flush
 
@@ -145,15 +124,12 @@ class srx_line_framer;
     ev_cycle = 0; ev_frame = 0; ev_wait = 0; ev_reset = 0; ev_hazard = 0; ev_ob = 0;
     prev_done = last_done;
     last_done = t.done;
-    // A frame that ended at the previous edge: done appears now.
+    ev_cyc_out_byte = t.out_byte;
+    // A frame that ended at the previous edge (its stop bit).
     if (pending_outcome) begin
-      bit valid = (last_outcome == OUT_VALID);
       ev_frame = 1;
       ev_data = frame_data; ev_outcome = last_outcome; ev_prev = prev_outcome;
-      ev_gap = gap_before; ev_start_slot = start_slot; ev_after = last_after_hazard;
-      ev_done = valid ? (t.done ? D_VALID_DONE : D_VALID_NO_DONE)
-                      : (t.done ? D_INVALID_DONE : D_INVALID_NO_DONE);
-      ev_out_byte = t.out_byte;
+      ev_gap = gap_before; ev_d0 = d0; ev_after = last_after_hazard;
       prev_outcome = last_outcome;
       pending_outcome = 0;
     end
@@ -174,7 +150,8 @@ class srx_line_framer;
       reset_len++;
       f_state = S_IDLE; f_just_done = 0; f_wait_from_parity = 0;
       idle_run = 0; prev_outcome = OUT_NONE; after_hazard = OUT_NONE;
-      have_byte = 0; f_fbits = 0; rej_valid = 0;
+      have_byte = 0; f_fbits = 0;
+      last_ob = t.out_byte;
       return;
     end
     if (in_reset) begin
@@ -189,27 +166,16 @@ class srx_line_framer;
     end
     if (!f_valid) return;
     ev_cycle = 1; ev_cyc_done = t.done; ev_cyc_prev_done = prev_done; ev_cyc_reset = 0;
-    // out_byte in this cycle shows the framer state before this item's line
-    // bit is applied (outputs are registered).
-    if (t.done) begin
-      delivered = t.out_byte;
-      have_byte = 1;
-    end else begin
-      bit [7:0] mask = f_fbits == 0 ? 8'h00 : 8'hFF << (8 - f_fbits);
-      bit sr   = f_fbits != 0 && ((t.out_byte ^ f_shreg) & mask) == 0;
-      bit held = have_byte && t.out_byte == delivered;
-      bit rwin = rej_valid && f_fbits == 0 && f_state inside {S_IDLE, S_WAIT_STOP};
-      // Only after a delivered byte: before it (after a reset) the MAS gives
-      // out_byte no value (DEC-2).
-      if (have_byte && (f_fbits != 0 || rwin)) begin
-        ev_ob = 1;
-        ev_ob_fbits  = f_fbits;
-        ev_ob_window = rwin ? W_REJECTED : W_FRAME;
-        ev_ob_reading = held ? OB_HELD :
-                        (rwin && t.out_byte == rej_bits) ? OB_REJECTED :
-                        sr ? OB_SHREG : OB_OTHER;
-      end
+    // out_byte on a non-done cycle after a done pulse: recorded only when it
+    // kept its previous value, with the frame phase of this cycle (the framer
+    // state before this item's line bit is applied; outputs are registered).
+    if (t.done) have_byte = 1;
+    else if (have_byte && t.out_byte == last_ob) begin
+      ev_ob = 1;
+      ev_ob_phase = phase_of(t.in);
+      ev_ob_fbits = f_fbits;
     end
+    last_ob = t.out_byte;
     s = f_state;
     was_just_done = f_just_done;
     f_just_done = 0;
@@ -219,22 +185,16 @@ class srx_line_framer;
           gap_before = idle_run;
           f_state = S_START;
           f_fbits = 0;
-          rej_valid = 0;
           after_hazard = OUT_NONE;   // set below if this start bit is a hazard
         end else idle_run++;
       end
       S_START: begin
-        // DEC-1: the START cycle carries D0. +srx_rtl_frame: a START slot
-        // the receiver does not examine. start_slot records the line value
-        // in this cycle either way.
-        start_slot = t.in;
-        f_nbits = 0; f_par = 0;
-        if (!srx_rtl_frame()) begin
-          f_shreg = {t.in, f_shreg[7:1]};
-          f_par ^= t.in;
-          f_nbits++;
-          if (f_fbits < 8) f_fbits++;
-        end
+        // DEC-1: the START cycle carries D0.
+        d0 = t.in;
+        f_shreg = {t.in, f_shreg[7:1]};
+        f_par = t.in;
+        f_nbits = 1;
+        f_fbits = 1;
         f_state = S_DATA;
       end
       S_DATA: begin
@@ -263,24 +223,20 @@ class srx_line_framer;
         end else begin
           f_state = S_WAIT_STOP;
           f_wait_from_parity = t.in;
-          rej_valid = 1;
-          rej_bits  = f_shreg;
           f_fbits   = 0;
           wait_cause = last_outcome;
           wait_len = 0;
-          wait_done = 0;
         end
       end
       default: begin   // S_WAIT_STOP
         wait_len++;
-        if (t.done) wait_done = 1;
         if (f_wait_from_parity && wait_len == 1 && !t.in) begin
           // MAS §6 holds WAIT_STOP and ignores this 0 (SRX-BUG-001 would take
           // it as a start bit).
           ev_hazard = 1; ev_hazard_kind = H_PARITY_ERR_THEN_START;
         end
         if (t.in) begin
-          ev_wait = 1; ev_wait_len = wait_len; ev_wait_cause = wait_cause; ev_wait_done = wait_done;
+          ev_wait = 1; ev_wait_len = wait_len; ev_wait_cause = wait_cause;
           f_state = S_IDLE;
           f_wait_from_parity = 0;
           idle_run = 0;

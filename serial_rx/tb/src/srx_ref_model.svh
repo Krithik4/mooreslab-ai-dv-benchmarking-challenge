@@ -12,11 +12,6 @@
 //   WAIT_STOP --in==1-->                         IDLE
 //   reset (synchronous, §10.2/§10.3): IDLE, done = 0.
 //
-// Alternative reading (+srx_rtl_frame, srx_types.svh; alternative-reading
-// runs only): START does not look at the line, so D0 is the cycle after
-// START and done comes 11 cycles after the start bit (12-cycle frame). This is the supplied
-// RTL's reading (SRX-BUG-002).
-//
 // Outputs are registered: step() at an edge gives done/out_byte for the
 // following cycle. Odd parity is over the 8 data bits plus the parity bit (§6.3).
 class srx_ref_model extends uvm_object;
@@ -25,9 +20,6 @@ class srx_ref_model extends uvm_object;
   srx_state_e  state;
   int unsigned nbits;     // data bits collected in this frame
   bit [7:0]    shreg;
-  int unsigned fbits;     // data bits shifted in the current frame (0..8):
-                          // shreg[7 -: fbits] are defined by the line. Used
-                          // only under +srx_ob_shreg (§4.2 reading).
   int unsigned ones;      // ones among data + parity bits
   bit          valid;     // state known (after the first reset)
   // Predicted registered outputs for the coming cycle.
@@ -37,17 +29,13 @@ class srx_ref_model extends uvm_object;
   // the spec FSM goes to WAIT_STOP (MAS §6), where a receiver with
   // SRX-BUG-001 goes to IDLE instead. The model only reports this.
   bit          bad_parity_stop;
-  // +srx_rtl_frame alternative reading (see above).
-  bit          rtl_frame;
 
   function new(string name = "srx_ref_model");
     super.new(name);
-    rtl_frame = srx_rtl_frame();
   endfunction
 
   local function void shift_in(bit in);
     shreg = {in, shreg[7:1]};
-    if (fbits < 8) fbits++;
     ones += in;
     nbits++;
   endfunction
@@ -58,20 +46,18 @@ class srx_ref_model extends uvm_object;
     if (reset) begin
       state = S_IDLE;
       nbits = 0;
-      fbits = 0;
       valid = 1;
       return;
     end
     if (!valid) return;
     case (state)
       S_IDLE: if (!in) begin
-        fbits = 0;
         nbits = 0;
         ones  = 0;
         state = S_START;
       end
       S_START: begin
-        if (!rtl_frame) shift_in(in);   // D0 (DEC-1)
+        shift_in(in);   // D0 (DEC-1)
         state = S_DATA;
       end
       S_DATA: begin
@@ -90,7 +76,6 @@ class srx_ref_model extends uvm_object;
         end else begin
           bad_parity_stop = in;
           state = S_WAIT_STOP;
-          fbits = 0;
         end
       end
       S_WAIT_STOP: if (in) state = S_IDLE;

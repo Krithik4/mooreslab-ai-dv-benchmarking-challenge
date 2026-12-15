@@ -35,16 +35,12 @@ XFLAGS    ?=
 #             each bug reproduced alone.
 #   supplied  ../ref/rtl as delivered.
 # Every check is the MAS one on all of them: nothing is waived or switched
-# off. Runs on any RTL but the fixed one pass +srx_cov_verdict_bins_off,
-# which disarms only the coverage verdict coverpoints the bugs violate by
-# design (srx_coverage.svh), so the run reaches the checkers' report; no
-# coverage is merged from them.
+# off. Coverage is merged from the fixed build only.
 FIXED_RTL := $(BUILD)/fixed_rtl
 RTL       ?= fixed
 ifeq ($(RTL),supplied)
 RTL_VF    ?= ../ref/rtl/rtl.vf
 BDIR      ?= $(BUILD)/supplied
-RUN_ARGS  := +srx_cov_verdict_bins_off
 else
 RTL_VF    ?= $(FIXED_RTL)/rtl.vf
 BDIR      ?= $(BUILD)/fixed
@@ -54,15 +50,15 @@ SUPPLIED_ARGS := BDIR=$(BUILD)/supplied RTL_VF=../ref/rtl/rtl.vf
 BUGS          := 001 002 003
 bug_args       = BDIR=$(BUILD)/bug$(1) RTL_VF=$(BUILD)/bug$(1)_rtl/rtl.vf
 
-TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
+TB_SRCS := src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv \
            src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv \
-           src/srx_parity_path_sva.sv src/srx_env_sva.sv src/tb_top.sv
+           src/srx_parity_path_sva.sv src/srx_env_sva.sv src/srx_sva_bridge.sv src/tb_top.sv
 TB_DEPS := $(TB_SRCS) $(wildcard src/*.svh) waivers.vlt Makefile
 VFLAGS  := --binary --timing --assert -j $(JOBS) -Wall -Wno-DECLFILENAME waivers.vlt
 # --coverage-user: every run writes its covergroup bins and cover-property hits
 # to <test>_s<seed>.dat, merged by scripts/cov_merge.py (make cov-summary).
 TBFLAGS := $(VFLAGS) -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top \
-           +incdir+src +incdir+$(UVM_DIR) +define+SRX_SVA_UVM +define+SRX_ENV_TIMING
+           +incdir+src +incdir+$(UVM_DIR) +define+SRX_ENV_TIMING
 
 TEST    ?= srx_smoke_test
 SEED    ?= 1
@@ -74,10 +70,10 @@ TESTS   ?= srx_model_selftest srx_smoke_test srx_spec_example_test srx_spec_as_d
 .PHONY: plan-csv evidence build run regress known-bug bug-builds xinit cov-summary checkers sweep sva-standalone clean
 
 # The nine checker modules, the frame tracker and the supplied RTL compiled
-# alone, without the UVM package, in their default form (failures are
-# $error; this bench opts into UVM reporting with +define+SRX_SVA_UVM in
-# TBFLAGS): shows the checkers bind into any environment.
-SVA_SRCS := $(filter-out src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/tb_top.sv,$(TB_SRCS))
+# alone, without the UVM package and without this bench's UVM bridge
+# (srx_sva_bridge.sv): the checkers are the same files the bench uses, so
+# they bind into any environment.
+SVA_SRCS := $(filter-out src/srx_if.sv src/srx_state_if.sv src/srx_dp_if.sv src/srx_pkg.sv src/srx_sva_bridge.sv src/tb_top.sv,$(TB_SRCS))
 sva-standalone:
 	$(VERILATOR) --lint-only --timing --assert -Wall -Wno-DECLFILENAME -Wno-fatal waivers.vlt \
 	  +incdir+src --top-module serial_dp $(SVA_SRCS) -F ../ref/rtl/rtl.vf
@@ -126,7 +122,7 @@ known-bug:
 	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
 	@$(MAKE) --no-print-directory bug-builds
 	@echo "SRX-BUG-001 alone (must fail):"
-	@scripts/run_test.sh $(BUILD)/bug001 srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH +srx_cov_verdict_bins_off
+	@scripts/run_test.sh $(BUILD)/bug001 srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
 	@grep -q "a_stop_bad_parity" $(BUILD)/bug001/srx_parity_b2b_test_s1.log \
 	  && echo "      a_stop_bad_parity also fired (required)" \
 	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
@@ -134,9 +130,9 @@ known-bug:
 	  && echo "      the state scoreboard also fired (required)" \
 	  || (echo "UNEXPECTED: the state scoreboard did not fire"; exit 1)
 	@echo "SRX-BUG-002 alone (must fail):"
-	@scripts/run_test.sh $(BUILD)/bug002 srx_spec_as_drawn_test 1 fail:SRX_SB_GOLDEN +srx_cov_verdict_bins_off
+	@scripts/run_test.sh $(BUILD)/bug002 srx_spec_as_drawn_test 1 fail:SRX_SB_GOLDEN
 	@echo "SRX-BUG-003 alone (must fail):"
-	@scripts/run_test.sh $(BUILD)/bug003 srx_smoke_test 1 fail:SRX_SB_OUT_BYTE +srx_cov_verdict_bins_off
+	@scripts/run_test.sh $(BUILD)/bug003 srx_smoke_test 1 fail:SRX_SB_OUT_BYTE
 	@grep -q "a_out_byte_hold" $(BUILD)/bug003/srx_smoke_test_s1.log \
 	  && echo "      a_out_byte_hold also fired (required)" \
 	  || (echo "UNEXPECTED: a_out_byte_hold did not fire"; exit 1)

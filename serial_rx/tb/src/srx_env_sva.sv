@@ -27,11 +27,8 @@ module srx_env_sva #(
 
   bit      first_edge = 1'b1;   // no rising edge yet
   realtime last_rise;           // time of the last rising edge
-  int unsigned n_edges, n_drive, n_por, n_period, n_known;
-  bit          seen_rst;      // a reset edge has been driven
-  always @(posedge clk) begin
-    n_edges <= n_edges + 1;
-  end
+  int unsigned n_drive, n_por, n_period, n_known;
+  bit          seen_rst;        // a reset edge has been driven
 
   // a_env_por. MAS §6 diagram (the FSM is entered through "Reset") and
   // §10.2: the first rising edge sees reset high (power-on reset), so no
@@ -41,10 +38,6 @@ module srx_env_sva #(
   a_env_por: assert property (@(posedge clk) first_edge |-> reset)
     else sva_fail($sformatf("%m: first rising edge with reset=%0b", $sampled(reset)));
 
-  // a_env_period. MAS §3.1/§10.1 (one synchronous clock): every cycle is
-  // the same length, so a count of cycles is a count of bit times.
-  // Fails if: two rising edges are not one PERIOD apart.
-  // Cover: c_env_period (every edge after the first is measured).
   always @(posedge clk) begin
     if (first_edge && reset) n_por <= n_por + 1;
     first_edge <= 1'b0;
@@ -55,7 +48,14 @@ module srx_env_sva #(
   // +define+SRX_ENV_TIMING (this bench, Makefile TBFLAGS). Without it the
   // module keeps only its clocked properties (a_env_por,
   // a_env_inputs_known), usable in emulation and formal tools.
+  // They are immediate assertions in procedural blocks, not clocked
+  // properties, on purpose: a time difference has no clocked form, and an
+  // input change between edges is invisible to any clock.
 `ifdef SRX_ENV_TIMING
+  // a_env_period. MAS §3.1/§10.1 (one synchronous clock): every cycle is
+  // the same length, so a count of cycles is a count of bit times.
+  // Fails if: two rising edges are not one PERIOD apart.
+  // Cover: c_env_period (every edge after the first is measured).
   always @(posedge clk) begin
     if (!first_edge) begin
       a_env_period: assert ($realtime - last_rise == PERIOD)
@@ -68,7 +68,8 @@ module srx_env_sva #(
   // a_env_drive_time. MAS §5.2/§10.2 (inputs sampled at the rising edge)
   // with the srx_if timing contract: `in` and `reset` change only DRV_SKEW
   // after a rising edge, never at the edge itself, so the DUT, the monitors
-  // and these checkers all sample the same value.
+  // and these checkers all sample the same value. Event-driven (the
+  // deliberate exception above): it runs on every input change.
   // Fails if: an input changes at a sampling edge or at any other time than
   // the contract's.
   // Cover: counted as env_drive= in the SRX_SVA_COVER line (every input

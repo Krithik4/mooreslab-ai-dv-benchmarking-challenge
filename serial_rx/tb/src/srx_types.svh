@@ -39,20 +39,8 @@ endclass
 //                 §9.2, §12.2, §17 waveforms);
 //   out_byte      latched when the stop bit is verified and held between
 //                 done pulses (MAS §7.1, §5.2).
-// Two plusargs select the alternative readings the supplied RTL follows,
-// for the alternative-reading runs of scripts/regress.sh only (they show
-// that SRX-BUG-002 and SRX-BUG-003 are exactly those readings):
-//   +srx_rtl_frame  a START cycle that does not look at the line, so a
-//                   frame is 12 line cycles (start, START slot, 8 data,
-//                   parity, stop) and done comes 11 cycles after the start bit
-//   +srx_ob_shreg   out_byte is the shift register between done pulses
-//                   (MAS §4.2 block diagram)
-function automatic bit srx_rtl_frame();
-  return $test$plusargs("srx_rtl_frame");
-endfunction
-function automatic bit srx_ob_shreg();
-  return $test$plusargs("srx_ob_shreg");
-endfunction
+// There is no switch to another reading: the supplied RTL's readings are
+// reported as defects (bugs.md SRX-BUG-002, SRX-BUG-003).
 
 // Weighted coin: `dist` weights are not honored by this Verilator.
 function automatic bit srx_chance(int unsigned pct);

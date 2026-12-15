@@ -5,9 +5,7 @@
 // §5.4 (8 data bits). Under the frame timing of DEC-1 the START cycle
 // carries D0 and counts it, so the counter is 1 in the first DATA cycle and
 // counts every DATA cycle: DATA takes D1..D7 and leaves at the count 7, as
-// the guards say. (+srx_rtl_frame, the supplied RTL's reading for the
-// alternative-reading runs: START carries no bit, the first DATA count is 0
-// and DATA takes 8 cycles.)
+// the guards say.
 // The frame length itself, counted from the line, is srx_fsm_sva
 // (a_data_continue, a_data_to_parity); this module checks the counter the
 // diagram's guards are written on. Bound into the DUT at the end of this
@@ -51,10 +49,7 @@ module srx_bitcount_sva #(
   // the bit it samples.
   // Cover: c_bc_first (every DATA entry), c_bc_first_after_frame (an entry
   // after an earlier frame reached PARITY, so a stale count was possible).
-  bit rtl_frame;
-  initial rtl_frame = $test$plusargs("srx_rtl_frame");
-  wire [3:0] BC_FIRST = rtl_frame ? 4'd0 : 4'd1;
-  a_bc_first: assert property (@(posedge clk) !reset && st_start |=> bit_count == BC_FIRST)
+  a_bc_first: assert property (@(posedge clk) !reset && st_start |=> bit_count == 4'd1)
     else sva_fail($sformatf("%m: bit_count=%0d in the first DATA cycle", $sampled(bit_count)));
 
   // a_bc_step. SRX-REQ-002 (MAS §6 guards): each DATA cycle counts one bit.
@@ -70,13 +65,16 @@ module srx_bitcount_sva #(
   a_bc_range: assert property (@(posedge clk) seen_reset && st_data |-> bit_count <= 4'd7)
     else sva_fail($sformatf("%m: bit_count=%0d in DATA", $sampled(bit_count)));
 
-  // a_bc_guard. SRX-REQ-002 (MAS §6): the DATA exit follows the diagram's
-  // guards on this counter: "< 7" stays in DATA, "== 7" goes to PARITY.
-  // Fails if: DATA is left or kept against its guard.
+  // a_bc_guard_stay / a_bc_guard_exit. SRX-REQ-002 (MAS §6): the DATA exit
+  // follows the diagram's guards on this counter: "bit_count < 7" stays in
+  // DATA, "bit_count == 7" goes to PARITY. Two implications with one-term
+  // consequents (toolchain.md rule 6).
+  // Fails if: DATA is left before the count reaches 7, or kept after it.
   // Cover: c_bc_step (stay), c_bc_last (exit).
-  a_bc_guard: assert property (@(posedge clk) !reset && st_data |=>
-                               ($past(bit_count) == 4'd7) ? st_parity : st_data)
-    else sva_fail($sformatf("%m: bit_count was %0d in DATA, now state=%0d", $past(bit_count), $sampled(state)));
+  a_bc_guard_stay: assert property (@(posedge clk) !reset && st_data && bit_count < 4'd7 |=> st_data)
+    else sva_fail($sformatf("%m: bit_count was %0d in DATA, now state=%0d (guard: stay)", $past(bit_count), $sampled(state)));
+  a_bc_guard_exit: assert property (@(posedge clk) !reset && st_data && bit_count == 4'd7 |=> st_parity)
+    else sva_fail($sformatf("%m: bit_count was 7 in DATA, now state=%0d (guard: to PARITY)", $sampled(state)));
 
   // ------------------------------------------------- antecedent coverage
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);

@@ -9,16 +9,15 @@ reported as a spec issue for the owner (ISSUE-001).
 For SRX-BUG-002 and SRX-BUG-003 the supplied RTL implements a weaker reading
 of the MAS (a START cycle that takes no bit, and §4.2's shift register driving
 `out_byte`), which contradicts the latency, waveform and output statements
-cited below. The regression also runs the supplied RTL under those readings
-(`+srx_rtl_frame +srx_ob_shreg`): then only SRX-BUG-001 is left, which shows
-that each of the two defects is exactly that reading and nothing else.
+cited below. The MAS sentences that reading rests on (§6.1 "DATA: Shifts 8
+bits", §7.1) are sent to the owner as erratum requests (ISSUE-001).
 
 | ID | Summary | MAS | Reproduction (`make known-bug`) | Fix |
 | --- | --- | --- | --- | --- |
 | SRX-BUG-001 | bad parity with a good stop bit returns to IDLE, not WAIT_STOP | §6 STOP arcs | `srx_parity_b2b_test` seed 1 on `build/bug001` | one condition |
 | SRX-BUG-002 | the cycle after the start bit is not sampled, so every frame is one bit late | §5.4, §9.2, §12.2, §17 | `srx_spec_as_drawn_test` seed 1 on `build/bug002` | sample D0 in START |
 | SRX-BUG-003 | `out_byte` shows the shift register between `done` pulses | §7.1, §5.2 | `srx_smoke_test` seed 1 on `build/bug003` | separate receive register |
-| ISSUE-001 | §12.1 "1 byte every 10 cycles" with 11-bit frames | §12.1 vs §5.4 | `a_done_spacing`, `done_period_min=` (11) | erratum request |
+| ISSUE-001 | §12.1 "1 byte every 10 cycles" with 11-bit frames; §6.1 "DATA: Shifts 8 bits" and §7.1 against the 10-cycle latency | §12.1 vs §5.4; §6.1, §7.1 vs §5.4, §9.2, §12.2, §17 | `a_done_spacing`, `done_period_min=` (11); `srx_spec_as_drawn_test`, `a_latency` | erratum request |
 
 `build/bug00n` is the reference-fixed RTL with only SRX-BUG-00n left in
 (`tb/scripts/fix_rtl.py --keep BUG-00n`); `build/fixed` has all three fixes.
@@ -58,9 +57,11 @@ back to back. The pin scoreboard fires only when the next frame starts in the
 cycle after the bad-parity stop bit, which is when the behaviors differ on the
 outputs. In the regression, the nine tests whose stimulus has a bad-parity
 frame with a good stop bit fail on `build/bug001` and must meet the
-expected-failure contract (`bug_contract` in `tb/scripts/regress.sh`): only
-`a_stop_bad_parity` fails, nothing fails earlier, and the state scoreboard's
-first mismatch names SRX-BUG-001.
+expected-failure contract (`bug_contract` in `tb/scripts/regress.sh`): the
+only white-box assertion that fails is `a_stop_bad_parity` (the pin-level
+checkers, which frame the line by MAS §6, may fail after it on the frame
+the RTL receives), nothing fails before it, and the state scoreboard's first
+mismatch names SRX-BUG-001.
 
 **Fix:** in STOP use `if (in == 1'b1 && odd_parity == 1'b1) next_state = IDLE; else next_state = WAIT_STOP;`.
 
@@ -68,7 +69,7 @@ first mismatch names SRX-BUG-001.
 
 | Field | Value |
 | --- | --- |
-| Status | Open, reproduced. The alternative-reading runs (`+srx_rtl_frame`) show that the START cycle is the only frame-timing difference |
+| Status | Open, reproduced. The fix below (START samples D0) is the only frame-timing change between `build/bug002` and `build/fixed`, and every test passes on `build/fixed` |
 | Severity | High: a line framed as the MAS draws it is received with every bit shifted by one, and the latency is one cycle over the stated figure |
 | Specification | §5.4 "Data is captured over 10 cycles (1 start + 8 data + 1 parity + 1 stop)": the 11 bits sampled on 11 consecutive edges, 10 cycles from the start bit's edge to the stop bit's. §9.2 "Nominal: 10 cycles from start to done signal"; §12.2 "Fixed latency: 10 cycles". §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit, labelled 0x4b and 0x62. The §6 diagram's START → DATA "next clock" holds under this reading: START is the cycle that takes D0 (DEC-1). |
 | RTL | `ref/rtl/serial_dp.sv` lines 132-137: START clears `out_byte` and samples nothing; line 43: the parity checker is fed only in DATA and PARITY. So the cycle after the start bit is dropped, DATA takes 8 cycles, and `done` is raised 11 cycles after the start bit, not 10. |
@@ -84,7 +85,7 @@ cycle too long; regression step 4, `results/regression.txt`).
 
 | Field | Value |
 | --- | --- |
-| Status | Open, reproduced. The alternative-reading runs (`+srx_ob_shreg`) show that driving `out_byte` from the shift register is the only `out_byte` difference |
+| Status | Open, reproduced. The fix below (a separate receive register) is the only `out_byte` change between `build/bug003` and `build/fixed`, and every test passes on `build/fixed` |
 | Severity | Medium: a consumer that reads `out_byte` outside the `done` cycle sees bits of the frame being received, and after a rejected frame it sees the discarded data |
 | Specification | §7.1 "out_byte latched when STOP bit is verified"; §5.2 "out_byte (8-bit): Parallel byte output after successful reception"; §8.3 "If parity check fails or stop bit is not 1, data is discarded". |
 | RTL | `ref/rtl/serial_dp.sv` line 136: START clears `out_byte` (`out_byte <= 8'd0;`); line 141: DATA shifts the line into it (`out_byte <= {in, out_byte[7:1]};`). The output register is the shift register, so it changes on every frame, valid or not. |
@@ -94,7 +95,7 @@ cycle too long; regression step 4, `results/regression.txt`).
 `shreg` takes the start-clear and the DATA shifts, and `out_byte <= shreg;`
 is loaded only with `done` at the verified stop bit.
 
-## ISSUE-001 (spec erratum request): §12.1 throughput
+## ISSUE-001 (spec erratum requests): §12.1 throughput; §6.1 and §7.1 data-bit wording
 
 | Field | Value |
 | --- | --- |
@@ -102,3 +103,6 @@ is loaded only with `done` at the verified stop bit.
 | Specification | §12.1 "Processes 1 byte every 10 cycles". §5.4 and §17 define an 11-bit frame (start, 8 data, parity, stop), one bit per cycle (§2.1). |
 | Observation | Back-to-back frames occupy 11 line cycles, so no receiver of this frame format can deliver more than one byte every 11 cycles. With all fixes, back-to-back `done` pulses are exactly 11 cycles apart (`done_period_min=` in `srx_back_to_back_test`; `a_done_spacing` holds on every `done`). |
 | Requested change | §12.1: "1 byte every 11 cycles" (one frame time), or a statement of what "10 cycles" counts. Until then the plan checks the frame time (DEC-3). |
+| Specification (2) | §6.1 "DATA: Shifts 8 bits" and §7.1 (the shift register filled by the DATA state), against §5.4 "Data is captured over 10 cycles (1 start + 8 data + 1 parity + 1 stop)", §9.2 "Nominal: 10 cycles from start to done signal", §12.2 "Fixed latency: 10 cycles" and the §17 waveforms (first data bit right after a one-cycle start bit). |
+| Observation (2) | If all 8 data bits are shifted in the DATA state, the START cycle carries no bit and `done` comes 11 cycles after the start bit (the supplied RTL, SRX-BUG-002), which breaks the four latency and waveform statements. The plan reads the frame as 8 data bits shifted in, D0 in the START cycle and D1..D7 in DATA (DEC-1), which meets all four and keeps every §6 arc. |
+| Requested change (2) | §6.1: "START: Validates start bit and samples D0; DATA: shifts D1..D7" (or state that START takes no bit and change §5.4, §9.2, §12.2 and §17 to 11 cycles). §7.1: name the cycles in which the shift register is loaded. |

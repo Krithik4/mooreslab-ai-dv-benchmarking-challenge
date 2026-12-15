@@ -24,7 +24,9 @@ module tb_top;
   // agent) bind into serial_dp as u_srx_state_if and u_srx_dp_if;
   // srx_output_sva, srx_timing_sva, srx_fsm_sva, srx_stop_sva, srx_reset_sva,
   // srx_bitcount_sva, srx_parity_path_sva and srx_env_sva bind into
-  // serial_dp; srx_parity_sva binds into parity.
+  // serial_dp; srx_parity_sva binds into parity. The checkers report with
+  // $error only; srx_sva_bridge turns their failures into UVM errors.
+  srx_sva_bridge u_sva_bridge ();
 
   initial begin
     if ($test$plusargs("trace")) begin

@@ -4,9 +4,9 @@
 // frame); none of them frames the line or classifies anything itself:
 //   srx_coverage        cg_cycle  per cycle: done pulse, quiet, reset (pins)   SRX-REQ-004, 009
 //                       cg_reset  per reset: phase, length, line              SRX-REQ-009
-//   srx_frame_coverage  cg_frame  per frame: data, outcome, gaps, start slot,  SRX-REQ-001..008, 010
-//                                 done against the line's verdict
-//                       cg_out    per delivered byte: each out_byte bit        SRX-REQ-003, 004
+//   srx_frame_coverage  cg_frame  per frame: data, outcome, gaps, D0           SRX-REQ-001..008, 010
+//                       cg_out    per done pulse: each out_byte bit            SRX-REQ-003, 004
+//                       cg_ob     out_byte held between dones, by phase        SRX-REQ-014, 015
 //   srx_error_coverage  cg_wait   per WAIT_STOP exit: length x cause           SRX-REQ-006, 007, 011
 //                       cg_hazard a start bit right after an invalid frame     SRX-REQ-006, 007 (D6)
 // Closure targets: docs/testplan.md, "Coverage closure".
@@ -19,41 +19,21 @@
 // of the run is sampled too.
 //
 // Coverage measures; the scoreboard and the assertions judge. Coverage counts
-// what happened. Its illegal bins are of two kinds. Values that cannot occur
-// by construction (a framer or register contradiction), so the claim checks
-// itself:
+// what happened and never compares a DUT output with an expected value. Its
+// illegal bins mark only values that cannot occur whatever the stimulus (a
+// framer contradiction, or an observed value no input can make legal):
 // cg_cycle.cp_done.held (done high in two consecutive cycles, a pulse that
-// never ends), cg_reset.cp_phase_during.impossible, and in the white-box
-// collectors state encodings 6/7, undrawn arcs and counter values outside
-// their range. Outcomes the MAS forbids are verdict illegal bins (below).
+// never ends), cg_reset.cp_phase_during.impossible, cg_wait.cp_cause
+// (WAIT_STOP entered on a valid frame), and in the white-box collectors
+// state encodings 6/7, undrawn arcs and counter values outside their range.
+// They are armed on every run.
 //
 // Comment convention: each coverpoint states the requirement, why its bins
 // are the ones that matter, and what keeps it from being vacuous (the
 // `iff`/sampling condition).
 
 // Common part of the three pin-level collectors: one srx_line_event per
-// cycle from the frame monitor (ev_ap), the FCOV dump, and the switch for
-// the verdict illegal bins.
-//
-// Verdict illegal bins: these coverpoints hold the outcomes the MAS allows
-// as bins and the ones it forbids as illegal bins: cg_frame.cp_done (a valid
-// frame with no done, an invalid one with done); cg_ob.cp_reading (an
-// out_byte other than the held byte between dones, DEC-2);
-// cg_wait.cp_done_in_wait (done during WAIT_STOP); srx_state_coverage
-// cg_stop_exit.cp_exit_verdict (IDLE after a failed parity check);
-// srx_bitcount_coverage cg_bc_entry.cp_entry_count and
-// srx_parity_ckr_coverage cg_pck_feed.cp_feed_line/cp_gate (the DEC-1 frame
-// timing seen on the counter and the parity feed). They are
-// an intentional, redundant second check, not the judge: every outcome they
-// forbid is a scoreboard or assertion error first (the framer runs one cycle
-// late), and they keep a forbidden outcome from ever being counted as
-// covered. They are armed on every run of the reference-fixed RTL, the seed
-// sweep, `make xinit` and every mutant. +srx_cov_verdict_bins_off disarms
-// those coverpoints only (no other bin, no checker); the runs on the
-// supplied RTL and the one-bug copies pass it (scripts/regress.sh,
-// `make known-bug`, `make run RTL=supplied`), because they violate the bins
-// by design and an illegal bin ends the run with $stop before the checkers'
-// report the expected-failure checks read. Their coverage is never merged.
+// cycle from the frame monitor (ev_ap) and the FCOV dump.
 //
 // Every collector registers itself here at construction. tb_top's final
 // block calls srx_fcov_final() (srx_env.svh), which prints each collector's
@@ -66,7 +46,6 @@ endclass
 
 virtual class srx_cov_base extends uvm_subscriber #(srx_line_event);
   bit dumped;                    // FCOV lines already printed
-  bit verdict_bins_armed = !$test$plusargs("srx_cov_verdict_bins_off");   // see above
 
   function new(string name, uvm_component parent);
     super.new(name, parent);

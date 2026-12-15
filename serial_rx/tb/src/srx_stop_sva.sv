@@ -14,9 +14,11 @@
 //
 // Each property comment gives: the requirement and spec source, what a
 // failure means, and the antecedent cover (c_*) that proves it was exercised.
-// Overlap, kept on purpose (defence in depth): the stop verdict is also seen
-// by srx_fsm_sva's arc checks and both scoreboards; each module checks it
-// from its own angle (here: the STOP decision itself).
+// Owner: this module owns the state the FSM takes at the stop bit and in
+// WAIT_STOP, and when STOP is reached (a_stop_timing). "No done without a
+// valid frame" (including out of WAIT_STOP) is owned by srx_output_sva
+// (a_done_after_valid_stop); the `!done` terms here only complete the STOP
+// decision being checked.
 module srx_stop_sva #(
   parameter logic [2:0] RTL_IDLE = 3'd0, RTL_START = 3'd1, RTL_DATA = 3'd2,
                         RTL_PARITY = 3'd3, RTL_STOP = 3'd4, RTL_WAIT_STOP = 3'd5
@@ -38,6 +40,27 @@ module srx_stop_sva #(
   srx_frame_tracker #(.RTL_IDLE(RTL_IDLE), .RTL_START(RTL_START), .RTL_DATA(RTL_DATA),
                       .RTL_PARITY(RTL_PARITY), .RTL_STOP(RTL_STOP), .RTL_WAIT_STOP(RTL_WAIT_STOP))
     u_trk (.*);
+
+  // The stop-bit slot as the line frames it, from srx_pin_framer (the `in`
+  // pin only, MAS §6 under DEC-1).
+  /* verilator lint_off UNUSEDSIGNAL */
+  logic pf_seen, pf_start_bit, pf_stop, pf_par;
+  logic [7:0] pf_shreg;
+  /* verilator lint_on UNUSEDSIGNAL */
+  srx_pin_framer u_pf (.clk, .reset, .in, .seen_reset(pf_seen), .pf_start_bit, .pf_stop, .pf_shreg, .pf_par);
+
+  // a_stop_timing. SRX-REQ-002/012 (MAS §5.4 frame of start + 8 data +
+  // parity + stop; §6 FSM; DEC-1): the FSM is in STOP exactly at the edge
+  // that samples the stop bit, 10 cycles after the start bit, for every
+  // frame, valid or not. This also times the frames that never raise done
+  // (bad parity, missing stop bit), which a_latency (srx_timing_sva) cannot
+  // see.
+  // Fails if: the FSM reaches STOP early or late (a data bit lost or added,
+  // a START that takes no bit or lasts more than one cycle). From the first
+  // reset edge on, so a power-up state is never taken for a frame.
+  // Cover: c_stop_judged.
+  a_stop_timing: assert property (@(posedge clk) seen_reset && !reset && st_stop |-> pf_stop)
+    else sva_fail($sformatf("%m: STOP at an edge that does not sample the stop bit (line framed from the in pin)"));
 
   // a_stop_valid. SRX-REQ-004/005 (MAS §6): a valid frame returns to IDLE with done.
   // Fails if: a valid frame is dropped (no done) or does not return to IDLE.
@@ -79,19 +102,11 @@ module srx_stop_sva #(
   a_wait_hold: assert property (@(posedge clk) !reset && st_wait && !in |=> st_wait)
     else sva_fail($sformatf("%m: WAIT_STOP left while the line is low (now state=%0d)", $sampled(state)));
 
-  // a_wait_no_done. SRX-REQ-006/007 (MAS §8.3: an invalid frame's data is
-  // discarded): no done while the receiver waits for the line after an
-  // invalid frame, nor in the cycle it leaves WAIT_STOP.
-  // Fails if: a rejected frame (or a fragment of the line break) is
-  // delivered late.
-  // Cover: c_wait_exit, c_wait_hold.
-  a_wait_no_done: assert property (@(posedge clk) !reset && st_wait |=> !done)
-    else sva_fail($sformatf("%m: done=1 out of WAIT_STOP (now state=%0d)", $sampled(state)));
-
   // ------------------------------------------------- antecedent coverage
   // Cover action blocks are not executed by this tool (toolchain.md rule 7);
   // the same conditions are counted and printed in this module's
   // SRX_SVA_COVER line.
+  c_stop_judged:             cover property (@(posedge clk) seen_reset && !reset && st_stop);
   c_stop_valid:              cover property (@(posedge clk) !reset && st_stop && in && tb_par);
   c_stop_missing:            cover property (@(posedge clk) !reset && st_stop && !in);
   c_stop_missing_bad_parity: cover property (@(posedge clk) !reset && st_stop && !in && !tb_par);
@@ -99,8 +114,9 @@ module srx_stop_sva #(
   c_wait_exit:               cover property (@(posedge clk) !reset && st_wait && in);
   c_wait_hold:               cover property (@(posedge clk) !reset && st_wait && !in);
 
-  int unsigned n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold;
+  int unsigned n_stop_judged, n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold;
   always @(posedge clk) begin
+    if (seen_reset && !reset && st_stop) n_stop_judged <= n_stop_judged + 1;
     if (!reset) begin
       if (st_stop && in && tb_par)    n_stop_valid       <= n_stop_valid + 1;
       if (st_stop && !in)             n_stop_missing     <= n_stop_missing + 1;
@@ -110,8 +126,8 @@ module srx_stop_sva #(
       if (st_wait && !in)             n_wait_hold        <= n_wait_hold + 1;
     end
   end
-  final $display("SRX_SVA_COVER [srx_stop_sva] verdict_valid=%0d stop_missing=%0d stop_missing_bad_parity=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d",
-                 n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold);
+  final $display("SRX_SVA_COVER [srx_stop_sva] stop_judged=%0d verdict_valid=%0d stop_missing=%0d stop_missing_bad_parity=%0d bad_parity=%0d wait_exit=%0d wait_hold=%0d",
+                 n_stop_judged, n_stop_valid, n_stop_missing, n_stop_missing_bad, n_bad_parity, n_wait_exit, n_wait_hold);
 endmodule
 
 bind serial_dp srx_stop_sva #(

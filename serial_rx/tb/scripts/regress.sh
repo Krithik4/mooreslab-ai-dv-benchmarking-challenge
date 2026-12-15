@@ -14,13 +14,9 @@
 #    so the list cannot hide anything. Plus the SRX-BUG-001 reproduction.
 # 3. [bug002], [bug003] the fixed RTL with only that bug left: its
 #    reproduction must fail with its signature (and pass on [fixed]).
-# 4. [supplied] the RTL as delivered, MAS readings: every test that drives
-#    the DUT must fail (all three bugs; the first divergence is the frame
-#    timing of SRX-BUG-002, a state mismatch in the first frame).
-# 5. [supplied] the same RTL under the alternative readings it follows
-#    (+srx_rtl_frame +srx_ob_shreg, srx_types.svh): then only SRX-BUG-001 is
-#    left, so BUG_TESTS must fail with it alone and the others must pass.
-#    This shows SRX-BUG-002 and SRX-BUG-003 are exactly those readings.
+# 4. [supplied] the RTL as delivered: every test that drives the DUT must
+#    fail (all three bugs; the first divergence is the frame timing of
+#    SRX-BUG-002, a state mismatch in the first frame).
 # After the runs, the SRX_SVA_COVER counters of the step-1 runs are summed:
 # every assertion antecedent must have been hit (a total of 0 fails it).
 # Purely directed tests (ONCE_TESTS) draw nothing from the seed: their logs
@@ -35,18 +31,12 @@ b1dir=${5:-build/bug001}; b2dir=${6:-build/bug002}; b3dir=${7:-build/bug003}
 fails=0; runs=0; xfails=0; logs=()
 bug_tests=${BUG_TESTS:-"srx_spec_example_test srx_spec_as_drawn_test srx_parity_error_test srx_stop_error_test srx_reset_test srx_invalid_b2b_test srx_line_break_test srx_noise_test srx_random_test"}
 once_tests=${ONCE_TESTS:-"srx_model_selftest srx_invalid_b2b_test srx_line_break_test srx_spec_example_test srx_spec_as_drawn_test srx_all_bytes_test"}
-ALT="+srx_rtl_frame +srx_ob_shreg"
 read -r first_seed _ <<< "$(echo $seeds)"
 
 # run <build dir> <tag> <test> <seed> <expect> [plusargs...]: one run, line
-# prefixed with [tag]. Runs on any build but the fixed one disarm the
-# coverage verdict illegal bins (+srx_cov_verdict_bins_off, srx_coverage.svh):
-# the bugs violate them by design and an illegal bin would end the run before
-# the checkers' report the expected-failure contract reads. Their coverage is
-# never merged.
+# prefixed with [tag]. Coverage is merged from the fixed build only.
 run() {
   local b=$1 tag=$2; shift 2
-  [ "$b" != "$fdir" ] && set -- "$@" +srx_cov_verdict_bins_off
   runs=$((runs + 1))
   scripts/run_test.sh "$b" "$@" | sed "s|^|[$tag] |"
   [ "${PIPESTATUS[0]}" -eq 0 ] || fails=$((fails + 1))
@@ -56,10 +46,12 @@ run() {
 # (a signature alone could hide a second failure):
 #   1. the run reached its end-of-test report (TEST FAILED from report_phase):
 #      no UVM_FATAL (timeout, sync loss) and no illegal-bin abort;
-#   2. every assertion failure is a_stop_bad_parity;
+#   2. every white-box assertion failure is a_stop_bad_parity; the only
+#      others allowed are the pin-level checkers' (srx_output_sva,
+#      srx_timing_sva, a_stop_timing), which keep framing the line by MAS §6
+#      and so disagree with the DUT after the defect by design;
 #   3. no error of any kind precedes the first a_stop_bad_parity failure (the
-#      first divergence is the defect; the scoreboards' later errors follow
-#      from it);
+#      first divergence is the defect; the later errors follow from it);
 #   4. the state scoreboard's first mismatch names SRX-BUG-001;
 #   5. when a paired log is given: the same test and seed passed on the
 #      reference-fixed RTL, which differs only by the fix.
@@ -69,9 +61,10 @@ bug_contract() {
   grep -q "TEST FAILED:" "$log" || why="$why no end-of-test report;"
   grep -qE '^UVM_FATAL ' "$log" && why="$why UVM_FATAL;"
   grep -q "Illegal bin" "$log" && why="$why illegal-bin abort;"
-  grep '\[SRX_SVA\]' "$log" | grep -vq 'a_stop_bad_parity' && why="$why an assertion other than a_stop_bad_parity failed;"
+  grep '\[SRX_SVA\]' "$log" | grep -vE 'a_stop_bad_parity|u_output_sva\.|u_timing_sva\.|a_stop_timing' | grep -q . \
+    && why="$why a white-box assertion other than a_stop_bad_parity failed;"
   local t_bug t_first
-  t_bug=$(grep -m1 'a_stop_bad_parity' "$log" | sed -nE 's/.*@ ([0-9]+):.*/\1/p')
+  t_bug=$(grep -m1 '\[SRX_SVA\].*a_stop_bad_parity' "$log" | sed -nE 's/.*@ ([0-9]+):.*/\1/p')
   t_first=$(grep -E '^UVM_ERROR ' "$log" | sed -nE 's/.*@ ([0-9]+):.*/\1/p' | sort -n | head -1)
   if [ -z "$t_bug" ] || [ -z "$t_first" ] || [ "$t_first" -lt "$t_bug" ]; then
     why="$why first error (${t_first:-none}) before the first a_stop_bad_parity (${t_bug:-none});"
@@ -83,7 +76,7 @@ bug_contract() {
   if [ -n "$why" ]; then
     echo "[$tag] CONTRACT FAIL $(basename "$log"):$why"; fails=$((fails + 1))
   else
-    echo "[$tag]       contract met: only a_stop_bad_parity, first at ${t_bug}ps, nothing earlier; state scoreboard names SRX-BUG-001${flog:+; fixed-RTL pair passed}"
+    echo "[$tag]       contract met: first failure a_stop_bad_parity at ${t_bug}ps, nothing earlier, no other white-box assertion; state scoreboard names SRX-BUG-001${flog:+; fixed-RTL pair passed}"
   fi
 }
 
@@ -101,7 +94,7 @@ done
 
 if [ -n "$sdir" ]; then
   rm -f "$sdir"/*_s*.dat "$b1dir"/*_s*.dat "$b2dir"/*_s*.dat "$b3dir"/*_s*.dat
-  nb1=0; nsup=0; nalt=0
+  nb1=0; nsup=0
   # 2. SRX-BUG-001 alone.
   for t in $tests; do
     case " $bug_tests " in
@@ -125,16 +118,7 @@ if [ -n "$sdir" ]; then
     if [ "$t" = srx_model_selftest ]; then run "$sdir" supplied "$t" "$first_seed" pass
     else run "$sdir" supplied "$t" "$first_seed" fail:SRX_SSB_MISMATCH; nsup=$((nsup + 1)); fi
   done
-  # 5. The supplied RTL under its own readings: SRX-BUG-001 alone is left.
-  #    (seed 1001: logs apart from step 4's)
-  for t in $tests; do
-    case " $bug_tests " in
-      *" $t "*) run "$sdir" supplied+alt "$t" 1001 fail:a_stop_bad_parity $ALT; nalt=$((nalt + 1))
-                bug_contract supplied+alt "$sdir/${t}_s1001.log" ;;
-      *)        run "$sdir" supplied+alt "$t" 1001 pass $ALT ;;
-    esac
-  done
-  xfails=$((nb1 + 2 + nsup + nalt))
+  xfails=$((nb1 + 2 + nsup))
 fi
 
 # Sum the assertion-antecedent counters over the passing baseline runs.
@@ -154,7 +138,7 @@ if [ "${zero:-1}" -ne 0 ]; then
   echo "SVA_COVER: $zero assertion-antecedent counter(s) never hit in the regression"; fails=$((fails + 1))
 fi
 if [ -n "$sdir" ]; then
-  echo "REGRESSION: $runs runs ($xfails expected failures on purpose: SRX-BUG-001 alone in $nb1, SRX-BUG-002 alone 1, SRX-BUG-003 alone 1, supplied RTL $nsup, supplied RTL under its own readings $nalt), $fails not as expected"
+  echo "REGRESSION: $runs runs ($xfails expected failures on purpose: SRX-BUG-001 alone in $nb1, SRX-BUG-002 alone 1, SRX-BUG-003 alone 1, supplied RTL $nsup), $fails not as expected"
 else
   echo "REGRESSION: $runs runs on $(basename "$fdir"), $fails not as expected"
 fi
