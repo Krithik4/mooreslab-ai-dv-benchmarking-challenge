@@ -7,7 +7,8 @@
 // keeps no credits, no round quota and no pointer: refill, selection and
 // pointer movement live only in the reference model (scoreboard) and the
 // assertions. Its state is observation of the pins only: the weights last
-// written on prio_upt (shadow_prio, which also gives each write's direction), the last consumed winner, grants per
+// written on prio_upt (shadow_prio, which also gives each write's direction),
+// the weights latched at the last refill (round_w), the last consumed winner, grants per
 // requestor since the last no-grant cycle, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
@@ -15,7 +16,9 @@
 // bits, a grant to a requestor that is not requesting, gnt_id not naming the
 // gnt_w bit (one cycle each; they mirror a_gnt_onehot0, a_gnt_to_requestor,
 // a_gnt_id_match), and a second cycle with requests and no grant right after
-// a refill (cg_progress; mirrors a_progress_after_refill, MAS §6.2, §9.2).
+// a refill (cg_progress; mirrors a_progress_after_refill, MAS §6.2, §9.2),
+// and a held grant ending in a cycle with no grant while its requestor still
+// requests (cg_temporal.cp_stall_end.by_nogrant; mirrors a_hold_without_ack).
 // They classify what was observed; none uses a predicted value. The round-
 // quota bound is the assertions' (a_gnt_has_credit, a_consume).
 //
@@ -38,7 +41,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
 
   typedef enum {EV_GRANT_ACK, EV_GRANT_STALL, EV_NOGRANT_IDLE, EV_NOGRANT_EXHAUSTED} wrr_event_e;
   // How a run of stalled cycles ended (ARB-REQ-006, 012).
-  typedef enum {STALL_END_ACK, STALL_END_WITHDRAWN, STALL_END_PREEMPTED, STALL_END_RESET} wrr_stall_end_e;
+  typedef enum {STALL_END_ACK, STALL_END_WITHDRAWN, STALL_END_PREEMPTED, STALL_END_RESET,
+                STALL_END_NOGRANT} wrr_stall_end_e;
   // Weight-update context (ARB-REQ-010): which requestor is updated in which kind of cycle.
   typedef enum {UPT_GRANTED_ACK, UPT_GRANTED_STALL, UPT_OTHER_ACK, UPT_OTHER_STALL,
                 UPT_OTHER_IDLE, UPT_OTHER_REFILL} wrr_upt_kind_e;
@@ -49,6 +53,11 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
   localparam int unsigned UD_LOWER_HI = (MAX_PRIO >= 2) ? 2 : 1;
 
   int unsigned shadow_prio[N];
+  // Weight in effect for the current round (MAS §6.1, §6.2): a write changes
+  // only the stored weight, and credits take it at the next refill. Latched
+  // from shadow_prio at each observed refill (including a write in that same
+  // cycle, D4) and 0 after reset, when every credit is 1 = 0 + 1 (§10.3).
+  int unsigned round_w[N];
   int          last_consumed_id;   // -1: none since reset
   int unsigned run_len;            // consecutive consumed grants to one requestor in one round
   int unsigned stall_len;          // length of the current run of stalled cycles
@@ -180,7 +189,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins mid   = {[1:N-2]};
       bins last  = {N-1};
     }
-    // ARB-REQ-011/018: weight of the requestor served.
+    // ARB-REQ-011/018: weight of the requestor served, as in effect for this
+    // round (round_w: latched at the last refill, 0 after reset).
     cp_weight : coverpoint s_weight {
       bins zero = {0};
       bins mid  = {[1:MAX_PRIO-1]};
@@ -253,6 +263,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins by_withdrawn = {STALL_END_WITHDRAWN};
       bins by_preempted = {STALL_END_PREEMPTED};
       bins by_reset     = {STALL_END_RESET};
+      // A held grant ends by ack, by the requestor dropping req, by another
+      // requestor's grant or by reset, never by a cycle with no grant while
+      // the held requestor still requests (MAS §6.2: held until ack).
+      illegal_bins by_nogrant = {STALL_END_NOGRANT};
     }
     // ARB-REQ-006: stall runs of each length with a single and with competing requestors.
     x_stall_len_pop : cross cp_stall_len, cp_stall_pop;
@@ -312,8 +326,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       bins over_refill = {[N:(N-1)*(MAX_PRIO+1)-1]};
       bins near_bound  = {[(N-1)*(MAX_PRIO+1):$]};
     }
-    // ARB-REQ-011/019: weight class of the requestor that waited (the weight
-    // last written to it on prio_upt, observed), so the bound is seen to
+    // ARB-REQ-011/019: weight class of the requestor that waited (its weight
+    // in effect for the round it is granted in, round_w), so the bound is seen to
     // hold for the lowest, middle and highest weights alike.
     cp_fair_weight : coverpoint s_weight {
       bins zero = {0};
@@ -379,6 +393,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       end
       foreach (used[i]) used[i] = 0;
       foreach (shadow_prio[i]) shadow_prio[i] = 0;
+      foreach (round_w[i]) round_w[i] = 0;
       foreach (wait_len[i]) wait_len[i] = 0;
       foreach (others[i]) others[i] = 0;
       prev_refill = 0;
@@ -405,7 +420,8 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     end
     // An illegal bin stops the run inside sample(), so print the lines first.
     if ($countones(t.gnt_w) > 1 || (t.gnt_w & ~t.req) != '0 || (granted && !t.gnt_w[t.gnt_id])
-        || (prev_refill && !granted && t.req != '0))
+        || (prev_refill && !granted && t.req != '0)
+        || (stall_len != 0 && !granted && t.req[stall_id]))
       fcov_dump();
     cg_cycle.sample(ev, $countones(t.req), $countones(t.gnt_w), t.prio_upt, 32'(t.prio), uk,
                     32'(t.prio_id), t.ack && !granted, (t.gnt_w & ~t.req) != '0,
@@ -420,7 +436,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // Once per grant: a held (stalled) grant continuing from the previous
     // cycle is the same grant, not another sample of `none`.
     if (granted && !(stall_len != 0 && int'(t.gnt_id) == stall_id)) begin
-      cg_fair.sample(others[t.gnt_id], shadow_prio[t.gnt_id]);
+      cg_fair.sample(others[t.gnt_id], round_w[t.gnt_id]);
       n_fair++;
     end
     for (int i = 0; i < N; i++)
@@ -431,6 +447,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     // The run continues while the same requestor stays granted without ack.
     if (stall_len != 0 && !(stalled && int'(t.gnt_id) == stall_id)) begin
       wrr_stall_end_e how = (granted && int'(t.gnt_id) == stall_id) ? STALL_END_ACK
+                          : !granted && t.req[stall_id]             ? STALL_END_NOGRANT
                           : t.req[stall_id]                         ? STALL_END_PREEMPTED
                                                                     : STALL_END_WITHDRAWN;
       cg_temporal.sample(1, stall_len, stall_pop, how);
@@ -453,7 +470,7 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
       int unsigned skip = (32'(id) + 2 * N - 32'(prev) - 1) % N;
       run_len = (id == last_consumed_id) ? run_len + 1 : 1;
       used[id]++;
-      cg_grant.sample(id, shadow_prio[id], wrap, run_len, skip, wait_len[id]);
+      cg_grant.sample(id, round_w[id], wrap, run_len, skip, wait_len[id]);
       n_grant++;
       cg_temporal.sample(0, wait_len[id], 0, STALL_END_ACK);
       n_temporal++;
@@ -469,9 +486,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     if (!granted && t.req != '0) foreach (used[i]) used[i] = 0;
     if (t.prio_upt) begin
       shadow_prio[t.prio_id] = 32'(t.prio);
-      // The running requestor's quota changed: its run no longer measures one quota.
-      if (int'(t.prio_id) == last_consumed_id) run_len = 0;
     end
+    // The refill at this edge loads every credit from the stored weights,
+    // including a write in this same cycle (D4): the next round's weights.
+    if (!granted && t.req != '0) foreach (round_w[i]) round_w[i] = shadow_prio[i];
   endfunction
 
   function void report_phase(uvm_phase phase);

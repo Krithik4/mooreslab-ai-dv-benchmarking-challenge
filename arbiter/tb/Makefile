@@ -69,9 +69,10 @@ CFGS    ?= default n4 n2 n64 n128 pw1 pw2 pw6 n128pw6
 # The regression excludes the expected-defect test (see make known-bug).
 # Directed tests draw nothing from the seed (identical results on every seed),
 # so they run once per configuration (seed 1); the others run on every seed.
-DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_update_test
-TESTS   ?= wrr_weights_test wrr_ack_stall_test wrr_prio_update_test wrr_req_churn_test \
-           wrr_reset_test wrr_random_test
+DTESTS  ?= wrr_model_selftest wrr_smoke_test wrr_spec_scenario_test wrr_refill_update_test \
+           wrr_long_wait_test wrr_stall_end_test wrr_upt_dir_test
+TESTS   ?= wrr_weights_test wrr_sparse_mask_test wrr_ack_stall_test wrr_solo_stall_test \
+           wrr_prio_update_test wrr_req_churn_test wrr_reset_test wrr_random_test
 
 .PHONY: plan-csv evidence build run regress known-bug xinit sweep sva-lint cfg-check cov-summary checkers probe probe-features probe-cov probe-sva \
         probe-uvm clean

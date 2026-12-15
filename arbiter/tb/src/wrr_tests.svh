@@ -180,7 +180,7 @@ class wrr_weights_test extends wrr_base_test;
   `uvm_component_utils(wrr_weights_test)
   function string reqs(); return "003,011,018,019"; endfunction
   function int unsigned min_checked();
-    return 6 * 3 * N * (MAX_PRIO + 2);
+    return 5 * 3 * N * (MAX_PRIO + 2);
   endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
@@ -203,18 +203,53 @@ class wrr_weights_test extends wrr_base_test;
     t.start(env.agent.sqr);
   endtask
   task body();
+    heavy = $urandom_range(N - 1);
+    `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d", heavy), UVM_NONE)
+    for (int k = 0; k <= 4; k++) run_pattern(k, '1);
+  endtask
+endclass
+
+// A sparse request mask (stride 2-4 and offset drawn from the seed) under
+// random weights: the scan skips the idle indices (ARB-REQ-003) and each
+// active requestor still gets weight + 1 grants per round (ARB-REQ-011).
+class wrr_sparse_mask_test extends wrr_weights_test;
+  `uvm_component_utils(wrr_sparse_mask_test)
+  function string reqs(); return "003,011"; endfunction
+  function int unsigned min_checked();
+    return 3 * N * (MAX_PRIO + 2);
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
     bit [N-1:0] sparse = '0;
     int unsigned stride = $urandom_range(4, 2);
     int unsigned offset = $urandom_range(((stride < N) ? stride : N) - 1);   // mask never empty
-    heavy = $urandom_range(N - 1);
     for (int i = offset; i < N; i += stride) sparse[i] = 1'b1;
-    `uvm_info("WRR_TEST", $sformatf("seed-drawn: heavy=%0d sparse stride=%0d offset=%0d", heavy, stride, offset), UVM_NONE)
-    for (int k = 0; k <= 4; k++) run_pattern(k, '1);
+    `uvm_info("WRR_TEST", $sformatf("seed-drawn: sparse stride=%0d offset=%0d", stride, offset), UVM_NONE)
     run_pattern(4, sparse);
-    // The longest waits, for the lowest, middle and highest weight (x_fair_weight).
+  endtask
+endclass
+
+// The longest waits (ARB-REQ-019), for the lowest, middle and highest weight
+// (x_fair_weight): a requestor (index drawn from the seed) uses its only
+// credit and waits until the others have used theirs, once near the
+// (N-1)*(2^PRIORITY_W+1) bound and once short of it.
+class wrr_long_wait_test extends wrr_base_test;
+  `uvm_component_utils(wrr_long_wait_test)
+  function string reqs(); return "011,019"; endfunction
+  function int unsigned min_checked();
+    return 6 * N * (MAX_PRIO + 3);
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
+    int unsigned target = $urandom_range(N - 1);
+    `uvm_info("WRR_TEST", $sformatf("seed-drawn: target=%0d", target), UVM_NONE)
     for (int k = 0; k < 6; k++) begin
       wrr_long_wait_seq r = wrr_long_wait_seq::type_id::create("r");
-      r.target      = heavy;
+      r.target      = target;
       r.wait_weight = (k % 3 == 0) ? 0 : (k % 3 == 1) ? MAX_PRIO / 2 : MAX_PRIO;
       r.near_bound  = (k < 3);
       r.start(env.agent.sqr);
@@ -226,26 +261,55 @@ class wrr_ack_stall_test extends wrr_base_test;
   `uvm_component_utils(wrr_ack_stall_test)
   function string reqs(); return "006"; endfunction
   function int unsigned min_checked();
-    return 2500;
+    return 2000;
   endfunction
   function new(string name, uvm_component parent);
     super.new(name, parent);
   endfunction
   task body();
     wrr_traffic_seq t = wrr_traffic_seq::type_id::create("t");
-    wrr_traffic_seq solo = wrr_traffic_seq::type_id::create("solo");
-    wrr_stall_end_seq ends = wrr_stall_end_seq::type_id::create("ends");
     // Outside the random ranges (stall 0-60, ack_always 0-10).
     t.cycles = 2000; t.stall_pct = 85; t.ack_always_pct = 20;
     t.start(env.agent.sqr);
-    // Long stalls with a single requestor (N/2), which nothing else
-    // competes with: cg_temporal stall length x population "one".
+  endtask
+endclass
+
+// Long stalls with a single requestor (N/2), which nothing else competes
+// with (ARB-REQ-006): cg_temporal stall length x population "one".
+class wrr_solo_stall_test extends wrr_base_test;
+  `uvm_component_utils(wrr_solo_stall_test)
+  function string reqs(); return "006"; endfunction
+  function int unsigned min_checked();
+    return 500;
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
+    wrr_traffic_seq solo = wrr_traffic_seq::type_id::create("solo");
     solo.cycles = 500; solo.req_mask = '0; solo.req_mask[N / 2] = 1'b1;
     solo.all_req_pct = 100; solo.idle_pct = 0; solo.hold_req_pct = 100;
     solo.stall_pct = 85; solo.ack_always_pct = 0; solo.upt_pct = 5;
     solo.start(env.agent.sqr);
-    // Every way a stall can end, at every length class, alone and with
-    // competitors (x_stall_end_pop, x_stall_len_end).
+  endtask
+endclass
+
+// Every way a held grant can end (ack, withdrawn, preempted, reset), at
+// stall lengths 1, 2, 4 and 8, alone and with a competitor (ARB-REQ-006;
+// x_stall_end_pop, x_stall_len_end).
+class wrr_stall_end_test extends wrr_base_test;
+  `uvm_component_utils(wrr_stall_end_test)
+  function string reqs(); return "006"; endfunction
+  function int unsigned min_checked();
+    // Non-reset cycles: stall lengths 1+2+4+8 = 15, each ended 4 ways (3
+    // with a competitor when N = 2), one more cycle for all but by_reset.
+    return (4 * 15 + 3 * 4) + ((N >= 3) ? 4 * 15 + 3 * 4 : 3 * 15 + 2 * 4);
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
+    wrr_stall_end_seq ends = wrr_stall_end_seq::type_id::create("ends");
     ends.start(env.agent.sqr);
   endtask
 endclass
@@ -366,10 +430,23 @@ class wrr_refill_update_test extends wrr_base_test;
       s.value  = values[k];
       s.start(env.agent.sqr);
     end
-    begin
-      wrr_upt_dir_seq d = wrr_upt_dir_seq::type_id::create("d");
-      d.start(env.agent.sqr);
-    end
+  endtask
+endclass
+
+// Each direction of a weight write (unchanged, raised, lowered, 0 -> nonzero,
+// nonzero -> 0) in each update context (ARB-REQ-009/010; x_upt_kind_dir).
+class wrr_upt_dir_test extends wrr_base_test;
+  `uvm_component_utils(wrr_upt_dir_test)
+  function string reqs(); return "009,010"; endfunction
+  function int unsigned min_checked();
+    return 6 * 3 * 4;
+  endfunction
+  function new(string name, uvm_component parent);
+    super.new(name, parent);
+  endfunction
+  task body();
+    wrr_upt_dir_seq d = wrr_upt_dir_seq::type_id::create("d");
+    d.start(env.agent.sqr);
   endtask
 endclass
 
