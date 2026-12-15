@@ -217,10 +217,14 @@ class srx_spec_example_seq extends srx_base_seq;
   endtask
 endclass
 
-// MAS §17 waveforms driven exactly as drawn, bit by bit (not through
-// srx_frame): idle, a one-cycle start bit, the 8 data bits LSB first in the
-// following cycles, parity, stop, one high cycle (the done cycle in the
-// drawing), then the next frame's start bit.
+// The bytes the MAS §17 waveforms label, re-framed with a parity bit and
+// driven bit by bit with the drawn spacing (not through srx_frame): a
+// one-cycle start bit, the 8 data bits LSB first in the following cycles,
+// parity, stop. The first waveform draws no parity cycle (a 10-bit frame;
+// erratum request ISSUE-002), so its frames get the parity bit the rest of
+// the MAS requires; it draws one high cycle (the done cycle) before the
+// second start bit. The second waveform draws the 0x62 start bit right after
+// the 0x4b frame, so they are driven back to back.
 // Error-free example: 0x4b then 0x62, both good parity. Second example: 0x4b
 // good, 0x62 with failing parity. The test checks the received bytes against
 // the bytes the waveforms label (an independent golden list).
@@ -229,20 +233,20 @@ class srx_spec_as_drawn_seq extends srx_base_seq;
   function new(string name = "srx_spec_as_drawn_seq");
     super.new(name);
   endfunction
-  task drawn_frame(bit [7:0] data, bit bad_parity);
+  task drawn_frame(bit [7:0] data, bit bad_parity, int unsigned high_after);
     send_bit(1'b0);                                   // start bit (one cycle)
     for (int i = 0; i < 8; i++) send_bit(data[i]);    // data
     send_bit(srx_odd_parity_bit(data) ^ bad_parity);  // parity
     send_bit(1'b1);                                   // stop
-    send_bit(1'b1);                                   // high cycle before the next start
+    repeat (high_after) send_bit(1'b1);               // high cycles before the next start
   endtask
   task body();
     idle(3);
-    drawn_frame(8'h4b, 0);
-    drawn_frame(8'h62, 0);
+    drawn_frame(8'h4b, 0, 1);   // first waveform: one high cycle, then 0x62
+    drawn_frame(8'h62, 0, 1);
     idle(6);
-    drawn_frame(8'h4b, 0);
-    drawn_frame(8'h62, 1);
+    drawn_frame(8'h4b, 0, 0);   // second waveform: 0x62 starts right after
+    drawn_frame(8'h62, 1, 1);
     idle(6);
   endtask
 endclass

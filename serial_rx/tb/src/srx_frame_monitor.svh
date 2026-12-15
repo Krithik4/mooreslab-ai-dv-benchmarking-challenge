@@ -43,7 +43,7 @@ class srx_line_event extends uvm_sequence_item;
   int unsigned                      step;
   // cg_cycle: done pin this cycle and last cycle, reset pin (after the first reset)
   bit                               cycle, done, prev_done, reset;
-  bit [7:0]                         out_byte;    // out_byte pin this cycle (cg_out on done)
+  bit [7:0]                         out_byte;    // out_byte pin this cycle
   // cg_reset: a reset was released (power-on reset excluded)
   bit                               reset_ev;
   srx_line_framer::srx_phase_e      reset_phase;

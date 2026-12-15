@@ -2,17 +2,20 @@
 
 Status (2026-12-15): **verification complete under the recorded decisions**
 (`testplan.md`, DEC-1..3, sign-off criteria). The supplied RTL is not signed
-off: it has three defects, each reproduced alone and reported with a fix in
-`bugs.md`. A bad-parity frame returns to IDLE instead of WAIT_STOP
-(SRX-BUG-001). START takes no bit, so every frame is received one bit late
-and `done` comes one cycle after the stated 10 cycles (SRX-BUG-002). And
-`out_byte` shows the shift register instead of holding the delivered byte
-(SRX-BUG-003). One MAS figure no receiver can meet (§12.1, 1 byte every 10
-cycles with an 11-bit frame) is an erratum request (ISSUE-001).
+off: it has two defects and one candidate defect, each reproduced alone and
+reported with a fix in `bugs.md`. A bad-parity frame returns to IDLE instead
+of WAIT_STOP (SRX-BUG-001). START takes no bit, so every frame is received
+one bit late and `done` comes one cycle after the stated 10 cycles
+(SRX-BUG-002). And `out_byte` shows the shift register instead of holding the
+delivered byte (SRX-BUG-003, a candidate: §17 draws `out_byte` as don't-care
+outside `done`, so it stands only if the owner upholds §7.1, ISSUE-003).
+Conflicting or unreachable MAS statements are erratum requests: §12.1's 1 byte
+every 10 cycles and §6.1/§7.1 (ISSUE-001), and §17's first waveform, which
+draws no parity cycle (ISSUE-002).
 
 Documents:
 - `testplan.md`: scope and strategy, requirements SRX-REQ-001..018, the test list, coverage closure, decisions D1–D14 and DEC-1..3 (conflicting MAS statements: the reading checked, why, and the statements left over as erratum requests) with the spec sentences they rest on quoted, and sign-off criteria.
-- `bugs.md`: SRX-BUG-001/002/003, each reproduced on an RTL copy with only that bug left in and passing on the reference-fixed copy; ISSUE-001.
+- `bugs.md`: SRX-BUG-001/002 and candidate SRX-BUG-003, each reproduced on an RTL copy with only that one left in and passing on the reference-fixed copy; ISSUE-001..003 (requests to the spec owner).
 - `toolchain.md`: setup, tool versions, and the Verilator rules this environment follows.
 
 ## How to run

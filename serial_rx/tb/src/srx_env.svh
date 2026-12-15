@@ -9,7 +9,7 @@ class srx_env extends uvm_env;
   // transactions (srx_coverage.svh header).
   srx_frame_monitor  frame_mon; // pin cycles -> line events and frame items (owns the framer)
   srx_coverage       cov;       // cg_cycle, cg_reset
-  srx_frame_coverage frame_cov; // cg_frame, cg_out, cg_ob
+  srx_frame_coverage frame_cov; // cg_frame, cg_ob
   srx_error_coverage err_cov;   // cg_wait, cg_hazard
   srx_state_coverage state_cov; // cg_state, cg_arc, cg_reset_from, cg_dwell, cg_stop_exit (DUT FSM register)
   // DUT datapath internals: data-bit counter and parity checker (srx_dp_agent.svh).

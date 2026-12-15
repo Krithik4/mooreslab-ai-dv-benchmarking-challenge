@@ -1,13 +1,14 @@
-// Frame coverage: what each frame carried on the line (cg_frame), the
-// out_byte value seen on each done pulse (cg_out), and where out_byte was
-// seen holding its value between done pulses (cg_ob). Occurrence only: no
+// Frame coverage: what each frame carried on the line (cg_frame) and where
+// out_byte was seen holding its value between done pulses (cg_ob). The
+// delivered byte's value is not binned here: its correctness is the
+// scoreboard's and a_done_byte's, and the 256 values sent are cg_frame.cp_data. Occurrence only: no
 // coverpoint compares an output with an expected value. Frames and cycles
 // come from the frame monitor (srx_frame_item, srx_line_event); see
 // srx_coverage.svh for the collector structure and the sampling timing.
 class srx_frame_coverage extends srx_cov_base;
   `uvm_component_utils(srx_frame_coverage)
 
-  int unsigned n_frame, n_out, n_ob;
+  int unsigned n_frame, n_ob;
 
   covergroup cg_frame with function sample(bit [7:0] s_data, srx_line_framer::srx_outcome_e s_out,
                                            srx_line_framer::srx_outcome_e s_prev, int unsigned s_gap,
@@ -100,28 +101,6 @@ class srx_frame_coverage extends srx_cov_base;
     }
   endgroup
 
-  // SRX-REQ-003/004: the result side, kept apart from the stimulus-side
-  // cg_frame (whose cp_data already covers all 256 byte values sent). This
-  // group records only occurrence on the output pins: each out_byte bit seen
-  // at 0 and at 1 on a done cycle (a stuck output bit leaves a hole), plus
-  // the single-bit bytes, which locate a swapped output bit. Correctness of
-  // the byte is the scoreboard's and a_done_byte's job. Sampled on every
-  // cycle the done pin is high.
-  covergroup cg_out with function sample(bit [7:0] s_out_byte);
-    cp_bit0 : coverpoint s_out_byte[0] { bins zero = {0}; bins one = {1}; }
-    cp_bit1 : coverpoint s_out_byte[1] { bins zero = {0}; bins one = {1}; }
-    cp_bit2 : coverpoint s_out_byte[2] { bins zero = {0}; bins one = {1}; }
-    cp_bit3 : coverpoint s_out_byte[3] { bins zero = {0}; bins one = {1}; }
-    cp_bit4 : coverpoint s_out_byte[4] { bins zero = {0}; bins one = {1}; }
-    cp_bit5 : coverpoint s_out_byte[5] { bins zero = {0}; bins one = {1}; }
-    cp_bit6 : coverpoint s_out_byte[6] { bins zero = {0}; bins one = {1}; }
-    cp_bit7 : coverpoint s_out_byte[7] { bins zero = {0}; bins one = {1}; }
-    cp_one_hot : coverpoint s_out_byte {
-      bins bit0 = {8'h01}; bins bit1 = {8'h02}; bins bit2 = {8'h04}; bins bit3 = {8'h08};
-      bins bit4 = {8'h10}; bins bit5 = {8'h20}; bins bit6 = {8'h40}; bins bit7 = {8'h80};
-    }
-  endgroup
-
   // SRX-REQ-014/015, DEC-2 (MAS §7.1 "out_byte latched when STOP bit is
   // verified", §5.2): the stimulus conditions under which out_byte was seen
   // keeping its value from one non-done cycle to the next after a done
@@ -150,7 +129,6 @@ class srx_frame_coverage extends srx_cov_base;
   function new(string name, uvm_component parent);
     super.new(name, parent);
     cg_frame  = new();
-    cg_out    = new();
     cg_ob     = new();
     frame_imp = new("frame_imp", this);
   endfunction
@@ -160,10 +138,6 @@ class srx_frame_coverage extends srx_cov_base;
   uvm_analysis_imp_frame #(srx_frame_item, srx_frame_coverage) frame_imp;
 
   function void sample_event(srx_line_event e);
-    if (e.cycle && e.done && !e.reset) begin
-      cg_out.sample(e.out_byte);
-      n_out++;
-    end
     if (e.ob_ev) begin
       cg_ob.sample(e.ob_phase, e.ob_fbits);
       n_ob++;
@@ -177,12 +151,10 @@ class srx_frame_coverage extends srx_cov_base;
 
   function void dump_lines();
     real c_frame = cg_frame.get_inst_coverage();
-    real c_out   = cg_out.get_inst_coverage();
     real c_ob    = cg_ob.get_inst_coverage();
     string p = get_full_name();
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_frame samples=%0d pct=%0.1f", p, n_frame, c_frame), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_out samples=%0d pct=%0.1f", p, n_out, c_out), UVM_NONE)
     `uvm_info("SRX_COV", $sformatf("FCOV %s.cg_ob samples=%0d pct=%0.1f", p, n_ob, c_ob), UVM_NONE)
-    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_out=%0.1f%% cg_ob=%0.1f%%", c_frame, c_out, c_ob), UVM_NONE)
+    `uvm_info("SRX_COV", $sformatf("cg_frame=%0.1f%% cg_ob=%0.1f%%", c_frame, c_ob), UVM_NONE)
   endfunction
 endclass

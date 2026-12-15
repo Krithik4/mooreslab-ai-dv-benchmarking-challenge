@@ -55,11 +55,11 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
     }
   endgroup
 
-  // SRX-REQ-005 (MAS §6.3, §7.1): the checker's feed. In DATA and PARITY,
-  // each bit value from each output value, and the fed bit is the line;
-  // outside them nothing is fed.
-  covergroup cg_pck_feed with function sample(bit s_framed, feed_e s_feed, bit s_odd,
-                                              bit s_fed, bit s_match);
+  // SRX-REQ-005 (MAS §6.3, §7.1): the checker's feed. In the data-bit cycles
+  // and PARITY, each bit value fed from each output value. Whether the fed
+  // bit is the line, and that nothing is fed outside them, is judged by
+  // srx_parity_path_sva (a_pp_feed, a_pp_gate), not here.
+  covergroup cg_pck_feed with function sample(bit s_framed, feed_e s_feed, bit s_odd);
     cp_feed : coverpoint s_feed iff (s_framed) {
       bins data_zero   = {FD_DATA_ZERO};
       bins data_one    = {FD_DATA_ONE};
@@ -71,14 +71,6 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins odd  = {1};
     }
     x_feed_odd : cross cp_feed, cp_feed_odd;
-    // Occurrence of the line reaching the checker in the data-bit cycles and
-    // PARITY, and of nothing reaching it outside them.
-    cp_feed_line : coverpoint s_match iff (s_framed) {
-      bins line = {1};
-    }
-    cp_gate : coverpoint s_fed iff (!s_framed) {
-      bins nothing_fed = {0};
-    }
   endgroup
 
   // SRX-REQ-005/006/007 (MAS §6 STOP "in == 1 && odd_parity == 1"): the two
@@ -125,7 +117,7 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
     framed = (t.state == S_DATA || t.state == S_PARITY || t.state == S_START);
     fd = (t.state != S_PARITY) ? (t.parity_in ? FD_DATA_ONE : FD_DATA_ZERO)
                                : (t.parity_in ? FD_PARITY_ONE : FD_PARITY_ZERO);
-    cg_pck_feed.sample(framed, fd, t.odd_parity, t.parity_in, t.parity_in == t.in);
+    cg_pck_feed.sample(framed, fd, t.odd_parity);
     n_feed++;
     if (t.state == S_STOP && !t.reset) begin
       cg_pck_verdict.sample(t.odd_parity, t.in);

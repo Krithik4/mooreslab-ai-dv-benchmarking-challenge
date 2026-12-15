@@ -5,7 +5,6 @@
 //   srx_coverage        cg_cycle  per cycle: done pulse, quiet, reset (pins)   SRX-REQ-004, 009
 //                       cg_reset  per reset: phase, length, line              SRX-REQ-009
 //   srx_frame_coverage  cg_frame  per frame: data, outcome, gaps, D0           SRX-REQ-001..008, 010
-//                       cg_out    per done pulse: each out_byte bit            SRX-REQ-003, 004
 //                       cg_ob     out_byte held between dones, by phase        SRX-REQ-014, 015
 //   srx_error_coverage  cg_wait   per WAIT_STOP exit: length x cause           SRX-REQ-006, 007, 011
 //                       cg_hazard a start bit right after an invalid frame     SRX-REQ-006, 007 (D6)

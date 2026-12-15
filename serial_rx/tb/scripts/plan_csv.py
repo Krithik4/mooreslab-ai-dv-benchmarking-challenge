@@ -3,7 +3,8 @@
 
 Reads ../docs/testplan.md and writes, next to it:
   testplan_requirements.csv  the requirements table (ID, priority, requirement,
-                             spec section, checkers, coverage, tests)
+                             status, spec section, checkers, coverage, tests),
+                             each abbreviated cell given in full
   testplan_tests.csv         the test table (spec section, checkers, coverage,
                              pass/fail criterion, requirements, last result)
 The Markdown plan is the source; the CSV files are regenerated from it by
@@ -136,6 +137,27 @@ def details(text):
     return out
 
 
+FIELDS = ("Status", "Checked by", "Coverage")
+
+
+def full_row(hdr, row, detail):
+    """The requirement row with each field the details bullet states in full
+    ("Status: ...", "Checked by: ...", "Coverage: ...") written into its
+    cell. Every part of a bullet must land in a cell."""
+    parts = dict(re.findall(r"(Status|Checked by|Coverage): (.*?)(?= (?:Status|Checked by|Coverage): |$)", detail))
+    left = re.sub(r"(Status|Checked by|Coverage): .*?(?= (?:Status|Checked by|Coverage): |$)", "", detail).strip()
+    if left:
+        sys.exit(f"plan_csv: {row[0]} details text outside Status/Checked by/Coverage: {left[:60]}")
+    out = list(row)
+    for f, text in parts.items():
+        text = text.rstrip(".").replace("`", "").replace("**", "")
+        out[hdr.index(f)] = text[:1].upper() + text[1:]
+    for c in out:
+        if "details below" in c:
+            sys.exit(f"plan_csv: {row[0]} has a cell that says 'details below' but no details bullet fills it")
+    return out
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--check"]
     check = "--check" in sys.argv[1:]
@@ -144,12 +166,12 @@ def main():
     parsed = {}
     for hdr, rows in tables(plan.read_text(encoding="utf-8")):
         if hdr[:2] == ["ID", "Pri"]:
-            # The table abbreviates some cells ("(details below)"); the CSV
-            # carries the full text in a Details column, so it stands alone.
+            # The table abbreviates some cells ("… (details below)"); the CSV
+            # carries the full text in those cells, taken from the
+            # "Requirement details" bullets, so every cell stands alone.
             det = details(plan.read_text(encoding="utf-8"))
-            rows_d = [[c.replace(" (details below)", " (full text in Details)") for c in r] + [det.get(r[0], "")]
-                      for r in rows]
-            want["testplan_requirements.csv"] = render(hdr + ["Details"], rows_d)
+            rows_d = [full_row(hdr, r, det.get(r[0], "")) for r in rows]
+            want["testplan_requirements.csv"] = render(hdr, rows_d)
             parsed["req"] = (hdr, rows)
         elif hdr[0] == "Test" and "Requirements" in hdr or hdr[0] == "Test" and "REQs" in hdr:
             parsed["test"] = (hdr, rows)
