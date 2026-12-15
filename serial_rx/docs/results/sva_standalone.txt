@@ -1,19 +1,19 @@
 # Checker modules compiled without UVM (portable binding)
 # command:   make --no-print-directory sva-standalone   (run in serial_rx/tb)
-# generated: 2026-12-14 22:11 UTC
+# generated: 2026-12-15 07:39 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 1adbcfa, serial_rx/tb unmodified
+# source:    git 78c1419, serial_rx/tb unmodified
 
 ~/oss-cad-suite/bin/verilator --lint-only --timing --assert -Wall -Wno-DECLFILENAME -Wno-fatal waivers.vlt \
   +incdir+src --top-module serial_dp src/srx_frame_tracker.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv -F ../ref/rtl/rtl.vf
-%Warning-PROCASSINIT: src/srx_timing_sva.sv:58:29: Procedural assignment to declaration with initial value: 'since_done'
+%Warning-PROCASSINIT: src/srx_timing_sva.sv:60:29: Procedural assignment to declaration with initial value: 'since_done'
                                                  : ... note: In instance 'serial_dp.u_timing_sva'
                                                  : ... Location of variable initialization
-   58 |   int unsigned since_done = 32'hFFFF;    
+   60 |   int unsigned since_done = 32'hFFFF;    
       |                             ^~~~~~~~
-                      src/srx_timing_sva.sv:60:5: ... Location of variable process write
+                      src/srx_timing_sva.sv:62:5: ... Location of variable process write
                                                 : ... Perhaps should initialize instead using a reset in this process
-   60 |     since_done <= done ? 1 : (since_done == 32'hFFFF ? since_done : since_done + 1);
+   62 |     since_done <= done ? 1 : (since_done == 32'hFFFF ? since_done : since_done + 1);
       |     ^~~~~~~~~~
                       ... For warning description see https://verilator.org/warn/PROCASSINIT?v=5.053
                       ... Use "/* verilator lint_off PROCASSINIT */" and lint_on around source to disable this message.
@@ -26,18 +26,44 @@
                                                : ... Perhaps should initialize instead using a reset in this process
    41 |     since_reset <= reset ? 1 : (since_reset == 32'hFFFF ? since_reset : since_reset + 1);
       |     ^~~~~~~~~~~
+%Warning-UNUSEDPARAM: src/srx_env_sva.sv:18:22: Parameter is not used: 'PERIOD'
+                                              : ... note: In instance 'serial_dp.u_env_sva'
+   18 |   parameter realtime PERIOD   = 10ns,
+      |                      ^~~~~~
+                      ... For warning description see https://verilator.org/warn/UNUSEDPARAM?v=5.053
+                      ... Use "/* verilator lint_off UNUSEDPARAM */" and lint_on around source to disable this message.
+%Warning-UNUSEDPARAM: src/srx_env_sva.sv:19:22: Parameter is not used: 'DRV_SKEW'
+                                              : ... note: In instance 'serial_dp.u_env_sva'
+   19 |   parameter realtime DRV_SKEW = 1ns
+      |                      ^~~~~~~~
 %Warning-PROCASSINIT: src/srx_env_sva.sv:28:25: Procedural assignment to declaration with initial value: 'first_edge'
                                               : ... note: In instance 'serial_dp.u_env_sva'
                                               : ... Location of variable initialization
    28 |   bit      first_edge = 1'b1;    
       |                         ^~~~
-                      src/srx_env_sva.sv:56:5: ... Location of variable process write
+                      src/srx_env_sva.sv:50:5: ... Location of variable process write
                                              : ... Perhaps should initialize instead using a reset in this process
-   56 |     first_edge <= 1'b0;
+   50 |     first_edge <= 1'b0;
       |     ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: src/srx_env_sva.sv:29:12: Signal is not driven, nor used: 'last_rise'
+                                               : ... note: In instance 'serial_dp.u_env_sva'
+   29 |   realtime last_rise;            
+      |            ^~~~~~~~~
+                       ... For warning description see https://verilator.org/warn/UNUSEDSIGNAL?v=5.053
+                       ... Use "/* verilator lint_off UNUSEDSIGNAL */" and lint_on around source to disable this message.
+%Warning-UNDRIVEN: src/srx_env_sva.sv:30:25: Signal is not driven: 'n_drive'
+                                           : ... note: In instance 'serial_dp.u_env_sva'
+   30 |   int unsigned n_edges, n_drive, n_por, n_period, n_known;
+      |                         ^~~~~~~
+                   ... For warning description see https://verilator.org/warn/UNDRIVEN?v=5.053
+                   ... Use "/* verilator lint_off UNDRIVEN */" and lint_on around source to disable this message.
+%Warning-UNDRIVEN: src/srx_env_sva.sv:30:41: Signal is not driven: 'n_period'
+                                           : ... note: In instance 'serial_dp.u_env_sva'
+   30 |   int unsigned n_edges, n_drive, n_por, n_period, n_known;
+      |                                         ^~~~~~~~
 - V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-- Verilator: Built from 0.508 MB sources in 14 modules, into 0.143 MB in 3 C++ files needing 0.000 MB
-- Verilator: Walltime 0.025 s (elab=0.003, cvt=0.015, bld=0.000); cpu 0.025 s on 1 threads; allocated 23.004 MB
+- Verilator: Built from 0.501 MB sources in 14 modules, into 0.138 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.044 s (elab=0.006, cvt=0.025, bld=0.000); cpu 0.044 s on 1 threads; allocated 22.996 MB
 sva-standalone: 10 checker sources compiled with the RTL, no UVM package
 
 # exit status: 0

@@ -1,38 +1,38 @@
 UVM_INFO @ 0: reporter [RNTST] Running test srx_parity_b2b_test...
 UVM_INFO src/srx_tests.svh(50) @ 0: uvm_test_top [SRX_TEST] seed=1
 UVM_INFO src/srx_tests.svh(51) @ 0: uvm_test_top [SRX_TEST] srx_parity_b2b_test reqs=007 min_frames=1
-UVM_INFO src/srx_agent.svh(100) @ 515000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
-UVM_INFO src/srx_agent.svh(135) @ 515000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=51
-UVM_INFO src/srx_bitcount_coverage.svh(133) @ 515000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=24 pct=96.2
-UVM_INFO src/srx_bitcount_coverage.svh(134) @ 515000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=3 pct=100.0
-UVM_INFO src/srx_bitcount_coverage.svh(135) @ 515000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=3 pct=100.0
-UVM_INFO src/srx_coverage.svh(209) @ 515000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=47 pct=62.5
-UVM_INFO src/srx_coverage.svh(210) @ 515000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
-UVM_INFO src/srx_coverage.svh(211) @ 515000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
-UVM_INFO src/srx_dp_agent.svh(79) @ 515000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=51 unknown=0
-UVM_INFO src/srx_error_coverage.svh(75) @ 515000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=2 pct=26.3
-UVM_INFO src/srx_error_coverage.svh(76) @ 515000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=1 pct=33.3
-UVM_INFO src/srx_error_coverage.svh(77) @ 515000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=26.3% cg_hazard=33.3%
-UVM_INFO src/srx_frame_coverage.svh(203) @ 515000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=3 pct=7.1
-UVM_INFO src/srx_frame_coverage.svh(204) @ 515000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=1 pct=33.3
-UVM_INFO src/srx_frame_coverage.svh(205) @ 515000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=37 pct=91.7
-UVM_INFO src/srx_frame_coverage.svh(206) @ 515000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=7.1% cg_out=33.3% cg_ob=91.7%
-UVM_INFO src/srx_frame_monitor.svh(173) @ 515000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=3 valid=1 parity_err=2 stop_err=0 both_err=0
-UVM_INFO src/srx_frame_monitor.svh(175) @ 515000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=37 held=2 shreg=27 rejected_bits=8 other=0 rejected_window=8
-UVM_INFO src/srx_parity_ckr_coverage.svh(130) @ 515000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=51 pct=100.0
-UVM_INFO src/srx_parity_ckr_coverage.svh(131) @ 515000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=51 pct=81.2
-UVM_INFO src/srx_parity_ckr_coverage.svh(132) @ 515000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=3 pct=62.5
-UVM_INFO src/srx_state_agent.svh(68) @ 515000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=51 unknown_after_reset=0
-UVM_INFO src/srx_scoreboard.svh(199) @ 515000: uvm_test_top.env.sb [SRX_SB] checked=50 done=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_moves=29 out_byte_checked=37 (held=2 shreg=35 rejected_window=8) done_period_min=0 mismatches=0
-UVM_INFO src/srx_state_scoreboard.svh(131) @ 515000: uvm_test_top.env.ssb [SRX_SSB] checked=50 parity_checked=3 bad_parity_stops=2 reset_cycles=4 mismatches=0
-UVM_INFO src/srx_state_coverage.svh(212) @ 515000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=51 pct=100.0
-UVM_INFO src/srx_state_coverage.svh(213) @ 515000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=46 pct=100.0
-UVM_INFO src/srx_state_coverage.svh(214) @ 515000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
-UVM_INFO src/srx_state_coverage.svh(215) @ 515000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=5 pct=75.0
-UVM_INFO src/srx_state_coverage.svh(216) @ 515000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=3 pct=85.7
-UVM_INFO src/srx_state_coverage.svh(218) @ 515000: uvm_test_top.env.state_cov [SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7%
-UVM_INFO src/srx_tests.svh(81) @ 515000: uvm_test_top [SRX_TEST] TEST PASSED: srx_parity_b2b_test
-UVM_INFO t/uvm/src/base/uvm_report_catcher.svh(720) @ 515000: reporter [UVM/REPORT/CATCHER] 
+UVM_INFO src/srx_agent.svh(102) @ 485000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
+UVM_INFO src/srx_agent.svh(137) @ 485000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=48
+UVM_INFO src/srx_bitcount_coverage.svh(143) @ 485000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=24 pct=96.2
+UVM_INFO src/srx_bitcount_coverage.svh(144) @ 485000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=3 pct=100.0
+UVM_INFO src/srx_bitcount_coverage.svh(145) @ 485000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=3 pct=100.0
+UVM_INFO src/srx_coverage.svh(230) @ 485000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=44 pct=62.5
+UVM_INFO src/srx_coverage.svh(231) @ 485000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
+UVM_INFO src/srx_coverage.svh(232) @ 485000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
+UVM_INFO src/srx_dp_agent.svh(79) @ 485000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=48 unknown=0
+UVM_INFO src/srx_error_coverage.svh(85) @ 485000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=2 pct=30.0
+UVM_INFO src/srx_error_coverage.svh(86) @ 485000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=1 pct=33.3
+UVM_INFO src/srx_error_coverage.svh(87) @ 485000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=30.0% cg_hazard=33.3%
+UVM_INFO src/srx_frame_coverage.svh(205) @ 485000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=3 pct=7.1
+UVM_INFO src/srx_frame_coverage.svh(206) @ 485000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=1 pct=33.3
+UVM_INFO src/srx_frame_coverage.svh(207) @ 485000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=28 pct=100.0
+UVM_INFO src/srx_frame_coverage.svh(208) @ 485000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=7.1% cg_out=33.3% cg_ob=100.0%
+UVM_INFO src/srx_frame_monitor.svh(175) @ 485000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=3 valid=1 parity_err=2 stop_err=0 both_err=0
+UVM_INFO src/srx_frame_monitor.svh(177) @ 485000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=28 held=28 shreg=0 rejected_bits=0 other=0 rejected_window=8
+UVM_INFO src/srx_parity_ckr_coverage.svh(134) @ 485000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=48 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(135) @ 485000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=48 pct=81.2
+UVM_INFO src/srx_parity_ckr_coverage.svh(136) @ 485000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=3 pct=62.5
+UVM_INFO src/srx_state_agent.svh(68) @ 485000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=48 unknown_after_reset=0
+UVM_INFO src/srx_scoreboard.svh(191) @ 485000: uvm_test_top.env.sb [SRX_SB] checked=47 done=1 latency_ok=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_checked=42 (held=30 after_reset=12 shreg=0 rejected_window=0) done_period_min=0 mismatches=0
+UVM_INFO src/srx_state_scoreboard.svh(133) @ 485000: uvm_test_top.env.ssb [SRX_SSB] checked=47 parity_checked=3 bad_parity_stops=2 reset_cycles=4 mismatches=0
+UVM_INFO src/srx_state_coverage.svh(217) @ 485000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=48 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(218) @ 485000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=43 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(219) @ 485000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
+UVM_INFO src/srx_state_coverage.svh(220) @ 485000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=5 pct=75.0
+UVM_INFO src/srx_state_coverage.svh(221) @ 485000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=3 pct=85.7
+UVM_INFO src/srx_state_coverage.svh(223) @ 485000: uvm_test_top.env.state_cov [SRX_COV] cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7%
+UVM_INFO src/srx_tests.svh(81) @ 485000: uvm_test_top [SRX_TEST] TEST PASSED: srx_parity_b2b_test
+UVM_INFO t/uvm/src/base/uvm_report_catcher.svh(720) @ 485000: reporter [UVM/REPORT/CATCHER] 
 --- UVM Report catcher Summary ---
 
 
@@ -43,7 +43,7 @@ Number of caught UVM_FATAL reports   :    0
 Number of caught UVM_ERROR reports   :    0
 Number of caught UVM_WARNING reports :    0
 
-UVM_INFO t/uvm/src/base/uvm_report_server.svh(1009) @ 515000: reporter [UVM/REPORT/SERVER] 
+UVM_INFO t/uvm/src/base/uvm_report_server.svh(1009) @ 485000: reporter [UVM/REPORT/SERVER] 
 --- UVM Report Summary ---
 
 ** Report counts by severity
@@ -65,15 +65,15 @@ UVM_FATAL :    0
 [UVM/REPORT/CATCHER]     1
 
 - ~/tools/verilator-src/test_regress/t/uvm/uvm_pkg_all_v2020_3_2_dpi.svh:5038: Verilog $finish
-SRX_SVA_COVER [srx_parity_path_sva] pp_feed_data_one=10 pp_feed_parity_one=3 pp_gate_stop_one=3 pp_gate_idle_one=11 pp_fresh_from_one=1 parity_odd=1 parity_even=2
-SRX_SVA_COVER [srx_bitcount_sva] bc_first=3 bc_first_after_frame=2 bc_step=21 bc_last=3
+SRX_SVA_COVER [srx_parity_path_sva] pp_feed_data_one=10 pp_feed_parity_one=3 pp_gate_stop_one=3 pp_gate_idle_one=12 pp_fresh_from_one=0 parity_odd=1 parity_even=2
+SRX_SVA_COVER [srx_bitcount_sva] bc_first=3 bc_first_after_frame=2 bc_step=18 bc_last=3
 SRX_SVA_COVER [srx_reset_sva] reset=4 reset_in_frame=0 reset_in_data=0 reset_in_wait=0 reset_held_line_low=0 done_after_reset_min=0
-SRX_SVA_COVER [srx_stop_sva] verdict_valid=1 stop_missing=0 stop_missing_bad_parity=0 bad_parity=2 wait_exit=2 wait_hold=2
-SRX_SVA_COVER [srx_fsm_sva] state_checked=51 idle_start=3 idle_hold=8 start_line_low=2 start_line_high=1 data_continue=21 data_last=3 parity=3
+SRX_SVA_COVER [srx_stop_sva] verdict_valid=1 stop_missing=0 stop_missing_bad_parity=0 bad_parity=2 wait_exit=2 wait_hold=1
+SRX_SVA_COVER [srx_fsm_sva] state_checked=48 idle_start=3 idle_hold=9 start_line_low=1 start_line_high=2 data_continue=18 data_last=3 parity=3
 SRX_SVA_COVER [srx_timing_sva] latency_ok=1 stop_judged=3 done_period_min=0
-SRX_SVA_COVER [srx_output_sva] done=1 stop_valid=1 out_byte_hold=20 out_byte_start=3 out_byte_shift=24 outputs_checked=48 done_byte_00=0 done_byte_ff=0
-SRX_SVA_COVER [srx_parity_sva] par_reset=7 par_reset_from_one=1 par_toggle_up=7 par_toggle_down=6 par_hold_zero=19 par_hold_one=12
-SRX_SVA_COVER [srx_env_sva] env_por=1 env_period=51 env_drive=21 env_known=51
+SRX_SVA_COVER [srx_output_sva] done=1 stop_valid=1 out_byte_hold=44 out_byte_hold_invalid=2 outputs_checked=45 done_byte_00=0 done_byte_ff=0
+SRX_SVA_COVER [srx_parity_sva] par_reset=18 par_reset_from_one=1 par_toggle_up=7 par_toggle_down=6 par_hold_zero=7 par_hold_one=10
+SRX_SVA_COVER [srx_env_sva] env_por=1 env_period=48 env_drive=21 env_known=48
 - S i m u l a t i o n   R e p o r t: Verilator 5.053 devel
-- Verilator: $finish at 515ns; walltime 0.019 s; speed 26.446 us/s
-- Verilator: cpu 0.019 s on 1 threads; allocated 24 MB
+- Verilator: $finish at 485ns; walltime 0.033 s; speed 14.534 us/s
+- Verilator: cpu 0.033 s on 1 threads; allocated 24 MB

@@ -1,39 +1,148 @@
 UVM_INFO @ 0: reporter [RNTST] Running test srx_spec_example_test...
 UVM_INFO src/srx_tests.svh(50) @ 0: uvm_test_top [SRX_TEST] seed=1
 UVM_INFO src/srx_tests.svh(51) @ 0: uvm_test_top [SRX_TEST] srx_spec_example_test reqs=002,003,004,005,007,008 min_frames=3
-UVM_ERROR @ 575000: reporter [SRX_SVA] tb_top.dut.u_stop_sva.a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)
-UVM_ERROR src/srx_state_scoreboard.svh(82) @ 575000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=57 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: STOP -> IDLE ignoring the parity)
-UVM_INFO src/srx_tests.svh(71) @ 635000: uvm_test_top [SRX_TEST_EVENTS] bad-parity frames: 1 (>= 1)
-UVM_INFO src/srx_agent.svh(100) @ 635000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
-UVM_INFO src/srx_agent.svh(135) @ 635000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=63
-UVM_INFO src/srx_bitcount_coverage.svh(133) @ 635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=32 pct=80.8
-UVM_INFO src/srx_bitcount_coverage.svh(134) @ 635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=4 pct=100.0
-UVM_INFO src/srx_bitcount_coverage.svh(135) @ 635000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=4 pct=66.7
-UVM_INFO src/srx_coverage.svh(209) @ 635000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=59 pct=62.5
-UVM_INFO src/srx_coverage.svh(210) @ 635000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
-UVM_INFO src/srx_coverage.svh(211) @ 635000: uvm_test_top.env.cov [SRX_COV] cg_cycle=62.5% cg_reset=0.0%
-UVM_INFO src/srx_dp_agent.svh(79) @ 635000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=63 unknown=0
-UVM_INFO src/srx_error_coverage.svh(75) @ 635000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=1 pct=15.8
-UVM_INFO src/srx_error_coverage.svh(76) @ 635000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
-UVM_INFO src/srx_error_coverage.svh(77) @ 635000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=15.8% cg_hazard=0.0%
-UVM_INFO src/srx_frame_coverage.svh(203) @ 635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=4 pct=6.6
-UVM_INFO src/srx_frame_coverage.svh(204) @ 635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=3 pct=45.8
-UVM_INFO src/srx_frame_coverage.svh(205) @ 635000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=45 pct=91.7
-UVM_INFO src/srx_frame_coverage.svh(206) @ 635000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=6.6% cg_out=45.8% cg_ob=91.7%
-UVM_INFO src/srx_frame_monitor.svh(173) @ 635000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=4 valid=3 parity_err=1 stop_err=0 both_err=0
-UVM_INFO src/srx_frame_monitor.svh(175) @ 635000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=45 held=3 shreg=36 rejected_bits=6 other=0 rejected_window=6
-UVM_INFO src/srx_parity_ckr_coverage.svh(130) @ 635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=63 pct=100.0
-UVM_INFO src/srx_parity_ckr_coverage.svh(131) @ 635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=63 pct=93.8
-UVM_INFO src/srx_parity_ckr_coverage.svh(132) @ 635000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=4 pct=62.5
-UVM_INFO src/srx_state_agent.svh(68) @ 635000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=63 unknown_after_reset=0
-UVM_INFO src/srx_scoreboard.svh(199) @ 635000: uvm_test_top.env.sb [SRX_SB] checked=62 done=3 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_moves=36 out_byte_checked=45 (held=3 shreg=42 rejected_window=6) done_period_min=1 mismatches=0
-UVM_INFO src/srx_state_scoreboard.svh(131) @ 635000: uvm_test_top.env.ssb [SRX_SSB] checked=62 parity_checked=4 bad_parity_stops=1 reset_cycles=4 mismatches=1
-UVM_INFO src/srx_state_coverage.svh(212) @ 635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=63 pct=87.5
-UVM_INFO src/srx_state_coverage.svh(213) @ 635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=58 pct=70.0
-UVM_INFO src/srx_state_coverage.svh(214) @ 635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
-UVM_INFO src/srx_state_coverage.svh(215) @ 635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=4 pct=25.0
-UVM_INFO src/srx_state_coverage.svh(216) @ 635000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=4 pct=57.1
-UVM_INFO src/srx_state_coverage.svh(218) @ 635000: uvm_test_top.env.state_cov [SRX_COV] cg_state=87.5% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=57.1%
-[635000] %Fatal: srx_tests.svh:80: Assertion failed in srx_pkg.srx_base_test.report_phase: TEST FAILED: srx_spec_example_test (2 errors)
+UVM_ERROR @ 75000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_no_reset_midframe: parity_reset=1 in state=1
+UVM_ERROR @ 75000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_feed: state=1 in=1 but parity_in=0
+UVM_ERROR @ 85000: reporter [SRX_SVA] tb_top.dut.u_bitcount_sva.a_bc_first: bit_count=0 in the first DATA cycle
+UVM_ERROR @ 95000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 105000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=1 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 115000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to a0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 115000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=11 reset=0 in=0 done=0 out_byte=a0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 125000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a0 to 50 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 125000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=12 reset=0 in=0 done=0 out_byte=50 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 135000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 50 to 28 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 135000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=13 reset=0 in=1 done=0 out_byte=28 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 145000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 28 to 94 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 145000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=14 reset=0 in=0 done=0 out_byte=94 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 155000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 94 to 4a in state 2 without a verified stop bit
+UVM_ERROR @ 155000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_to_parity: no PARITY after 8 data bits (now state=2)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 155000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=15 reset=0 in=1 done=0 out_byte=4a | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 155000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=15 state=2 odd_parity=1 in=1 reset=0 | expected state 3 (S_PARITY)
+UVM_ERROR @ 165000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 4a to a5 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 165000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=16 reset=0 in=1 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 165000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=16 state=3 odd_parity=0 in=1 reset=0 | expected state 4 (S_STOP)
+UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_timing_sva.a_stop_timing: STOP without a start bit 10 cycles earlier (start-bit history, newest first: 010000000000)
+UVM_ERROR @ 175000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_parity_matches: odd_parity=1, tracked parity over data+parity=0
+UVM_ERROR src/srx_scoreboard.svh(134) @ 175000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=17 reset=0 in=0 done=0 out_byte=a5 | expected done=1 out_byte=4b (model state S_IDLE)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 175000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=17 reset=0 in=0 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 175000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=17 state=4 odd_parity=1 in=0 reset=0 | expected state 0 (S_IDLE)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 185000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=18 reset=0 in=0 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 185000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=18 state=5 odd_parity=1 in=0 reset=0 | expected state 1 (S_START)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 195000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=19 reset=0 in=1 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 195000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=19 state=5 odd_parity=1 in=1 reset=0 | expected state 2 (S_DATA)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 205000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=20 reset=0 in=0 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 205000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=20 state=0 odd_parity=1 in=0 reset=0 | expected state 2 (S_DATA)
+UVM_ERROR @ 215000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_no_reset_midframe: parity_reset=1 in state=1
+UVM_ERROR @ 215000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_fresh: odd_parity=1 in the first data-bit cycle (state=1; one cycle earlier parity_reset=0, odd_parity=1)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 215000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=21 reset=0 in=0 done=0 out_byte=a5 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 215000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=21 state=1 odd_parity=1 in=0 reset=0 | expected state 2 (S_DATA)
+UVM_ERROR @ 225000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a5 to 00 in state 1 without a verified stop bit
+UVM_ERROR @ 225000: reporter [SRX_SVA] tb_top.dut.u_bitcount_sva.a_bc_first: bit_count=0 in the first DATA cycle
+UVM_ERROR @ 245000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 245000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=24 reset=0 in=1 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 255000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 255000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=25 reset=0 in=0 done=0 out_byte=c0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 265000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to 60 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 265000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=26 reset=0 in=0 done=0 out_byte=60 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 265000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=26 state=2 odd_parity=0 in=0 reset=0 | expected state 3 (S_PARITY)
+UVM_ERROR @ 275000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 60 to 30 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 275000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=27 reset=0 in=1 done=0 out_byte=30 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 275000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=27 state=2 odd_parity=0 in=1 reset=0 | expected state 4 (S_STOP)
+UVM_ERROR @ 285000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 30 to 98 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(134) @ 285000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=28 reset=0 in=1 done=0 out_byte=98 | expected done=1 out_byte=62 (model state S_IDLE)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 285000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=28 reset=0 in=1 done=0 out_byte=98 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_state_scoreboard.svh(81) @ 285000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] cyc=28 state=2 odd_parity=1 in=1 reset=0 | expected state 0 (S_IDLE)
+UVM_ERROR @ 295000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 98 to cc in state 2 without a verified stop bit
+UVM_ERROR @ 295000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_to_parity: no PARITY after 8 data bits (now state=2)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 295000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=29 reset=0 in=1 done=0 out_byte=cc | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 305000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from cc to e6 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 305000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=30 reset=0 in=1 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 315000: reporter [SRX_SVA] tb_top.dut.u_timing_sva.a_stop_timing: STOP without a start bit 10 cycles earlier (start-bit history, newest first: 010000000000)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 315000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=31 reset=0 in=0 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 325000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=32 reset=0 in=1 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 335000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=33 reset=0 in=1 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 345000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=34 reset=0 in=0 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 355000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_no_reset_midframe: parity_reset=1 in state=1
+UVM_ERROR @ 355000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_feed: state=1 in=1 but parity_in=0
+UVM_ERROR src/srx_scoreboard.svh(112) @ 355000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=35 reset=0 in=1 done=0 out_byte=e6 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 365000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e6 to 00 in state 1 without a verified stop bit
+UVM_ERROR @ 365000: reporter [SRX_SVA] tb_top.dut.u_bitcount_sva.a_bc_first: bit_count=0 in the first DATA cycle
+UVM_ERROR @ 395000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 395000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=39 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 405000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to 40 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 405000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=40 reset=0 in=1 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 415000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 40 to a0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 415000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=41 reset=0 in=1 done=0 out_byte=a0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 425000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from a0 to d0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(134) @ 425000: uvm_test_top.env.sb [SRX_SB_MISMATCH] cyc=42 reset=0 in=0 done=0 out_byte=d0 | expected done=1 out_byte=4b (model state S_IDLE)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 425000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=42 reset=0 in=0 done=0 out_byte=d0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 435000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from d0 to 68 in state 2 without a verified stop bit
+UVM_ERROR @ 435000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_to_parity: no PARITY after 8 data bits (now state=2)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 435000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=43 reset=0 in=0 done=0 out_byte=68 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 445000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 68 to 34 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 445000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=44 reset=0 in=1 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 455000: reporter [SRX_SVA] tb_top.dut.u_timing_sva.a_stop_timing: STOP without a start bit 10 cycles earlier (start-bit history, newest first: 010000000000)
+UVM_ERROR @ 455000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_parity_matches: odd_parity=0, tracked parity over data+parity=1
+UVM_ERROR src/srx_scoreboard.svh(112) @ 455000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=45 reset=0 in=0 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 465000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=46 reset=0 in=0 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 475000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=47 reset=0 in=0 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 485000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=48 reset=0 in=1 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 495000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=49 reset=0 in=1 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR src/srx_scoreboard.svh(112) @ 505000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=50 reset=0 in=0 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 515000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_no_reset_midframe: parity_reset=1 in state=1
+UVM_ERROR @ 515000: reporter [SRX_SVA] tb_top.dut.u_parity_path_sva.a_pp_feed: state=1 in=1 but parity_in=0
+UVM_ERROR src/srx_scoreboard.svh(112) @ 515000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=51 reset=0 in=1 done=0 out_byte=34 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 525000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 34 to 00 in state 1 without a verified stop bit
+UVM_ERROR @ 525000: reporter [SRX_SVA] tb_top.dut.u_bitcount_sva.a_bc_first: bit_count=0 in the first DATA cycle
+UVM_ERROR @ 535000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 00 to 80 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 535000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=53 reset=0 in=1 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 545000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from 80 to c0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 545000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=54 reset=0 in=1 done=0 out_byte=c0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 555000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from c0 to e0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 555000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=55 reset=0 in=1 done=0 out_byte=e0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 565000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from e0 to f0 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 565000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=56 reset=0 in=1 done=0 out_byte=f0 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 575000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f0 to f8 in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 575000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=57 reset=0 in=1 done=0 out_byte=f8 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 585000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from f8 to fc in state 2 without a verified stop bit
+UVM_ERROR src/srx_scoreboard.svh(112) @ 585000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=58 reset=0 in=1 done=0 out_byte=fc | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
+UVM_ERROR @ 595000: reporter [SRX_SVA] tb_top.dut.u_output_sva.a_out_byte_hold: out_byte changed from fc to fe in state 2 without a verified stop bit
+UVM_ERROR @ 595000: reporter [SRX_SVA] tb_top.dut.u_fsm_sva.a_data_to_parity: no PARITY after 8 data bits (now state=2)
+UVM_ERROR src/srx_scoreboard.svh(185) @ 595000: uvm_test_top.env.sb [SRX_SB_NOCHECK] only 0 frames received, need >= 3
+UVM_ERROR src/srx_state_scoreboard.svh(123) @ 595000: uvm_test_top.env.ssb [SRX_SSB_MISMATCH] 36 mismatches in all; 26 after the first 10 were counted but not printed
+UVM_INFO src/srx_tests.svh(71) @ 595000: uvm_test_top [SRX_TEST_EVENTS] bad-parity frames: 1 (>= 1)
+UVM_INFO src/srx_agent.svh(102) @ 595000: uvm_test_top.env.agent.drv [SRX_DRV] idle_cycles_no_item=4 mid_frame=0
+UVM_INFO src/srx_agent.svh(137) @ 595000: uvm_test_top.env.agent.mon [SRX_MON] cycles_sampled=59
+UVM_INFO src/srx_bitcount_coverage.svh(143) @ 595000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_data samples=35 pct=92.3
+UVM_INFO src/srx_bitcount_coverage.svh(144) @ 595000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_entry samples=4 pct=40.0
+UVM_INFO src/srx_bitcount_coverage.svh(145) @ 595000: uvm_test_top.env.bc_cov [SRX_COV] FCOV uvm_test_top.env.bc_cov.cg_bc_exit samples=3 pct=100.0
+UVM_INFO src/srx_coverage.svh(230) @ 595000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_cycle samples=55 pct=37.5
+UVM_INFO src/srx_coverage.svh(231) @ 595000: uvm_test_top.env.cov [SRX_COV] FCOV uvm_test_top.env.cov.cg_reset samples=0 pct=0.0
+UVM_INFO src/srx_coverage.svh(232) @ 595000: uvm_test_top.env.cov [SRX_COV] cg_cycle=37.5% cg_reset=0.0%
+UVM_INFO src/srx_dp_agent.svh(79) @ 595000: uvm_test_top.env.dpagent.mon [SRX_DP_MON] cycles_sampled=59 unknown=0
+UVM_INFO src/srx_error_coverage.svh(85) @ 595000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_wait samples=1 pct=15.0
+UVM_INFO src/srx_error_coverage.svh(86) @ 595000: uvm_test_top.env.err_cov [SRX_COV] FCOV uvm_test_top.env.err_cov.cg_hazard samples=0 pct=0.0
+UVM_INFO src/srx_error_coverage.svh(87) @ 595000: uvm_test_top.env.err_cov [SRX_COV] cg_wait=15.0% cg_hazard=0.0%
+UVM_INFO src/srx_frame_coverage.svh(205) @ 595000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_frame samples=4 pct=6.6
+UVM_INFO src/srx_frame_coverage.svh(206) @ 595000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_out samples=0 pct=0.0
+UVM_INFO src/srx_frame_coverage.svh(207) @ 595000: uvm_test_top.env.frame_cov [SRX_COV] FCOV uvm_test_top.env.frame_cov.cg_ob samples=0 pct=0.0
+UVM_INFO src/srx_frame_coverage.svh(208) @ 595000: uvm_test_top.env.frame_cov [SRX_COV] cg_frame=6.6% cg_out=0.0% cg_ob=0.0%
+UVM_INFO src/srx_frame_monitor.svh(175) @ 595000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] frames=4 valid=3 parity_err=1 stop_err=0 both_err=0
+UVM_INFO src/srx_frame_monitor.svh(177) @ 595000: uvm_test_top.env.frame_mon [SRX_FRAME_MON] out_byte between dones: checked=0 held=0 shreg=0 rejected_bits=0 other=0 rejected_window=0
+UVM_INFO src/srx_parity_ckr_coverage.svh(134) @ 595000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_event samples=59 pct=100.0
+UVM_INFO src/srx_parity_ckr_coverage.svh(135) @ 595000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_feed samples=59 pct=68.8
+UVM_INFO src/srx_parity_ckr_coverage.svh(136) @ 595000: uvm_test_top.env.pck_cov [SRX_COV] FCOV uvm_test_top.env.pck_cov.cg_pck_verdict samples=3 pct=62.5
+UVM_INFO src/srx_state_agent.svh(68) @ 595000: uvm_test_top.env.sagent.mon [SRX_STATE_MON] cycles_sampled=59 unknown_after_reset=0
+UVM_INFO src/srx_scoreboard.svh(191) @ 595000: uvm_test_top.env.sb [SRX_SB] checked=58 done=0 latency_ok=0 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_checked=54 (held=0 after_reset=10 shreg=0 rejected_window=0) done_period_min=0 mismatches=47
+UVM_INFO src/srx_state_scoreboard.svh(133) @ 595000: uvm_test_top.env.ssb [SRX_SSB] checked=58 parity_checked=0 bad_parity_stops=1 reset_cycles=4 mismatches=36
+UVM_INFO src/srx_state_coverage.svh(217) @ 595000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_state samples=59 pct=100.0
+UVM_INFO src/srx_state_coverage.svh(218) @ 595000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_arc samples=54 pct=90.0
+UVM_INFO src/srx_state_coverage.svh(219) @ 595000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_reset_from samples=4 pct=16.7
+UVM_INFO src/srx_state_coverage.svh(220) @ 595000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_dwell samples=6 pct=50.0
+UVM_INFO src/srx_state_coverage.svh(221) @ 595000: uvm_test_top.env.state_cov [SRX_COV] FCOV uvm_test_top.env.state_cov.cg_stop_exit samples=3 pct=42.9
+UVM_INFO src/srx_state_coverage.svh(223) @ 595000: uvm_test_top.env.state_cov [SRX_COV] cg_state=100.0% cg_arc=90.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=42.9%
+[595000] %Fatal: srx_tests.svh:80: Assertion failed in srx_pkg.srx_base_test.report_phase: TEST FAILED: srx_spec_example_test (111 errors)
 %Error: src/srx_tests.svh:80: Verilog $stop
 Aborting...
