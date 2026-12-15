@@ -1,8 +1,8 @@
 # Checker modules compiled without UVM (portable binding)
 # command:   make --no-print-directory sva-standalone   (run in serial_rx/tb)
-# generated: 2026-12-15 16:56 UTC
+# generated: 2026-12-15 18:52 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 8e874bc, serial_rx/tb unmodified
+# source:    git 889a395, serial_rx/tb unmodified
 
 ~/oss-cad-suite/bin/verilator --lint-only --timing --assert -Wall -Wno-DECLFILENAME -Wno-fatal waivers.vlt \
   +incdir+src --top-module serial_dp src/srx_frame_tracker.sv src/srx_pin_framer.sv src/srx_output_sva.sv src/srx_timing_sva.sv src/srx_fsm_sva.sv src/srx_stop_sva.sv src/srx_reset_sva.sv src/srx_parity_sva.sv src/srx_bitcount_sva.sv src/srx_parity_path_sva.sv src/srx_env_sva.sv -F ../ref/rtl/rtl.vf
@@ -63,7 +63,7 @@
       |                                ^~~~~~~~
 - V e r i l a t i o n   R e p o r t: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
 - Verilator: Built from 0.518 MB sources in 15 modules, into 0.152 MB in 3 C++ files needing 0.000 MB
-- Verilator: Walltime 0.043 s (elab=0.006, cvt=0.025, bld=0.000); cpu 0.043 s on 1 threads; allocated 23.039 MB
+- Verilator: Walltime 0.028 s (elab=0.004, cvt=0.016, bld=0.000); cpu 0.028 s on 1 threads; allocated 23.113 MB
 sva-standalone: 11 checker sources compiled with the RTL, no UVM package
 
 # exit status: 0

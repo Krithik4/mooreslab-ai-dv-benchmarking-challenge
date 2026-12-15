@@ -1,8 +1,8 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in serial_rx/tb)
-# generated: 2026-12-15 16:52 UTC
+# generated: 2026-12-15 18:49 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git 8e874bc, serial_rx/tb unmodified
+# source:    git 889a395, serial_rx/tb unmodified
 
 fix_rtl: build/fixed_rtl = ../ref/rtl with SRX-BUG-001, SRX-BUG-002, SRX-BUG-003 fixed
 ~/oss-cad-suite/bin/verilator --binary --timing --assert -j 4 -Wall -Wno-DECLFILENAME waivers.vlt -Wno-fatal --vpi --coverage-user --timescale 1ns/1ps --top-module tb_top +incdir+src +incdir+~/tools/verilator-src/test_regress/t/uvm +define+SRX_ENV_TIMING  -Mdir build/fixed -o Vtb_top \
@@ -35,15 +35,15 @@ XFAIL srx_parity_b2b_test        seed=1    rc=1, signature SRX_SB_MISMATCH found
       the state scoreboard also fired (required)
 SRX-BUG-002 alone (must fail):
 XFAIL srx_spec_as_drawn_test     seed=1    rc=1, signature SRX_SB_GOLDEN found (expected)  log=build/bug002/srx_spec_as_drawn_test_s1.log
-      UVM_ERROR src/srx_tests.svh(136) @ 655000: uvm_test_top [SRX_SB_GOLDEN] MAS §17 frames as drawn: expected 4b 62 4b (waveform labels), received a5 a5 b1
+      UVM_ERROR src/srx_tests.svh(136) @ 645000: uvm_test_top [SRX_SB_GOLDEN] MAS §17 labelled bytes with the drawn spacing: expected 4b 62 4b (waveform labels), received a5 f6
 SRX-BUG-003 alone (must fail):
 XFAIL srx_smoke_test             seed=1    rc=1, signature SRX_SB_OUT_BYTE found (expected)  log=build/bug003/srx_smoke_test_s1.log
       UVM_ERROR src/srx_scoreboard.svh(76) @ 95000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=9 reset=0 in=0 done=0 out_byte=80 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
       UVM_ERROR src/srx_scoreboard.svh(76) @ 105000: uvm_test_top.env.sb [SRX_SB_OUT_BYTE] cyc=10 reset=0 in=0 done=0 out_byte=40 | out_byte left 00, its value after the reset, with no byte delivered (MAS §7.1: out_byte changes only when a stop bit is verified)
       a_out_byte_hold also fired (required)
 reference-fixed RTL (the bugs.md fixes; the same tests and seed must pass):
-PASS  srx_parity_b2b_test        seed=1      0s  checked=47 done=1 latency_ok=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_checked=42 (held=30 after_reset=12) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=6.6% cg_out=33.3% cg_ob=100.0% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
-PASS  srx_spec_as_drawn_test     seed=1      0s  checked=69 done=3 latency_ok=3 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_checked=62 (held=49 after_reset=13) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=15.8% cg_hazard=0.0% cg_frame=7.1% cg_out=45.8% cg_ob=100.0% cg_state=100.0% cg_arc=90.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=85.7% 
-PASS  srx_smoke_test             seed=1      0s  checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=146 after_reset=10) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=0.0% cg_hazard=0.0% cg_frame=8.7% cg_out=66.7% cg_ob=92.9% cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=42.9% 
+PASS  srx_parity_b2b_test        seed=1      0s  checked=47 done=1 latency_ok=1 resets=4 bad_parity_stops=2 start_in_wait=1 out_byte_checked=42 (held=30 after_reset=12) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=26.3% cg_hazard=33.3% cg_frame=6.6% cg_ob=100.0% cg_state=100.0% cg_arc=100.0% cg_reset_from=16.7% cg_dwell=75.0% cg_stop_exit=85.7% 
+PASS  srx_spec_as_drawn_test     seed=1      0s  checked=68 done=3 latency_ok=3 resets=4 bad_parity_stops=1 start_in_wait=0 out_byte_checked=61 (held=48 after_reset=13) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=15.8% cg_hazard=0.0% cg_frame=7.7% cg_ob=100.0% cg_state=100.0% cg_arc=90.0% cg_reset_from=16.7% cg_dwell=50.0% cg_stop_exit=85.7% 
+PASS  srx_smoke_test             seed=1      0s  checked=170 done=10 latency_ok=10 resets=4 bad_parity_stops=0 start_in_wait=0 out_byte_checked=156 (held=146 after_reset=10) done_period_min=0 mismatches=0  cg_cycle=62.5% cg_reset=0.0% cg_wait=0.0% cg_hazard=0.0% cg_frame=8.7% cg_ob=92.9% cg_state=75.0% cg_arc=70.0% cg_reset_from=16.7% cg_dwell=25.0% cg_stop_exit=42.9% 
 
 # exit status: 0

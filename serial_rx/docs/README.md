@@ -45,7 +45,7 @@ Builds (testplan D7, "Known defect handling"): `build/fixed` uses `build/fixed_r
 
 ## Results (2026-12-15)
 
-All results come from one `make evidence` run on the submitted code (GitHub Actions, `evidence.yml`, source revision `8e874bc`); its captured output is in `docs/results/`, and every number below can be checked there. Each file's header gives the command, date, simulator and source revision.
+All results come from one `make evidence` run on the submitted code (GitHub Actions, `evidence.yml`, source revision `889a395`); its captured output is in `docs/results/`, and every number below can be checked there. Each file's header gives the command, date, simulator and source revision.
 
 | File | Content |
 | --- | --- |
@@ -63,19 +63,19 @@ All results come from one `make evidence` run on the submitted code (GitHub Acti
 | Check | Result |
 | --- | --- |
 | Regression accounting | **57 runs, every outcome as expected**: 33 pass, 24 expected failures (each listed by build in `regression.txt`) |
-| Reference-fixed RTL (7 tests × seeds 1, 7, 42, the 6 seed-invariant tests × seed 1, plus the SRX-BUG-001 reproduction) | **28 runs pass**, each with its minimum frames and target events: 64,929 cycles compared by the scoreboard, 2,799 frames received, 0 mismatches. 653 bad-parity frames with a good stop bit went to WAIT_STOP as MAS §6 requires; 109 start bits arrived at once after one and were ignored (`start_in_wait=`) |
-| State scoreboard (`SRX_SSB`: the RTL's `state` and `odd_parity` against its own §6 model, every cycle) | 64,929 cycles compared, `odd_parity` checked at 4,481 STOP cycles, 0 mismatches; 862 reset cycles |
+| Reference-fixed RTL (7 tests × seeds 1, 7, 42, the 6 seed-invariant tests × seed 1, plus the SRX-BUG-001 reproduction) | **28 runs pass**, each with its minimum frames and target events: 64,928 cycles compared by the scoreboard, 2,799 frames received, 0 mismatches. 653 bad-parity frames with a good stop bit went to WAIT_STOP as MAS §6 requires; 109 start bits arrived at once after one and were ignored (`start_in_wait=`) |
+| State scoreboard (`SRX_SSB`: the RTL's `state` and `odd_parity` against its own §6 model, every cycle) | 64,928 cycles compared, `odd_parity` checked at 4,481 STOP cycles, 0 mismatches; 862 reset cycles |
 | Each bug alone (`build/bug00n`) | `bug001`: 10 expected failures (the 9 tests with a bad-parity frame and a good stop bit, each meeting the expected-failure contract, and the reproduction), 4 pass; `bug002`: `srx_spec_as_drawn_test` fails with `SRX_SB_GOLDEN` (received `a5 f6` for the §17 labels `4b 62 4b`); `bug003`: `srx_smoke_test` fails with `SRX_SB_OUT_BYTE` at cyc=9 |
 | Supplied RTL (every test, seed 1) | 12 tests that drive the DUT fail, each first with `SRX_SSB_MISMATCH` in the first frame (e.g. `srx_smoke_test` cyc=13: DATA one cycle too long, SRX-BUG-002); `srx_model_selftest` (no DUT) passes |
 | Known bugs (`make known-bug`) | bug001: `srx_parity_b2b_test` fails with `SRX_SB_MISMATCH`, bug002: `srx_spec_as_drawn_test` fails with `SRX_SB_GOLDEN`, bug003: `srx_smoke_test` fails with `SRX_SB_OUT_BYTE`; the same 3 runs pass on the reference-fixed RTL. SRX-BUG-001: `SRX_SB_MISMATCH` at cyc=41 (frame 0x4b received where MAS §6 ignores it) |
 | Latency (SRX-REQ-012, DEC-1) | `done` seen 11 edges after the start-bit sample (10 cycles after the start bit) on every frame: `latency_ok=2798` equals the assertions' `done=2798` |
 | Throughput (SRX-REQ-013, DEC-3) | back-to-back frames: `done` pulses exactly one frame time (11 cycles) apart in 1,084 cases, never closer (`a_done_spacing`); §12.1's 10 cycles is ISSUE-001 |
-| `out_byte` between `done` pulses (SRX-REQ-014/015, DEC-2) | 60,974 cycles checked by the scoreboard (56,346 holding the delivered byte, 4,628 after a reset before the first `done`), 0 errors; `a_out_byte_hold` held 61,279 times (1,635 after a rejected frame) |
+| `out_byte` between `done` pulses (SRX-REQ-014/015, DEC-2) | 60,973 cycles checked by the scoreboard (56,345 holding the delivered byte, 4,628 after a reset before the first `done`), 0 errors; `a_out_byte_hold` held 61,278 times (1,635 after a rejected frame) |
 | Assertion antecedents | every `SRX_SVA_COVER` counter non-zero over the regression (`SVA_COVER_TOTAL` in `regression.txt`); the regression fails otherwise |
 | Seed sweep (fresh seeds 75872, 180601, 285330, 866414, 971143) | **41 runs pass** on the reference-fixed RTL |
 | Uninitialized state (`make xinit`) | **15/15 runs pass** with every register starting at a random value; the RTL copy whose reset leaves `state` alone fails with `a_reset` |
-| Merged functional coverage (reference-fixed RTL) | `cg_arc` 10/10, `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_cycle` 8/8, `cg_dwell` 4/4, `cg_frame` 378/378, `cg_hazard` 3/3, `cg_ob` 14/14, `cg_out` 24/24, `cg_pck_event` 16/16, `cg_pck_feed` 16/16, `cg_pck_verdict` 8/8, `cg_reset` 90/90, `cg_reset_from` 6/6, `cg_state` 8/8, `cg_stop_exit` 7/7, `cg_wait` 19/19: **100%**; 8 illegal bins, 0 hit; 0 key clashes |
-| Cover properties | **50/50 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 64,077 cycles after the first reset) |
+| Merged functional coverage (reference-fixed RTL) | `cg_arc` 10/10, `cg_bc_data` 26/26, `cg_bc_entry` 5/5, `cg_bc_exit` 6/6, `cg_cycle` 8/8, `cg_dwell` 4/4, `cg_frame` 378/378, `cg_hazard` 3/3, `cg_ob` 14/14, `cg_pck_event` 16/16, `cg_pck_feed` 14/14, `cg_pck_verdict` 8/8, `cg_reset` 90/90, `cg_reset_from` 6/6, `cg_state` 8/8, `cg_stop_exit` 7/7, `cg_wait` 19/19: **100%**; 8 illegal bins, 0 hit; 0 key clashes |
+| Cover properties | **50/50 hit** over the nine assertion modules (`a_outputs_known` found `done` and `out_byte` known on 64,076 cycles after the first reset) |
 | Checker efficacy (`make checkers`) | **20/20 mutants of the reference-fixed RTL detected by the intended checker**; the scoreboard also fired on 14/20, the state scoreboard on 8/20 (M6, M7, M9, M14, M15, M17, M18, M20), an illegal coverage bin on 6/20 (table below). Stimulus-contract fault (`srx_env_sva`, injected by `srx_fault_driver`): **1/1** |
 
 | Mutant | Fault | Test | Caught by (intended checker) | Every checker class that fired (`checkers.txt`) |
