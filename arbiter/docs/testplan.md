@@ -88,7 +88,7 @@ the tests designed to exercise the requirement.
 
 | ID | Pri | Requirement | Source | Checked by | Coverage | Tests |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARB-REQ-001 | P1 | `gnt_w` is one-hot or zero; `gnt_id` encodes the granted index | §5, §7.2, §16.1, §17 (Scenario A) | `a_gnt_onehot0`, `a_gnt_id_match`, `a_gnt_id_idle` (0 with no grant, D6); SB compares both on every cycle | `cp_gnt_pop` (illegal_bins `multi`), `cp_id_match` (illegal_bins `id_mismatch`) | `wrr_smoke_test`, `wrr_random_test` |
+| ARB-REQ-001 | P1 | `gnt_w` is one-hot or zero; `gnt_id` encodes the granted index | §5, §7.2, §16.1, §17 (Scenario A) | `a_gnt_onehot0`, `a_gnt_id_match`; SB compares `gnt_w` on every cycle and `gnt_id` when a grant is expected (`gnt_id` with no grant is don't-care, D6) | `cp_gnt_pop` (illegal_bins `multi`), `cp_id_match` (illegal_bins `id_mismatch`) | `wrr_smoke_test`, `wrr_random_test` |
 | ARB-REQ-002 | P1 | Only a requesting requestor with nonzero credit is granted; someone eligible is always granted | §6.3 | `a_gnt_to_requestor`, `a_gnt_has_credit`, `a_select`; SB | `cp_gnt_to_idle` (illegal_bins), `x_req_event` | `wrr_smoke_test`, `wrr_req_churn_test`, `wrr_random_test` |
 | ARB-REQ-003 | P1 | Scan from the round-robin pointer; first `req && credit>0` wins | §6.3, §7.1 | `a_select`; SB (model `select`) | `cp_id`, `cp_wrap`, `cp_skip`, `c_pointer_wrap` | `wrr_smoke_test`, `wrr_spec_scenario_test`, `wrr_weights_test`, `wrr_sparse_mask_test`, `wrr_req_churn_test`, `wrr_random_test` |
 | ARB-REQ-004 | P1 | A consumed grant moves the pointer to winner+1 mod N | §6.3 | `a_consume`; SB | `cp_wrap` | `wrr_smoke_test`, `wrr_spec_scenario_test`, `wrr_random_test` |
@@ -311,7 +311,7 @@ count (0 on every build).
 | D3 | What happens to a grant that is not acked? §6.2 consumes credit "only ... upon ack=1" and §5 defines `ack` as "grant was accepted"; §6.3 moves the pointer to i+1 whenever a requestor i is found, with no ack condition. | Nothing changes, pointer included: an unaccepted grant is not a decision that took effect (§5, §6.2). The §6.3 reading is a recorded conflict, FD-4, with its own tracked expected failure. |
 | D4 | Is an update in the same cycle as a refill used by that refill? | Yes: updates "do not interfere with arbitration" (§11.1) and may coincide with ack (§6.1). |
 | D5 | §7.1 says "always increment pointer after decision", but §6.3 moves it only on a match. | The pointer is unchanged by a refill cycle (§6.3 is specific); the model self-test and `a_refill_pointer` pin this down. |
-| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Testbench assumption: `gnt_id` is 0 on every no-grant cycle. Where §5–§16 are silent, §17 is the only source, so it is used; FD-1 sets §17 aside only where it contradicts §6–§8, which this does not. Checked by the scoreboard and `a_gnt_id_idle` (mutant M10). The spec owner ruled on 2026-12-15 that `gnt_id` without a grant is don't-care and need not be checked. The bench still checks for 0: a stricter testbench assumption than the ruling, kept as the value §17 Scenario A shows; the RTL passes it. Following the ruling exactly means removing these two checks (mutant M10 then has no checker); nothing else changes. `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
+| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Ruled by the spec owner on 2026-12-15: `gnt_id` is don't-care when `gnt_w` is 0 and is not checked then. The scoreboard compares `gnt_id` only when it expects a grant, and every `gnt_id` assertion is qualified with `gnt_w != 0` (as the §16.1 `gnt_w[gnt_id] == 1` check needs). `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
 | D7 | Ack with no grant (§16.2 suggests an integrator `illegal_ack`). | Legal stimulus with no extra effect; covered by `cp_ack_without_grant`. |
 | D8 | The RTL updates its flops `#2` after the edge; the spec has no delays. | Cycle-level checking only: the monitor samples just before each rising edge. The `#2` is ignored in simulation because of a Verilator defect (see README). |
 | D9 | §12.4 says "works efficiently up to N = 64"; §19 says it "does not scale well beyond 128 requestors"; §15 only requires a power of 2. | N = 128 is legal and is built (`n128`); larger N is outside the stated range. |
@@ -411,8 +411,8 @@ by a captured run in `docs/results/` (`make evidence`):
 | 3 | Merged functional coverage: 100% of bins on every legal build, 0 illegal-bin hits, 0 key clashes (no stale run merged), 18/18 cover properties hit | `coverage.txt` | met on all 9 builds (bins with an empty range on `n2`/`pw1`, and the one unreachable bin on `n2`, listed as n/a) |
 | 4 | Every known RTL defect reproduced by a test that fails with its signature, and reported in `bugs.md` | `known_bugs.txt` | met (ARB-BUG-001) |
 | 5 | Illegal configurations rejected at time 0 | `cfg_check.txt` | met (`badcw`, `badn`, `badid`) |
-| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (11/11); the scoreboard's own detection with assertions silenced is listed per mutant |
-| 7 | Every ambiguity recorded with a decision (D1–D11); every spec conflict a recorded formal deviation (FD-1..5) | this plan | met; FD-1..5 ruled by the spec owner on 2026-12-15 as decided here; D6 ruled don't-care (the bench keeps its stricter check, D6) |
+| 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (10/10); the scoreboard's own detection with assertions silenced is listed per mutant |
+| 7 | Every ambiguity recorded with a decision (D1–D11); every spec conflict a recorded formal deviation (FD-1..5) | this plan | met; FD-1..5 ruled by the spec owner on 2026-12-15 as decided here; D6 ruled don't-care and followed (D6) |
 | 8 | X/Z on the inputs: not checkable with the 2-state simulator (Known gaps); uninitialized state is covered by `make xinit` instead | `xinit.txt` | waived: tool limitation, not a design question; reopen when a 4-state simulator can compile the RTL |
 
 A failing criterion blocks sign-off; apart from criterion 8 (a tool limitation), nothing is waived. ARB-REQ-013 is the only
@@ -433,5 +433,5 @@ reported", not as passing.
   cannot notice it (`xinit.txt`). X on the inputs remains open.
 - The RTL's `#2` output delay is not simulated (D8).
 - Spec-owner rulings (asked 2026-12-09, ruled 2026-12-15): FD-1 to FD-5 are as decided
-  here (Formal deviations). D6 was ruled don't-care; the bench keeps checking `gnt_id`
-  for 0 without a grant, which is stricter than the ruling (D6).
+  here (Formal deviations). D6 was ruled don't-care, and `gnt_id` is not checked
+  without a grant (D6).

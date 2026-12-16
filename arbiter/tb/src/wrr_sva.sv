@@ -155,13 +155,9 @@ module wrr_sva #(
   //   Cover:    c_grant.
   a_gnt_onehot0: assert property (@(posedge clk) !rst |-> $onehot0(gnt_w))
     else sva_fail($sformatf("%m: gnt_w=%h", $sampled(gnt_w)));
-  // a_gnt_id_idle
-  //   Intent:   gnt_id is 0 when nothing is granted (testbench assumption D6).
-  //   Spec:     ARB-REQ-001; MAS §17 Scenario A (the only value the MAS gives).
-  //   Fails if: gnt_id is non-zero on a cycle with gnt_w == 0.
-  //   Cover:    c_refill_with_req; no_grant counter.
-  a_gnt_id_idle: assert property (@(posedge clk) !rst && gnt_w == '0 |-> gnt_id == '0)
-    else sva_fail($sformatf("%m: gnt_id=%0d with no grant", $sampled(gnt_id)));
+  // gnt_id with gnt_w == 0 is don't-care (D6, spec-owner ruling of
+  // 2026-12-15), so no property constrains it; every gnt_id check below is
+  // qualified with gnt_w != 0.
 
   // a_gnt_id_match
   //   Intent:   the encoded id names the one-hot grant.

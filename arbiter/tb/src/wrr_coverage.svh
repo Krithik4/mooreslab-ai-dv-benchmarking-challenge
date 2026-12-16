@@ -8,7 +8,7 @@
 // pointer movement live only in the reference model (scoreboard) and the
 // assertions. Its state is observation of the pins only: the weights last
 // written on prio_upt (shadow_prio, which also gives each write's direction),
-// the weights latched at the last refill (round_w), the last consumed winner, grants per
+// the weights latched at the last refill, i.e. the last no-grant cycle (round_w), the last consumed winner, grants per
 // requestor since the last no-grant cycle, and wait and stall counters. That
 // state only chooses the bin a sample falls in; it never supplies an
 // expected value. Pass/fail comes from the scoreboard and the assertions.
@@ -487,9 +487,10 @@ class wrr_coverage extends uvm_subscriber #(wrr_cycle_item);
     if (t.prio_upt) begin
       shadow_prio[t.prio_id] = 32'(t.prio);
     end
-    // The refill at this edge loads every credit from the stored weights,
-    // including a write in this same cycle (D4): the next round's weights.
-    if (!granted && t.req != '0) foreach (round_w[i]) round_w[i] = shadow_prio[i];
+    // Every cycle with no grant is a refill (no requestor eligible, MAS §6.2;
+    // with or without requests): it loads every credit from the stored
+    // weights, including a write in this same cycle (D4): the next round's weights.
+    if (!granted) foreach (round_w[i]) round_w[i] = shadow_prio[i];
   endfunction
 
   function void report_phase(uvm_phase phase);

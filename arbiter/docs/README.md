@@ -131,7 +131,6 @@ Mutants (each is an edit to a copy of the RTL in `build/mut/`, or the RTL's own 
 | M7 | state advances only when ack is withheld | ack_stall | `a_hold_without_ack` |
 | M8 | a refill cycle moves the pointer | random | `a_refill_pointer` |
 | M9 | a consumed grant also refills every other credit | smoke | `a_consume_frame` |
-| M10 | `gnt_id` non-zero on a no-grant cycle (D6) | smoke | `WRR_SB_MISMATCH` (also `a_gnt_id_idle`) |
 
 M3 changes credits for only one round, so random traffic rarely shows it in the
 grant order; `wrr_refill_update_test` was written so the scoreboard sees it too (M3b).
@@ -346,4 +345,7 @@ Each entry is a dated record of that iteration: counts quoted in it (for example
   - Tests: the phases that shared a test now run on their own, each with its own requirements and minimum compared cycles: `wrr_sparse_mask_test` and `wrr_long_wait_test` (from `wrr_weights_test`), `wrr_solo_stall_test` and `wrr_stall_end_test` (from `wrr_ack_stall_test`), `wrr_upt_dir_test` (from `wrr_refill_update_test`). The regression is now 31 runs per build.
   - Coverage: the weight class of a granted or waiting requestor (`cg_grant`, `cg_fair`) and the complete-quota bin use the weight in effect for the round (latched at each observed refill, including a write in that cycle, D4; 0 after reset), not the last weight written. A held grant that ends in a cycle with no grant while its requestor still requests is its own value, the illegal bin `cp_stall_end.by_nogrant` (5 illegal bins), so `by_preempted` counts only preemptions.
   - CI run 49676572382 (commit a7acdbd) regenerated `results/`: 283 runs as expected (279 pass, 4 tracked XFAIL), coverage 100% on all 9 builds (5 illegal bins, 0 hit; 18/18 cover properties), 11/11 mutants (scoreboard alone 11/11), seed sweep 40/40, `xinit` 15/15 plus the mutant, `cfg-check` 3/3 rejected, known bug reproduced.
-- **2026-12-15: spec-owner rulings recorded (documentation only).** MooresLab ruled on FD-1 to FD-5 and D6: the five deviations stand as decided in the test plan; `gnt_id` without a grant is don't-care, and the bench keeps its stricter check for 0 (test plan D6). No check, test or result changed.
+- **2026-12-15: spec-owner rulings recorded (documentation only).** MooresLab ruled on FD-1 to FD-5 and D6: the five deviations stand as decided in the test plan; `gnt_id` without a grant is don't-care, and need not be checked.
+- **2026-12-15: round weights on every refill; D6 ruling followed (F4, A5).**
+  - Coverage: the weights in effect for the round are latched on every cycle with no grant, the refill of MAS §6.2 with or without requests (they were latched only when someone requested, so a weight written in an idle stretch was binned with the old value).
+  - D6: `gnt_id` with no grant is don't-care (spec-owner ruling). `a_gnt_id_idle` is removed, the scoreboard compares `gnt_id` only when a grant is expected, and mutant M10 (`gnt_id` non-zero with no grant) is retired, since it is no longer a fault.

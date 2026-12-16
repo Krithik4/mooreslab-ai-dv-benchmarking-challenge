@@ -46,12 +46,11 @@ class wrr_scoreboard extends uvm_scoreboard;
     exp_w = '0;
     if (found) exp_w[idx] = 1'b1;
     n_checked++;
-    // gnt_id is compared on every cycle: the winner when there is a grant,
-    // 0 when there is none (MAS §17 Scenario A shows gnt_id 0x0 with no
-    // grant; testplan D6).
-    if (t.gnt_w != exp_w || t.gnt_id != (found ? ID_BITS'(idx) : '0)) begin
+    // gnt_w is compared on every cycle; gnt_id only when a grant is expected
+    // (with no grant it is don't-care: testplan D6, spec-owner ruling).
+    if (t.gnt_w != exp_w || (found && t.gnt_id != ID_BITS'(idx))) begin
       string msg = $sformatf("%s | expected gnt_w=%h gnt_id=%s (ptr=%0d %s)",
-                  t.convert2string(), exp_w, found ? $sformatf("%0d", idx) : "0 (no grant)",
+                  t.convert2string(), exp_w, found ? $sformatf("%0d", idx) : "(don't care: no grant)",
                   model.ptr, found ? $sformatf("credit[exp]=%0d", model.credit[idx]) : "no eligible requestor: refill");
       n_mismatch++;
       if (n_mismatch == 1) first_mismatch = t.convert2string();
