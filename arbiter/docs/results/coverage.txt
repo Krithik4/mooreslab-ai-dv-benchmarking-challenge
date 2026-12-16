@@ -1,10 +1,10 @@
 # Merged functional coverage over the regression
 # command:   make --no-print-directory cov-summary   (run in arbiter/tb)
-# generated: 2026-12-15 22:33 UTC
+# generated: 2026-12-16 00:12 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git c1c4bfa, arbiter/tb unmodified
+# source:    git a7acdbd, arbiter/tb unmodified
 
-== default: 22 runs merged into build/default/merged_cov.dat
+== default: 31 runs merged into build/default/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant       68/68   bins hit  100.0%
@@ -12,9 +12,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== n128: 22 runs merged into build/n128/merged_cov.dat
+== n128: 31 runs merged into build/n128/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant      164/164  bins hit  100.0%
@@ -22,9 +22,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== n128pw6: 22 runs merged into build/n128pw6/merged_cov.dat
+== n128pw6: 31 runs merged into build/n128pw6/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant      164/164  bins hit  100.0%
@@ -32,9 +32,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== n2: 22 runs merged into build/n2/merged_cov.dat
+== n2: 31 runs merged into build/n2/merged_cov.dat
    cg_cycle      100/100  bins hit  100.0%  (6 n/a: empty range or unreachable on this build)
       n/a cg_cycle.cp_busy_req_pop.some (cp_busy_req_pop.some = [2:1])
       n/a cg_cycle.cp_req_pop.some (cp_req_pop.some = [2:1])
@@ -59,9 +59,9 @@
    cg_temporal    45/45   bins hit  100.0%  (1 n/a: empty range or unreachable on this build)
       n/a cg_temporal.x_stall_end_pop.by_preempted_x_many (x_stall_end_pop.by_preempted_x_many unreachable (N=2: the held requestor's only competitor already requests when the stall starts, and without an ack neither eligibility nor scan order changes))
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== n4: 22 runs merged into build/n4/merged_cov.dat
+== n4: 31 runs merged into build/n4/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant       40/40   bins hit  100.0%
@@ -69,9 +69,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== n64: 22 runs merged into build/n64/merged_cov.dat
+== n64: 31 runs merged into build/n64/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant      100/100  bins hit  100.0%
@@ -79,9 +79,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== pw1: 22 runs merged into build/pw1/merged_cov.dat
+== pw1: 31 runs merged into build/pw1/merged_cov.dat
    cg_cycle       81/81   bins hit  100.0%  (25 n/a: empty range or unreachable on this build)
       n/a cg_cycle.cp_upt_dir.lower (cp_upt_dir.lower = [2:1])
       n/a cg_cycle.cp_upt_dir.raise (cp_upt_dir.raise = [1:0])
@@ -128,9 +128,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== pw2: 22 runs merged into build/pw2/merged_cov.dat
+== pw2: 31 runs merged into build/pw2/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant       44/44   bins hit  100.0%
@@ -138,9 +138,9 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
-== pw6: 22 runs merged into build/pw6/merged_cov.dat
+== pw6: 31 runs merged into build/pw6/merged_cov.dat
    cg_cycle      106/106  bins hit  100.0%
    cg_fair        23/23   bins hit  100.0%
    cg_grant       52/52   bins hit  100.0%
@@ -148,7 +148,7 @@
    cg_reset       14/14   bins hit  100.0%
    cg_temporal    46/46   bins hit  100.0%
    key clashes (same bin from different builds): 0
-   illegal bins: 4 defined, 0 hit
+   illegal bins: 5 defined, 0 hit
    cover properties: 18/18 hit
 
 # exit status: 0
