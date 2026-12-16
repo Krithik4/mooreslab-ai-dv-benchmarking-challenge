@@ -311,7 +311,7 @@ count (0 on every build).
 | D3 | What happens to a grant that is not acked? §6.2 consumes credit "only ... upon ack=1" and §5 defines `ack` as "grant was accepted"; §6.3 moves the pointer to i+1 whenever a requestor i is found, with no ack condition. | Nothing changes, pointer included: an unaccepted grant is not a decision that took effect (§5, §6.2). The §6.3 reading is a recorded conflict, FD-4, with its own tracked expected failure. |
 | D4 | Is an update in the same cycle as a refill used by that refill? | Yes: updates "do not interfere with arbitration" (§11.1) and may coincide with ack (§6.1). |
 | D5 | §7.1 says "always increment pointer after decision", but §6.3 moves it only on a match. | The pointer is unchanged by a refill cycle (§6.3 is specific); the model self-test and `a_refill_pointer` pin this down. |
-| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Testbench assumption: `gnt_id` is 0 on every no-grant cycle. Where §5–§16 are silent, §17 is the only source, so it is used; FD-1 sets §17 aside only where it contradicts §6–§8, which this does not. Checked by the scoreboard and `a_gnt_id_idle` (mutant M10). If the spec owner rules `gnt_id` don't-care without a grant, both checks are dropped and nothing else changes (Known gaps, question 5). `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
+| D6 | Outputs during reset, and `gnt_id` when there is no grant, are unspecified by §5–§16: §10.3 gives reset values only for internal state, and §6.3/§7.1 set `gnt_id` only when an eligible requestor is found. The §17 Scenario A table shows `gnt_id` 0x0 on its no-grant cycle. | Testbench assumption: `gnt_id` is 0 on every no-grant cycle. Where §5–§16 are silent, §17 is the only source, so it is used; FD-1 sets §17 aside only where it contradicts §6–§8, which this does not. Checked by the scoreboard and `a_gnt_id_idle` (mutant M10). The spec owner ruled on 2026-12-15 that `gnt_id` without a grant is don't-care and need not be checked. The bench still checks for 0: a stricter testbench assumption than the ruling, kept as the value §17 Scenario A shows; the RTL passes it. Following the ruling exactly means removing these two checks (mutant M10 then has no checker); nothing else changes. `gnt_w` must be 0 when no grant. Outputs during reset are not compared. |
 | D7 | Ack with no grant (§16.2 suggests an integrator `illegal_ack`). | Legal stimulus with no extra effect; covered by `cp_ack_without_grant`. |
 | D8 | The RTL updates its flops `#2` after the edge; the spec has no delays. | Cycle-level checking only: the monitor samples just before each rising edge. The `#2` is ignored in simulation because of a Verilator defect (see README). |
 | D9 | §12.4 says "works efficiently up to N = 64"; §19 says it "does not scale well beyond 128 requestors"; §15 only requires a power of 2. | N = 128 is legal and is built (`n128`); larger N is outside the stated range. |
@@ -321,10 +321,10 @@ count (0 on every build).
 ### Formal deviations (spec conflicts decided here)
 
 Five of the decisions above choose between two statements of the MAS that
-contradict each other. The specification owner has not ruled on them, so each one
-is recorded as a formal deviation. Each record gives the decision, the evidence
-that the environment and the RTL follow it, and what would change if the owner
-ruled the other way. Sign-off accepts them as deviations, not as resolved.
+contradict each other, so each one is recorded as a formal deviation. Each record
+gives the decision, the evidence that the environment and the RTL follow it, and
+what would change if the owner ruled the other way. The specification owner ruled
+on all five on 2026-12-15, each as decided here (below).
 
 | ID | Conflict | Decision | Evidence | If ruled the other way |
 | --- | --- | --- | --- | --- |
@@ -335,10 +335,15 @@ ruled the other way. Sign-off accepts them as deviations, not as resolved.
 | FD-5 (D11) | §14.2 "Each requestor is credited with prio + 1 tokens when its credit reaches 0" and §4.1 "refilled when exhausted" (per requestor) vs §6.2 "When no requestor is eligible, all credits are replenished to prio + 1", §7.1 and §8.2 (global) | D11: one global refill, in a cycle where no requestor is eligible | `a_refill`, `a_consume` and `a_consume_frame` in every run (a consumed grant only decrements, so a credit that reaches 0 stays 0 until the refill); `c_refill_with_req`, `c_refill_leftover` | If §14.2 is normative, the RTL is wrong whenever a requestor uses its last credit: it would be refilled at once and stay eligible, with no refill cycle while anyone requests. `a_consume` and the model's `step` would change. The alternative is ready and runs in every regression as a tracked expected failure: `wrr_weights_test` seed 1004 with `+wrr_alt_fd5` (the model refills a requestor when its credit reaches 0) must fail with `WRR_SB_MISMATCH`. |
 
 **Raised with the spec owner.** FD-1 to FD-4 were sent to MooresLab on 2026-12-09
-through the benchmark feedback channel, FD-5 and the D6 question (Known gaps, 5 and 6)
-later the same day; no ruling yet. Until a ruling arrives the
-decisions above stand, and the alternatives of FD-2 to FD-5 run in every
-regression as tracked expected failures, so a ruling is a plusarg change.
+through the benchmark feedback channel, FD-5 and the D6 question
+later the same day. MooresLab ruled on 2026-12-15 (benchmark feedback thread):
+§6–§8 govern, §17 is illustrative (FD-1); a weight of 0 gets prio+1 = 1 credit
+(FD-2); a refill does not move the pointer (FD-3); the pointer moves only on ack
+(FD-4); the refill is global (FD-5); `gnt_id` without a grant is don't-care (D6).
+All five deviations therefore stand as decided, and the MAS statements they set
+aside are specification defects, not RTL bugs. The alternatives of FD-2 to FD-5 still
+run in every regression as tracked expected failures, to show the checkers tell
+the two readings apart.
 
 Why each reading was chosen:
 - FD-1: §6–§8 are the only rules complete enough to execute (refill, selection,
@@ -407,7 +412,7 @@ by a captured run in `docs/results/` (`make evidence`):
 | 4 | Every known RTL defect reproduced by a test that fails with its signature, and reported in `bugs.md` | `known_bugs.txt` | met (ARB-BUG-001) |
 | 5 | Illegal configurations rejected at time 0 | `cfg_check.txt` | met (`badcw`, `badn`, `badid`) |
 | 6 | Checker efficacy: every injected fault caught by its intended checker | `checkers.txt` | met (11/11); the scoreboard's own detection with assertions silenced is listed per mutant |
-| 7 | Every ambiguity recorded with a decision (D1–D11); every spec conflict a recorded formal deviation (FD-1..5) | this plan | met, with FD-1..5 open for the spec owner (asked 2026-12-09) |
+| 7 | Every ambiguity recorded with a decision (D1–D11); every spec conflict a recorded formal deviation (FD-1..5) | this plan | met; FD-1..5 ruled by the spec owner on 2026-12-15 as decided here; D6 ruled don't-care (the bench keeps its stricter check, D6) |
 | 8 | X/Z on the inputs: not checkable with the 2-state simulator (Known gaps); uninitialized state is covered by `make xinit` instead | `xinit.txt` | waived: tool limitation, not a design question; reopen when a 4-state simulator can compile the RTL |
 
 A failing criterion blocks sign-off; apart from criterion 8 (a tool limitation), nothing is waived. ARB-REQ-013 is the only
@@ -427,12 +432,6 @@ reported", not as passing.
   alone fails the same flow with `WRR_SB_MISMATCH`; the zero-initialized default build
   cannot notice it (`xinit.txt`). X on the inputs remains open.
 - The RTL's `#2` output delay is not simulated (D8).
-- Spec-owner rulings needed (FD-1..5 and D6, asked on 2026-12-09; each decision is ours until ruled): (1) are the
-  §17 scenario tables normative over §6–§8? (2) does a weight of 0 get one grant per
-  round (§6.2 formula) or none (§14.2 "does not get replenished")? (3) does a refill
-  cycle move the pointer (§7.1 step 5) or not (§6.3)? (4) does a grant without ack
-  move the pointer (§6.3 has no ack condition) or not (§6.2, §5)? The alternative
-  readings of (2), (3), (4) and (6) already run as tracked expected failures, so a ruling against our reading
-  turns into a one-plusarg change. (5) Is `gnt_id` 0 on a no-grant cycle (§17 Scenario A) or
-  don't-care (D6)? (6) Is a requestor refilled on its own when its credit reaches 0 (§14.2,
-  §4.1) or only with all the others when nobody is eligible (§6.2, §7.1, §8.2; FD-5)?
+- Spec-owner rulings (asked 2026-12-09, ruled 2026-12-15): FD-1 to FD-5 are as decided
+  here (Formal deviations). D6 was ruled don't-care; the bench keeps checking `gnt_id`
+  for 0 without a grant, which is stricter than the ruling (D6).
