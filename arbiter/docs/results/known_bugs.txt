@@ -1,13 +1,13 @@
 # Known-bug reproductions (each must fail with its bug's signature)
 # command:   make --no-print-directory known-bug   (run in arbiter/tb)
-# generated: 2026-12-16 00:12 UTC
+# generated: 2026-12-16 02:09 UTC
 # simulator: Verilator 5.053 devel rev v5.052-80-g0bad0faca (mod)
-# source:    git a7acdbd, arbiter/tb unmodified
+# source:    git 98e791c, arbiter/tb unmodified
 
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/default/wrr_reset_glitch_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(58) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
-      UVM_ERROR src/wrr_scoreboard.svh(58) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(57) @ 405000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=40 rst=0 req=ffffffff ack=0 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(57) @ 415000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=41 rst=0 req=ffffffff ack=1 gnt_w=00000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=00000020 gnt_id=5 (ptr=5 credit[exp]=3)
       scoreboard: checked=138 grants=105 consumed=98 refills=33 resets=3 mismatches=101
       rst_glitch=1 (reset pulses between clock edges, seen by wrr_sva)
       a_prio_frame failures: 32
@@ -15,8 +15,8 @@ XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found
       a_consume: failures: 1
 make[1]: Nothing to be done for 'build'.
 XFAIL wrr_reset_glitch_test      seed=1    rc=1, signature WRR_SB_MISMATCH found (expected)  log=build/n64/wrr_reset_glitch_test_s1.log
-      UVM_ERROR src/wrr_scoreboard.svh(58) @ 725000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=72 rst=0 req=ffffffffffffffff ack=0 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
-      UVM_ERROR src/wrr_scoreboard.svh(58) @ 735000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=73 rst=0 req=ffffffffffffffff ack=1 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(57) @ 725000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=72 rst=0 req=ffffffffffffffff ack=0 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
+      UVM_ERROR src/wrr_scoreboard.svh(57) @ 735000: uvm_test_top.env.sb [WRR_SB_MISMATCH] cyc=73 rst=0 req=ffffffffffffffff ack=1 gnt_w=0000000000000001 gnt_id=0 upt=0 id=0 prio=0 | expected gnt_w=0000000000000020 gnt_id=5 (ptr=5 credit[exp]=3)
       scoreboard: checked=266 grants=201 consumed=194 refills=65 resets=3 mismatches=197
       rst_glitch=1 (reset pulses between clock edges, seen by wrr_sva)
       a_prio_frame failures: 64
