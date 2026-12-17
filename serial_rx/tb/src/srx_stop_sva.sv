@@ -60,7 +60,8 @@ module srx_stop_sva #(
   // reset edge on, so a power-up state is never taken for a frame.
   // Cover: c_stop_judged.
   a_stop_timing: assert property (@(posedge clk) seen_reset && !reset && st_stop |-> pf_stop)
-    else sva_fail($sformatf("%m: STOP at an edge that does not sample the stop bit (line framed from the in pin)"));
+    else sva_fail($sformatf("%m: STOP at an edge that does not sample the stop bit (pin framer: stop=%0b, start bit=%0b, in=%0b)",
+                            $sampled(pf_stop), $sampled(pf_start_bit), $sampled(in)));
 
   // a_stop_valid. SRX-REQ-004/005 (MAS §6): a valid frame returns to IDLE with done.
   // Fails if: a valid frame is dropped (no done) or does not return to IDLE.

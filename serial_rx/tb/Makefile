@@ -111,26 +111,30 @@ regress:
 
 # Each bug alone (docs/bugs.md), on the fixed RTL with only that bug left in;
 # the same test and seed must pass on the reference-fixed RTL.
-#   SRX-BUG-001: the frame after a bad-parity frame must be lost (MAS §6):
-#     the scoreboard, a_stop_bad_parity and the state scoreboard (DUT in IDLE
-#     where §6 gives WAIT_STOP) must fire.
-#   SRX-BUG-002: the MAS §17 waveforms must be received as labelled
-#     (4b 62 4b); with START ignoring the line the RTL drops D0.
+#   SRX-BUG-001: after a bad-parity frame MAS §6 enters WAIT_STOP:
+#     a_stop_bad_parity, the state scoreboard (DUT in IDLE) and the
+#     cg_stop_exit illegal bin idle_after_fail must fire, in that cycle.
+#   SRX-BUG-002: START must take D0 (DEC-1); in the first MAS §17 frame the
+#     RTL restarts the parity checker in START and feeds it nothing:
+#     a_pp_feed and the cg_pck_event illegal bin mid_frame must fire.
 #   SRX-BUG-003: out_byte must hold the delivered byte between done pulses
 #     (MAS §7.1); the RTL shows its shift register.
 known-bug:
 	@$(MAKE) --no-print-directory build $(FIXED_ARGS)
 	@$(MAKE) --no-print-directory bug-builds
 	@echo "SRX-BUG-001 alone (must fail):"
-	@scripts/run_test.sh $(BUILD)/bug001 srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH
-	@grep -q "a_stop_bad_parity" $(BUILD)/bug001/srx_parity_b2b_test_s1.log \
-	  && echo "      a_stop_bad_parity also fired (required)" \
-	  || (echo "UNEXPECTED: a_stop_bad_parity did not fire"; exit 1)
+	@scripts/run_test.sh $(BUILD)/bug001 srx_parity_b2b_test 1 fail:a_stop_bad_parity
+	@grep -q "Illegal bin 'idle_after_fail'" $(BUILD)/bug001/srx_parity_b2b_test_s1.log \
+	  && echo "      cg_stop_exit illegal bin idle_after_fail also hit (required)" \
+	  || (echo "UNEXPECTED: illegal bin idle_after_fail not hit"; exit 1)
 	@grep -m1 "SRX_SSB_MISMATCH" $(BUILD)/bug001/srx_parity_b2b_test_s1.log | sed 's/^/      /' \
 	  && echo "      the state scoreboard also fired (required)" \
 	  || (echo "UNEXPECTED: the state scoreboard did not fire"; exit 1)
 	@echo "SRX-BUG-002 alone (must fail):"
-	@scripts/run_test.sh $(BUILD)/bug002 srx_spec_as_drawn_test 1 fail:SRX_SB_GOLDEN
+	@scripts/run_test.sh $(BUILD)/bug002 srx_spec_as_drawn_test 1 fail:a_pp_feed
+	@grep -q "Illegal bin 'mid_frame'" $(BUILD)/bug002/srx_spec_as_drawn_test_s1.log \
+	  && echo "      cg_pck_event illegal bin mid_frame also hit (required)" \
+	  || (echo "UNEXPECTED: illegal bin mid_frame not hit"; exit 1)
 	@echo "SRX-BUG-003 alone (must fail):"
 	@scripts/run_test.sh $(BUILD)/bug003 srx_smoke_test 1 fail:SRX_SB_OUT_BYTE
 	@grep -q "a_out_byte_hold" $(BUILD)/bug003/srx_smoke_test_s1.log \

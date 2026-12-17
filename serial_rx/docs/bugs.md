@@ -47,14 +47,14 @@ Every fixed line carries a `[FIX SRX-BUG-00n]` comment, so
 - After the bad-parity frame, the FSM is in WAIT_STOP.
 - The next start bit (0) keeps it in WAIT_STOP, so frame 0x4b is not received as a frame.
 
-**Actual**: the RTL goes straight to IDLE, sees the start bit, and receives 0x4b (`done=1, out_byte=4b` at cycle 41).
+**Actual**: the RTL goes straight to IDLE (cycle 30), so it would see the start bit and receive 0x4b.
 
-**Detected by:**
-- the scoreboard:
-  `[SRX_SB_MISMATCH] cyc=41 reset=0 in=1 done=1 out_byte=4b | expected done=0 out_byte=11 (model state S_DATA)`;
-- the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP;
-- the state scoreboard, at the transition itself (cycle 30, 11 cycles before the pin scoreboard):
-  `[SRX_SSB_MISMATCH] cyc=30 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: ...)`.
+**Detected by**, all at the transition itself (cycle 30):
+- the assertion `a_stop_bad_parity` (`srx_stop_sva.sv`), which requires STOP with bad parity to go to WAIT_STOP:
+  `a_stop_bad_parity: bad-parity frame went to state=0 done=0, not WAIT_STOP (SRX-BUG-001)`;
+- the state scoreboard:
+  `[SRX_SSB_MISMATCH] cyc=30 state=0 odd_parity=0 | expected state 5 (S_WAIT_STOP) after a bad-parity frame (SRX-BUG-001: ...)`;
+- the coverage illegal bin `cg_stop_exit.cp_exit_verdict.idle_after_fail` (STOP → IDLE with a failed parity check), which stops the run there. The pin scoreboard would see the wrongly received 0x4b 11 cycles later; the run ends before it.
 
 The assertion fires on every bad-parity frame, even when the frames are not
 back to back. The pin scoreboard fires only when the next frame starts in the
@@ -77,11 +77,12 @@ mismatch names SRX-BUG-001.
 | Severity | High: a line framed as the MAS draws it is received with every bit shifted by one, and the latency is one cycle over the stated figure |
 | Specification | §5.4 "Data is captured over 10 cycles (1 start + 8 data + 1 parity + 1 stop)": the 11 bits sampled on 11 consecutive edges, 10 cycles from the start bit's edge to the stop bit's. §9.2 "Nominal: 10 cycles from start to done signal"; §12.2 "Fixed latency: 10 cycles". §17 waveforms: the first data bit is in the cycle right after a one-cycle start bit, labelled 0x4b and 0x62. The §6 diagram's START → DATA "next clock" holds under this reading: START is the cycle that takes D0 (DEC-1). |
 | RTL | `ref/rtl/serial_dp.sv` lines 132-137: START clears `out_byte` and samples nothing; line 43: the parity checker is fed only in DATA and PARITY. So the cycle after the start bit is dropped, DATA takes 8 cycles, and `done` is raised 11 cycles after the start bit, not 10. |
-| Reproduction | `make -C serial_rx/tb known-bug`: `srx_spec_as_drawn_test`, seed 1, on `build/bug002` drives the bytes both §17 examples label, re-framed with parity (ISSUE-002) and with the drawn spacing, and fails: `[SRX_SB_GOLDEN] MAS §17 labelled bytes with the drawn spacing: expected 4b 62 4b (waveform labels), received a5 f6`. It passes on `build/fixed`. |
+| Reproduction | `make -C serial_rx/tb known-bug`: `srx_spec_as_drawn_test`, seed 1, on `build/bug002` drives the bytes both §17 examples label, re-framed with parity (ISSUE-002) and with the drawn spacing. In the first frame's START cycle (D0 = 1) it fails: `a_pp_feed: state=1 in=1 but parity_in=0` (D0 not taken), `a_pp_no_reset_midframe: parity_reset=1 in state=1` (the checker restarted where D0 belongs), and the coverage illegal bin `cg_pck_event.cp_restart_ctx.mid_frame`, which stops the run there. It passes on `build/fixed`, where the test receives the labelled bytes `4b 62 4b` (`SRX_SB_GOLDEN`). |
 
 The defect shows in the first frame of any test that drives the DUT: on the
-supplied RTL every such test fails first with `SRX_SSB_MISMATCH` (DATA one
-cycle too long; regression step 4, `results/regression.txt`).
+supplied RTL every such test fails in the first frame's START cycle with
+`a_pp_no_reset_midframe` and the illegal bin `mid_frame` (regression step 4,
+`results/regression.txt`).
 
 **Fix** (`fix_rtl.py`, `[FIX SRX-BUG-002]`): sample D0 in START (`shreg <= {in, 7'd0}; bit_count <= 4'd1;`), feed the parity checker in START as well, and hold the checker in reset while IDLE sees a high line (`parity_reset <= in;`), restarting it from STOP and WAIT_STOP, so its count is fresh when D0 arrives in the cycle right after the start bit. The FSM state path is unchanged.
 

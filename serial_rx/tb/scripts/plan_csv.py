@@ -151,7 +151,9 @@ def full_row(hdr, row, detail):
     out = list(row)
     for f, text in parts.items():
         text = text.rstrip(".").replace("`", "").replace("**", "")
-        out[hdr.index(f)] = text[:1].upper() + text[1:]
+        if f == "Status":
+            text = text[:1].upper() + text[1:]
+        out[hdr.index(f)] = text
     for c in out:
         if "details below" in c:
             sys.exit(f"plan_csv: {row[0]} has a cell that says 'details below' but no details bullet fills it")

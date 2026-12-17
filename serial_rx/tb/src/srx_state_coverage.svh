@@ -84,9 +84,8 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
   // ones, the MAS odd-parity success). cp_exit_verdict is the exit x verdict
   // cross restricted to the three combinations MAS §6 allows: a valid frame
   // (IDLE), a bad-parity frame and a missing stop bit with good parity (both
-  // WAIT_STOP). IDLE after a failed parity check (SRX-BUG-001's path) has no
-  // bin: whether the exit was right is judged by a_stop_bad_parity and the
-  // state scoreboard, not here.
+  // WAIT_STOP). IDLE after a failed parity check (SRX-BUG-001's path) is
+  // illegal (idle_after_fail).
   //   parity (odd_parity)  stop bit  MAS §6 destination  bin
   //   pass (1)             1         IDLE, done          idle_after_pass
   //   pass (1)             0         WAIT_STOP           wait_after_pass
@@ -107,6 +106,8 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
       bins idle_after_pass = {2'b01};
       bins wait_after_fail = {2'b10};
       bins wait_after_pass = {2'b11};
+      // MAS §6: STOP goes to IDLE only with odd_parity == 1.
+      illegal_bins idle_after_fail = {2'b00};
     }
   endgroup
 
@@ -172,6 +173,7 @@ class srx_state_coverage extends uvm_subscriber #(srx_state_item);
         cg_arc.sample({prev_state, t.state});
         n_arc++;
         if (prev_state == S_STOP && t.state inside {S_IDLE, S_WAIT}) begin
+          if (t.state == S_IDLE && !prev_odd) fcov_dump();
           cg_stop_exit.sample(t.state == S_WAIT, prev_odd);
           n_stop_exit++;
         end

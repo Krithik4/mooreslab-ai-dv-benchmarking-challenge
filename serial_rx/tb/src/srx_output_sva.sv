@@ -15,7 +15,8 @@
 //
 // Each property comment gives: the requirement and spec source, what a
 // failure means, and the antecedent cover (c_*) that proves it was exercised.
-// Owner: this module owns "done only after a valid frame" (no done from
+// Owner: this module owns "done only after a valid frame" and its cause
+// side, "every valid frame gets done" (a_valid_to_done) (no done from
 // WAIT_STOP, a rejected frame or a frame cut by reset is covered here) and
 // the out_byte value; srx_stop_sva owns the state the FSM goes to.
 module srx_output_sva (
@@ -58,6 +59,17 @@ module srx_output_sva (
       seen_reset && done |-> $past(verified))
     else sva_fail($sformatf("%m: done without a valid frame (previous edge: stop bit sampled=%0b in=%0b parity=%0b)",
                             $past(pf_stop), $past(in), $past(pf_par)));
+
+  // a_valid_to_done. SRX-REQ-004/005 (MAS §5.4, §6 STOP "in == 1 &&
+  // odd_parity == 1" -> done): the cause side of a_done_after_valid_stop:
+  // every frame the pin framer verifies is delivered with done in the next
+  // cycle.
+  // Fails if: a valid frame (stop bit high, odd parity) gets no done (a lost
+  // byte, a wrong parity verdict, a missed stop bit).
+  // Cover: c_verified.
+  a_valid_to_done: assert property (@(posedge clk) seen_reset && !reset && verified |=> done)
+    else sva_fail($sformatf("%m: valid frame (byte %02h) not delivered: no done in the next cycle",
+                            $past(pf_shreg)));
 
   // a_done_byte. SRX-REQ-003 (MAS §2.1, §3.2, §4.1): the byte presented with
   // done is the one received, LSB first.

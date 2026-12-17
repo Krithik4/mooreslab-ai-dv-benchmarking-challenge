@@ -57,6 +57,17 @@ module srx_timing_sva (
     else sva_fail($sformatf("%m: done without a start bit %0d cycles earlier (start-bit history, newest first: %b)",
                             LATENCY, $sampled(start_hist)));
 
+  // a_latency_from_start. SRX-REQ-012 (MAS §5.4, §9.2, §12.2; DEC-1): the
+  // cause side of a_latency: a frame whose start bit was sampled LATENCY-1
+  // edges ago and that is verified now (stop bit high, odd parity) has done
+  // seen at the next edge, LATENCY edges after its start bit.
+  // Fails if: a valid frame's done comes late or never.
+  // Cover: c_done_latency.
+  a_latency_from_start: assert property (@(posedge clk)
+      seen_reset && !reset && start_hist[LATENCY-2] && pf_stop && in && pf_par |=> done)
+    else sva_fail($sformatf("%m: valid frame started %0d cycles ago, but no done %0d cycles after its start bit",
+                            LATENCY - 1, LATENCY - 1));
+
   // a_done_spacing. SRX-REQ-013 (MAS §12.1 throughput, DEC-3): two
   // done pulses are never closer than FRAME_CYCLES, and back-to-back frames
   // reach exactly FRAME_CYCLES (counted as done_period_min=; the regression

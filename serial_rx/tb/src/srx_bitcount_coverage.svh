@@ -52,6 +52,7 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
   covergroup cg_bc_entry with function sample(bit [3:0] s_bc, bit s_later);
     cp_entry_count : coverpoint s_bc {
       bins d0_counted = {1};
+      illegal_bins off_entry = {0, [2:15]};
     }
     cp_entry_frame : coverpoint s_later {
       bins first_frame = {0};
@@ -98,6 +99,7 @@ class srx_bitcount_coverage extends uvm_subscriber #(srx_dp_item);
     end
     if (have_prev && !prev_reset) begin
       if (prev_state == S_START && t.state == S_DATA) begin
+        if (t.bit_count != 1) fcov_dump();
         cg_bc_entry.sample(t.bit_count, had_frame);
         n_entry++;
       end

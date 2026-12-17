@@ -4,9 +4,11 @@
 // agent publishes them (srx_dp_if, srx_dp_agent).
 //
 // Every value sampled here is read from the DUT; there is no model and no
-// expected value and no illegal bin: whether the feed and the restarts were
-// right is judged by srx_parity_path_sva (a_pp_feed, a_pp_gate, a_pp_fresh)
-// and srx_parity_sva. Data-bit cycles (DEC-1): START (D0) and DATA.
+// expected value. Two observed conditions the MAS rules out are illegal bins
+// (they mirror srx_parity_path_sva): a restart inside a frame (START to
+// STOP), which would lose received bits (a_pp_no_reset_midframe), and a bit
+// fed to the checker outside the data-bit and parity cycles (a_pp_gate).
+// Data-bit cycles (DEC-1): START (D0) and DATA.
 //
 // Timing: an item at edge k holds the values of the cycle that ends at edge
 // k. Sampling starts at the first item with reset high, so power-up values
@@ -33,8 +35,7 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
   // reset, while IDLE sees a high line (held restarted until the start bit),
   // in the IDLE cycle after a valid frame's STOP, in WAIT_STOP after an
   // invalid frame, and in the IDLE cycle after WAIT_STOP. A restart inside a
-  // frame (START to STOP) has no bin: it would lose received bits, and
-  // a_pp_fresh / a_pp_feed judge it.
+  // frame (START to STOP) is illegal: it would lose received bits.
   covergroup cg_pck_event with function sample(ev_e s_ev, bit s_odd, rctx_e s_ctx);
     cp_event : coverpoint s_ev {
       bins restart  = {EV_RESET};
@@ -52,6 +53,7 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins after_valid = {RC_AFTER_VALID};
       bins wait_stop   = {RC_WAIT_STOP};
       bins after_wait  = {RC_AFTER_WAIT};
+      illegal_bins mid_frame = {RC_MID_FRAME};
     }
   endgroup
 
@@ -59,7 +61,7 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
   // and PARITY, each bit value fed from each output value. Whether the fed
   // bit is the line, and that nothing is fed outside them, is judged by
   // srx_parity_path_sva (a_pp_feed, a_pp_gate), not here.
-  covergroup cg_pck_feed with function sample(bit s_framed, feed_e s_feed, bit s_odd);
+  covergroup cg_pck_feed with function sample(bit s_framed, feed_e s_feed, bit s_odd, bit s_fed);
     cp_feed : coverpoint s_feed iff (s_framed) {
       bins data_zero   = {FD_DATA_ZERO};
       bins data_one    = {FD_DATA_ONE};
@@ -71,6 +73,11 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
       bins odd  = {1};
     }
     x_feed_odd : cross cp_feed, cp_feed_odd;
+    // Outside the data-bit and parity cycles nothing is fed (MAS §6.3, §7.1).
+    cp_unframed : coverpoint s_fed iff (!s_framed) {
+      bins nothing_fed = {0};
+      illegal_bins fed_outside = {1};
+    }
   endgroup
 
   // SRX-REQ-005/006/007 (MAS §6 STOP "in == 1 && odd_parity == 1"): the two
@@ -110,6 +117,8 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
           t.state != S_IDLE       ? RC_MID_FRAME :
           prev_state == S_STOP    ? RC_AFTER_VALID :
           prev_state == S_WAIT    ? RC_AFTER_WAIT : RC_IDLE_LINE;
+    // An illegal bin stops the run inside sample(): print the lines first.
+    if (ev == EV_RESET && ctx == RC_MID_FRAME) fcov_dump();
     cg_pck_event.sample(ev, t.odd_parity, ctx);
     n_event++;
     prev_state = t.state;
@@ -117,7 +126,8 @@ class srx_parity_ckr_coverage extends uvm_subscriber #(srx_dp_item);
     framed = (t.state == S_DATA || t.state == S_PARITY || t.state == S_START);
     fd = (t.state != S_PARITY) ? (t.parity_in ? FD_DATA_ONE : FD_DATA_ZERO)
                                : (t.parity_in ? FD_PARITY_ONE : FD_PARITY_ZERO);
-    cg_pck_feed.sample(framed, fd, t.odd_parity);
+    if (!framed && t.parity_in) fcov_dump();
+    cg_pck_feed.sample(framed, fd, t.odd_parity, t.parity_in);
     n_feed++;
     if (t.state == S_STOP && !t.reset) begin
       cg_pck_verdict.sample(t.odd_parity, t.in);

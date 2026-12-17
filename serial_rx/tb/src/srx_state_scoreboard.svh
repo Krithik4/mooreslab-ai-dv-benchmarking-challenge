@@ -1,7 +1,9 @@
 // State scoreboard: the DUT's FSM state register, every cycle, against the
 // MAS §6 FSM (its own srx_ref_model, stepped from the pins only), and the
-// DUT's parity-checker output in every STOP cycle against the parity of the
-// received data + parity bits (MAS §6.3). It complements the pin scoreboard
+// DUT's parity-checker output in every in-frame cycle (START to STOP)
+// against the parity of the bits received so far in that frame (MAS §6.3:
+// a running XOR, so a wrong toggle shows in the cycle after it, not only at
+// the STOP verdict). It complements the pin scoreboard
 // (srx_scoreboard), which can only see a state error once it changes done or
 // out_byte: here a wrong transition is caught in the cycle it happens, also
 // on paths where the outputs do not differ (a bad-parity frame followed by an
@@ -96,13 +98,16 @@ class srx_state_scoreboard extends uvm_scoreboard;
                                     int'(m.state), m.state.name()));
       end
       if (m.bad_parity_stop) n_bad_parity_stops++;
-      // MAS §6.3: in the STOP cycle the parity checker's verdict is the
-      // parity of the 8 data bits and the parity bit (1 = odd = valid).
-      if (s.known && m.state == S_STOP && int'(s.state) == int'(S_STOP)) begin
+      // MAS §6.3: in every cycle of a frame (START to STOP) the parity
+      // checker's output is the parity of the frame's bits received before
+      // that cycle; in STOP that is the verdict over the 8 data bits and the
+      // parity bit (1 = odd = valid). Compared where the DUT is in the same
+      // state as the model (a state difference is reported above).
+      if (s.known && m.state inside {S_START, S_DATA, S_PARITY, S_STOP} && int'(s.state) == int'(m.state)) begin
         n_parity_checked++;
         if (s.odd_parity != m.ones[0])
-          report_mismatch($sformatf("%s | parity checker says odd=%0b, data+parity bits received have %0d ones",
-                                    s.convert2string(), s.odd_parity, m.ones));
+          report_mismatch($sformatf("%s | parity checker says odd=%0b in %s, the frame's bits received so far have %0d ones",
+                                    s.convert2string(), s.odd_parity, m.state.name(), m.ones));
       end
     end
     if (p.reset) n_reset_cycles++;

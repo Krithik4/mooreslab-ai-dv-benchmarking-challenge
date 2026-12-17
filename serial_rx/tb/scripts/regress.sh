@@ -15,8 +15,14 @@
 # 3. [bug002], [bug003] the fixed RTL with only that bug left: its
 #    reproduction must fail with its signature (and pass on [fixed]).
 # 4. [supplied] the RTL as delivered: every test that drives the DUT must
-#    fail (all three bugs; the first divergence is the frame timing of
-#    SRX-BUG-002, a state mismatch in the first frame).
+#    fail (all three bugs; the first divergence is SRX-BUG-002 at the first
+#    frame's START cycle: the parity checker is restarted there instead of
+#    taking D0, a_pp_no_reset_midframe).
+# An illegal coverage bin stops a run in the cycle it is hit. The bins that
+# mark SRX-BUG-001 (cg_stop_exit idle_after_fail) and SRX-BUG-002
+# (cg_pck_event mid_frame, cg_bc_entry off_entry) therefore end those runs at
+# the first divergence, after the assertion and scoreboard errors of the same
+# cycle have printed.
 # After the runs, the SRX_SVA_COVER counters of the step-1 runs are summed:
 # every assertion antecedent must have been hit (a total of 0 fails it).
 # Purely directed tests (ONCE_TESTS) draw nothing from the seed: their logs
@@ -44,8 +50,10 @@ run() {
 
 # Expected-failure contract for a run that must fail with SRX-BUG-001 alone
 # (a signature alone could hide a second failure):
-#   1. the run reached its end-of-test report (TEST FAILED from report_phase):
-#      no UVM_FATAL (timeout, sync loss) and no illegal-bin abort;
+#   1. no UVM_FATAL (timeout, sync loss); the run either reached its
+#      end-of-test report (TEST FAILED) or was stopped by the SRX-BUG-001
+#      illegal bin (cg_stop_exit idle_after_fail) in the cycle of the first
+#      a_stop_bad_parity failure; no other illegal bin;
 #   2. every white-box assertion failure is a_stop_bad_parity; the only
 #      others allowed are the pin-level checkers' (srx_output_sva,
 #      srx_timing_sva, a_stop_timing), which keep framing the line by MAS §6
@@ -58,9 +66,7 @@ run() {
 #   bug_contract <tag> <log> [<fixed log>]
 bug_contract() {
   local tag=$1 log=$2 flog=${3:-} why=""
-  grep -q "TEST FAILED:" "$log" || why="$why no end-of-test report;"
   grep -qE '^UVM_FATAL ' "$log" && why="$why UVM_FATAL;"
-  grep -q "Illegal bin" "$log" && why="$why illegal-bin abort;"
   grep '\[SRX_SVA\]' "$log" | grep -vE 'a_stop_bad_parity|u_output_sva\.|u_timing_sva\.|a_stop_timing' | grep -q . \
     && why="$why a white-box assertion other than a_stop_bad_parity failed;"
   local t_bug t_first
@@ -69,6 +75,15 @@ bug_contract() {
   if [ -z "$t_bug" ] || [ -z "$t_first" ] || [ "$t_first" -lt "$t_bug" ]; then
     why="$why first error (${t_first:-none}) before the first a_stop_bad_parity (${t_bug:-none});"
   fi
+  local abort t_abort
+  abort=$(grep -m1 'Illegal bin' "$log")
+  if [ -n "$abort" ]; then
+    t_abort=$(echo "$abort" | sed -nE 's/^\[([0-9]+)\].*/\1/p')
+    echo "$abort" | grep -q "'idle_after_fail'" || why="$why illegal bin other than idle_after_fail;"
+    [ "$t_abort" = "$t_bug" ] || why="$why illegal-bin stop (${t_abort:-?}) not at the first a_stop_bad_parity (${t_bug:-none});"
+  else
+    grep -q "TEST FAILED:" "$log" || why="$why no end-of-test report;"
+  fi
   grep -m1 'SRX_SSB_MISMATCH' "$log" | grep -q 'SRX-BUG-001' || why="$why first state mismatch does not name SRX-BUG-001;"
   if [ -n "$flog" ]; then
     grep -q "TEST PASSED" "$flog" 2>/dev/null || why="$why paired fixed-RTL run did not pass;"
@@ -76,7 +91,7 @@ bug_contract() {
   if [ -n "$why" ]; then
     echo "[$tag] CONTRACT FAIL $(basename "$log"):$why"; fails=$((fails + 1))
   else
-    echo "[$tag]       contract met: first failure a_stop_bad_parity at ${t_bug}ps, nothing earlier, no other white-box assertion; state scoreboard names SRX-BUG-001${flog:+; fixed-RTL pair passed}"
+    echo "[$tag]       contract met: first failure a_stop_bad_parity at ${t_bug}ps, nothing earlier, no other white-box assertion; state scoreboard names SRX-BUG-001${abort:+; stopped there by illegal bin idle_after_fail}${flog:+; fixed-RTL pair passed}"
   fi
 }
 
@@ -103,20 +118,20 @@ if [ -n "$sdir" ]; then
       *)        run "$b1dir" bug001 "$t" "$first_seed" pass ;;
     esac
   done
-  # SRX-BUG-001 reproduction: the frame after a bad-parity frame is lost per
-  # MAS §6; the RTL receives it.
+  # SRX-BUG-001 reproduction: after a bad-parity frame MAS §6 enters
+  # WAIT_STOP; the RTL returns to IDLE.
   run "$fdir" fixed srx_parity_b2b_test 1 pass
-  run "$b1dir" bug001 srx_parity_b2b_test 1 fail:SRX_SB_MISMATCH; nb1=$((nb1 + 1))
+  run "$b1dir" bug001 srx_parity_b2b_test 1 fail:a_stop_bad_parity; nb1=$((nb1 + 1))
   bug_contract bug001 "$b1dir/srx_parity_b2b_test_s1.log" "$fdir/srx_parity_b2b_test_s1.log"
-  # 3. SRX-BUG-002 alone: the MAS §17 waveforms as drawn are misread (the
-  #    START cycle drops D0), checked against the waveform labels.
-  run "$b2dir" bug002 srx_spec_as_drawn_test 1 fail:SRX_SB_GOLDEN
+  # 3. SRX-BUG-002 alone: in the first §17 frame the START cycle does not
+  #    take D0 (it is not fed to the parity checker, a_pp_feed).
+  run "$b2dir" bug002 srx_spec_as_drawn_test 1 fail:a_pp_feed
   #    SRX-BUG-003 alone: out_byte shows the shift register between dones.
   run "$b3dir" bug003 srx_smoke_test 1 fail:SRX_SB_OUT_BYTE
   # 4. The supplied RTL, MAS readings: every DUT test fails.
   for t in $tests; do
     if [ "$t" = srx_model_selftest ]; then run "$sdir" supplied "$t" "$first_seed" pass
-    else run "$sdir" supplied "$t" "$first_seed" fail:SRX_SSB_MISMATCH; nsup=$((nsup + 1)); fi
+    else run "$sdir" supplied "$t" "$first_seed" fail:a_pp_no_reset_midframe; nsup=$((nsup + 1)); fi
   done
   xfails=$((nb1 + 2 + nsup))
 fi

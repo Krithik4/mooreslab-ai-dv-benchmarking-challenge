@@ -118,7 +118,7 @@ endclass
 // receiver must deliver the bytes the waveforms label for the valid frames,
 // 4b 62 then 4b (the second example's 0x62 fails parity), checked against
 // that independent golden list (SRX_SB_GOLDEN) as well as cycle by cycle by
-// the scoreboard. The supplied RTL receives a5 a5 b1 here (SRX-BUG-002).
+// the scoreboard. With SRX-BUG-002 left in, the RTL receives a5 f6 here.
 class srx_spec_as_drawn_test extends srx_base_test;
   `uvm_component_utils(srx_spec_as_drawn_test)
   function new(string name, uvm_component parent);
