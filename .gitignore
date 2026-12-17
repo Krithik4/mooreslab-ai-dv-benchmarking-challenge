@@ -14,3 +14,6 @@ how-it-works.pdf
 # Editor / OS noise
 *.swp
 .DS_Store
+
+# Python bytecode caches from the tb/scripts helpers
+__pycache__/
